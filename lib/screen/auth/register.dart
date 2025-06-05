@@ -340,216 +340,132 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // Employee ID Field
   Widget _buildEmployeeIdField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'EmployeeID',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
-          ),
-        ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _employeeIdController,
-          decoration: InputDecoration(
-            hintText: 'OT.012345',
-            suffixIcon: Icon(Icons.check_circle, color: Colors.pink),
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter your Employee ID';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
+  return TextFormField(
+    controller: _employeeIdController,
+    decoration: InputDecoration(
+      hintText: 'Employee ID',
+    ),
+    validator: (value) {
+      if (value == null || value.isEmpty) {
+        return 'Please enter your Employee ID';
+      }
+      return null;
+    },
+  );
+}
 
-  // Full Name Field
-  Widget _buildFullNameField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Full Name',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
-          ),
-        ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _fullNameController,
-          decoration: InputDecoration(
-            hintText: 'John Doe',
-            suffixIcon: Icon(Icons.check_circle, color: Colors.pink),
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter your full name';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
+// Full Name Field
+Widget _buildFullNameField() {
+  return TextFormField(
+    controller: _fullNameController,
+    decoration: InputDecoration(
+      hintText: 'Full Name',
+    ),
+    validator: (value) {
+      if (value == null || value.isEmpty) {
+        return 'Please enter your full name';
+      }
+      return null;
+    },
+  );
+}
 
-  // Email Field
-  Widget _buildEmailField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Email',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
-          ),
-        ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _emailController,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(hintText: 'johndoe@haus.co.id'),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter your email';
-            }
-            if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-              return 'Please enter a valid email';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
+// Email Field
+Widget _buildEmailField() {
+  return TextFormField(
+    controller: _emailController,
+    keyboardType: TextInputType.emailAddress,
+    decoration: InputDecoration(
+      hintText: 'Email',
+    ),
+    validator: (value) {
+      if (value == null || value.isEmpty) {
+        return 'Please enter your email';
+      }
+      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+        return 'Please enter a valid email';
+      }
+      return null;
+    },
+  );
+}
 
-  // Phone Field
-  Widget _buildPhoneField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Phone Number',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
-          ),
-        ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _phoneController,
-          keyboardType: TextInputType.phone,
-          decoration: InputDecoration(hintText: '087878787878'),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter your phone number';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
+// Phone Field
+Widget _buildPhoneField() {
+  return TextFormField(
+    controller: _phoneController,
+    keyboardType: TextInputType.phone,
+    decoration: InputDecoration(
+      hintText: 'Phone Number',
+    ),
+    validator: (value) {
+      if (value == null || value.isEmpty) {
+        return 'Please enter your phone number';
+      }
+      return null;
+    },
+  );
+}
 
-  // Password Field
-  Widget _buildPasswordField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Password',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
-          ),
+// Password Field
+Widget _buildPasswordField() {
+  return TextFormField(
+    controller: _passwordController,
+    obscureText: !_isPasswordVisible,
+    decoration: InputDecoration(
+      hintText: 'Password',
+      suffixIcon: IconButton(
+        icon: Icon(
+          _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
+          color: Colors.grey,
         ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _passwordController,
-          obscureText: !_isPasswordVisible,
-          decoration: InputDecoration(
-            hintText: '••••••••••••',
-            suffixIcon: IconButton(
-              icon: Icon(
-                _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
-                color: Colors.grey,
-              ),
-              onPressed: () {
-                setState(() {
-                  _isPasswordVisible = !_isPasswordVisible;
-                });
-              },
-            ),
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter your password';
-            }
-            if (value.length < 6) {
-              return 'Password must be at least 6 characters';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
+        onPressed: () {
+          setState(() {
+            _isPasswordVisible = !_isPasswordVisible;
+          });
+        },
+      ),
+    ),
+    validator: (value) {
+      if (value == null || value.isEmpty) {
+        return 'Please enter your password';
+      }
+      if (value.length < 6) {
+        return 'Password must be at least 6 characters';
+      }
+      return null;
+    },
+  );
+}
 
-  // Confirm Password Field
-  Widget _buildConfirmPasswordField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Confirm Password',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[700],
-          ),
+// Confirm Password Field
+Widget _buildConfirmPasswordField() {
+  return TextFormField(
+    controller: _confirmPasswordController,
+    obscureText: !_isConfirmPasswordVisible,
+    decoration: InputDecoration(
+      hintText: 'Confirm Password',
+      suffixIcon: IconButton(
+        icon: Icon(
+          _isConfirmPasswordVisible ? Icons.visibility_off : Icons.visibility,
+          color: Colors.grey,
         ),
-        SizedBox(height: 8),
-        TextFormField(
-          controller: _confirmPasswordController,
-          obscureText: !_isConfirmPasswordVisible,
-          decoration: InputDecoration(
-            hintText: '@JohnDoe.123',
-            suffixIcon: IconButton(
-              icon: Icon(
-                _isConfirmPasswordVisible
-                    ? Icons.visibility_off
-                    : Icons.visibility,
-                color: Colors.grey,
-              ),
-              onPressed: () {
-                setState(() {
-                  _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
-                });
-              },
-            ),
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please confirm your password';
-            }
-            if (value != _passwordController.text) {
-              return 'Passwords do not match';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
+        onPressed: () {
+          setState(() {
+            _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
+          });
+        },
+      ),
+    ),
+    validator: (value) {
+      if (value == null || value.isEmpty) {
+        return 'Please confirm your password';
+      }
+      if (value != _passwordController.text) {
+        return 'Passwords do not match';
+      }
+      return null;
+    },
+  );
+}
 }
