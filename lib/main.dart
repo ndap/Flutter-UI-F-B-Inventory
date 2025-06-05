@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'login.dart';
 
 void main() {
   runApp(MyApp());
 }
+
+
 
 class MyApp extends StatelessWidget {
   @override
@@ -34,7 +37,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: RegisterPage(),
+      home: LoginPage(),
     );
   }
 }
@@ -295,10 +298,9 @@ class _RegisterPageState extends State<RegisterPage> {
                     GestureDetector(
                       onTap: () {
                         // Navigate to login page
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Navigating to login page...'),
-                          ),
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => const LoginPage()),
                         );
                       },
                       child: Text(
