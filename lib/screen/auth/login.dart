@@ -14,6 +14,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _rememberMe = false;
 
   @override
   Widget build(BuildContext context) {
@@ -28,16 +29,28 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _buildDesktopLayout() {
-    return Row(
-      children: [
-        // Kiri - Logo + Ilustrasi
-        Expanded(
-          flex: 2,
+  return Row(
+    children: [
+      // Left side with logo and illustrations
+      Expanded(
+        flex: 2,
+        child: Container(
+          color: Colors.white,
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(height: 80),
-              Image.asset('assets/haus.jpg', width: 250),
-              const Spacer(),
+              // Logo
+              Container(
+                height: 400,
+                width: 400,
+                margin: EdgeInsets.only(top: 100),
+                child: Image.asset(
+                  'assets/haus.jpg',
+                  fit: BoxFit.contain,
+                ),
+              ),
+              SizedBox(height: 40),
+              // Illustration
               Expanded(
                 child: Image.asset(
                   'assets/tanganBawah.png',
@@ -45,63 +58,84 @@ class _LoginPageState extends State<LoginPage> {
                   alignment: Alignment.bottomCenter,
                 ),
               ),
-
             ],
           ),
         ),
+      ),
 
-        // Kanan - Form Login
-        Expanded(
-          flex: 3,
+      // Right side with login form
+      Expanded(
+        flex: 3,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 40),
           child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(40.0),
+            child: SingleChildScrollView(
               child: _buildLoginForm(),
             ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          const SizedBox(height: 30),
-          Image.asset('assets/haus.jpg', width: 150),
-          const SizedBox(height: 20),
-          _buildLoginForm(),
-          const SizedBox(height: 20),
-          Container(
-            height: 150,
-            child: Image.asset(
-              'assets/tanganBawah.png',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-
-        ],
       ),
-    );
-  }
+    ],
+  );
+}
+
+// Mobile Layout (Stacked)
+Widget _buildMobileLayout() {
+  return SingleChildScrollView(
+    child: Column(
+      children: [
+        // Logo
+        Container(
+          height: 150,
+          width: 150,
+          padding: EdgeInsets.all(20),
+          child: Image.asset(
+            'assets/haus.jpg',
+            fit: BoxFit.contain,
+          ),
+        ),
+        // Login Form
+        Padding(
+          padding: EdgeInsets.all(24),
+          child: _buildLoginForm(),
+        ),
+        // Small illustration at bottom
+        Container(
+          height: 150,
+          child: Image.asset(
+            'assets/tanganBawah.png',
+            fit: BoxFit.contain,
+            alignment: Alignment.bottomCenter,
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _buildLoginForm() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('HAUS Inventory', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
         SizedBox(height: 12),
-        Text('Login\nHAUS Inventory Management System', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+        SizedBox(height: 16),
+        // Register title
+        Text(
+          'Login',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey[800],
+          ),
+        ),
+        Text('HAUS Inventory Management System', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
         SizedBox(height: 24),
 
         TextFormField(
           controller: _usernameController,
           decoration: InputDecoration(
             labelText: 'EmployeeID/Email/Phone',
-            suffixIcon: Icon(Icons.check_circle, color: Colors.pink),
           ),
         ),
         SizedBox(height: 16),
@@ -123,7 +157,14 @@ class _LoginPageState extends State<LoginPage> {
         SizedBox(height: 12),
         Row(
           children: [
-            Checkbox(value: true, onChanged: (_) {}),
+            Checkbox(
+              value: _rememberMe,
+              onChanged: (value) {
+                setState(() {
+                  _rememberMe = value ?? false;
+                });
+              },
+            ),
             Text('Remember me ?'),
             Spacer(),
             TextButton(
