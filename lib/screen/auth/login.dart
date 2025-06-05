@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'main.dart';
+import './register.dart';
 import 'package:flutter/gestures.dart';
 
 
