@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../widgets/sidebar.dart';
-import '../../widgets/task_card.dart';
-import '../../widgets/stats_card.dart';
-import '../../widgets/item_list.dart';
+import '../../widgets/dashboard/sidebar.dart';
+import '../../widgets/dashboard/task_card.dart';
+import '../../widgets/dashboard/stats_card.dart';
+import '../../widgets/dashboard/item_list.dart';
+
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
 
@@ -46,12 +47,24 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Tasks Section
-                        _buildTasksSection(),
-                        const SizedBox(height: 24),
+                        // Tasks Section and Stats Cards side by side
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Tasks Section (wider)
+                            Expanded(
+                              flex: 3, // Takes 3/5 of the available width
+                              child: _buildTasksSection(),
+                            ),
+                            const SizedBox(width: 24),
 
-                        // Stats Cards
-                        _buildStatsCards(),
+                            // Stats Cards (vertical layout)
+                            Expanded(
+                              flex: 2, // Takes 2/5 of the available width
+                              child: _buildStatsCardsVertical(),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 32),
 
                         // Open Item List
@@ -188,10 +201,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'ndap',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
+              const Text('ndap', style: TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
         ],
@@ -268,6 +278,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  // ignore: unused_element
   Widget _buildStatsCards() {
     return Row(
       children: [
@@ -275,7 +286,7 @@ class _DashboardPageState extends State<DashboardPage> {
           child: StatsCard(
             title: 'Outstanding PO',
             value: '3',
-            valueColor: Color(0xFFD23F8D),
+            valueColor: const Color(0xFFD23F8D),
           ),
         ),
         const SizedBox(width: 16),
@@ -283,7 +294,7 @@ class _DashboardPageState extends State<DashboardPage> {
           child: StatsCard(
             title: 'Outstanding Direct Purchase',
             value: '5',
-            valueColor: Color(0xFFD23F8D),
+            valueColor: const Color(0xFFD23F8D),
           ),
         ),
         const SizedBox(width: 16),
@@ -291,7 +302,135 @@ class _DashboardPageState extends State<DashboardPage> {
           child: StatsCard(
             title: 'Outstanding Transfer Out',
             value: '8',
-            valueColor: Color(0xFFD23F8D),
+            valueColor: const Color(0xFFD23F8D),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // New method for vertical stats cards
+  Widget _buildStatsCardsVertical() {
+    return Column(
+      children: [
+        // First row - 2 cards
+        Row(
+          children: [
+            // Outstanding PO
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Outstanding PO',
+                      style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '3',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFD23F8D),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+
+            // Outstanding Direct Purchase
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Outstanding Direct Purchase',
+                      style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '5',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFD23F8D),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Second row - 1 card
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              Text(
+                'Outstanding Transfer Out',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[700],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '8',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFD23F8D),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
