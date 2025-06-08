@@ -126,36 +126,49 @@ class _SidebarState extends State<Sidebar> {
                     },
                   ),
                   
-                  // Submenu items for Purchasing
-                  if (isPurchasingExpanded) ...[
-                    _buildSubmenuItem(
-                      title: 'Direct Purchase',
-                      isActive: activeSubmenuItem == 'Direct Purchase',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'Direct Purchase';
-                        });
-                      },
+                  // Animated Submenu items for Purchasing
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    height: isPurchasingExpanded ? null : 0,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 250),
+                      opacity: isPurchasingExpanded ? 1.0 : 0.0,
+                      child: isPurchasingExpanded
+                          ? Column(
+                              children: [
+                                _buildSubmenuItem(
+                                  title: 'Direct Purchase',
+                                  isActive: activeSubmenuItem == 'Direct Purchase',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'Direct Purchase';
+                                    });
+                                  },
+                                ),
+                                _buildSubmenuItem(
+                                  title: 'Inbound MTP',
+                                  isActive: activeSubmenuItem == 'Inbound MTP',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'Inbound MTP';
+                                    });
+                                  },
+                                ),
+                                _buildSubmenuItem(
+                                  title: 'GRPO',
+                                  isActive: activeSubmenuItem == 'GRPO',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'GRPO';
+                                    });
+                                  },
+                                ),
+                              ],
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                    _buildSubmenuItem(
-                      title: 'Inbound MTP',
-                      isActive: activeSubmenuItem == 'Inbound MTP',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'Inbound MTP';
-                        });
-                      },
-                    ),
-                    _buildSubmenuItem(
-                      title: 'GRPO',
-                      isActive: activeSubmenuItem == 'GRPO',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'GRPO';
-                        });
-                      },
-                    ),
-                  ],
+                  ),
                   
                   // Stock Management with dropdown
                   _buildMenuItem(
@@ -172,54 +185,67 @@ class _SidebarState extends State<Sidebar> {
                     },
                   ),
                   
-                  // Submenu items for Stock Management
-                  if (isStockManagementExpanded) ...[
-                    _buildSubmenuItem(
-                      title: 'Transfer Stock',
-                      isActive: activeSubmenuItem == 'Transfer Stock',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'Transfer Stock';
-                        });
-                      },
+                  // Animated Submenu items for Stock Management
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    height: isStockManagementExpanded ? null : 0,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 250),
+                      opacity: isStockManagementExpanded ? 1.0 : 0.0,
+                      child: isStockManagementExpanded
+                          ? Column(
+                              children: [
+                                _buildSubmenuItem(
+                                  title: 'Transfer Stock',
+                                  isActive: activeSubmenuItem == 'Transfer Stock',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'Transfer Stock';
+                                    });
+                                  },
+                                ),
+                                _buildSubmenuItem(
+                                  title: 'Material Request',
+                                  isActive: activeSubmenuItem == 'Material Request',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'Material Request';
+                                    });
+                                  },
+                                ),
+                                _buildSubmenuItem(
+                                  title: 'Stock Opname',
+                                  isActive: activeSubmenuItem == 'Stock Opname',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'Stock Opname';
+                                    });
+                                  },
+                                ),
+                                _buildSubmenuItem(
+                                  title: 'Material Calculate',
+                                  isActive: activeSubmenuItem == 'Material Calculate',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'Material Calculate';
+                                    });
+                                  },
+                                ),
+                                _buildSubmenuItem(
+                                  title: 'Waste',
+                                  isActive: activeSubmenuItem == 'Waste',
+                                  onTap: () {
+                                    setState(() {
+                                      activeSubmenuItem = 'Waste';
+                                    });
+                                  },
+                                ),
+                              ],
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                    _buildSubmenuItem(
-                      title: 'Material Request',
-                      isActive: activeSubmenuItem == 'Material Request',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'Material Request';
-                        });
-                      },
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Stock Opname',
-                      isActive: activeSubmenuItem == 'Stock Opname',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'Stock Opname';
-                        });
-                      },
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Material Calculate',
-                      isActive: activeSubmenuItem == 'Material Calculate',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'Material Calculate';
-                        });
-                      },
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Waste',
-                      isActive: activeSubmenuItem == 'Waste',
-                      onTap: () {
-                        setState(() {
-                          activeSubmenuItem = 'Waste';
-                        });
-                      },
-                    ),
-                  ],
+                  ),
                   
                   _buildMenuItem(
                     icon: Icons.bar_chart_outlined,
