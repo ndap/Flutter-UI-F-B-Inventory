@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'screen/dashboard/dashboard.dart';
+import 'screen/dashboard/account_and_setting.dart';
+import 'screen/dashboard/material_request.dart';
+import 'screen/dashboard/direct_purchase.dart';
 
 void main() {
   runApp(const MyApp());
@@ -73,7 +76,7 @@ class MyApp extends StatelessWidget {
       ),
       // Start with the dashboard page directly for now
       // In a real app, you might want to check authentication status first
-      home: const DashboardPage(),
+      home: const MaterialRequestPage(),
     );
   }
 }
