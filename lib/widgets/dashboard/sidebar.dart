@@ -1,17 +1,261 @@
 import 'package:flutter/material.dart';
+import '../../screen/dashboard/dashboard.dart';
+import '../../screen/dashboard/account_and_setting.dart';
+import '../../screen/dashboard/material_request.dart';
+import '../../screen/dashboard/grpo.dart';
+import '../../screen/dashboard/direct_purchase.dart';
+import '../../screen/dashboard/stock_opname.dart';
+import '../../screen/dashboard/transfer_stock.dart';
+import '../../screen/dashboard/waste.dart';
 
 class Sidebar extends StatefulWidget {
-  const Sidebar({super.key});
+  final String? currentRoute; 
+  
+  const Sidebar({super.key, this.currentRoute});
 
   @override
   State<Sidebar> createState() => _SidebarState();
 }
 
-class _SidebarState extends State<Sidebar> {
+class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
-  String activeMenuItem = 'Dashboard';
+  String activeMenuItem = '';
   String? activeSubmenuItem;
+  
+  late AnimationController _purchasingController;
+  late AnimationController _stockController;
+  late Animation<double> _purchasingAnimation;
+  late Animation<double> _stockAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    // Initialize animation controllers
+    _purchasingController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _stockController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    
+    _purchasingAnimation = CurvedAnimation(
+      parent: _purchasingController,
+      curve: Curves.easeInOut,
+    );
+    _stockAnimation = CurvedAnimation(
+      parent: _stockController,
+      curve: Curves.easeInOut,
+    );
+    
+    _setActiveMenuFromRoute();
+  }
+
+  @override
+  void didUpdateWidget(Sidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentRoute != widget.currentRoute) {
+      _setActiveMenuFromRoute();
+    }
+  }
+
+  @override
+  void dispose() {
+    _purchasingController.dispose();
+    _stockController.dispose();
+    super.dispose();
+  }
+
+  void _setActiveMenuFromRoute() {
+    String currentRoute = widget.currentRoute ?? '';
+    
+    // Reset states
+    activeMenuItem = '';
+    activeSubmenuItem = null;
+    isPurchasingExpanded = false;
+    isStockManagementExpanded = false;
+    
+    switch (currentRoute) {
+      case '/dashboard':
+        activeMenuItem = 'Dashboard';
+        break;
+      case '/direct_purchase':
+        activeMenuItem = 'Purchasing';
+        activeSubmenuItem = 'Direct Purchase';
+        isPurchasingExpanded = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _purchasingController.forward();
+        });
+        break;
+      case '/grpo':
+        activeMenuItem = 'Purchasing';
+        activeSubmenuItem = 'GRPO';
+        isPurchasingExpanded = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _purchasingController.forward();
+        });
+        break;
+      case '/transfer_stock':
+        activeMenuItem = 'Stock Management';
+        activeSubmenuItem = 'Transfer Stock';
+        isStockManagementExpanded = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _stockController.forward();
+        });
+        break;
+      case '/material_request':
+        activeMenuItem = 'Stock Management';
+        activeSubmenuItem = 'Material Request';
+        isStockManagementExpanded = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _stockController.forward();
+        });
+        break;
+      case '/stock_opname':
+        activeMenuItem = 'Stock Management';
+        activeSubmenuItem = 'Stock Opname';
+        isStockManagementExpanded = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _stockController.forward();
+        });
+        break;
+      case '/waste':
+        activeMenuItem = 'Stock Management';
+        activeSubmenuItem = 'Waste';
+        isStockManagementExpanded = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _stockController.forward();
+        });
+        break;
+      case '/account_settings':
+        activeMenuItem = 'Account & Settings';
+        break;
+      case '/inventory_report':
+        activeMenuItem = 'Inventory Report';
+        break;
+      case '/help':
+        activeMenuItem = 'Help';
+        break;
+      default:
+        activeMenuItem = 'Dashboard';
+        break;
+    }
+    
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _navigateToPage(String route, Widget page, {String? submenuItem, String? parentMenu}) {
+    // Update state immediately for better UX
+    setState(() {
+      if (parentMenu != null) {
+        activeMenuItem = parentMenu;
+        if (submenuItem != null) {
+          activeSubmenuItem = submenuItem;
+          // Keep appropriate dropdown expanded
+          if (parentMenu == 'Purchasing') {
+            isPurchasingExpanded = true;
+            _purchasingController.forward();
+            // Close stock management
+            if (isStockManagementExpanded) {
+              isStockManagementExpanded = false;
+              _stockController.reverse();
+            }
+          } else if (parentMenu == 'Stock Management') {
+            isStockManagementExpanded = true;
+            _stockController.forward();
+            // Close purchasing
+            if (isPurchasingExpanded) {
+              isPurchasingExpanded = false;
+              _purchasingController.reverse();
+            }
+          }
+        }
+      } else {
+        // Main menu item
+        if (route == '/dashboard') {
+          activeMenuItem = 'Dashboard';
+        } else if (route == '/account_settings') {
+          activeMenuItem = 'Account & Settings';
+        } else if (route == '/inventory_report') {
+          activeMenuItem = 'Inventory Report';
+        } else if (route == '/help') {
+          activeMenuItem = 'Help';
+        }
+        
+        activeSubmenuItem = null;
+        // Close all dropdowns for main menu items
+        isPurchasingExpanded = false;
+        isStockManagementExpanded = false;
+        _purchasingController.reverse();
+        _stockController.reverse();
+      }
+    });
+
+    // Navigate to page
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => page,
+        settings: RouteSettings(name: route),
+      ),
+    );
+  }
+
+  void _togglePurchasing() {
+    setState(() {
+      isPurchasingExpanded = !isPurchasingExpanded;
+      
+      if (isPurchasingExpanded) {
+        activeMenuItem = 'Purchasing';
+        _purchasingController.forward();
+        // Close stock management if it's open
+        if (isStockManagementExpanded) {
+          isStockManagementExpanded = false;
+          _stockController.reverse();
+        }
+      } else {
+        _purchasingController.reverse();
+        activeSubmenuItem = null;
+      }
+    });
+  }
+
+  void _toggleStockManagement() {
+    setState(() {
+      isStockManagementExpanded = !isStockManagementExpanded;
+      
+      if (isStockManagementExpanded) {
+        activeMenuItem = 'Stock Management';
+        _stockController.forward();
+        // Close purchasing if it's open
+        if (isPurchasingExpanded) {
+          isPurchasingExpanded = false;
+          _purchasingController.reverse();
+        }
+      } else {
+        _stockController.reverse();
+        activeSubmenuItem = null;
+      }
+    });
+  }
+
+  // Helper methods to check active states
+  bool _isMainMenuActive(String menuTitle) {
+    return activeMenuItem == menuTitle && activeSubmenuItem == null;
+  }
+
+  bool _isSubmenuActive(String submenuTitle) {
+    return activeSubmenuItem == submenuTitle;
+  }
+
+  bool _isParentMenuActive(String menuTitle) {
+    return activeMenuItem == menuTitle;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,12 +346,9 @@ class _SidebarState extends State<Sidebar> {
                   _buildMenuItem(
                     icon: Icons.home_outlined,
                     title: 'Dashboard',
-                    isActive: activeMenuItem == 'Dashboard',
+                    isActive: _isMainMenuActive('Dashboard'),
                     onTap: () {
-                      setState(() {
-                        activeMenuItem = 'Dashboard';
-                        activeSubmenuItem = null;
-                      });
+                      _navigateToPage('/dashboard', const DashboardPage());
                     },
                   ),
                   
@@ -115,58 +356,56 @@ class _SidebarState extends State<Sidebar> {
                   _buildMenuItem(
                     icon: Icons.shopping_cart_outlined,
                     title: 'Purchasing',
-                    isActive: activeMenuItem == 'Purchasing',
+                    isActive: _isParentMenuActive('Purchasing'),
                     hasSubmenu: true,
                     isExpanded: isPurchasingExpanded,
-                    onTap: () {
-                      setState(() {
-                        isPurchasingExpanded = !isPurchasingExpanded;
-                        activeMenuItem = 'Purchasing';
-                      });
-                    },
+                    onTap: _togglePurchasing,
                   ),
                   
                   // Animated Submenu items for Purchasing
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                    height: isPurchasingExpanded ? null : 0,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 250),
-                      opacity: isPurchasingExpanded ? 1.0 : 0.0,
-                      child: isPurchasingExpanded
-                          ? Column(
-                              children: [
-                                _buildSubmenuItem(
-                                  title: 'Direct Purchase',
-                                  isActive: activeSubmenuItem == 'Direct Purchase',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'Direct Purchase';
-                                    });
-                                  },
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Inbound MTP',
-                                  isActive: activeSubmenuItem == 'Inbound MTP',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'Inbound MTP';
-                                    });
-                                  },
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'GRPO',
-                                  isActive: activeSubmenuItem == 'GRPO',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'GRPO';
-                                    });
-                                  },
-                                ),
-                              ],
-                            )
-                          : const SizedBox.shrink(),
+                  SizeTransition(
+                    sizeFactor: _purchasingAnimation,
+                    child: FadeTransition(
+                      opacity: _purchasingAnimation,
+                      child: Column(
+                        children: [
+                          _buildSubmenuItem(
+                            title: 'Direct Purchase',
+                            isActive: _isSubmenuActive('Direct Purchase'),
+                            onTap: () {
+                              _navigateToPage(
+                                '/direct_purchase', 
+                                const DirectPurchase(), 
+                                submenuItem: 'Direct Purchase',
+                                parentMenu: 'Purchasing'
+                              );
+                            },
+                          ),
+                          _buildSubmenuItem(
+                            title: 'Inbound MTP',
+                            isActive: _isSubmenuActive('Inbound MTP'),
+                            onTap: () {
+                              setState(() {
+                                activeMenuItem = 'Purchasing';
+                                activeSubmenuItem = 'Inbound MTP';
+                              });
+                              // Tambahkan navigasi ke halaman Inbound MTP jika ada
+                            },
+                          ),
+                          _buildSubmenuItem(
+                            title: 'GRPO',
+                            isActive: _isSubmenuActive('GRPO'),
+                            onTap: () {
+                              _navigateToPage(
+                                '/grpo', 
+                                const GRPO(), 
+                                submenuItem: 'GRPO',
+                                parentMenu: 'Purchasing'
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   
@@ -174,88 +413,99 @@ class _SidebarState extends State<Sidebar> {
                   _buildMenuItem(
                     icon: Icons.inventory_2_outlined,
                     title: 'Stock Management',
-                    isActive: activeMenuItem == 'Stock Management',
+                    isActive: _isParentMenuActive('Stock Management'),
                     hasSubmenu: true,
                     isExpanded: isStockManagementExpanded,
-                    onTap: () {
-                      setState(() {
-                        isStockManagementExpanded = !isStockManagementExpanded;
-                        activeMenuItem = 'Stock Management';
-                      });
-                    },
+                    onTap: _toggleStockManagement,
                   ),
                   
                   // Animated Submenu items for Stock Management
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                    height: isStockManagementExpanded ? null : 0,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 250),
-                      opacity: isStockManagementExpanded ? 1.0 : 0.0,
-                      child: isStockManagementExpanded
-                          ? Column(
-                              children: [
-                                _buildSubmenuItem(
-                                  title: 'Transfer Stock',
-                                  isActive: activeSubmenuItem == 'Transfer Stock',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'Transfer Stock';
-                                    });
-                                  },
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Material Request',
-                                  isActive: activeSubmenuItem == 'Material Request',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'Material Request';
-                                    });
-                                  },
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Stock Opname',
-                                  isActive: activeSubmenuItem == 'Stock Opname',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'Stock Opname';
-                                    });
-                                  },
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Material Calculate',
-                                  isActive: activeSubmenuItem == 'Material Calculate',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'Material Calculate';
-                                    });
-                                  },
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Waste',
-                                  isActive: activeSubmenuItem == 'Waste',
-                                  onTap: () {
-                                    setState(() {
-                                      activeSubmenuItem = 'Waste';
-                                    });
-                                  },
-                                ),
-                              ],
-                            )
-                          : const SizedBox.shrink(),
+                  SizeTransition(
+                    sizeFactor: _stockAnimation,
+                    child: FadeTransition(
+                      opacity: _stockAnimation,
+                      child: Column(
+                        children: [
+                          _buildSubmenuItem(
+                            title: 'Transfer Stock',
+                            isActive: _isSubmenuActive('Transfer Stock'),
+                            onTap: () {
+                              _navigateToPage(
+                                '/transfer_stock', 
+                                const TransferStock(), 
+                                submenuItem: 'Transfer Stock',
+                                parentMenu: 'Stock Management'
+                              );
+                            },
+                          ),
+                          _buildSubmenuItem(
+                            title: 'Material Request',
+                            isActive: _isSubmenuActive('Material Request'),
+                            onTap: () {
+                              _navigateToPage(
+                                '/material_request', 
+                                const MaterialRequestPage(), 
+                                submenuItem: 'Material Request',
+                                parentMenu: 'Stock Management'
+                              );
+                            },
+                          ),
+                          _buildSubmenuItem(
+                            title: 'Stock Opname',
+                            isActive: _isSubmenuActive('Stock Opname'),
+                            onTap: () {
+                              _navigateToPage(
+                                '/stock_opname', 
+                                const StockOPName(), 
+                                submenuItem: 'Stock Opname',
+                                parentMenu: 'Stock Management'
+                              );
+                            },
+                          ),
+                          _buildSubmenuItem(
+                            title: 'Material Calculate',
+                            isActive: _isSubmenuActive('Material Calculate'),
+                            onTap: () {
+                              setState(() {
+                                activeMenuItem = 'Stock Management';
+                                activeSubmenuItem = 'Material Calculate';
+                              });
+                              // Tambahkan navigasi ke halaman Material Calculate jika ada
+                            },
+                          ),
+                          _buildSubmenuItem(
+                            title: 'Waste',
+                            isActive: _isSubmenuActive('Waste'),
+                            onTap: () {
+                              _navigateToPage(
+                                '/waste', 
+                                const WastePage(), 
+                                submenuItem: 'Waste',
+                                parentMenu: 'Stock Management'
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   
                   _buildMenuItem(
                     icon: Icons.bar_chart_outlined,
                     title: 'Inventory Report',
-                    isActive: activeMenuItem == 'Inventory Report',
+                    isActive: _isMainMenuActive('Inventory Report'),
                     onTap: () {
                       setState(() {
                         activeMenuItem = 'Inventory Report';
                         activeSubmenuItem = null;
+                        // Close all dropdowns
+                        isPurchasingExpanded = false;
+                        isStockManagementExpanded = false;
+                        _purchasingController.reverse();
+                        _stockController.reverse();
                       });
+                      // Tambahkan navigasi ke halaman Inventory Report jika ada
+                      // _navigateToPage('/inventory_report', const InventoryReportPage());
                     },
                   ),
                   
@@ -277,24 +527,28 @@ class _SidebarState extends State<Sidebar> {
                   _buildMenuItem(
                     icon: Icons.settings_outlined,
                     title: 'Account & Settings',
-                    isActive: activeMenuItem == 'Account & Settings',
+                    isActive: _isMainMenuActive('Account & Settings'),
                     onTap: () {
-                      setState(() {
-                        activeMenuItem = 'Account & Settings';
-                        activeSubmenuItem = null;
-                      });
+                      _navigateToPage('/account_settings', const AccountSettingsPage());
                     },
                   ),
                   
                   _buildMenuItem(
                     icon: Icons.help_outline,
                     title: 'Help',
-                    isActive: activeMenuItem == 'Help',
+                    isActive: _isMainMenuActive('Help'),
                     onTap: () {
                       setState(() {
                         activeMenuItem = 'Help';
                         activeSubmenuItem = null;
+                        // Close all dropdowns
+                        isPurchasingExpanded = false;
+                        isStockManagementExpanded = false;
+                        _purchasingController.reverse();
+                        _stockController.reverse();
                       });
+                      // Tambahkan navigasi ke halaman Help jika ada
+                      // _navigateToPage('/help', const HelpPage());
                     },
                   ),
                   
@@ -306,7 +560,7 @@ class _SidebarState extends State<Sidebar> {
                     textColor: Colors.red,
                     iconColor: Colors.red,
                     onTap: () {
-                      // Handle logout
+                      _showLogoutDialog();
                     },
                   ),
                   
@@ -367,6 +621,32 @@ class _SidebarState extends State<Sidebar> {
     );
   }
 
+  void _showLogoutDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Logout'),
+          content: const Text('Apakah Anda yakin ingin logout?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                // Implementasi logout logic di sini
+                // Contoh: Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+              },
+              child: const Text('Logout', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildMenuItem({
     required IconData icon,
     required String title,
@@ -398,11 +678,15 @@ class _SidebarState extends State<Sidebar> {
           ),
         ),
         trailing: hasSubmenu 
-            ? Icon(
-                isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, 
-                size: 18,
-                color: Colors.grey,
-              ) 
+            ? AnimatedRotation(
+                turns: isExpanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 300),
+                child: Icon(
+                  Icons.keyboard_arrow_down, 
+                  size: 18,
+                  color: isActive ? Colors.pink : Colors.grey,
+                ),
+              )
             : null,
         dense: true,
         visualDensity: const VisualDensity(horizontal: 0, vertical: -2),

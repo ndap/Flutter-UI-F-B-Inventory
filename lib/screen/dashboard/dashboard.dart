@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/task_card.dart';
-import '../../widgets/dashboard/stats_card.dart';
 import '../../widgets/dashboard/item_list.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -13,78 +12,104 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   final TextEditingController _searchController = TextEditingController();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      body: Row(
-        children: [
-          // Sidebar
-          const Sidebar(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        bool isDesktop = constraints.maxWidth > 1024;
+        bool isMobile = constraints.maxWidth <= 768;
+        bool showSidebar = isDesktop;
 
-          // Main Content
-          Expanded(
-            child: Column(
-              children: [
-                // Top Navigation Bar
-                _buildTopNavBar(),
+        return Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: const Color(0xFFF5F5F5),
+          drawer: !showSidebar ? const Sidebar() : null,
+          body: Row(
+            children: [
+              // Sidebar - only show on desktop
+              if (showSidebar) const Sidebar(),
 
-                // Dashboard Content
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Dashboard Title
-                        const Text(
-                          'Dashboard',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF333333),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
+              // Main Content
+              Expanded(
+                child: Column(
+                  children: [
+                    // Top Navigation Bar
+                    _buildTopNavBar(!showSidebar),
 
-                        // Tasks Section and Stats Cards side by side
-                        Row(
+                    // Dashboard Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(isMobile ? 16 : 24),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Tasks Section (wider)
-                            Expanded(
-                              flex: 3, // Takes 3/5 of the available width
-                              child: _buildTasksSection(),
+                            // Dashboard Title
+                            const Text(
+                              'Dashboard',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF333333),
+                              ),
                             ),
-                            const SizedBox(width: 24),
+                            const SizedBox(height: 24),
 
-                            // Stats Cards (vertical layout)
-                            Expanded(
-                              flex: 2, // Takes 2/5 of the available width
-                              child: _buildStatsCardsVertical(),
-                            ),
+                            // For mobile, stack the sections vertically
+                            if (isMobile) ...[
+                              _buildTasksSection(),
+                              const SizedBox(height: 24),
+                              _buildStatsCardsMobile(),
+                            ] else ...[
+                              // For tablet and desktop, use side-by-side layout
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Tasks Section (wider)
+                                  Expanded(
+                                    flex: 3, // Takes 3/5 of the available width
+                                    child: _buildTasksSection(),
+                                  ),
+                                  const SizedBox(width: 24),
+
+                                  // Stats Cards (vertical layout)
+                                  Expanded(
+                                    flex: 2, // Takes 2/5 of the available width
+                                    child: _buildStatsCardsVertical(),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            
+                            const SizedBox(height: 32),
+
+                            // Open Item List
+                            const ItemListSection(),
                           ],
                         ),
-                        const SizedBox(height: 32),
-
-                        // Open Item List
-                        const ItemListSection(),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      }
     );
   }
 
-  Widget _buildTopNavBar() {
+  Widget _buildTopNavBar(bool isMobile) {
     return Container(
       height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
       decoration: const BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -97,6 +122,15 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
       child: Row(
         children: [
+          // Hamburger menu for mobile and tablet
+          if (isMobile)
+            IconButton(
+              icon: const Icon(Icons.menu),
+              onPressed: () {
+                _scaffoldKey.currentState?.openDrawer();
+              },
+            ),
+
           // Search Bar
           Expanded(
             child: Container(
@@ -186,24 +220,37 @@ class _DashboardPageState extends State<DashboardPage> {
 
           const SizedBox(width: 16),
 
-          // User Profile
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: Theme.of(context).primaryColor,
-                child: const Text(
-                  'ND',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
+          // User Profile - simplified for mobile
+          if (isMobile)
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: Theme.of(context).primaryColor,
+              child: const Text(
+                'ND',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(width: 8),
-              const Text('ndap', style: TextStyle(fontWeight: FontWeight.w500)),
-            ],
-          ),
+            )
+          else
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: Theme.of(context).primaryColor,
+                  child: const Text(
+                    'ND',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text('ndap', style: TextStyle(fontWeight: FontWeight.w500)),
+              ],
+            ),
         ],
       ),
     );
@@ -278,38 +325,100 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // ignore: unused_element
-  Widget _buildStatsCards() {
-    return Row(
+  // Stats cards for mobile view - vertical layout with action buttons
+  Widget _buildStatsCardsMobile() {
+    return Column(
       children: [
-        Expanded(
-          child: StatsCard(
-            title: 'Outstanding PO',
-            value: '3',
-            valueColor: const Color(0xFFD23F8D),
-          ),
+        // Outstanding PO
+        _buildMobileStatsCard(
+          title: 'Outstanding PO',
+          value: '3',
+          onPressed: () {
+            _navigateToPOPage();
+          },
         ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: StatsCard(
-            title: 'Outstanding Direct Purchase',
-            value: '5',
-            valueColor: const Color(0xFFD23F8D),
-          ),
+        const SizedBox(height: 16),
+
+        // Outstanding Direct Purchase
+        _buildMobileStatsCard(
+          title: 'Outstanding Direct Purchase',
+          value: '5',
+          onPressed: () {
+            _navigateToDirectPurchasePage();
+          },
         ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: StatsCard(
-            title: 'Outstanding Transfer Out',
-            value: '8',
-            valueColor: const Color(0xFFD23F8D),
-          ),
+        const SizedBox(height: 16),
+
+        // Outstanding Transfer Out
+        _buildMobileStatsCard(
+          title: 'Outstanding Transfer Out',
+          value: '8',
+          onPressed: () {
+            _navigateToTransferOutPage();
+          },
         ),
       ],
     );
   }
 
-  // New method for vertical stats cards
+  // Mobile stats card with action button
+  Widget _buildMobileStatsCard({
+    required String title,
+    required String value,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFD23F8D),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: onPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFD23F8D),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text('View'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Vertical stats cards for desktop/tablet
   Widget _buildStatsCardsVertical() {
     return Column(
       children: [
@@ -318,74 +427,20 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             // Outstanding PO
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Outstanding PO',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '3',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFD23F8D),
-                      ),
-                    ),
-                  ],
-                ),
+              child: _buildStatsCardWithAction(
+                title: 'Outstanding PO',
+                value: '3',
+                onPressed: _navigateToPOPage,
               ),
             ),
             const SizedBox(width: 16),
 
             // Outstanding Direct Purchase
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Outstanding Direct Purchase',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '5',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFD23F8D),
-                      ),
-                    ),
-                  ],
-                ),
+              child: _buildStatsCardWithAction(
+                title: 'Outstanding Direct Purchase',
+                value: '5',
+                onPressed: _navigateToDirectPurchasePage,
               ),
             ),
           ],
@@ -393,47 +448,97 @@ class _DashboardPageState extends State<DashboardPage> {
         const SizedBox(height: 16),
 
         // Second row - 1 card
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Text(
-                'Outstanding Transfer Out',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[700],
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '8',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFD23F8D),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _buildStatsCardWithAction(
+          title: 'Outstanding Transfer Out',
+          value: '8',
+          onPressed: _navigateToTransferOutPage,
         ),
       ],
     );
+  }
+
+  // Stats card with action button for desktop/tablet
+  Widget _buildStatsCardWithAction({
+    required String title,
+    required String value,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFD23F8D),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: onPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFD23F8D),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text('View'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Navigation functions for the buttons
+  void _navigateToPOPage() {
+    // Navigate to PO page
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Navigating to Purchase Orders')),
+    );
+    // In a real app, you would use Navigator to navigate to the PO page
+    // Navigator.push(context, MaterialPageRoute(builder: (context) => POPage()));
+  }
+
+  void _navigateToDirectPurchasePage() {
+    // Navigate to Direct Purchase page
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Navigating to Direct Purchase')),
+    );
+    // In a real app, you would use Navigator to navigate to the Direct Purchase page
+    // Navigator.push(context, MaterialPageRoute(builder: (context) => DirectPurchasePage()));
+  }
+
+  void _navigateToTransferOutPage() {
+    // Navigate to Transfer Out page
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Navigating to Transfer Out')),
+    );
+    // In a real app, you would use Navigator to navigate to the Transfer Out page
+    // Navigator.push(context, MaterialPageRoute(builder: (context) => TransferOutPage()));
   }
 }
