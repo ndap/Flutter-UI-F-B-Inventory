@@ -78,9 +78,9 @@ class _ItemListSectionState extends State<ItemListSection>
             ),
             child: TabBar(
               controller: _tabController,
-              labelColor: Theme.of(context).primaryColor,
+              labelColor: const Color(0xFFE91E63), // Also updated this to match
               unselectedLabelColor: Colors.grey[600],
-              indicatorColor: Theme.of(context).primaryColor,
+              indicatorColor: const Color(0xFFE91E63),
               indicatorWeight: 3,
               tabs: const [
                 Tab(text: 'PO'),

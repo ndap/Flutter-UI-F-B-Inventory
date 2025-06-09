@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../widgets/dashboard/sidebar.dart';
+import '../../widgets/dashboard/mobile_drawer.dart';
+import '../../widgets/dashboard/top_nav_bar.dart';
+import '../../utils/responsive.dart';
 
 class MaterialRequestPage extends StatefulWidget {
   const MaterialRequestPage({super.key});
@@ -13,60 +16,66 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _topSearchController = TextEditingController();
-  String _selectedPage = "1";
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   // Sample data for pending requests
-  final List<Map<String, dynamic>> _pendingRequests = [
-    {
-      'no': 'REQ-2024-0125',
-      'tanggal': '15/03/2024',
-      'outlet': 'HAUS Jakarta',
-      'qty': '100',
-      'dueDate': '15/03/2024',
-      'status': 'Pending Area Manager',
-    },
-    {
-      'no': 'REQ-2024-0125',
-      'tanggal': '15/03/2024',
-      'outlet': 'HAUS Bandung',
-      'qty': '100',
-      'dueDate': '15/03/2024',
-      'status': 'Pending Area Manager',
-    },
-    {
-      'no': 'REQ-2024-0125',
-      'tanggal': '15/03/2024',
-      'outlet': 'HAUS Surabaya',
-      'qty': '100',
-      'dueDate': '15/03/2024',
-      'status': 'Pending Area Manager',
-    },
-  ];
+  late List<Map<String, dynamic>> _pendingRequests;
 
   // Sample data for approved requests
-  final List<Map<String, dynamic>> _approvedRequests = [
-    {
-      'no': 'REQ-2024-0122',
-      'tanggal': '12/03/2024',
-      'outlet': 'HAUS Jakarta',
-      'qty': '75',
-      'dueDate': '12/03/2024',
-      'status': 'Approved',
-    },
-    {
-      'no': 'REQ-2024-0123',
-      'tanggal': '13/03/2024',
-      'outlet': 'HAUS Bandung',
-      'qty': '50',
-      'dueDate': '13/03/2024',
-      'status': 'Approved',
-    },
-  ];
+  late List<Map<String, dynamic>> _approvedRequests;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    
+    // Sample data for pending requests
+    _pendingRequests = [
+      {
+        'no': 'MR-001',
+        'tanggal': '01/05/2023',
+        'outlet': 'HAUS Jakarta',
+        'qty': '10',
+        'dueDate': '05/05/2023',
+        'status': 'Pending',
+      },
+      {
+        'no': 'MR-002',
+        'tanggal': '02/05/2023',
+        'outlet': 'HAUS Bandung',
+        'qty': '15',
+        'dueDate': '06/05/2023',
+        'status': 'Pending',
+      },
+      {
+        'no': 'MR-003',
+        'tanggal': '03/05/2023',
+        'outlet': 'HAUS Surabaya',
+        'qty': '8',
+        'dueDate': '07/05/2023',
+        'status': 'Pending',
+      },
+    ];
+    
+    // Sample data for approved requests
+    _approvedRequests = [
+      {
+        'no': 'MR-004',
+        'tanggal': '28/04/2023',
+        'outlet': 'HAUS Jakarta',
+        'qty': '12',
+        'dueDate': '02/05/2023',
+        'status': 'Approved Accounting',
+      },
+      {
+        'no': 'MR-005',
+        'tanggal': '29/04/2023',
+        'outlet': 'HAUS Bandung',
+        'qty': '7',
+        'dueDate': '03/05/2023',
+        'status': 'Approved Accounting',
+      },
+    ];
   }
 
   @override
@@ -79,223 +88,75 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
+    
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          bool isDesktop = constraints.maxWidth > 1024;
-          bool isTablet =
-              constraints.maxWidth > 768 && constraints.maxWidth <= 1024;
-          bool isMobile = constraints.maxWidth <= 768;
-
-          return Row(
-            children: [
-              // Sidebar - hide on mobile and tablet
-              if (isDesktop) const Sidebar(),
-
-              // Main Content
-              Expanded(
-                child: Column(
-                  children: [
-                    // Top Navigation Bar
-                    _buildTopNavBar(isMobile),
-
-                    // Main Content Area
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.all(isMobile ? 16 : 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Page Title
-                            const Text(
-                              'Material Request',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF2C3E50),
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-
-                            // Material Request Content
-                            Expanded(
-                              child: _buildMaterialRequestContent(
-                                isMobile,
-                                isTablet,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
+      key: _scaffoldKey,
+      drawer: isMobile || isTablet ? const MobileDrawer() : null,
+      body: Responsive(
+        mobile: _buildMobileLayout(),
+        tablet: _buildTabletLayout(),
+        desktop: _buildDesktopLayout(),
       ),
     );
   }
 
-  Widget _buildTopNavBar(bool isMobile) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 16 : 24,
-        vertical: 16,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Search Bar
-          if (!isMobile)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 48),
-                child: Container(
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8F9FA),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE5E7EB)),
-                  ),
-                  child: TextField(
-                    controller: _topSearchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search transactions',
-                      hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: Color(0xFF9CA3AF),
-                        size: 20,
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-          // Notification Icons and Profile
-          Row(
-            children: [
-              _buildNotificationIcon(Icons.notifications_outlined, 3),
-              const SizedBox(width: 16),
-              _buildNotificationIcon(Icons.mail_outline, 1),
-              const SizedBox(width: 24),
-
-              // User Profile
-              Row(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 18,
-                          backgroundColor: const Color(0xFFE91E63),
-                          child: const Text(
-                            'JD',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!isMobile) ...[
-                    const SizedBox(width: 12),
-                    const Text(
-                      'John Doe',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: Color(0xFF374151),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNotificationIcon(IconData icon, int count) {
-    return Stack(
+  Widget _buildMobileLayout() {
+    return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8F9FA),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 20, color: const Color(0xFF6B7280)),
+        TopNavBar(
+          isMobile: true, 
+          scaffoldKey: _scaffoldKey,
+          showMenuButton: true, // Add this parameter
         ),
-        if (count > 0)
-          Positioned(
-            right: 4,
-            top: 4,
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: const BoxDecoration(
-                color: Color(0xFFEF4444),
-                shape: BoxShape.circle,
+        Expanded(
+          child: _buildMaterialRequestContent(true, false),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabletLayout() {
+    return Column(
+      children: [
+        TopNavBar(
+          isMobile: false, 
+          scaffoldKey: _scaffoldKey,
+          showMenuButton: true, // Add this parameter
+        ),
+        Expanded(
+          child: _buildMaterialRequestContent(false, true),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktopLayout() {
+    return Row(
+      children: [
+        const Sidebar(),
+        Expanded(
+          child: Column(
+            children: [
+              TopNavBar(
+                isMobile: false, 
+                scaffoldKey: _scaffoldKey,
+                showMenuButton: false, // Desktop doesn't need menu button
               ),
-              constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
-              child: Center(
-                child: Text(
-                  count.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+              Expanded(
+                child: _buildMaterialRequestContent(false, false),
               ),
-            ),
+            ],
           ),
+        ),
       ],
     );
   }
 
   Widget _buildMaterialRequestContent(bool isMobile, bool isTablet) {
     return Container(
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -308,10 +169,24 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Add Material Request Title
+          Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Text(
+              "Material Request",
+              style: TextStyle(
+                fontSize: isMobile ? 24 : 28,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF111827),
+              ),
+            ),
+          ),
+          
           // Header with Search and Actions
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -397,35 +272,22 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
 
           // Tabs
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFDF2F8),
-                borderRadius: BorderRadius.circular(24),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
               ),
-              child: TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  color: const Color(0xFFE91E63),
-                ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                labelColor: Colors.white,
-                unselectedLabelColor: const Color(0xFFE91E63),
-                labelStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-                tabs: [
-                  Tab(text: 'Pending Approval (${_pendingRequests.length})'),
-                  Tab(text: 'Approved (${_approvedRequests.length})'),
-                ],
-              ),
+            ),
+            child: TabBar(
+              controller: _tabController,
+              labelColor: const Color(0xFFE91E63),
+              unselectedLabelColor: const Color(0xFF6B7280),
+              indicatorColor: const Color(0xFFE91E63),
+              indicatorWeight: 3,
+              tabs: const [
+                Tab(text: 'Pending'),
+                Tab(text: 'Approved'),
+              ],
             ),
           ),
 
@@ -434,23 +296,106 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
             child: TabBarView(
               controller: _tabController,
               children: [
-                // Pending Approval Tab
-                _buildRequestTable(_pendingRequests, isMobile, isTablet),
-                // Approved Tab
-                _buildRequestTable(_approvedRequests, isMobile, isTablet),
+                // Pending Requests Tab
+                _pendingRequests.isEmpty
+                    ? const Center(child: Text('No pending requests'))
+                    : _buildRequestTable(_pendingRequests, isMobile, isTablet),
+
+                // Approved Requests Tab
+                _approvedRequests.isEmpty
+                    ? const Center(child: Text('No approved requests'))
+                    : _buildRequestTable(_approvedRequests, isMobile, isTablet),
               ],
             ),
           ),
 
           // Pagination
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
               ),
             ),
-            child: _buildPagination(),
+            child: isMobile
+                ? Column(
+                    children: [
+                      const Text(
+                        '1 - 10 of 13 Pages',
+                        style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildPaginationButton(Icons.chevron_left),
+                          _buildPaginationButton(Icons.chevron_right),
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        '1 - 10 of 13 Pages',
+                        style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _buildPaginationButton(Icons.chevron_left),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE91E63),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              '1',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: const Color(0xFFE5E7EB)),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              '2',
+                              style: TextStyle(color: Color(0xFF6B7280)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: const Color(0xFFE5E7EB)),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              '3',
+                              style: TextStyle(color: Color(0xFF6B7280)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildPaginationButton(Icons.chevron_right),
+                        ],
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -630,24 +575,28 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
   Widget _buildStatusCell(String status, {int flex = 1}) {
     return Expanded(
       flex: flex,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: status == 'Approved'
-              ? const Color(0xFFF0FDF4)
-              : const Color(0xFFFEF3C7),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Text(
-          status,
-          style: TextStyle(
-            fontSize: 12,
-            color: status == 'Approved'
-                ? const Color(0xFF16A34A)
-                : const Color(0xFFD97706),
-            fontWeight: FontWeight.w500,
+      child: Align(
+        alignment: Alignment.centerLeft, // Align the container to the left
+        child: Container(
+          width: 140, // Fixed width for the status container
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: status == 'Approved Accounting'
+                ? const Color(0xFFF0FDF4)
+                : const Color(0xFFFEF3C7),
+            borderRadius: BorderRadius.circular(16),
           ),
-          textAlign: TextAlign.center,
+          child: Text(
+            status,
+            style: TextStyle(
+              fontSize: 12,
+              color: status == 'Approved Accounting'
+                  ? const Color(0xFF16A34A)
+                  : const Color(0xFFD97706),
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
     );
@@ -709,7 +658,7 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
                     request['status'],
                     style: TextStyle(
                       fontSize: 12,
-                      color: request['status'] == 'Approved'
+                      color: request['status'] == 'Approved Accounting'
                           ? const Color(0xFF16A34A)
                           : const Color(0xFFD97706),
                       fontWeight: FontWeight.w500,
@@ -772,58 +721,6 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildPagination() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Text(
-          '1 - 10 of 13 Pages',
-          style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
-        ),
-        Row(
-          children: [
-            const Text(
-              'The page on',
-              style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: DropdownButton<String>(
-                value: _selectedPage,
-                icon: const Icon(Icons.keyboard_arrow_down, size: 20),
-                elevation: 8,
-                style: const TextStyle(color: Color(0xFF374151), fontSize: 14),
-                underline: Container(),
-                onChanged: (String? newValue) {
-                  setState(() {
-                    _selectedPage = newValue!;
-                  });
-                },
-                items: <String>['1', '2', '3'].map<DropdownMenuItem<String>>((
-                  String value,
-                ) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(value),
-                  );
-                }).toList(),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _buildPaginationButton(Icons.chevron_left),
-            const SizedBox(width: 8),
-            _buildPaginationButton(Icons.chevron_right),
-          ],
-        ),
-      ],
     );
   }
 
