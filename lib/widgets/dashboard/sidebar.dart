@@ -9,9 +9,10 @@ import '../../screen/dashboard/transfer_stock.dart';
 import '../../screen/dashboard/waste.dart';
 
 class Sidebar extends StatefulWidget {
-  final String? currentRoute; 
+  final String? currentRoute;
+  final VoidCallback? onNavigate;
   
-  const Sidebar({super.key, this.currentRoute});
+  const Sidebar({super.key, this.currentRoute, this.onNavigate});
 
   @override
   State<Sidebar> createState() => _SidebarState();
@@ -150,6 +151,11 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   }
 
   void _navigateToPage(String route, Widget page, {String? submenuItem, String? parentMenu}) {
+    // Call the onNavigate callback if provided (for mobile drawer)
+    if (widget.onNavigate != null) {
+      widget.onNavigate!();
+    }
+
     // Update state immediately for better UX
     setState(() {
       if (parentMenu != null) {
@@ -196,14 +202,17 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       }
     });
 
-    // Navigate to page
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => page,
-        settings: RouteSettings(name: route),
-      ),
-    );
+    // Use Future.delayed to ensure the drawer closes before navigation
+    Future.delayed(const Duration(milliseconds: 100), () {
+      // Navigate to page
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => page,
+          settings: RouteSettings(name: route),
+        ),
+      );
+    });
   }
 
   void _togglePurchasing() {
@@ -723,6 +732,8 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         dense: true,
         visualDensity: const VisualDensity(horizontal: 0, vertical: -3),
         onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+        minLeadingWidth: 20,
       ),
     );
   }
