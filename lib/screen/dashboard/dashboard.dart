@@ -32,77 +32,255 @@ class _DashboardPageState extends State<DashboardPage> {
           key: _scaffoldKey,
           backgroundColor: const Color(0xFFF5F5F5),
           drawer: !showSidebar ? const Sidebar() : null,
-          body: Row(
-            children: [
-              // Sidebar - only show on desktop
-              if (showSidebar) const Sidebar(),
+          body: SafeArea(
+            child: Row(
+              children: [
+                // Sidebar - only show on desktop
+                if (showSidebar) const Sidebar(),
 
-              // Main Content
-              Expanded(
-                child: Column(
-                  children: [
-                    // Top Navigation Bar
-                    _buildTopNavBar(!showSidebar),
+                // Main Content
+                Expanded(
+                  child: Column(
+                    children: [
+                      // Top Navigation Bar
+                      _buildTopNavBar(!showSidebar),
 
-                    // Dashboard Content
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.all(isMobile ? 16 : 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Dashboard Title
-                            const Text(
-                              'Dashboard',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF333333),
+                      // Dashboard Content
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.all(isMobile ? 16 : 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Dashboard Title
+                              const Text(
+                                'Dashboard',
+                                style: TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF333333),
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 24),
-
-                            // For mobile, stack the sections vertically
-                            if (isMobile) ...[
-                              _buildTasksSection(),
                               const SizedBox(height: 24),
-                              _buildStatsCardsMobile(),
-                            ] else ...[
-                              // For tablet and desktop, use side-by-side layout
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Tasks Section (wider)
-                                  Expanded(
-                                    flex: 3, // Takes 3/5 of the available width
-                                    child: _buildTasksSection(),
-                                  ),
-                                  const SizedBox(width: 24),
 
-                                  // Stats Cards (vertical layout)
-                                  Expanded(
-                                    flex: 2, // Takes 2/5 of the available width
-                                    child: _buildStatsCardsVertical(),
-                                  ),
-                                ],
-                              ),
+                              // For mobile, stack the sections vertically
+                              if (isMobile) ...[
+                                _buildTasksSection(),
+                                const SizedBox(height: 24),
+                                _buildStatsCardsMobile(),
+                              ] else ...[
+                                // For tablet and desktop, use side-by-side layout
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Tasks Section (wider)
+                                    Expanded(
+                                      flex: 3, // Takes 3/5 of the available width
+                                      child: _buildTasksSection(),
+                                    ),
+                                    const SizedBox(width: 24),
+
+                                    // Stats Cards (vertical layout)
+                                    Expanded(
+                                      flex: 2, // Takes 2/5 of the available width
+                                      child: _buildStatsCardsVertical(),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              
+                              const SizedBox(height: 32),
+
+                              // Open Item List - Use responsive version
+                              _buildResponsiveItemList(isMobile),
                             ],
-                            
-                            const SizedBox(height: 32),
-
-                            // Open Item List
-                            const ItemListSection(),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       }
+    );
+  }
+
+  // New method to handle responsive item list
+  Widget _buildResponsiveItemList(bool isMobile) {
+    if (isMobile) {
+      return _buildMobileItemList();
+    } else {
+      return const ItemListSection();
+    }
+  }
+
+  // Mobile-friendly item list using cards instead of a table
+  Widget _buildMobileItemList() {
+    // Sample data - in a real app, this would come from your data source
+    final items = [
+      {
+        'id': 'PO-2024-0125',
+        'date': '12/03/2024',
+        'supplier': 'PT. Karya Anugerah',
+        'amount': 'Rp 5,000,000',
+        'status': 'Pending'
+      },
+      {
+        'id': 'PO-2024-0126',
+        'date': '13/03/2024',
+        'supplier': 'PT. Maju Jaya',
+        'amount': 'Rp 3,500,000',
+        'status': 'Approved'
+      },
+      {
+        'id': 'PO-2024-0127',
+        'date': '14/03/2024',
+        'supplier': 'PT. Sentosa',
+        'amount': 'Rp 7,200,000',
+        'status': 'Pending'
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section title
+        const Padding(
+          padding: EdgeInsets.only(bottom: 16),
+          child: Text(
+            'Open Items',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        
+        // Item cards
+        ...items.map((item) => _buildItemCard(item)).toList(),
+        
+        // View more button
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Center(
+            child: TextButton.icon(
+              onPressed: () {},
+              icon: const Text('View More'),
+              label: const Icon(Icons.arrow_forward, size: 16),
+              style: TextButton.styleFrom(foregroundColor: Colors.grey[600]),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Individual item card for mobile view
+  Widget _buildItemCard(Map<String, dynamic> item) {
+    Color statusColor;
+    if (item['status'] == 'Approved') {
+      statusColor = Colors.green;
+    } else if (item['status'] == 'Pending') {
+      statusColor = Colors.orange;
+    } else {
+      statusColor = Colors.red;
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  item['id'],
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    item['status'],
+                    style: TextStyle(
+                      color: statusColor,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _buildInfoRow('Date', item['date']),
+            _buildInfoRow('Supplier', item['supplier']),
+            _buildInfoRow('Amount', item['amount']),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () {},
+                  child: const Text('Details'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFD23F8D),
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Process'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Helper method for item card info rows
+  Widget _buildInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 80,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 14,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -131,7 +309,7 @@ class _DashboardPageState extends State<DashboardPage> {
               },
             ),
 
-          // Search Bar
+          // Search Bar - Simplified for mobile
           Expanded(
             child: Container(
               height: 40,
@@ -143,7 +321,7 @@ class _DashboardPageState extends State<DashboardPage> {
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  hintText: 'Search transactions',
+                  hintText: isMobile ? 'Search' : 'Search transactions',
                   hintStyle: TextStyle(color: Colors.grey[400]),
                   prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
                   border: InputBorder.none,
@@ -186,37 +364,38 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
 
-          // Message Icon
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.email_outlined, size: 24),
-                onPressed: () {},
-              ),
-              Positioned(
-                right: 8,
-                top: 8,
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Text(
-                      '1',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+          // Message Icon - Hide on very small screens
+          if (!isMobile || MediaQuery.of(context).size.width > 360)
+            Stack(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.email_outlined, size: 24),
+                  onPressed: () {},
+                ),
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Text(
+                        '1',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
 
           const SizedBox(width: 16),
 
@@ -368,6 +547,7 @@ class _DashboardPageState extends State<DashboardPage> {
     required VoidCallback onPressed,
   }) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
