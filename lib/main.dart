@@ -8,6 +8,7 @@ import 'screen/dashboard/direct_purchase.dart';
 import 'screen/dashboard/stock_opname.dart';
 import 'screen/dashboard/transfer_stock.dart';
 import 'screen/dashboard/waste.dart';
+import 'screen/dashboard/inventory_report.dart'; // Make sure this file exists
 
 void main() {
   runApp(const MyApp());
@@ -78,9 +79,26 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      // Start with the dashboard page directly for now
-      // In a real app, you might want to check authentication status first
-      home: const DashboardPage(),
+      // Define named routes for better navigation
+      initialRoute: '/dashboard',
+      routes: {
+        '/dashboard': (context) => const DashboardPage(),
+        '/direct_purchase': (context) => const DirectPurchase(),
+        '/grpo': (context) => const GRPO(),
+        '/transfer_stock': (context) => const TransferStock(),
+        '/material_request': (context) => const MaterialRequestPage(),
+        '/stock_opname': (context) => const StockOPName(),
+        '/waste': (context) => const WastePage(),
+        '/account_settings': (context) => const AccountSettingsPage(),
+        // Add other routes as needed
+      },
+      onGenerateRoute: (settings) {
+        // Handle routes that aren't defined above
+        return MaterialPageRoute(
+          builder: (context) => const DashboardPage(),
+          settings: const RouteSettings(name: '/dashboard'),
+        );
+      },
     );
   }
 }
