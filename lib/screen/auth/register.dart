@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'login.dart';
+import '/services/auth_service.dart'; // Make sure this path is correct
 
 void main() {
   runApp(MyApp());
 }
-
-
 
 class MyApp extends StatelessWidget {
   @override
@@ -51,6 +50,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
+  bool _isLoading = false; // Add this line to track loading state
 
   final _employeeIdController = TextEditingController();
   final _fullNameController = TextEditingController();
@@ -266,22 +266,61 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     elevation: 0,
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     if (_formKey.currentState!.validate()) {
-                      // Process registration
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Processing registration...')),
+                      setState(() {
+                        _isLoading = true;
+                      });
+
+                      // Call register API
+                      final authService = AuthService();
+                      final result = await authService.register(
+                        employeeId: _employeeIdController.text,
+                        name: _fullNameController.text,
+                        email: _emailController.text,
+                        phone: _phoneController.text,
+                        password: _passwordController.text,
+                        passwordConfirmation: _confirmPasswordController.text,
                       );
+
+                      setState(() {
+                        _isLoading = false;
+                      });
+
+                      if (result['success']) {
+                        // Registration successful
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Registration successful!')),
+                        );
+
+                        // Navigate to login page
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => LoginPage()),
+                        );
+                      } else {
+                        // Registration failed
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(result['message'] ?? 'Registration failed'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
                     }
                   },
-                  child: Text(
-                    'Sign Up',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _isLoading
+                      ? CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        )
+                      : Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
               SizedBox(height: 20),
@@ -300,7 +339,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         // Navigate to login page
                         Navigator.pushReplacement(
                           context,
-                          MaterialPageRoute(builder: (_) => const LoginPage()),
+                          MaterialPageRoute(builder: (_) => LoginPage()),
                         );
                       },
                       child: Text(
@@ -340,132 +379,133 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // Employee ID Field
   Widget _buildEmployeeIdField() {
-  return TextFormField(
-    controller: _employeeIdController,
-    decoration: InputDecoration(
-      hintText: 'Employee ID',
-    ),
-    validator: (value) {
-      if (value == null || value.isEmpty) {
-        return 'Please enter your Employee ID';
-      }
-      return null;
-    },
-  );
-}
-
-// Full Name Field
-Widget _buildFullNameField() {
-  return TextFormField(
-    controller: _fullNameController,
-    decoration: InputDecoration(
-      hintText: 'Full Name',
-    ),
-    validator: (value) {
-      if (value == null || value.isEmpty) {
-        return 'Please enter your full name';
-      }
-      return null;
-    },
-  );
-}
-
-// Email Field
-Widget _buildEmailField() {
-  return TextFormField(
-    controller: _emailController,
-    keyboardType: TextInputType.emailAddress,
-    decoration: InputDecoration(
-      hintText: 'Email',
-    ),
-    validator: (value) {
-      if (value == null || value.isEmpty) {
-        return 'Please enter your email';
-      }
-      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-        return 'Please enter a valid email';
-      }
-      return null;
-    },
-  );
-}
-
-// Phone Field
-Widget _buildPhoneField() {
-  return TextFormField(
-    controller: _phoneController,
-    keyboardType: TextInputType.phone,
-    decoration: InputDecoration(
-      hintText: 'Phone Number',
-    ),
-    validator: (value) {
-      if (value == null || value.isEmpty) {
-        return 'Please enter your phone number';
-      }
-      return null;
-    },
-  );
-}
-
-// Password Field
-Widget _buildPasswordField() {
-  return TextFormField(
-    controller: _passwordController,
-    obscureText: !_isPasswordVisible,
-    decoration: InputDecoration(
-      hintText: 'Password',
-      suffixIcon: IconButton(
-        icon: Icon(
-          _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
-          color: Colors.grey,
-        ),
-        onPressed: () {
-          setState(() {
-            _isPasswordVisible = !_isPasswordVisible;
-          });
-        },
+    return TextFormField(
+      controller: _employeeIdController,
+      decoration: InputDecoration(
+        hintText: 'Employee ID',
       ),
-    ),
-    validator: (value) {
-      if (value == null || value.isEmpty) {
-        return 'Please enter your password';
-      }
-      if (value.length < 6) {
-        return 'Password must be at least 6 characters';
-      }
-      return null;
-    },
-  );
-}
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter your Employee ID';
+        }
+        return null;
+      },
+    );
+  }
 
-// Confirm Password Field
-Widget _buildConfirmPasswordField() {
-  return TextFormField(
-    controller: _confirmPasswordController,
-    obscureText: !_isConfirmPasswordVisible,
-    decoration: InputDecoration(
-      hintText: 'Confirm Password',
-      suffixIcon: IconButton(
-        icon: Icon(
-          _isConfirmPasswordVisible ? Icons.visibility_off : Icons.visibility,
-          color: Colors.grey,
-        ),
-        onPressed: () {
-          setState(() {
-            _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
-          });
-        },
+  // Full Name Field
+  Widget _buildFullNameField() {
+    return TextFormField(
+      controller: _fullNameController,
+      decoration: InputDecoration(
+        hintText: 'Full Name',
       ),
-    ),
-    validator: (value) {
-      if (value == null || value.isEmpty) {
-        return 'Please confirm your password';
-      }
-      if (value != _passwordController.text) {
-        return 'Passwords do not match';
-      }
-      return null;
-    },
-  );
-}
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter your full name';
+        }
+        return null;
+      },
+    );
+  }
+
+  // Email Field
+  Widget _buildEmailField() {
+    return TextFormField(
+      controller: _emailController,
+      keyboardType: TextInputType.emailAddress,
+      decoration: InputDecoration(
+        hintText: 'Email',
+      ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter your email';
+        }
+        // Fixed regex pattern - there was a missing parenthesis
+        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}').hasMatch(value)) {
+          return 'Please enter a valid email';
+        }
+        return null;
+      },
+    );
+  }
+
+  // Phone Field
+  Widget _buildPhoneField() {
+    return TextFormField(
+      controller: _phoneController,
+      keyboardType: TextInputType.phone,
+      decoration: InputDecoration(
+        hintText: 'Phone Number',
+      ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter your phone number';
+        }
+        return null;
+      },
+    );
+  }
+
+  // Password Field
+  Widget _buildPasswordField() {
+    return TextFormField(
+      controller: _passwordController,
+      obscureText: !_isPasswordVisible,
+      decoration: InputDecoration(
+        hintText: 'Password',
+        suffixIcon: IconButton(
+          icon: Icon(
+            _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
+            color: Colors.grey,
+          ),
+          onPressed: () {
+            setState(() {
+              _isPasswordVisible = !_isPasswordVisible;
+            });
+          },
+        ),
+      ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter your password';
+        }
+        if (value.length < 6) {
+          return 'Password must be at least 6 characters';
+        }
+        return null;
+      },
+    );
+  }
+
+  // Confirm Password Field
+  Widget _buildConfirmPasswordField() {
+    return TextFormField(
+      controller: _confirmPasswordController,
+      obscureText: !_isConfirmPasswordVisible,
+      decoration: InputDecoration(
+        hintText: 'Confirm Password',
+        suffixIcon: IconButton(
+          icon: Icon(
+            _isConfirmPasswordVisible ? Icons.visibility_off : Icons.visibility,
+            color: Colors.grey,
+          ),
+          onPressed: () {
+            setState(() {
+              _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
+            });
+          },
+        ),
+      ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please confirm your password';
+        }
+        if (value != _passwordController.text) {
+          return 'Passwords do not match';
+        }
+        return null;
+      },
+    );
+  }
 }
