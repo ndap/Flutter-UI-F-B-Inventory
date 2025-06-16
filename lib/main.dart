@@ -10,6 +10,8 @@ import 'screen/dashboard/transfer_stock.dart';
 import 'screen/dashboard/waste.dart';
 import 'screen/auth/register.dart'; // Add this import for RegisterPage
 import 'screen/dashboard/inventory_report.dart'; // Make sure this file exists
+import 'screen/auth/login.dart';
+import 'screen/auth/register.dart'; // Import RegisterPage
 
 void main() {
   runApp(const MyApp());
@@ -81,9 +83,8 @@ class MyApp extends StatelessWidget {
         ),
       ),
       // Changed from DashboardPage to RegisterPage for testing
-      home:  RegisterPage(),
       // Define named routes for better navigation
-      initialRoute: '/dashboard',
+      initialRoute: '/login',
       routes: {
         '/dashboard': (context) => const DashboardPage(),
         '/direct_purchase': (context) => const DirectPurchase(),
@@ -98,8 +99,8 @@ class MyApp extends StatelessWidget {
       onGenerateRoute: (settings) {
         // Handle routes that aren't defined above
         return MaterialPageRoute(
-          builder: (context) => const DashboardPage(),
-          settings: const RouteSettings(name: '/dashboard'),
+          builder: (context) => const LoginPage(),
+          settings: const RouteSettings(name: '/mono'),
         );
       },
     );
