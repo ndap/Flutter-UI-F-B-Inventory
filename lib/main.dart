@@ -8,6 +8,7 @@ import 'screen/dashboard/direct_purchase.dart';
 import 'screen/dashboard/stock_opname.dart';
 import 'screen/dashboard/transfer_stock.dart';
 import 'screen/dashboard/waste.dart';
+import 'screen/auth/register.dart'; // Add this import for RegisterPage
 
 void main() {
   runApp(const MyApp());
@@ -78,9 +79,8 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      // Start with the dashboard page directly for now
-      // In a real app, you might want to check authentication status first
-      home: const DashboardPage(),
+      // Changed from DashboardPage to RegisterPage for testing
+      home:  RegisterPage(),
     );
   }
 }
