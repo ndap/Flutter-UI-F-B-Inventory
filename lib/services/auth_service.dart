@@ -272,4 +272,163 @@ class AuthService {
     }
     return null;
   }
+
+  // Add this method to your AuthService class
+  Future<Map<String, dynamic>> forgotPassword({required String email}) async {
+    try {
+      // Debug print to see what's being sent
+      print('Sending forgot password request for email: $email');
+      
+      final response = await http.post(
+        Uri.parse('http://192.168.1.19:8000/api/forgot-password'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': email,
+        }),
+      );
+
+      // Debug print to see the response
+      print('Forgot Password Response Status: ${response.statusCode}');
+      print('Forgot Password Response Body: ${response.body}');
+      
+      // Check if response body is empty
+      if (response.body.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Server returned empty response',
+        };
+      }
+
+      // Try to parse the response
+      Map<String, dynamic> responseData;
+      try {
+        responseData = jsonDecode(response.body);
+      } catch (e) {
+        print('JSON Parse Error: $e');
+        return {
+          'success': false,
+          'message': 'Invalid response format',
+        };
+      }
+      
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Reset password link sent to your email',
+        };
+      }
+      
+      // Handle validation errors
+      if (response.statusCode == 422 && responseData['errors'] != null) {
+        String errorMessage = '';
+        
+        responseData['errors'].forEach((key, value) {
+          if (value is List && value.isNotEmpty) {
+            errorMessage += value.join(', ') + '\n';
+          }
+        });
+        
+        return {
+          'success': false,
+          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to send reset link',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': responseData['message'] ?? 'Failed to send reset link',
+      };
+    } catch (e) {
+      print('Forgot Password Error: $e');
+      return {
+        'success': false,
+        'message': 'Connection error: $e',
+      };
+    }
+  }
+
+  // Add this method to your AuthService class
+  Future<Map<String, dynamic>> verifyToken({
+    required String email,
+    required String token,
+  }) async {
+    try {
+      // Debug print to see what's being sent
+      print('Verifying token for email: $email with token: $token');
+      
+      final response = await http.post(
+        Uri.parse('http://192.168.1.19:8000/api/verify-token'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': email,
+          'token': token,
+        }),
+      );
+
+      // Debug print to see the response
+      print('Verify Token Response Status: ${response.statusCode}');
+      print('Verify Token Response Body: ${response.body}');
+      
+      // Check if response body is empty
+      if (response.body.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Server returned empty response',
+        };
+      }
+
+      // Try to parse the response
+      Map<String, dynamic> responseData;
+      try {
+        responseData = jsonDecode(response.body);
+      } catch (e) {
+        print('JSON Parse Error: $e');
+        return {
+          'success': false,
+          'message': 'Invalid response format',
+        };
+      }
+      
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Token verified successfully',
+          'data': responseData['data'],
+        };
+      }
+      
+      // Handle validation errors
+      if (response.statusCode == 422 && responseData['errors'] != null) {
+        String errorMessage = '';
+        
+        responseData['errors'].forEach((key, value) {
+          if (value is List && value.isNotEmpty) {
+            errorMessage += value.join(', ') + '\n';
+          }
+        });
+        
+        return {
+          'success': false,
+          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Invalid token',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': responseData['message'] ?? 'Failed to verify token',
+      };
+    } catch (e) {
+      print('Verify Token Error: $e');
+      return {
+        'success': false,
+        'message': 'Connection error: $e',
+      };
+    }
+  }
 }
