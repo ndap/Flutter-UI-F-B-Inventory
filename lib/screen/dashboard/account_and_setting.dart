@@ -59,69 +59,108 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
-      body: LayoutBuilder(
+      drawer: LayoutBuilder(
         builder: (context, constraints) {
-          bool isDesktop = constraints.maxWidth > 1200;
-          bool isTablet = constraints.maxWidth > 768 && constraints.maxWidth <= 1200;
           bool isMobile = constraints.maxWidth <= 768;
+          return isMobile ? const Sidebar() : const SizedBox.shrink();
+        },
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            bool isDesktop = constraints.maxWidth > 1200;
+            bool isTablet = constraints.maxWidth > 768 && constraints.maxWidth <= 1200;
+            bool isMobile = constraints.maxWidth <= 768;
 
-          return Row(
-            children: [
-              // Sidebar - only show on desktop
-              if (isDesktop) const Sidebar(),
+            return Row(
+              children: [
+                // Sidebar - only show on desktop
+                if (isDesktop) const Sidebar(),
 
-              // Main Content
-              Expanded(
-                child: Column(
-                  children: [
-                    // Top Navigation Bar
-                    _buildTopNavBar(context, isMobile),
+                // Main Content
+                Expanded(
+                  child: Column(
+                    children: [
+                      // Top Navigation Bar
+                      _buildTopNavBar(context, isMobile),
 
-                    // Settings Content
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.all(isMobile ? 16 : 24),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1200),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Page Title
-                              Text(
-                                'Account and Settings',
-                                style: TextStyle(
-                                  fontSize: isMobile ? 24 : 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF333333),
-                                ),
+                      // Settings Content
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.all(isMobile ? 12 : 24),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1200),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Page Title with enhanced styling
+                                  Container(
+                                    width: double.infinity,
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: isMobile ? 16 : 20,
+                                      horizontal: isMobile ? 4 : 8,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Account & Settings',
+                                          style: TextStyle(
+                                            fontSize: isMobile ? 26 : 32,
+                                            fontWeight: FontWeight.bold,
+                                            color: const Color(0xFF333333),
+                                            letterSpacing: -0.5,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Manage your profile information and security settings',
+                                          style: TextStyle(
+                                            fontSize: isMobile ? 14 : 16,
+                                            color: Colors.grey[600],
+                                            fontWeight: FontWeight.w400,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+
+                                  // Profile Information Card
+                                  _buildProfileInformationCard(isMobile, isTablet),
+                                  const SizedBox(height: 24),
+
+                                  // Change Password Card
+                                  _buildChangePasswordCard(isMobile, isTablet),
+                                  
+                                  // Bottom spacing for mobile
+                                  SizedBox(height: isMobile ? 80 : 40),
+                                ],
                               ),
-                              const SizedBox(height: 24),
-
-                              // Profile Information Card
-                              _buildProfileInformationCard(isMobile, isTablet),
-                              const SizedBox(height: 24),
-
-                              // Change Password Card
-                              _buildChangePasswordCard(isMobile, isTablet),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildTopNavBar(BuildContext context, bool isMobile) {
     return Container(
-      height: 70,
-      padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
+      height: isMobile ? 60 : 70,
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 8 : 24,
+        vertical: isMobile ? 4 : 8,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -136,44 +175,73 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         children: [
           // Menu button for mobile
           if (isMobile)
-            IconButton(
-              icon: const Icon(Icons.menu),
-              onPressed: () {
-                Scaffold.of(context).openDrawer();
-              },
+            Container(
+              margin: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                icon: const Icon(Icons.menu, size: 22),
+                onPressed: () {
+                  Scaffold.of(context).openDrawer();
+                },
+                padding: const EdgeInsets.all(8),
+                constraints: const BoxConstraints(
+                  minWidth: 40,
+                  minHeight: 40,
+                ),
+              ),
             ),
 
           // Search Bar
           Expanded(
             child: Container(
-              height: 40,
-              margin: EdgeInsets.only(left: isMobile ? 8 : 0),
+              height: isMobile ? 36 : 40,
+              margin: EdgeInsets.only(
+                left: isMobile ? 4 : 0,
+                right: isMobile ? 8 : 16,
+              ),
               decoration: BoxDecoration(
                 color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(isMobile ? 18 : 20),
+                border: Border.all(
+                  color: Colors.grey[200]!,
+                  width: 1,
+                ),
               ),
               child: TextField(
                 decoration: InputDecoration(
-                  hintText: 'Search transactions',
-                  hintStyle: TextStyle(color: Colors.grey[400]),
-                  prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
+                  hintText: isMobile ? 'Search...' : 'Search transactions',
+                  hintStyle: TextStyle(
+                    color: Colors.grey[400],
+                    fontSize: isMobile ? 14 : 16,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Colors.grey[400],
+                    size: isMobile ? 20 : 24,
+                  ),
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  contentPadding: EdgeInsets.symmetric(
+                    vertical: isMobile ? 8 : 10,
+                    horizontal: 4,
+                  ),
                 ),
+                style: TextStyle(fontSize: isMobile ? 14 : 16),
               ),
             ),
           ),
 
           // Notification Icons
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _buildNotificationIcon(Icons.notifications_outlined, '2'),
-              _buildNotificationIcon(Icons.mail_outline, '1'),
-              SizedBox(width: isMobile ? 8 : 16),
+              _buildNotificationIcon(Icons.notifications_outlined, '2', isMobile),
+              if (!isMobile) const SizedBox(width: 4),
+              _buildNotificationIcon(Icons.mail_outline, '1', isMobile),
+              SizedBox(width: isMobile ? 4 : 12),
 
               // User Profile
               if (!isMobile)
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     CircleAvatar(
                       radius: 18,
@@ -183,25 +251,30 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
+                          fontSize: 14,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     const Text(
                       'John Doe',
-                      style: TextStyle(fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
               if (isMobile)
                 CircleAvatar(
-                  radius: 18,
+                  radius: 16,
                   backgroundColor: const Color(0xFFE91E63),
                   child: const Text(
                     'JD',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
+                      fontSize: 12,
                     ),
                   ),
                 ),
@@ -212,31 +285,40 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
 
-  Widget _buildNotificationIcon(IconData icon, String count) {
+  Widget _buildNotificationIcon(IconData icon, String count, bool isMobile) {
     return Stack(
       children: [
         IconButton(
-          icon: Icon(icon),
+          icon: Icon(
+            icon,
+            size: isMobile ? 20 : 24,
+            color: Colors.grey[600],
+          ),
           onPressed: () {},
+          padding: EdgeInsets.all(isMobile ? 6 : 8),
+          constraints: BoxConstraints(
+            minWidth: isMobile ? 32 : 40,
+            minHeight: isMobile ? 32 : 40,
+          ),
         ),
         Positioned(
-          right: 8,
-          top: 8,
+          right: isMobile ? 6 : 8,
+          top: isMobile ? 6 : 8,
           child: Container(
-            padding: const EdgeInsets.all(2),
+            padding: EdgeInsets.all(isMobile ? 1.5 : 2),
             decoration: BoxDecoration(
-              color: Colors.red,
-              borderRadius: BorderRadius.circular(6),
+              color: const Color(0xFFE91E63),
+              borderRadius: BorderRadius.circular(isMobile ? 5 : 6),
             ),
-            constraints: const BoxConstraints(
-              minWidth: 14,
-              minHeight: 14,
+            constraints: BoxConstraints(
+              minWidth: isMobile ? 12 : 14,
+              minHeight: isMobile ? 12 : 14,
             ),
             child: Text(
               count,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
-                fontSize: 8,
+                fontSize: isMobile ? 7 : 8,
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,
@@ -249,28 +331,50 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
   Widget _buildProfileInformationCard(bool isMobile, bool isTablet) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 20 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 15,
             offset: const Offset(0, 4),
           ),
         ],
+        border: Border.all(
+          color: Colors.grey[100]!,
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Profile Information',
-            style: TextStyle(
-              fontSize: isMobile ? 18 : 20,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF333333),
-            ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.person_outline,
+                  color: const Color(0xFFE91E63),
+                  size: isMobile ? 20 : 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Profile Information',
+                style: TextStyle(
+                  fontSize: isMobile ? 20 : 22,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF333333),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 24),
 
@@ -408,13 +512,30 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Change Password',
-            style: TextStyle(
-              fontSize: isMobile ? 18 : 20,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF333333),
-            ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.lock_outline,
+                  color: const Color(0xFFE91E63),
+                  size: isMobile ? 20 : 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Change Password',
+                style: TextStyle(
+                  fontSize: isMobile ? 20 : 22,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF333333),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 24),
 
@@ -663,4 +784,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       ],
     );
   }
+
+
 }

@@ -145,7 +145,9 @@ class _WastePageState extends State<WastePage>
 
   Widget _buildMaterialRequestContent(bool isMobile, bool isTablet) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      width: double.infinity,
+      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
+      padding: EdgeInsets.all(isMobile ? 8 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -162,7 +164,7 @@ class _WastePageState extends State<WastePage>
         children: [
           // Add Material Request Title
           Padding(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(bottom: isMobile ? 12 : 24),
             child: Text(
               "Waste",
               style: TextStyle(
@@ -175,7 +177,7 @@ class _WastePageState extends State<WastePage>
 
           // Header with Search and Actions
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isMobile ? 8 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -261,7 +263,7 @@ class _WastePageState extends State<WastePage>
 
           // Tabs
           Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -300,7 +302,7 @@ class _WastePageState extends State<WastePage>
 
           // Pagination
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isMobile ? 8 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -468,7 +470,7 @@ class _WastePageState extends State<WastePage>
 
     if (isMobile) {
       return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         itemCount: requests.length,
         itemBuilder: (context, index) =>
             _buildMobileRequestCard(requests[index]),
@@ -618,19 +620,21 @@ class _WastePageState extends State<WastePage>
 
   Widget _buildMobileRequestCard(Map<String, dynamic> request) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 8),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: Color(0xFFE5E7EB)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   request['no'],
@@ -698,7 +702,7 @@ class _WastePageState extends State<WastePage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: 80,
             child: Text(
               label,
               style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
@@ -713,6 +717,8 @@ class _WastePageState extends State<WastePage>
                 fontSize: 14,
                 color: Color(0xFF374151),
               ),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
             ),
           ),
         ],
