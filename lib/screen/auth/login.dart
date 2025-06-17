@@ -32,8 +32,10 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _login() async {
     // Validate inputs first
     if (_usernameController.text.isEmpty || _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter both username and password')),
+      _showCustomAlert(
+        title: 'Input Tidak Lengkap',
+        message: 'Mohon masukkan EmployeeID/Email/NoTelp dan password Anda.',
+        isError: true,
       );
       return;
     }
@@ -67,22 +69,26 @@ class _LoginPageState extends State<LoginPage> {
         
         // Show success message
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Login successful')),
-          );
-          
-          // Navigate to dashboard
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const DashboardPage()),
+          _showCustomAlert(
+            title: 'Login Berhasil',
+            message: 'Selamat datang di HAUS Inventory Management System!',
+            isError: false,
+            onOkPressed: () {
+              Navigator.of(context).pop(); // Close dialog
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const DashboardPage()),
+              );
+            },
           );
         }
       } else {
-        // Show error message
+        // Show custom error alert
         if (mounted) {
-          final data = jsonDecode(response.body);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(data['message'] ?? 'Login failed')),
+          _showCustomAlert(
+            title: 'Login Gagal',
+            message: 'EmployeeID/NoTelp/Email atau password Anda salah.\nSilakan periksa kembali data yang Anda masukkan.',
+            isError: true,
           );
         }
       }
@@ -91,13 +97,138 @@ class _LoginPageState extends State<LoginPage> {
         _isLoading = false;
       });
       
-      // Show error message
+      // Show custom error alert
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
+        _showCustomAlert(
+          title: 'Koneksi Bermasalah',
+          message: 'Terjadi kesalahan koneksi.\nSilakan periksa koneksi internet Anda dan coba lagi.',
+          isError: true,
         );
       }
     }
+  }
+
+  void _showCustomAlert({
+    required String title,
+    required String message,
+    required bool isError,
+    VoidCallback? onOkPressed,
+  }) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          contentPadding: EdgeInsets.zero,
+          content: Container(
+            width: MediaQuery.of(context).size.width * 0.8,
+            constraints: const BoxConstraints(maxWidth: 400),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: Colors.white,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Header with icon
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: isError 
+                        ? const Color(0xFFFFEBEE) 
+                        : const Color(0xFFE8F5E8),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: isError 
+                              ? const Color(0xFFE57373) 
+                              : const Color(0xFF66BB6A),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          isError ? Icons.error_outline : Icons.check_circle_outline,
+                          color: Colors.white,
+                          size: 32,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: isError 
+                              ? const Color(0xFFD32F2F) 
+                              : const Color(0xFF388E3C),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+                // Message content
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Text(
+                        message,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Color(0xFF666666),
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      // Action button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isError 
+                                ? const Color(0xFFE91E63) 
+                                : const Color(0xFF4CAF50),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          onPressed: onOkPressed ?? () {
+                            Navigator.of(context).pop();
+                          },
+                          child: Text(
+                            isError ? 'Coba Lagi' : 'Lanjutkan',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override

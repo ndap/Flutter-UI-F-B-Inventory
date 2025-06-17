@@ -152,7 +152,9 @@ class _TransferStock extends State<TransferStock>
 
   Widget _buildMaterialRequestContent(bool isMobile, bool isTablet) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      width: double.infinity,
+      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
+      padding: EdgeInsets.all(isMobile ? 12 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -182,7 +184,7 @@ class _TransferStock extends State<TransferStock>
 
           // Header with Search and Actions
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isMobile ? 12 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -268,7 +270,7 @@ class _TransferStock extends State<TransferStock>
 
           // Tabs
           Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -307,7 +309,7 @@ class _TransferStock extends State<TransferStock>
 
           // Pagination
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isMobile ? 12 : 24),
             decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -479,7 +481,7 @@ class _TransferStock extends State<TransferStock>
 
     if (isMobile) {
       return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         itemCount: requests.length,
         itemBuilder: (context, index) =>
             _buildMobileRequestCard(requests[index]),
@@ -625,19 +627,21 @@ class _TransferStock extends State<TransferStock>
 
   Widget _buildMobileRequestCard(Map<String, dynamic> request) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: Color(0xFFE5E7EB)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   request['docNum'],
@@ -701,7 +705,7 @@ class _TransferStock extends State<TransferStock>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: 80,
             child: Text(
               label,
               style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
@@ -716,6 +720,8 @@ class _TransferStock extends State<TransferStock>
                 fontSize: 14,
                 color: Color(0xFF374151),
               ),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
             ),
           ),
         ],

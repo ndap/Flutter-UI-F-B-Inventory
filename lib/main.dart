@@ -10,7 +10,6 @@ import 'screen/dashboard/transfer_stock.dart';
 import 'screen/dashboard/waste.dart';
 import 'screen/dashboard/inventory_report.dart'; // Make sure this file exists
 import 'screen/auth/login.dart';
-import 'screen/auth/register.dart'; // Import RegisterPage
 
 void main() {
   runApp(const MyApp());
