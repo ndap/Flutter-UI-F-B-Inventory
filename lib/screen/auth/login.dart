@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import './forgot_password.dart';
 // Import your dashboard
 import '../../screen/dashboard/dashboard.dart';
 
@@ -43,7 +44,7 @@ class _LoginPageState extends State<LoginPage> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://192.168.1.12:8000/api/login'),
+        Uri.parse('http://192.168.1.19:8000/api/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'login': _usernameController.text,
@@ -251,9 +252,14 @@ class _LoginPageState extends State<LoginPage> {
             const Text('Remember me ?'),
             const Spacer(),
             TextButton(
-              onPressed: () {},
-              child: const Text('Forget Password', style: TextStyle(color: Colors.pink)),
-            ),
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ForgotPasswordPage()),
+    );
+  },
+  child: const Text('Forget Password', style: TextStyle(color: Colors.pink)),
+),
           ],
         ),
 
