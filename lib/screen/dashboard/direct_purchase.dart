@@ -33,7 +33,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
     _pendingRequests = [
       {
         'no': 'DP-2023-001',
-        'supplier': 'PT Karuna Alam',
+        'supplier': 'PT Karuna Alammmm',
         'total': 'Rp 2.500.000',
         'status': 'Pending',
       },
@@ -313,9 +313,10 @@ class _DirectPurchaseState extends State<DirectPurchase>
                       ),
                       const SizedBox(height: 8),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.center, // Center the buttons
                         children: [
                           _buildPaginationButton(Icons.chevron_left),
+                          const SizedBox(width: 16), // Add some spacing
                           _buildPaginationButton(Icons.chevron_right),
                         ],
                       ),
@@ -463,7 +464,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
     if (isMobile) {
       return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 16), // Reduced padding
         itemCount: requests.length,
         itemBuilder: (context, index) =>
             _buildMobileRequestCard(requests[index]),
@@ -622,8 +623,11 @@ class _DirectPurchaseState extends State<DirectPurchase>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Make this row wrap if needed
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8, // horizontal spacing
+              runSpacing: 8, // vertical spacing when it wraps
               children: [
                 Text(
                   request['no'],
@@ -639,7 +643,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: request['status'] == 'Approved'
+                    color: request['status'] == 'Approved Accounting'
                         ? const Color(0xFFF0FDF4)
                         : const Color(0xFFFEF3C7),
                     borderRadius: BorderRadius.circular(16),
@@ -690,7 +694,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: 80, // Reduced from 100 to give more space for the value
             child: Text(
               label,
               style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
@@ -705,6 +709,8 @@ class _DirectPurchaseState extends State<DirectPurchase>
                 fontSize: 14,
                 color: Color(0xFF374151),
               ),
+              overflow: TextOverflow.ellipsis, // Handle text overflow
+              maxLines: 2, // Allow up to 2 lines before ellipsis
             ),
           ),
         ],
