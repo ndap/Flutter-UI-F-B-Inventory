@@ -264,23 +264,34 @@ class AuthService {
   
   // Get current user
   Future<Map<String, dynamic>?> getCurrentUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userString = prefs.getString('user');
-    
-    if (userString != null) {
-      return jsonDecode(userString);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString('user');
+      
+      if (userJson == null) {
+        // If no user data in SharedPreferences, try to fetch from API
+        final result = await getUser();
+        if (result['success'] == true && result['data'] != null) {
+          return result['data'];
+        }
+        return null;
+      }
+      
+      return jsonDecode(userJson);
+    } catch (e) {
+      print('Get Current User Error: $e');
+      return null;
     }
-    return null;
   }
 
-  // Add this method to your AuthService class
+  // Method untuk forgot password
   Future<Map<String, dynamic>> forgotPassword({required String email}) async {
     try {
       // Debug print to see what's being sent
       print('Sending forgot password request for email: $email');
       
       final response = await http.post(
-        Uri.parse('http://192.168.1.19:8000/api/forgot-password'),
+        Uri.parse('$baseUrl/forgot-password'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -350,7 +361,7 @@ class AuthService {
     }
   }
 
-  // Add this method to your AuthService class
+  // Method untuk verify token
   Future<Map<String, dynamic>> verifyToken({
     required String email,
     required String token,
@@ -360,10 +371,10 @@ class AuthService {
       print('Verifying token for email: $email with token: $token');
       
       final response = await http.post(
-        Uri.parse('http://192.168.1.19:8000/api/verify-token'),
+        Uri.parse('$baseUrl/verify-token'),
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+                    'Accept': 'application/json',
         },
         body: jsonEncode({
           'email': email,
@@ -375,30 +386,312 @@ class AuthService {
       print('Verify Token Response Status: ${response.statusCode}');
       print('Verify Token Response Body: ${response.body}');
       
-      // Check if response body is empty
-      if (response.body.isEmpty) {
-        return {
-          'success': false,
-          'message': 'Server returned empty response',
-        };
-      }
-
-      // Try to parse the response
-      Map<String, dynamic> responseData;
-      try {
-        responseData = jsonDecode(response.body);
-      } catch (e) {
-        print('JSON Parse Error: $e');
-        return {
-          'success': false,
-          'message': 'Invalid response format',
-        };
-      }
+      final responseData = jsonDecode(response.body);
       
       if (response.statusCode == 200) {
         return {
           'success': true,
           'message': responseData['message'] ?? 'Token verified successfully',
+          'data': responseData['data']
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': responseData['message'] ?? 'Invalid or expired token',
+      };
+    } catch (e) {
+      print('Verify Token Error: $e');
+      return {
+        'success': false,
+        'message': 'Connection error: $e',
+      };
+    }
+  }
+
+  // Method untuk reset password
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String token,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/reset-password'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': email,
+          'token': token,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        }),
+      );
+
+      // Debug print to see the response
+      print('Reset Password Response Status: ${response.statusCode}');
+      print('Reset Password Response Body: ${response.body}');
+      
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Password has been reset successfully',
+        };
+      }
+      
+      // Handle validation errors
+      if (response.statusCode == 422 && responseData['errors'] != null) {
+        String errorMessage = '';
+        
+        responseData['errors'].forEach((key, value) {
+          if (value is List && value.isNotEmpty) {
+            errorMessage += value.join(', ') + '\n';
+          }
+        });
+        
+        return {
+          'success': false,
+          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to reset password',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': responseData['message'] ?? 'Failed to reset password',
+      };
+    } catch (e) {
+      print('Reset Password Error: $e');
+      return {
+        'success': false,
+        'message': 'Connection error: $e',
+      };
+    }
+  }
+
+  // Method untuk update profile
+  Future<Map<String, dynamic>> updateProfile({
+  required String name,
+  required String email,
+  required String phone,
+  String? storeLocation,
+  String? position,
+}) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+    
+    if (token == null) {
+      return {
+        'success': false,
+        'message': 'No active session found',
+      };
+    }
+    
+    final Map<String, dynamic> requestBody = {
+      'name': name,
+      'email': email,
+      'phone': phone,
+    };
+    
+    // Add optional fields if provided
+    if (storeLocation != null && storeLocation.isNotEmpty) {
+      requestBody['store_location'] = storeLocation;
+    }
+    
+    if (position != null && position.isNotEmpty) {
+      requestBody['position'] = position;
+    }
+    
+    // Debug print to see what's being sent
+    print('Update Profile Request Body: $requestBody');
+    
+    final response = await http.post(
+      Uri.parse('$baseUrl/update-profile'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(requestBody),
+    );
+
+    // Debug print to see the response
+    print('Update Profile Response Status: ${response.statusCode}');
+    print('Update Profile Response Body: ${response.body}');
+    
+    final responseData = jsonDecode(response.body);
+    
+    if (response.statusCode == 200) {
+      // Update stored user data
+      if (responseData['data'] != null && responseData['data']['user'] != null) {
+        await prefs.setString('user', jsonEncode(responseData['data']['user']));
+      }
+      
+      return {
+        'success': true,
+        'message': responseData['message'] ?? 'Profile updated successfully',
+        'data': responseData['data']
+      };
+    }
+    
+    // Handle validation errors
+    if (response.statusCode == 422 && responseData['errors'] != null) {
+      String errorMessage = '';
+      
+      responseData['errors'].forEach((key, value) {
+        if (value is List && value.isNotEmpty) {
+          errorMessage += '$key: ${value.join(', ')}\n';
+        }
+      });
+      
+      return {
+        'success': false,
+        'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to update profile',
+        'errors': responseData['errors']
+      };
+    }
+    
+    return {
+      'success': false,
+      'message': responseData['message'] ?? 'Failed to update profile',
+    };
+  } catch (e) {
+    print('Update Profile Error: $e');
+    return {
+      'success': false,
+      'message': 'Connection error: $e',
+    };
+  }
+}
+
+  // Method untuk change password
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      
+      if (token == null) {
+        return {
+          'success': false,
+          'message': 'No active session found',
+        };
+      }
+      
+      final response = await http.post(
+        Uri.parse('$baseUrl/change-password'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'current_password': currentPassword,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        }),
+      );
+
+      // Debug print to see the response
+      print('Change Password Response Status: ${response.statusCode}');
+      print('Change Password Response Body: ${response.body}');
+      
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Password changed successfully',
+        };
+      }
+      
+      // Handle validation errors
+      if (response.statusCode == 422 && responseData['errors'] != null) {
+        String errorMessage = '';
+        
+        responseData['errors'].forEach((key, value) {
+          if (value is List && value.isNotEmpty) {
+            errorMessage += value.join(', ') + '\n';
+          }
+        });
+        
+        return {
+          'success': false,
+          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to change password',
+        };
+      }
+      
+      return {
+        'success': false,
+        'message': responseData['message'] ?? 'Failed to change password',
+      };
+    } catch (e) {
+      print('Change Password Error: $e');
+      return {
+        'success': false,
+        'message': 'Connection error: $e',
+      };
+    }
+  }
+
+  // Method untuk update profile picture
+  Future<Map<String, dynamic>> updateProfilePicture({
+    required String filePath,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      
+      if (token == null) {
+        return {
+          'success': false,
+          'message': 'Authentication token not found',
+        };
+      }
+      
+      // Create multipart request
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl/update-profile-picture'),
+      );
+      
+      // Add authorization header
+      request.headers.addAll({
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      });
+      
+      // Add file to request
+      var file = await http.MultipartFile.fromPath('profile_picture', filePath);
+      request.files.add(file);
+      
+      // Send request
+      var streamedResponse = await request.send();
+      var response = await http.Response.fromStream(streamedResponse);
+      
+      // Debug print
+      print('Update Profile Picture Response: ${response.body}');
+      
+      // Parse response
+      final responseData = jsonDecode(response.body);
+      
+      if (response.statusCode == 200) {
+        // Update local user data
+        if (responseData['data'] != null && responseData['data']['user'] != null) {
+          await prefs.setString('user', jsonEncode(responseData['data']['user']));
+        }
+        
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Profile picture updated successfully',
           'data': responseData['data'],
         };
       }
@@ -415,16 +708,16 @@ class AuthService {
         
         return {
           'success': false,
-          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Invalid token',
+          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to update profile picture',
         };
       }
       
       return {
         'success': false,
-        'message': responseData['message'] ?? 'Failed to verify token',
+        'message': responseData['message'] ?? 'Failed to update profile picture',
       };
     } catch (e) {
-      print('Verify Token Error: $e');
+      print('Update Profile Picture Error: $e');
       return {
         'success': false,
         'message': 'Connection error: $e',
