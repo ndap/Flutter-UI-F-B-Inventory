@@ -430,7 +430,14 @@ class _StockOPName extends State<StockOPName>
 
   Widget _buildAddButton(bool isMobile) {
     return ElevatedButton.icon(
-      onPressed: () {},
+      onPressed: () {
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return const AddStockOpnameDialog();
+          },
+        );
+      },
       icon: const Icon(Icons.add, size: 20),
       label: Text(isMobile ? 'Add New' : 'Add New Stock Opname'),
       style: ElevatedButton.styleFrom(
@@ -737,6 +744,665 @@ class _StockOPName extends State<StockOPName>
       child: Center(
         child: Icon(icon, size: 16, color: const Color(0xFF6B7280)),
       ),
+    );
+  }
+}
+
+class AddStockOpnameDialog extends StatefulWidget {
+  const AddStockOpnameDialog({super.key});
+
+  @override
+  State<AddStockOpnameDialog> createState() => _AddStockOpnameDialogState();
+}
+
+class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
+  // Constants for consistent styling
+  static const double _borderRadius = 8.0;
+  static const double _inputHeight = 44.0;
+  static const double _spacing = 16.0;
+  static const double _smallSpacing = 8.0;
+  static const Color _borderColor = Color(0xFFD1D5DB);
+  static const Color _primaryColor = Color(0xFFE91E63);
+  static const Color _textColor = Color(0xFF374151);
+  static const Color _disabledColor = Color(0xFFF9FAFB);
+  
+  final TextEditingController _stockOpnameNoController = TextEditingController();
+  final TextEditingController _stockOpnameDateController = TextEditingController();
+  final TextEditingController _inputStockOpnameDateController = TextEditingController();
+  final TextEditingController _countedByController = TextEditingController();
+  final TextEditingController _preparedByController = TextEditingController();
+  final TextEditingController _outletStoreController = TextEditingController();
+  
+  List<Map<String, dynamic>> _items = [];
+  
+  // Sample data for dropdowns
+  final List<String> _itemCodes = ['BV-001', 'BV-002', 'BV-003', 'BV-004', 'BV-005'];
+  final List<String> _itemNames = ['Boba', 'Tea', 'Coffee', 'Milk', 'Sugar'];
+  final List<String> _units = ['gram', 'kg', 'pcs', 'liter', 'ml'];
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize with one item
+    _addItem();
+    
+    // Set default values
+    _stockOpnameNoController.text = 'SO - 1234';
+    _stockOpnameDateController.text = '15/03/2025/dd/yyyy';
+    _inputStockOpnameDateController.text = '17/03/2025';
+    _preparedByController.text = 'John Doe';
+    _outletStoreController.text = 'Haus Jakarta';
+  }
+
+  @override
+  void dispose() {
+    _stockOpnameNoController.dispose();
+    _stockOpnameDateController.dispose();
+    _inputStockOpnameDateController.dispose();
+    _countedByController.dispose();
+    _preparedByController.dispose();
+    _outletStoreController.dispose();
+    
+    for (var item in _items) {
+      item['qtyController']?.dispose();
+    }
+    super.dispose();
+  }
+
+  void _addItem() {
+    setState(() {
+      _items.add({
+        'itemCode': 'BV-001',
+        'itemName': 'Boba',
+        'qtyController': TextEditingController(text: '100'),
+        'uom': 'gram',
+      });
+    });
+  }
+
+  void _removeItem(int index) {
+    if (_items.length > 1) {
+      setState(() {
+        _items[index]['qtyController']?.dispose();
+        _items.removeAt(index);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 768;
+    final double dialogPadding = isMobile ? _spacing : 40.0;
+    
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.all(dialogPadding),
+      child: Container(
+        width: isMobile ? double.infinity : 800,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.9,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(_borderRadius),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header
+            Container(
+              padding: EdgeInsets.all(isMobile ? _spacing : 24),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: _borderColor, width: 1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    'Add New Stock Opname',
+                    style: TextStyle(
+                      fontSize: isMobile ? 18 : 20,
+                      fontWeight: FontWeight.w600,
+                      color: _textColor,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    tooltip: 'Close',
+                  ),
+                ],
+              ),
+            ),
+            
+            // Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(isMobile ? _spacing : 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Form fields in responsive layout
+                    if (isMobile) ..._buildMobileFormFields() else ..._buildDesktopFormFields(),
+                    
+                    SizedBox(height: isMobile ? 20 : 24),
+                    
+                    // Items section
+                    Text(
+                      'Item',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: _textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    
+                    // Items table/cards
+                    if (isMobile) ..._buildMobileItems() else ..._buildDesktopItems(),
+                    
+                    SizedBox(height: _spacing),
+                    
+                    // Add Item button
+                    _buildAddItemButton(),
+                  ],
+                ),
+              ),
+            ),
+            
+            // Footer
+            Container(
+              padding: EdgeInsets.all(isMobile ? _spacing : 24),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: _borderColor, width: 1),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(color: Color(0xFF6B7280)),
+                    ),
+                  ),
+                  SizedBox(width: _smallSpacing + 4),
+                  ElevatedButton(
+                    onPressed: _handleSubmit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 20 : 24, 
+                        vertical: 12
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text('Add'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Handle form submission
+  void _handleSubmit() {
+    // Validate form data
+    if (_stockOpnameNoController.text.isEmpty) {
+      _showErrorSnackBar('Please enter Stock Opname Number');
+      return;
+    }
+    if (_countedByController.text.isEmpty) {
+      _showErrorSnackBar('Please enter Counted By');
+      return;
+    }
+    if (_items.isEmpty) {
+      _showErrorSnackBar('Please add at least one item');
+      return;
+    }
+    
+    // TODO: Implement actual submission logic
+    Navigator.of(context).pop();
+    _showSuccessSnackBar('Stock Opname created successfully!');
+  }
+  
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+  
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.green,
+      ),
+    );
+  }
+  
+  Widget _buildAddItemButton() {
+    return OutlinedButton.icon(
+      onPressed: _addItem,
+      icon: Icon(Icons.add, size: 16, color: _primaryColor),
+      label: Text(
+        'Add Item',
+        style: TextStyle(color: _primaryColor),
+      ),
+      style: OutlinedButton.styleFrom(
+        side: BorderSide(color: _primaryColor),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      ),
+    );
+  }
+
+  List<Widget> _buildMobileFormFields() {
+    return [
+      _buildTextField('No. Stock Opname', _stockOpnameNoController),
+      SizedBox(height: _spacing),
+      _buildDateField('Stock Opname Date', _stockOpnameDateController),
+      SizedBox(height: _spacing),
+      _buildDateField('Input Stock Opname Date', _inputStockOpnameDateController),
+      SizedBox(height: _spacing),
+      _buildTextField('Counted By', _countedByController),
+      SizedBox(height: _spacing),
+      _buildTextField('Prepared by', _preparedByController, enabled: false),
+      SizedBox(height: _spacing),
+      _buildTextField('Outlet/Store', _outletStoreController, enabled: false),
+    ];
+  }
+
+  List<Widget> _buildDesktopFormFields() {
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: _buildTextField('No. Stock Opname', _stockOpnameNoController),
+          ),
+          SizedBox(width: _spacing),
+          Expanded(
+            child: _buildDateField('Stock Opname Date', _stockOpnameDateController),
+          ),
+        ],
+      ),
+      SizedBox(height: _spacing),
+      Row(
+        children: [
+          Expanded(
+            child: _buildDateField('Input Stock Opname Date', _inputStockOpnameDateController),
+          ),
+          SizedBox(width: _spacing),
+          Expanded(
+            child: _buildTextField('Counted By', _countedByController),
+          ),
+        ],
+      ),
+      SizedBox(height: _spacing),
+      Row(
+        children: [
+          Expanded(
+            child: _buildTextField('Prepared by', _preparedByController, enabled: false),
+          ),
+          SizedBox(width: _spacing),
+          Expanded(
+            child: _buildTextField('Outlet/Store', _outletStoreController, enabled: false),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _buildMobileItems() {
+    return _items.asMap().entries.map((entry) {
+      int index = entry.key;
+      Map<String, dynamic> item = entry.value;
+      
+      return Container(
+        margin: EdgeInsets.only(bottom: _smallSpacing),
+        padding: EdgeInsets.all(_spacing),
+        decoration: BoxDecoration(
+          border: Border.all(color: _borderColor),
+          borderRadius: BorderRadius.circular(_borderRadius),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _buildDropdownField('Item Code', item['itemCode'], ['BV-001', 'BV-002', 'BV-003']),
+                ),
+                SizedBox(width: _smallSpacing),
+                if (_items.length > 1)
+                  IconButton(
+                    onPressed: () => _removeItem(index),
+                    icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.red.withOpacity(0.1),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      padding: const EdgeInsets.all(8),
+                      minimumSize: const Size(36, 36),
+                    ),
+                    tooltip: 'Remove item',
+                  ),
+              ],
+            ),
+            SizedBox(height: _smallSpacing),
+            _buildDropdownField('Item Name', item['itemName'], ['Boba', 'Tea', 'Coffee']),
+            SizedBox(height: _smallSpacing),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildTextField('Qty', item['qtyController']),
+                ),
+                SizedBox(width: _smallSpacing),
+                Expanded(
+                  child: _buildDropdownField('UoM', item['uom'], ['gram', 'kg', 'pcs']),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }).toList();
+  }
+
+  List<Widget> _buildDesktopItems() {
+    return [
+      // Table header
+      Container(
+        padding: EdgeInsets.all(_smallSpacing),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF9FAFB),
+          border: Border.all(color: _borderColor),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(_borderRadius),
+            topRight: Radius.circular(_borderRadius),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Expanded(
+              flex: 2,
+              child: Text(
+                'Item Code',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: Color(0xFF374151),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              flex: 2,
+              child: Text(
+                'Item Name',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: Color(0xFF374151),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              flex: 1,
+              child: Text(
+                'Qty',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: Color(0xFF374151),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              flex: 1,
+              child: Text(
+                'UoM',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: Color(0xFF374151),
+                ),
+              ),
+            ),
+            const SizedBox(width: 40),
+          ],
+        ),
+      ),
+      // Table rows
+      ..._items.asMap().entries.map((entry) {
+        int index = entry.key;
+        Map<String, dynamic> item = entry.value;
+        bool isLast = index == _items.length - 1;
+        
+        return Container(
+          padding: EdgeInsets.all(_smallSpacing),
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(color: _borderColor),
+              right: BorderSide(color: _borderColor),
+              bottom: BorderSide(
+                color: _borderColor,
+                width: isLast ? 1 : 0.5,
+              ),
+            ),
+            borderRadius: isLast ? BorderRadius.only(
+              bottomLeft: Radius.circular(_borderRadius),
+              bottomRight: Radius.circular(_borderRadius),
+            ) : null,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: _buildDropdownField('', item['itemCode'], ['BV-001', 'BV-002', 'BV-003'], showLabel: false),
+              ),
+              SizedBox(width: _smallSpacing),
+              Expanded(
+                flex: 2,
+                child: _buildDropdownField('', item['itemName'], _itemNames, showLabel: false),
+              ),
+              SizedBox(width: _smallSpacing),
+              Expanded(
+                flex: 1,
+                child: _buildTextField('', item['qtyController'], showLabel: false),
+              ),
+              SizedBox(width: _smallSpacing),
+              Expanded(
+                flex: 1,
+                child: _buildDropdownField('', item['uom'], _units, showLabel: false),
+              ),
+              SizedBox(width: _smallSpacing),
+              if (_items.length > 1)
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.red,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: IconButton(
+                    onPressed: () => _removeItem(index),
+                    icon: const Icon(Icons.delete, color: Colors.white, size: 16),
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Remove item',
+                  ),
+                )
+              else
+                const SizedBox(width: 32),
+            ],
+          ),
+        );
+      }).toList(),
+    ];
+  }
+
+  Widget _buildTextField(String label, TextEditingController controller, {bool enabled = true, bool showLabel = true}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showLabel) ...[
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: _textColor,
+            ),
+          ),
+          SizedBox(height: _smallSpacing / 2),
+        ],
+        Container(
+          height: _inputHeight,
+          decoration: BoxDecoration(
+            color: enabled ? Colors.white : _disabledColor,
+            border: Border.all(color: _borderColor),
+            borderRadius: BorderRadius.circular(_borderRadius),
+          ),
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            style: TextStyle(
+              fontSize: 14,
+              color: _textColor,
+            ),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateField(String label, TextEditingController controller) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: _textColor,
+          ),
+        ),
+        SizedBox(height: _smallSpacing / 2),
+        Container(
+          height: _inputHeight,
+          decoration: BoxDecoration(
+            border: Border.all(color: _borderColor),
+            borderRadius: BorderRadius.circular(6),
+            color: Colors.white,
+          ),
+          child: TextField(
+            controller: controller,
+            readOnly: true,
+            style: TextStyle(
+              fontSize: 14,
+              color: _textColor,
+            ),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              suffixIcon: Icon(
+                Icons.calendar_today,
+                size: 16,
+                color: Color(0xFF6B7280),
+              ),
+            ),
+            onTap: () async {
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: DateTime.now(),
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2030),
+              );
+              if (picked != null) {
+                controller.text = '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+              }
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownField(String label, String value, List<String> options, {bool showLabel = true}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showLabel) ...[
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: _textColor,
+            ),
+          ),
+          SizedBox(height: _smallSpacing / 2),
+        ],
+        Container(
+          height: _inputHeight,
+          decoration: BoxDecoration(
+            border: Border.all(color: _borderColor),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: DropdownButtonFormField<String>(
+            value: value,
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+            style: TextStyle(
+              fontSize: 14,
+              color: _textColor,
+            ),
+            items: options.map((String option) {
+              return DropdownMenuItem<String>(
+                value: option,
+                child: Text(option),
+              );
+            }).toList(),
+            onChanged: (String? newValue) {
+              // Handle dropdown change
+            },
+          ),
+        ),
+      ],
     );
   }
 }
