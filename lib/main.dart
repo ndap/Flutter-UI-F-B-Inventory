@@ -8,7 +8,6 @@ import 'screen/dashboard/direct_purchase.dart';
 import 'screen/dashboard/stock_opname.dart';
 import 'screen/dashboard/transfer_stock.dart';
 import 'screen/dashboard/waste.dart';
-import 'screen/auth/register.dart'; // Add this import for RegisterPage
 import 'screen/dashboard/inventory_report.dart'; // Make sure this file exists
 import 'screen/auth/login.dart';
 import 'screen/auth/register.dart'; // Import RegisterPage
