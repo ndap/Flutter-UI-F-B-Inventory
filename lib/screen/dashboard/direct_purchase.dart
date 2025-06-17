@@ -140,7 +140,9 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
   Widget _buildMaterialRequestContent(bool isMobile, bool isTablet) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding from 16 to 12
+      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null, // Add small margin for mobile
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -170,7 +172,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
           // Header with Search and Actions
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -256,7 +258,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
           // Tabs
           Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -295,7 +297,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
           // Pagination
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -464,7 +466,7 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
     if (isMobile) {
       return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 16), // Reduced padding
+        padding: const EdgeInsets.symmetric(horizontal: 8), // Further reduced padding
         itemCount: requests.length,
         itemBuilder: (context, index) =>
             _buildMobileRequestCard(requests[index]),
@@ -612,14 +614,14 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
   Widget _buildMobileRequestCard(Map<String, dynamic> request) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12), // Reduced margin
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: Color(0xFFE5E7EB)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12), // Reduced padding from 16 to 12
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
