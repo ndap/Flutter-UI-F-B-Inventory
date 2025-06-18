@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
   final VoidCallback? onNavigate;
-  
+
   const Sidebar({super.key, this.currentRoute, this.onNavigate});
 
   @override
@@ -15,7 +15,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
   String? activeSubmenuItem;
-  
+
   late AnimationController _purchasingController;
   late AnimationController _stockController;
   late Animation<double> _purchasingAnimation;
@@ -24,7 +24,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    
+
     // Initialize animation controllers
     _purchasingController = AnimationController(
       duration: const Duration(milliseconds: 300),
@@ -34,7 +34,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    
+
     _purchasingAnimation = CurvedAnimation(
       parent: _purchasingController,
       curve: Curves.easeInOut,
@@ -43,7 +43,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       parent: _stockController,
       curve: Curves.easeInOut,
     );
-    
+
     _setActiveMenuFromRoute();
   }
 
@@ -65,7 +65,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   void _setActiveMenuFromRoute() {
     // Safely get current route
     String currentRoute = widget.currentRoute ?? '/dashboard';
-    
+
     // If widget.currentRoute is null, try to get it from context after layout
     if (widget.currentRoute == null && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -79,7 +79,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         }
       });
     }
-    
+
     _updateActiveStatesForRoute(currentRoute);
   }
 
@@ -89,7 +89,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     activeSubmenuItem = null;
     isPurchasingExpanded = false;
     isStockManagementExpanded = false;
-    
+
     switch (currentRoute) {
       case '/dashboard':
         activeMenuItem = 'Dashboard';
@@ -155,10 +155,14 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     }
   }
 
-  Future<void> _navigateToPage(String route, {String? submenuItem, String? parentMenu}) async {
+  Future<void> _navigateToPage(
+    String route, {
+    String? submenuItem,
+    String? parentMenu,
+  }) async {
     // Prevent navigation if widget is not mounted
     if (!mounted) return;
-    
+
     // Prevent navigation to the same route
     String? currentRoute;
     try {
@@ -167,7 +171,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       // Context might not be available yet
       currentRoute = widget.currentRoute;
     }
-    
+
     if (currentRoute == route) return;
 
     // Update state immediately for better UX
@@ -213,7 +217,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               activeMenuItem = 'Help';
               break;
           }
-          
+
           // Close all dropdowns for main menu items
           isPurchasingExpanded = false;
           isStockManagementExpanded = false;
@@ -253,10 +257,10 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   void _togglePurchasing() {
     if (!mounted) return;
-    
+
     setState(() {
       isPurchasingExpanded = !isPurchasingExpanded;
-      
+
       if (isPurchasingExpanded) {
         activeMenuItem = 'Purchasing';
         _scheduleAnimation(() => _purchasingController.forward());
@@ -276,10 +280,10 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   void _toggleStockManagement() {
     if (!mounted) return;
-    
+
     setState(() {
       isStockManagementExpanded = !isStockManagementExpanded;
-      
+
       if (isStockManagementExpanded) {
         activeMenuItem = 'Stock Management';
         _scheduleAnimation(() => _stockController.forward());
@@ -330,35 +334,52 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         children: [
           // Logo
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.pink,
-                    borderRadius: BorderRadius.circular(8),
+                  width: 50,
+                  height: 60,
+                  child: Image.asset(
+                    'assets/logoSideBar.png',
+                    width: 50,
+                    height: 60,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 80,
+                        height: 70,
+                        decoration: BoxDecoration(color: Colors.pink),
+                        child: const Icon(
+                          Icons.store,
+                          color: Colors.white,
+                          size: 32,
+                        ),
+                      );
+                    },
                   ),
-                  child: const Icon(Icons.home, color: Colors.white),
                 ),
-                const SizedBox(width: 12),
-                const Text(
-                  'haus! Inventory',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                const SizedBox(width: 16),
+                const Expanded(
+                  child: Text(
+                    'Inventory',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          
+
           // Store Info
           Container(
-            padding: const EdgeInsets.all(16),
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             decoration: BoxDecoration(
               color: Colors.grey[50],
               borderRadius: BorderRadius.circular(12),
@@ -378,10 +399,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                     children: [
                       Text(
                         'Toko',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                       Text(
                         'HAUS Jakarta',
@@ -396,7 +414,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               ],
             ),
           ),
-          
+
           // Make the menu items scrollable
           Expanded(
             child: SingleChildScrollView(
@@ -404,7 +422,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 16),
-                  
+
                   // Menu Categories
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -418,25 +436,25 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  
+
                   // Menu Items
                   _buildMenuItem(
-                    icon: Icons.dashboard_outlined,
+                    icon: Icons.grid_view_rounded,
                     title: 'Dashboard',
                     isActive: _isMainMenuActive('Dashboard'),
                     onTap: () => _navigateToPage('/dashboard'),
                   ),
-                  
+
                   // Purchasing with dropdown
                   _buildMenuItem(
-                    icon: Icons.shopping_cart_outlined,
+                    icon: Icons.shopping_bag_outlined,
                     title: 'Purchasing',
                     isActive: _isParentMenuActive('Purchasing'),
                     hasSubmenu: true,
                     isExpanded: isPurchasingExpanded,
                     onTap: _togglePurchasing,
                   ),
-                  
+
                   // Animated Submenu items for Purchasing
                   ClipRect(
                     child: AnimatedContainer(
@@ -453,9 +471,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 title: 'Direct Purchase',
                                 isActive: _isSubmenuActive('Direct Purchase'),
                                 onTap: () => _navigateToPage(
-                                  '/direct_purchase', 
+                                  '/direct_purchase',
                                   submenuItem: 'Direct Purchase',
-                                  parentMenu: 'Purchasing'
+                                  parentMenu: 'Purchasing',
                                 ),
                               ),
                               _buildSubmenuItem(
@@ -465,7 +483,11 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                   // Placeholder for future implementation
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Inbound MTP page not implemented yet')),
+                                      const SnackBar(
+                                        content: Text(
+                                          'Inbound MTP page not implemented yet',
+                                        ),
+                                      ),
                                     );
                                   }
                                 },
@@ -474,9 +496,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 title: 'GRPO',
                                 isActive: _isSubmenuActive('GRPO'),
                                 onTap: () => _navigateToPage(
-                                  '/grpo', 
+                                  '/grpo',
                                   submenuItem: 'GRPO',
-                                  parentMenu: 'Purchasing'
+                                  parentMenu: 'Purchasing',
                                 ),
                               ),
                             ],
@@ -485,17 +507,17 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  
+
                   // Stock Management with dropdown
                   _buildMenuItem(
-                    icon: Icons.inventory_2_outlined,
+                    icon: Icons.warehouse_outlined,
                     title: 'Stock Management',
                     isActive: _isParentMenuActive('Stock Management'),
                     hasSubmenu: true,
                     isExpanded: isStockManagementExpanded,
                     onTap: _toggleStockManagement,
                   ),
-                  
+
                   // Animated Submenu items for Stock Management
                   ClipRect(
                     child: AnimatedContainer(
@@ -512,37 +534,43 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 title: 'Transfer Stock',
                                 isActive: _isSubmenuActive('Transfer Stock'),
                                 onTap: () => _navigateToPage(
-                                  '/transfer_stock', 
+                                  '/transfer_stock',
                                   submenuItem: 'Transfer Stock',
-                                  parentMenu: 'Stock Management'
+                                  parentMenu: 'Stock Management',
                                 ),
                               ),
                               _buildSubmenuItem(
                                 title: 'Material Request',
                                 isActive: _isSubmenuActive('Material Request'),
                                 onTap: () => _navigateToPage(
-                                  '/material_request', 
+                                  '/material_request',
                                   submenuItem: 'Material Request',
-                                  parentMenu: 'Stock Management'
+                                  parentMenu: 'Stock Management',
                                 ),
                               ),
                               _buildSubmenuItem(
                                 title: 'Stock Opname',
                                 isActive: _isSubmenuActive('Stock Opname'),
                                 onTap: () => _navigateToPage(
-                                  '/stock_opname', 
+                                  '/stock_opname',
                                   submenuItem: 'Stock Opname',
-                                  parentMenu: 'Stock Management'
+                                  parentMenu: 'Stock Management',
                                 ),
                               ),
                               _buildSubmenuItem(
                                 title: 'Material Calculate',
-                                isActive: _isSubmenuActive('Material Calculate'),
+                                isActive: _isSubmenuActive(
+                                  'Material Calculate',
+                                ),
                                 onTap: () {
                                   // Placeholder for future implementation
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Material Calculate page not implemented yet')),
+                                      const SnackBar(
+                                        content: Text(
+                                          'Material Calculate page not implemented yet',
+                                        ),
+                                      ),
                                     );
                                   }
                                 },
@@ -551,9 +579,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 title: 'Waste',
                                 isActive: _isSubmenuActive('Waste'),
                                 onTap: () => _navigateToPage(
-                                  '/waste', 
+                                  '/waste',
                                   submenuItem: 'Waste',
-                                  parentMenu: 'Stock Management'
+                                  parentMenu: 'Stock Management',
                                 ),
                               ),
                             ],
@@ -562,16 +590,16 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  
+
                   _buildMenuItem(
-                    icon: Icons.bar_chart_outlined,
+                    icon: Icons.analytics_outlined,
                     title: 'Inventory Report',
                     isActive: _isMainMenuActive('Inventory Report'),
                     onTap: () => _navigateToPage('/inventory_report'),
                   ),
-                  
+
                   const SizedBox(height: 16),
-                  
+
                   // Tools Category
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -585,28 +613,30 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  
+
                   _buildMenuItem(
-                    icon: Icons.settings_outlined,
+                    icon: Icons.manage_accounts_outlined,
                     title: 'Account & Settings',
                     isActive: _isMainMenuActive('Account & Settings'),
                     onTap: () => _navigateToPage('/account_settings'),
                   ),
-                  
+
                   _buildMenuItem(
-                    icon: Icons.help_outline,
+                    icon: Icons.support_outlined,
                     title: 'Help',
                     isActive: _isMainMenuActive('Help'),
                     onTap: () {
                       // Placeholder for future implementation
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Help page not implemented yet')),
+                        const SnackBar(
+                          content: Text('Help page not implemented yet'),
+                        ),
                       );
                     },
                   ),
-                  
+
                   const SizedBox(height: 16),
-                  
+
                   // Logout button
                   _buildMenuItem(
                     icon: Icons.logout_outlined,
@@ -618,13 +648,13 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       _showLogoutDialog();
                     },
                   ),
-                  
+
                   const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
-          
+
           // User Profile - Fixed at bottom
           Container(
             padding: const EdgeInsets.all(16),
@@ -663,15 +693,16 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       ),
                       Text(
                         'Manager',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.keyboard_arrow_down, color: Colors.grey[600], size: 18),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color: Colors.grey[600],
+                  size: 18,
+                ),
               ],
             ),
           ),
@@ -685,7 +716,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text('Konfirmasi Logout'),
           content: const Text('Apakah Anda yakin ingin keluar dari aplikasi?'),
           actions: [
@@ -697,15 +730,20 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               onPressed: () {
                 Navigator.of(context).pop();
                 // Implement logout logic here
-                // Example: 
+                // Example:
                 // AuthService.logout();
                 // Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Logout functionality not implemented yet')),
+                  const SnackBar(
+                    content: Text('Logout functionality not implemented yet'),
+                  ),
                 );
               },
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text('Logout', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Logout',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         );
@@ -740,7 +778,8 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               children: [
                 Icon(
                   icon,
-                  color: iconColor ?? (isActive ? Colors.pink : Colors.grey[600]),
+                  color:
+                      iconColor ?? (isActive ? Colors.pink : Colors.grey[600]),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -748,7 +787,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: textColor ?? (isActive ? Colors.pink : Colors.black87),
+                      color:
+                          textColor ??
+                          (isActive ? Colors.pink : Colors.black87),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 14,
                     ),

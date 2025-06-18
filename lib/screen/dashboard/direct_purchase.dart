@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
 import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/mobile_drawer.dart';
 import '../../widgets/dashboard/top_nav_bar.dart';
@@ -142,8 +143,12 @@ class _DirectPurchaseState extends State<DirectPurchase>
   Widget _buildMaterialRequestContent(bool isMobile, bool isTablet) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding from 16 to 12
-      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null, // Add small margin for mobile
+      padding: EdgeInsets.all(
+        isMobile ? 12 : 24,
+      ), // Reduced mobile padding from 16 to 12
+      margin: isMobile
+          ? const EdgeInsets.symmetric(horizontal: 4)
+          : null, // Add small margin for mobile
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -173,7 +178,9 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
           // Header with Search and Actions
           Container(
-            padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding
+            padding: EdgeInsets.all(
+              isMobile ? 12 : 24,
+            ), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -259,7 +266,9 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
           // Tabs
           Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24), // Reduced mobile padding
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 24,
+            ), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -298,7 +307,9 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
           // Pagination
           Container(
-            padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding
+            padding: EdgeInsets.all(
+              isMobile ? 12 : 24,
+            ), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -316,7 +327,8 @@ class _DirectPurchaseState extends State<DirectPurchase>
                       ),
                       const SizedBox(height: 8),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.center, // Center the buttons
+                        mainAxisAlignment:
+                            MainAxisAlignment.center, // Center the buttons
                         children: [
                           _buildPaginationButton(Icons.chevron_left),
                           const SizedBox(width: 16), // Add some spacing
@@ -467,7 +479,9 @@ class _DirectPurchaseState extends State<DirectPurchase>
 
     if (isMobile) {
       return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8), // Further reduced padding
+        padding: const EdgeInsets.symmetric(
+          horizontal: 8,
+        ), // Further reduced padding
         itemCount: requests.length,
         itemBuilder: (context, index) =>
             _buildMobileRequestCard(requests[index]),
@@ -750,14 +764,15 @@ class AddDirectPurchaseDialog extends StatefulWidget {
   const AddDirectPurchaseDialog({super.key});
 
   @override
-  State<AddDirectPurchaseDialog> createState() => _AddDirectPurchaseDialogState();
+  State<AddDirectPurchaseDialog> createState() =>
+      _AddDirectPurchaseDialogState();
 }
 
 class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   final TextEditingController _purchaseDateController = TextEditingController();
   final TextEditingController _supplierController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
-  
+
   String _selectedExpenseType = 'Inventory';
   List<Map<String, dynamic>> _items = [];
   String? _selectedFileName;
@@ -765,7 +780,8 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   @override
   void initState() {
     super.initState();
-    _purchaseDateController.text = '24/04/2025';
+    // Set tanggal default ke tanggal hari ini
+    _purchaseDateController.text = DateFormat('dd/MM/yyyy').format(DateTime.now());
     _addNewItem();
   }
 
@@ -825,7 +841,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
     final bool isMobile = Responsive.isMobile(context);
     final screenWidth = MediaQuery.of(context).size.width;
     final dialogWidth = isMobile ? screenWidth * 0.95 : 800.0;
-    
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
@@ -855,9 +871,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
             Container(
               padding: EdgeInsets.all(isMobile ? 16 : 24),
               decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFE5E7EB)),
-                ),
+                border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
               ),
               child: Row(
                 children: [
@@ -905,7 +919,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                 ],
               ),
             ),
-            
+
             // Content
             Expanded(
               child: SingleChildScrollView(
@@ -922,10 +936,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         readOnly: true,
                       ),
                       const SizedBox(height: 16),
-                      _buildFormField(
-                        'Supplier/Store',
-                        _supplierController,
-                      ),
+                      _buildFormField('Supplier/Store', _supplierController),
                     ] else ...[
                       Row(
                         children: [
@@ -947,19 +958,19 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         ],
                       ),
                     ],
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Expense Type
                     _buildDropdownField(
                       'Expense Type',
                       _selectedExpenseType,
-                      ['Inventory', 'Office Supplies', 'Equipment'],
+                      ['Inventory', 'Non Inventory'],
                       (value) => setState(() => _selectedExpenseType = value!),
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Items Section
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -989,18 +1000,18 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         ),
                       ],
                     ),
-                    
+
                     const SizedBox(height: 16),
-                    
+
                     // Items List
                     ..._items.asMap().entries.map((entry) {
                       int index = entry.key;
                       Map<String, dynamic> item = entry.value;
                       return _buildItemRow(item, index, isMobile);
                     }).toList(),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Upload Purchase Proof
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1037,11 +1048,11 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                                 Text(
                                   _selectedFileName ?? 'Choose File',
                                   style: TextStyle(
-                                    color: _selectedFileName != null 
+                                    color: _selectedFileName != null
                                         ? const Color(0xFF111827)
                                         : const Color(0xFF6B7280),
-                                    fontWeight: _selectedFileName != null 
-                                        ? FontWeight.w500 
+                                    fontWeight: _selectedFileName != null
+                                        ? FontWeight.w500
                                         : FontWeight.normal,
                                   ),
                                 ),
@@ -1059,9 +1070,9 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         ),
                       ],
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Notes
                     _buildFormField(
                       'Notes',
@@ -1069,9 +1080,9 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                       maxLines: 4,
                       hintText: 'Masukkan catatan / remarks',
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Info Message
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -1103,14 +1114,12 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                 ),
               ),
             ),
-            
+
             // Footer
             Container(
               padding: EdgeInsets.all(isMobile ? 16 : 24),
               decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: Color(0xFFE5E7EB)),
-                ),
+                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -1249,10 +1258,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
             ),
           ),
           items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item),
-            );
+            return DropdownMenuItem<String>(value: item, child: Text(item));
           }).toList(),
         ),
       ],
@@ -1328,9 +1334,9 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                 const SizedBox(width: 40),
               ],
             ),
-          
+
           if (!isMobile) const SizedBox(height: 8),
-          
+
           // Input Row
           if (isMobile) ...[
             _buildMobileItemInputs(item, index),
@@ -1554,10 +1560,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         borderRadius: BorderRadius.circular(6),
         borderSide: const BorderSide(color: Color(0xFFE91E63)),
       ),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 8,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       isDense: true,
     );
   }
