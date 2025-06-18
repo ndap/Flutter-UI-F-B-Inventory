@@ -10,6 +10,9 @@ import 'screen/dashboard/transfer_stock.dart';
 import 'screen/dashboard/waste.dart';
 import 'screen/dashboard/inventory_report.dart'; // Make sure this file exists
 import 'screen/auth/login.dart';
+import 'screen/dashboard/inbound_mtp.dart';
+import 'screen/dashboard/material_calculate.dart';
+import 'screen/dashboard/help.dart';
 
 void main() {
   runApp(const MyApp());
@@ -92,6 +95,10 @@ class MyApp extends StatelessWidget {
         '/stock_opname': (context) => const StockOPName(),
         '/waste': (context) => const WastePage(),
         '/account_settings': (context) => const AccountSettingsPage(),
+        '/inbound_mtp': (context) => const InboundMTP(),
+        '/material_calculate': (context) => const MaterialCalculatePage(),
+        '/inventory_report': (context) => const InventoryReportPage(),
+        '/help': (context) => const HelpPage(),
         // Add other routes as needed
       },
       onGenerateRoute: (settings) {
