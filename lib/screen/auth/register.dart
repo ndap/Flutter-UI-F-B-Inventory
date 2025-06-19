@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'login.dart';
 import '/services/auth_service.dart'; // Make sure this path is correct
+import '../../api.dart'; // Import your API configuration
 
 void main() {
   runApp(MyApp());
@@ -47,6 +48,10 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
+
+  final String _baseUrl = Api.baseUrl; // Use the base URL from your API configuration
+
+
   final _formKey = GlobalKey<FormState>();
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
