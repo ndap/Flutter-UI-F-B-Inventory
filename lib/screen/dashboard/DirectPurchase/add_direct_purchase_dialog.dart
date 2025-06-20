@@ -15,7 +15,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   final TextEditingController _supplierController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   String _selectedExpenseType = 'Inventory';
-  List<Map<String, dynamic>> _items = [];
+  final List<Map<String, dynamic>> _items = [];
   String? _selectedFileName;
 
   @override
@@ -98,6 +98,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
+              // ignore: deprecated_member_use
               color: Colors.black.withOpacity(0.1),
               blurRadius: 20,
               offset: const Offset(0, 4),
@@ -201,7 +202,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                       int index = entry.key;
                       Map<String, dynamic> item = entry.value;
                       return _buildItemRow(item, index, isMobile);
-                    }).toList(),
+                    }),
                     
                     const SizedBox(height: 24),
                     
