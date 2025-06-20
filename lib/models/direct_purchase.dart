@@ -1,0 +1,295 @@
+import 'package:haus/utils/number_utils.dart';
+import 'package:intl/intl.dart';
+
+class DirectPurchase {
+  final int? id;
+  final String userId;
+  final String purchaseDate;
+  final String supplier;
+  final String expenseType;
+  final String? notes;
+  final String totalAmount;
+  final String status;
+  final List<DirectPurchaseItem> items;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  DirectPurchase({
+    this.id,
+    required this.userId,
+    required this.purchaseDate,
+    required this.supplier,
+    required this.expenseType,
+    this.notes,
+    required this.totalAmount,
+    required this.status,
+    required this.items,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory DirectPurchase.fromJson(Map<String, dynamic> json) {
+    return DirectPurchase(
+      id: json['id'],
+      userId: json['user_id'],
+      purchaseDate: json['purchase_date'],
+      supplier: json['supplier'],
+      expenseType: json['expense_type'],
+      notes: json['notes'],
+      totalAmount: json['total_amount'],
+      status: json['status'],
+      items: (json['items'] as List?)
+          ?.map((item) => DirectPurchaseItem.fromJson(item))
+          .toList() ?? [],
+      createdAt: DateTime.parse(json['created_at']),
+      updatedAt: DateTime.parse(json['updated_at']),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'purchase_date': purchaseDate,
+      'supplier': supplier,
+      'expense_type': expenseType,
+      'notes': notes,
+      'total_amount': totalAmount,
+      'status': status,
+      'items': items.map((item) => item.toJson()).toList(),
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+    };
+  }
+
+  DirectPurchase copyWith({
+    int? id,
+    String? userId,
+    String? purchaseDate,
+    String? supplier,
+    String? expenseType,
+    String? notes,
+    String? totalAmount,
+    String? status,
+    List<DirectPurchaseItem>? items,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return DirectPurchase(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      purchaseDate: purchaseDate ?? this.purchaseDate,
+      supplier: supplier ?? this.supplier,
+      expenseType: expenseType ?? this.expenseType,
+      notes: notes ?? this.notes,
+      totalAmount: totalAmount ?? this.totalAmount,
+      status: status ?? this.status,
+      items: items ?? this.items,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return 'DirectPurchase{id: $id, supplier: $supplier, purchaseDate: $purchaseDate, status: $status}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    
+    return other is DirectPurchase &&
+        other.id == id &&
+        other.userId == userId &&
+        other.purchaseDate == purchaseDate &&
+        other.supplier == supplier &&
+        other.expenseType == expenseType &&
+        other.notes == notes &&
+        other.totalAmount == totalAmount &&
+        other.status == status;
+  }
+
+  @override
+  int get hashCode {
+    return id.hashCode ^
+        userId.hashCode ^
+        purchaseDate.hashCode ^
+        supplier.hashCode ^
+        expenseType.hashCode ^
+        notes.hashCode ^
+        totalAmount.hashCode ^
+        status.hashCode;
+  }
+
+  // Metode untuk mendapatkan totalAmount sebagai double
+  double getTotalAmountAsDouble() {
+    return NumberUtils.parseDouble(totalAmount);
+  }
+
+  // Metode untuk format totalAmount sebagai currency
+  String getFormattedTotalAmount() {
+    return NumberUtils.formatCurrency(totalAmount);
+  }
+
+  // Metode untuk mendapatkan tanggal pembelian dalam format yang lebih user-friendly
+  String getFormattedPurchaseDate() {
+    try {
+      final date = DateTime.parse(purchaseDate);
+      return DateFormat('dd MMM yyyy').format(date);
+    } catch (e) {
+      return purchaseDate;
+    }
+  }
+
+  // Metode untuk menghitung total dari semua item
+  String calculateTotalFromItems() {
+    double total = 0;
+    for (var item in items) {
+      total += item.getTotalAsDouble();
+    }
+    return total.toString();
+  }
+}
+
+class DirectPurchaseItem {
+  final int? id;
+  final String directPurchaseId;
+  final String itemName;
+  final String description;
+  final int quantity;
+  final String unitPrice;
+  final String total;
+  final String? purchaseProof;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  DirectPurchaseItem({
+    this.id,
+    required this.directPurchaseId,
+    required this.itemName,
+    required this.description,
+    required this.quantity,
+    required this.unitPrice,
+    required this.total,
+    this.purchaseProof,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory DirectPurchaseItem.fromJson(Map<String, dynamic> json) {
+    return DirectPurchaseItem(
+      id: json['id'],
+      directPurchaseId: json['direct_purchase_id']?.toString() ?? '',
+      itemName: json['item_name'] ?? '',
+      description: json['description'] ?? '',
+      quantity: json['quantity'] is int 
+          ? json['quantity'] 
+          : NumberUtils.parseInt(json['quantity']?.toString()),
+      unitPrice: json['unit_price']?.toString() ?? '0',
+      total: json['total']?.toString() ?? '0',
+      purchaseProof: json['purchase_proof'],
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
+      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : null,
+    );
+  }
+
+  // Metode untuk menghitung total berdasarkan quantity dan unitPrice
+  String calculateTotal() {
+    double price = NumberUtils.parseDouble(unitPrice);
+    return (price * quantity).toString();
+  }
+
+  // Metode untuk mendapatkan total sebagai double
+  double getTotalAsDouble() {
+    return NumberUtils.parseDouble(total);
+  }
+
+  // Metode untuk mendapatkan unitPrice sebagai double
+  double getUnitPriceAsDouble() {
+    return NumberUtils.parseDouble(unitPrice);
+  }
+
+  // Metode untuk format total sebagai currency
+  String getFormattedTotal() {
+    return NumberUtils.formatCurrency(total);
+  }
+
+  // Metode untuk format unitPrice sebagai currency
+  String getFormattedUnitPrice() {
+    return NumberUtils.formatCurrency(unitPrice);
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'direct_purchase_id': directPurchaseId,
+      'item_name': itemName,
+      'description': description,
+      'quantity': quantity,
+      'unit_price': unitPrice,
+      'total': total,
+      'purchase_proof': purchaseProof,
+      'created_at': createdAt?.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String(),
+    };
+  }
+
+  DirectPurchaseItem copyWith({
+    int? id,
+    String? directPurchaseId,
+    String? itemName,
+    String? description,
+    int? quantity,
+    String? unitPrice,
+    String? total,
+    String? purchaseProof,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return DirectPurchaseItem(
+      id: id ?? this.id,
+      directPurchaseId: directPurchaseId ?? this.directPurchaseId,
+      itemName: itemName ?? this.itemName,
+      description: description ?? this.description,
+      quantity: quantity ?? this.quantity,
+      unitPrice: unitPrice ?? this.unitPrice,
+      total: total ?? this.total,
+      purchaseProof: purchaseProof ?? this.purchaseProof,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return 'DirectPurchaseItem{id: $id, itemName: $itemName, quantity: $quantity, total: $total}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    
+    return other is DirectPurchaseItem &&
+        other.id == id &&
+        other.directPurchaseId == directPurchaseId &&
+        other.itemName == itemName &&
+        other.description == description &&
+        other.quantity == quantity &&
+        other.unitPrice == unitPrice &&
+        other.total == total &&
+        other.purchaseProof == purchaseProof;
+  }
+
+  @override
+  int get hashCode {
+    return id.hashCode ^
+        directPurchaseId.hashCode ^
+        itemName.hashCode ^
+        description.hashCode ^
+        quantity.hashCode ^
+        unitPrice.hashCode ^
+        total.hashCode ^
+        purchaseProof.hashCode;
+  }
+}

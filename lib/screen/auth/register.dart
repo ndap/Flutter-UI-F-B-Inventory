@@ -49,7 +49,6 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
 
-  final String _baseUrl = Api.baseUrl; // Use the base URL from your API configuration
 
 
   final _formKey = GlobalKey<FormState>();

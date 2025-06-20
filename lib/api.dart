@@ -1,3 +1,3 @@
 class Api {
-  static const String baseUrl = 'http://192.168.1.19:8000/api'; // Update with your actual API URL
+  static const String baseUrl = 'http://192.168.1.10:8000/api'; // Update with your actual API URL
 }

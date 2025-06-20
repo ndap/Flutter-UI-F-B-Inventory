@@ -33,6 +33,7 @@ dependencies:
   http: ^0.13.5
   shared_preferences: ^2.0.15
   file_picker: ^8.0.0+1
+  intl: ^0.18.1
   # Add other dependencies here
 
   # The following adds the Cupertino Icons font to your application.
