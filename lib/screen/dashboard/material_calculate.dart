@@ -78,6 +78,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
+            // ignore: deprecated_member_use
             color: Colors.grey.withOpacity(0.1),
             spreadRadius: 1,
             blurRadius: 3,
@@ -136,6 +137,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
+                // ignore: deprecated_member_use
                 color: Colors.grey.withOpacity(0.1),
                 spreadRadius: 1,
                 blurRadius: 5,
@@ -199,6 +201,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
+                // ignore: deprecated_member_use
                 color: Colors.grey.withOpacity(0.1),
                 spreadRadius: 1,
                 blurRadius: 5,

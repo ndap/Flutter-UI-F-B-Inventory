@@ -28,7 +28,7 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    
+
     // Sample data for pending requests
     _pendingRequests = [
       {
@@ -56,7 +56,7 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
         'status': 'Pending',
       },
     ];
-    
+
     // Sample data for approved requests
     _approvedRequests = [
       {
@@ -90,7 +90,7 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
     final bool isTablet = Responsive.isTablet(context);
-    
+
     return Scaffold(
       key: _scaffoldKey,
       drawer: isMobile || isTablet ? const MobileDrawer() : null,
@@ -106,13 +106,11 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
     return Column(
       children: [
         TopNavBar(
-          isMobile: true, 
+          isMobile: true,
           scaffoldKey: _scaffoldKey,
           showMenuButton: true, // Add this parameter
         ),
-        Expanded(
-          child: _buildMaterialRequestContent(true, false),
-        ),
+        Expanded(child: _buildMaterialRequestContent(true, false)),
       ],
     );
   }
@@ -121,13 +119,11 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
     return Column(
       children: [
         TopNavBar(
-          isMobile: false, 
+          isMobile: false,
           scaffoldKey: _scaffoldKey,
           showMenuButton: true, // Add this parameter
         ),
-        Expanded(
-          child: _buildMaterialRequestContent(false, true),
-        ),
+        Expanded(child: _buildMaterialRequestContent(false, true)),
       ],
     );
   }
@@ -140,13 +136,11 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
           child: Column(
             children: [
               TopNavBar(
-                isMobile: false, 
+                isMobile: false,
                 scaffoldKey: _scaffoldKey,
                 showMenuButton: false, // Desktop doesn't need menu button
               ),
-              Expanded(
-                child: _buildMaterialRequestContent(false, false),
-              ),
+              Expanded(child: _buildMaterialRequestContent(false, false)),
             ],
           ),
         ),
@@ -164,7 +158,7 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Color.fromRGBO(0, 0, 0, 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -185,7 +179,7 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
               ),
             ),
           ),
-          
+
           // Header with Search and Actions
           Container(
             padding: EdgeInsets.all(isMobile ? 12 : 24),
@@ -324,7 +318,10 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
                     children: [
                       const Text(
                         '1 - 10 of 13 Pages',
-                        style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+                        style: TextStyle(
+                          color: Color(0xFF6B7280),
+                          fontSize: 14,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -341,7 +338,10 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
                     children: [
                       const Text(
                         '1 - 10 of 13 Pages',
-                        style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+                        style: TextStyle(
+                          color: Color(0xFF6B7280),
+                          fontSize: 14,
+                        ),
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -369,7 +369,9 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              border: Border.all(color: const Color(0xFFE5E7EB)),
+                              border: Border.all(
+                                color: const Color(0xFFE5E7EB),
+                              ),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: const Text(
@@ -384,7 +386,9 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              border: Border.all(color: const Color(0xFFE5E7EB)),
+                              border: Border.all(
+                                color: const Color(0xFFE5E7EB),
+                              ),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: const Text(
@@ -547,7 +551,7 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
                     ],
                   ),
                 );
-              }).toList(),
+              }),
             ],
           ),
         ),
@@ -754,15 +758,17 @@ class AddMaterialRequestDialog extends StatefulWidget {
   const AddMaterialRequestDialog({super.key});
 
   @override
-  State<AddMaterialRequestDialog> createState() => _AddMaterialRequestDialogState();
+  State<AddMaterialRequestDialog> createState() =>
+      _AddMaterialRequestDialogState();
 }
 
 class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
   final TextEditingController _requestDateController = TextEditingController();
   final TextEditingController _dueDateController = TextEditingController();
-  final TextEditingController _requestReasonController = TextEditingController();
-  
-  List<Map<String, dynamic>> _items = [
+  final TextEditingController _requestReasonController =
+      TextEditingController();
+
+  final List<Map<String, dynamic>> _items = [
     {
       'itemCode': 'B-V002',
       'itemName': 'Bubuk Coklat',
@@ -789,12 +795,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
 
   void _addItem() {
     setState(() {
-      _items.add({
-        'itemCode': '',
-        'itemName': '',
-        'qty': '',
-        'unit': 'PCS',
-      });
+      _items.add({'itemCode': '', 'itemName': '', 'qty': '', 'unit': 'PCS'});
     });
   }
 
@@ -809,7 +810,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = MediaQuery.of(context).size.width < 768;
-    
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
@@ -823,7 +824,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Color.fromRGBO(0, 0, 0, 0.1),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -836,9 +837,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFE5E7EB)),
-                ),
+                border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
               ),
               child: Row(
                 children: [
@@ -864,7 +863,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                 ],
               ),
             ),
-            
+
             // Content
             Expanded(
               child: SingleChildScrollView(
@@ -882,17 +881,23 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                       Row(
                         children: [
                           Expanded(
-                            child: _buildDateField('Request Date', _requestDateController),
+                            child: _buildDateField(
+                              'Request Date',
+                              _requestDateController,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: _buildDateField('Due Date', _dueDateController),
+                            child: _buildDateField(
+                              'Due Date',
+                              _dueDateController,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 24),
                     ],
-                    
+
                     // Items Section
                     const Text(
                       'Item',
@@ -903,42 +908,69 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    
+
                     // Items Table Header (Desktop/Tablet only)
-                     if (!isMobile) ...[
-                       Container(
-                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                         decoration: BoxDecoration(
-                           color: const Color(0xFFF9FAFB),
-                           borderRadius: BorderRadius.circular(8),
-                           border: Border.all(color: const Color(0xFFE5E7EB)),
-                         ),
-                         child: const Row(
-                           children: [
-                             Expanded(flex: 2, child: Text('Item Code', style: TextStyle(fontWeight: FontWeight.w600))),
-                             SizedBox(width: 8),
-                             Expanded(flex: 3, child: Text('Item Name', style: TextStyle(fontWeight: FontWeight.w600))),
-                             SizedBox(width: 8),
-                             Expanded(flex: 1, child: Text('Qty', style: TextStyle(fontWeight: FontWeight.w600))),
-                             SizedBox(width: 8),
-                             Expanded(flex: 1, child: Text('Unit', style: TextStyle(fontWeight: FontWeight.w600))),
-                             SizedBox(width: 8),
-                             SizedBox(width: 40),
-                           ],
-                         ),
-                       ),
-                       const SizedBox(height: 8),
-                     ],
-                    
+                    if (!isMobile) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF9FAFB),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Item Code',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                'Item Name',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                'Qty',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                'Unit',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            SizedBox(width: 40),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+
                     // Items List
                     ..._items.asMap().entries.map((entry) {
                       int index = entry.key;
                       Map<String, dynamic> item = entry.value;
                       return _buildItemRow(index, item, isMobile);
-                    }).toList(),
-                    
+                    }),
+
                     const SizedBox(height: 16),
-                    
+
                     // Add Item Button
                     TextButton.icon(
                       onPressed: _addItem,
@@ -948,9 +980,9 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                         style: TextStyle(color: Color(0xFFE91E63)),
                       ),
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Request Reason
                     const Text(
                       'Request Reason',
@@ -961,7 +993,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    
+
                     TextField(
                       controller: _requestReasonController,
                       maxLines: 4,
@@ -970,22 +1002,28 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                         hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE5E7EB),
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE5E7EB),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE91E63)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE91E63),
+                          ),
                         ),
                         contentPadding: const EdgeInsets.all(12),
                       ),
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Info Message
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -1018,14 +1056,12 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                 ),
               ),
             ),
-            
+
             // Footer
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: Color(0xFFE5E7EB)),
-                ),
+                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -1046,7 +1082,10 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFE91E63),
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -1061,7 +1100,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
       ),
     );
   }
-  
+
   Widget _buildDateField(String label, TextEditingController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1079,7 +1118,11 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
           controller: controller,
           readOnly: true,
           decoration: InputDecoration(
-            suffixIcon: const Icon(Icons.calendar_today, size: 20, color: Color(0xFF9CA3AF)),
+            suffixIcon: const Icon(
+              Icons.calendar_today,
+              size: 20,
+              color: Color(0xFF9CA3AF),
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -1092,7 +1135,10 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
           ),
           onTap: () async {
             DateTime? pickedDate = await showDatePicker(
@@ -1102,14 +1148,15 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
               lastDate: DateTime(2030),
             );
             if (pickedDate != null) {
-              controller.text = '${pickedDate.day.toString().padLeft(2, '0')}/${pickedDate.month.toString().padLeft(2, '0')}/${pickedDate.year}';
+              controller.text =
+                  '${pickedDate.day.toString().padLeft(2, '0')}/${pickedDate.month.toString().padLeft(2, '0')}/${pickedDate.year}';
             }
           },
         ),
       ],
     );
   }
-  
+
   Widget _buildItemRow(int index, Map<String, dynamic> item, bool isMobile) {
     if (isMobile) {
       return Container(
@@ -1124,11 +1171,16 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
             Row(
               children: [
                 Expanded(
-                  child: _buildDropdownField('Item Code', item['itemCode'], ['B-V002', 'B-V003', 'B-V004'], (value) {
-                    setState(() {
-                      _items[index]['itemCode'] = value;
-                    });
-                  }),
+                  child: _buildDropdownField(
+                    'Item Code',
+                    item['itemCode'],
+                    ['B-V002', 'B-V003', 'B-V004'],
+                    (value) {
+                      setState(() {
+                        _items[index]['itemCode'] = value;
+                      });
+                    },
+                  ),
                 ),
                 const SizedBox(width: 8),
                 if (_items.length > 1)
@@ -1136,7 +1188,12 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                     onPressed: () => _removeItem(index),
                     icon: const Icon(Icons.delete, color: Colors.red),
                     style: IconButton.styleFrom(
-                      backgroundColor: Colors.red.withOpacity(0.1),
+                      backgroundColor: Color.fromRGBO(
+                        255,
+                        0,
+                        0,
+                        0.1,
+                      ), // Using RGBA values for 10% red opacity
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -1145,11 +1202,16 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
               ],
             ),
             const SizedBox(height: 12),
-            _buildDropdownField('Item Name', item['itemName'], ['Bubuk Coklat', 'Bubuk Vanilla', 'Bubuk Strawberry'], (value) {
-              setState(() {
-                _items[index]['itemName'] = value;
-              });
-            }),
+            _buildDropdownField(
+              'Item Name',
+              item['itemName'],
+              ['Bubuk Coklat', 'Bubuk Vanilla', 'Bubuk Strawberry'],
+              (value) {
+                setState(() {
+                  _items[index]['itemName'] = value;
+                });
+              },
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -1162,11 +1224,16 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _buildDropdownField('Unit', item['unit'], ['PCS', 'KG', 'LITER'], (value) {
-                    setState(() {
-                      _items[index]['unit'] = value;
-                    });
-                  }),
+                  child: _buildDropdownField(
+                    'Unit',
+                    item['unit'],
+                    ['PCS', 'KG', 'LITER'],
+                    (value) {
+                      setState(() {
+                        _items[index]['unit'] = value;
+                      });
+                    },
+                  ),
                 ),
               ],
             ),
@@ -1185,20 +1252,30 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
           children: [
             Expanded(
               flex: 2,
-              child: _buildDropdownField('', item['itemCode'], ['B-V002', 'B-V003', 'B-V004'], (value) {
-                setState(() {
-                  _items[index]['itemCode'] = value;
-                });
-              }),
+              child: _buildDropdownField(
+                '',
+                item['itemCode'],
+                ['B-V002', 'B-V003', 'B-V004'],
+                (value) {
+                  setState(() {
+                    _items[index]['itemCode'] = value;
+                  });
+                },
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
               flex: 3,
-              child: _buildDropdownField('', item['itemName'], ['Bubuk Coklat', 'Bubuk Vanilla', 'Bubuk Strawberry'], (value) {
-                setState(() {
-                  _items[index]['itemName'] = value;
-                });
-              }),
+              child: _buildDropdownField(
+                '',
+                item['itemName'],
+                ['Bubuk Coklat', 'Bubuk Vanilla', 'Bubuk Strawberry'],
+                (value) {
+                  setState(() {
+                    _items[index]['itemName'] = value;
+                  });
+                },
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -1212,11 +1289,16 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
             const SizedBox(width: 8),
             Expanded(
               flex: 1,
-              child: _buildDropdownField('', item['unit'], ['PCS', 'KG', 'LITER'], (value) {
-                setState(() {
-                  _items[index]['unit'] = value;
-                });
-              }),
+              child: _buildDropdownField(
+                '',
+                item['unit'],
+                ['PCS', 'KG', 'LITER'],
+                (value) {
+                  setState(() {
+                    _items[index]['unit'] = value;
+                  });
+                },
+              ),
             ),
             const SizedBox(width: 8),
             SizedBox(
@@ -1224,7 +1306,11 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
               child: _items.length > 1
                   ? IconButton(
                       onPressed: () => _removeItem(index),
-                      icon: const Icon(Icons.delete, color: Colors.white, size: 16),
+                      icon: const Icon(
+                        Icons.delete,
+                        color: Colors.white,
+                        size: 16,
+                      ),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.red,
                         padding: EdgeInsets.zero,
@@ -1241,8 +1327,13 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
       );
     }
   }
-  
-  Widget _buildDropdownField(String label, String value, List<String> options, Function(String) onChanged) {
+
+  Widget _buildDropdownField(
+    String label,
+    String value,
+    List<String> options,
+    Function(String) onChanged,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1272,13 +1363,13 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
           ),
           items: options.map((String option) {
-            return DropdownMenuItem<String>(
-              value: option,
-              child: Text(option),
-            );
+            return DropdownMenuItem<String>(value: option, child: Text(option));
           }).toList(),
           onChanged: (String? newValue) {
             if (newValue != null) {
@@ -1289,8 +1380,12 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
       ],
     );
   }
-  
-  Widget _buildTextField(String label, String value, Function(String) onChanged) {
+
+  Widget _buildTextField(
+    String label,
+    String value,
+    Function(String) onChanged,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1320,7 +1415,10 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
           ),
           onChanged: onChanged,
         ),

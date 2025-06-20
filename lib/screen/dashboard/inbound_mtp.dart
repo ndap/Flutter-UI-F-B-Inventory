@@ -78,7 +78,7 @@ class _InboundMTPPageState extends State<InboundMTP> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: Color.fromRGBO(128, 128, 128, 0.1),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 1),
@@ -136,7 +136,7 @@ class _InboundMTPPageState extends State<InboundMTP> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.1),
+                color: Color.fromRGBO(128, 128, 128, 0.1),
                 spreadRadius: 1,
                 blurRadius: 5,
                 offset: const Offset(0, 2),
@@ -199,7 +199,7 @@ class _InboundMTPPageState extends State<InboundMTP> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.1),
+                color: Color.fromRGBO(128, 128, 128, 0.1),
                 spreadRadius: 1,
                 blurRadius: 5,
                 offset: const Offset(0, 2),
