@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../api.dart';
 
 class AuthService {
   // Base URL for your API
-  final String baseUrl = 'http://192.168.1.19:8000/api'; // Add /api to match your API structure
+  final String baseUrl = Api.baseUrl; // Add /api to match your API structure
   
   Future<Map<String, dynamic>> register({
     required String employeeId,

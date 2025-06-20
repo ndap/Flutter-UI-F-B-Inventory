@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'reset_password.dart';
+import '../../api.dart';
 
 class VerifyTokenPage extends StatefulWidget {
   final String email;
@@ -13,6 +14,8 @@ class VerifyTokenPage extends StatefulWidget {
 }
 
 class _VerifyTokenPageState extends State<VerifyTokenPage> {
+
+  final String baseUrl = Api.baseUrl; // Use the base URL from your API config
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _tokenController = TextEditingController();
   bool _isLoading = false;
@@ -34,7 +37,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://192.168.1.19:8000/api/verify-token'),
+        Uri.parse('$baseUrl/verify-token'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'email': widget.email,
