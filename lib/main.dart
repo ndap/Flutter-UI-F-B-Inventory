@@ -78,9 +78,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
         textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(
-            foregroundColor: Colors.pink,
-          ),
+          style: TextButton.styleFrom(foregroundColor: Colors.pink),
         ),
       ),
       // Changed from DashboardPage to RegisterPage for testing
@@ -105,7 +103,7 @@ class MyApp extends StatelessWidget {
         // Handle routes that aren't defined above
         return MaterialPageRoute(
           builder: (context) => const LoginPage(),
-          settings: const RouteSettings(name: '/mono'),
+          settings: const RouteSettings(name: '/login'),
         );
       },
     );
