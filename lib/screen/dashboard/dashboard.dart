@@ -13,7 +13,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -75,20 +75,22 @@ class _DashboardPageState extends State<DashboardPage> {
                                   children: [
                                     // Tasks Section (wider)
                                     Expanded(
-                                      flex: 3, // Takes 3/5 of the available width
+                                      flex:
+                                          3, // Takes 3/5 of the available width
                                       child: _buildTasksSection(),
                                     ),
                                     const SizedBox(width: 24),
 
                                     // Stats Cards (vertical layout)
                                     Expanded(
-                                      flex: 2, // Takes 2/5 of the available width
+                                      flex:
+                                          2, // Takes 2/5 of the available width
                                       child: _buildStatsCardsVertical(),
                                     ),
                                   ],
                                 ),
                               ],
-                              
+
                               const SizedBox(height: 32),
 
                               // Open Item List - Use responsive version
@@ -104,7 +106,7 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
         );
-      }
+      },
     );
   }
 
@@ -126,21 +128,21 @@ class _DashboardPageState extends State<DashboardPage> {
         'date': '12/03/2024',
         'supplier': 'PT. Karya Anugerah',
         'amount': 'Rp 5,000,000',
-        'status': 'Pending'
+        'status': 'Pending',
       },
       {
         'id': 'PO-2024-0126',
         'date': '13/03/2024',
         'supplier': 'PT. Maju Jaya',
         'amount': 'Rp 3,500,000',
-        'status': 'Approved'
+        'status': 'Approved',
       },
       {
         'id': 'PO-2024-0127',
         'date': '14/03/2024',
         'supplier': 'PT. Sentosa',
         'amount': 'Rp 7,200,000',
-        'status': 'Pending'
+        'status': 'Pending',
       },
     ];
 
@@ -152,16 +154,13 @@ class _DashboardPageState extends State<DashboardPage> {
           padding: EdgeInsets.only(bottom: 16),
           child: Text(
             'Open Items',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
-        
+
         // Item cards
-        ...items.map((item) => _buildItemCard(item)).toList(),
-        
+        ...items.map((item) => _buildItemCard(item)),
+
         // View more button
         Padding(
           padding: const EdgeInsets.only(top: 16),
@@ -192,9 +191,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -211,8 +208,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
+                    // ignore: deprecated_member_use
                     color: statusColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -235,10 +236,7 @@ class _DashboardPageState extends State<DashboardPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
-                  onPressed: () {},
-                  child: const Text('Details'),
-                ),
+                TextButton(onPressed: () {}, child: const Text('Details')),
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: () {},
@@ -267,18 +265,10 @@ class _DashboardPageState extends State<DashboardPage> {
             width: 80,
             child: Text(
               label,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 14,
-              ),
+              style: TextStyle(color: Colors.grey[600], fontSize: 14),
             ),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 14),
-            ),
-          ),
+          Expanded(child: Text(value, style: const TextStyle(fontSize: 14))),
         ],
       ),
     );
@@ -427,7 +417,10 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Text('ndap', style: TextStyle(fontWeight: FontWeight.w500)),
+                const Text(
+                  'ndap',
+                  style: TextStyle(fontWeight: FontWeight.w500),
+                ),
               ],
             ),
         ],
@@ -443,6 +436,7 @@ class _DashboardPageState extends State<DashboardPage> {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
+            // ignore: deprecated_member_use
             color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
@@ -554,6 +548,7 @@ class _DashboardPageState extends State<DashboardPage> {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
+            // ignore: deprecated_member_use
             color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
@@ -563,10 +558,7 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-          ),
+          Text(title, style: TextStyle(fontSize: 14, color: Colors.grey[700])),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -578,18 +570,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFD23F8D),
                 ),
-              ),
-              ElevatedButton(
-                onPressed: onPressed,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD23F8D),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: const Text('View'),
               ),
             ],
           ),
@@ -650,6 +630,7 @@ class _DashboardPageState extends State<DashboardPage> {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
+            // ignore: deprecated_member_use
             color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
@@ -659,10 +640,7 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-          ),
+          Text(title, style: TextStyle(fontSize: 14, color: Colors.grey[700])),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -674,18 +652,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFD23F8D),
                 ),
-              ),
-              ElevatedButton(
-                onPressed: onPressed,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD23F8D),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: const Text('View'),
               ),
             ],
           ),
@@ -715,9 +681,9 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _navigateToTransferOutPage() {
     // Navigate to Transfer Out page
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Navigating to Transfer Out')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Navigating to Transfer Out')));
     // In a real app, you would use Navigator to navigate to the Transfer Out page
     // Navigator.push(context, MaterialPageRoute(builder: (context) => TransferOutPage()));
   }

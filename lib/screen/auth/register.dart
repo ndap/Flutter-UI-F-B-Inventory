@@ -8,6 +8,7 @@ void main() {
 }
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -43,18 +44,17 @@ class MyApp extends StatelessWidget {
 }
 
 class RegisterPage extends StatefulWidget {
+  const RegisterPage({super.key});
   @override
-  _RegisterPageState createState() => _RegisterPageState();
+  State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
 
-
-
   final _formKey = GlobalKey<FormState>();
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
-  bool _isLoading = false; // Add this line to track loading state
+  bool _isLoading = false;
 
   final _employeeIdController = TextEditingController();
   final _fullNameController = TextEditingController();
@@ -160,7 +160,7 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
 
           // Small illustration at bottom
-          Container(
+          SizedBox(
             height: 150,
             child: Image.asset(
               'assets/tanganBawah.png', // Replace with your actual illustration image
@@ -293,20 +293,25 @@ class _RegisterPageState extends State<RegisterPage> {
 
                       if (result['success']) {
                         // Registration successful
+                        // ignore: use_build_context_synchronously
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('Registration successful!')),
                         );
 
                         // Navigate to login page
                         Navigator.pushReplacement(
+                          // ignore: use_build_context_synchronously
                           context,
                           MaterialPageRoute(builder: (_) => LoginPage()),
                         );
                       } else {
                         // Registration failed
+                        // ignore: use_build_context_synchronously
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(result['message'] ?? 'Registration failed'),
+                            content: Text(
+                              result['message'] ?? 'Registration failed',
+                            ),
                             backgroundColor: Colors.red,
                           ),
                         );
@@ -315,7 +320,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   },
                   child: _isLoading
                       ? CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
                         )
                       : Text(
                           'Sign Up',
@@ -385,9 +392,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildEmployeeIdField() {
     return TextFormField(
       controller: _employeeIdController,
-      decoration: InputDecoration(
-        hintText: 'Employee ID',
-      ),
+      decoration: InputDecoration(hintText: 'Employee ID'),
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Please enter your Employee ID';
@@ -401,9 +406,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildFullNameField() {
     return TextFormField(
       controller: _fullNameController,
-      decoration: InputDecoration(
-        hintText: 'Full Name',
-      ),
+      decoration: InputDecoration(hintText: 'Full Name'),
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Please enter your full name';
@@ -418,9 +421,7 @@ class _RegisterPageState extends State<RegisterPage> {
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
-      decoration: InputDecoration(
-        hintText: 'Email',
-      ),
+      decoration: InputDecoration(hintText: 'Email'),
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Please enter your email';
@@ -439,9 +440,7 @@ class _RegisterPageState extends State<RegisterPage> {
     return TextFormField(
       controller: _phoneController,
       keyboardType: TextInputType.phone,
-      decoration: InputDecoration(
-        hintText: 'Phone Number',
-      ),
+      decoration: InputDecoration(hintText: 'Phone Number'),
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Please enter your phone number';
