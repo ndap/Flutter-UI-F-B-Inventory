@@ -250,10 +250,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen> with Single
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/images/empty_state.png',
-              width: 150,
-              height: 150,
+            const Icon(
+              Icons.inventory_2_outlined,
+              size: 80,
+              color: Color(0xFFE5E7EB),
             ),
             const SizedBox(height: 16),
             const Text(

@@ -1,6 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../utils/responsive.dart';
+import 'package:intl/intl.dart';
+import '../../../services/direct_purchase_service.dart';
 import 'direct_purchase_form_utils.dart';
 
 class AddDirectPurchaseDialog extends StatefulWidget {
@@ -21,8 +23,18 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   @override
   void initState() {
     super.initState();
-    _purchaseDateController.text = '24/04/2025';
-    _addNewItem();
+    _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    
+    // Initialize with one empty item
+    _items.add({
+      'itemName': TextEditingController(),
+      'description': TextEditingController(),
+      'qty': TextEditingController(),
+      'unit': 'PCS',
+      'price': TextEditingController(),
+      'file': null,
+      'fileName': null,
+    });
   }
 
   void _addNewItem() {
@@ -33,6 +45,8 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         'qty': TextEditingController(),
         'unit': 'PCS',
         'price': TextEditingController(),
+        'file': null,
+        'fileName': null,
       });
     });
   }
@@ -59,6 +73,29 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       setState(() {
         _selectedFileName = result.files.single.name;
       });
+    }
+  }
+
+  Future<void> _pickFileForItem(int index) async {
+    try {
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+      );
+
+      if (result != null && result.files.isNotEmpty) {
+        setState(() {
+          _items[index]['file'] = result.files.first;
+          _items[index]['fileName'] = result.files.first.name;
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error picking file: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -292,144 +329,225 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   }
 
   Widget _buildItemRow(Map<String, dynamic> item, int index, bool isMobile) {
+    if (isMobile) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: _buildMobileItemInputs(item, index),
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
-          if (!isMobile)
-            Row(
+          // Item Name
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
-                  flex: 2,
-                  child: Text(
-                    'Item Name',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
+                const Text(
+                  'Item Name',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
                   ),
                 ),
-                const Expanded(
-                  flex: 2,
-                  child: Text(
-                    'Description',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-                const Expanded(
-                  child: Text(
-                    'Qty',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-                const Expanded(
-                  child: Text(
-                    'Unit',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-                const Expanded(
-                  child: Text(
-                                        'Price',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 40),
-              ],
-            ),
-          
-          if (!isMobile) const SizedBox(height: 8),
-          
-          // Input Row
-          if (isMobile) ...[
-            _buildMobileItemInputs(item, index),
-          ] else ...[
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: item['itemName'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: item['description'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: item['qty'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: item['unit'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                    items: ['PCS', 'KG', 'LITER', 'BOX'].map((String unit) {
-                      return DropdownMenuItem<String>(
-                        value: unit,
-                        child: Text(unit),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        item['unit'] = value!;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: item['price'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: () => _removeItem(index),
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: Color(0xFFEF4444),
-                    size: 20,
-                  ),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: item['itemName'],
+                  decoration: DirectPurchaseFormUtils.getInputDecoration(),
                 ),
               ],
             ),
-          ],
+          ),
+          const SizedBox(width: 12),
+
+          // Description
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Description',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: item['description'],
+                  decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Quantity
+          Expanded(
+            flex: 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Qty',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: item['qty'],
+                  decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                  keyboardType: TextInputType.number,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Unit
+          Expanded(
+            flex: 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Unit',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                DropdownButtonFormField<String>(
+                  value: item['unit'],
+                  decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                  items: ['PCS', 'KG', 'LITER', 'BOX'].map((String unit) {
+                    return DropdownMenuItem<String>(
+                      value: unit,
+                      child: Text(unit),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      item['unit'] = value!;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Price
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Price',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: item['price'],
+                  decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                  keyboardType: TextInputType.number,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Purchase Proof
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Purchase Proof',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                InkWell(
+                  onTap: () => _pickFileForItem(index),
+                  child: Container(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9FAFB),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.upload_file,
+                          color: Color(0xFF6B7280),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            item['fileName'] ?? 'Upload file (JPG, PNG, PDF)',
+                            style: TextStyle(
+                              color: item['fileName'] != null
+                                  ? const Color(0xFF111827)
+                                  : const Color(0xFF9CA3AF),
+                              fontSize: 14,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Delete Button
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 16),
+              IconButton(
+                onPressed: () => _removeItem(index),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Color(0xFFEF4444),
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -568,6 +686,56 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        // Add purchase proof upload section
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Purchase Proof (Optional)',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF6B7280),
+              ),
+            ),
+            const SizedBox(height: 4),
+            InkWell(
+              onTap: () => _pickFileForItem(index),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF9FAFB),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.upload_file,
+                      color: Color(0xFF6B7280),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        item['fileName'] ?? 'Upload file (JPG, PNG, PDF)',
+                        style: TextStyle(
+                          color: item['fileName'] != null
+                              ? const Color(0xFF111827)
+                              : const Color(0xFF9CA3AF),
+                          fontSize: 14,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -673,41 +841,146 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(
-              'Close',
-              style: TextStyle(
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          ElevatedButton(
-            onPressed: () {
-              // Handle form submission
-              Navigator.of(context).pop();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 20 : 24,
-                vertical: 12,
-              ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF6B7280),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              side: const BorderSide(color: Color(0xFFE5E7EB)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
-              elevation: 0,
             ),
-            child: const Text(
-              'Add',
-              style: TextStyle(fontWeight: FontWeight.w500),
+            child: const Text('Cancel'),
+          ),
+          const SizedBox(width: 16),
+          ElevatedButton(
+            onPressed: _submitForm,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
+            child: const Text('Save'),
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _submitForm() async {
+    // Validate form
+    if (_purchaseDateController.text.isEmpty) {
+      _showErrorSnackBar('Please select a purchase date');
+      return;
+    }
+    
+    if (_supplierController.text.isEmpty) {
+      _showErrorSnackBar('Please enter a supplier name');
+      return;
+    }
+    
+    if (_items.isEmpty) {
+      _showErrorSnackBar('Please add at least one item');
+      return;
+    }
+    
+    // Check if all items have required fields
+    for (var item in _items) {
+      if (item['itemName'].text.isEmpty) {
+        _showErrorSnackBar('Please enter a name for all items');
+        return;
+      }
+      if (item['qty'].text.isEmpty) {
+        _showErrorSnackBar('Please enter a quantity for all items');
+        return;
+      }
+      if (item['price'].text.isEmpty) {
+        _showErrorSnackBar('Please enter a price for all items');
+        return;
+      }
+    }
+    
+    // Show loading indicator
+    _showLoadingDialog();
+    
+    try {
+      // Prepare items data
+      List<Map<String, dynamic>> itemsData = _items.map((item) {
+        final quantity = item['qty'].text;
+        final unitPrice = item['price'].text;
+        
+        // Calculate total
+        final double qtyValue = double.tryParse(quantity) ?? 0;
+        final double priceValue = double.tryParse(unitPrice) ?? 0;
+        final double totalValue = qtyValue * priceValue;
+        
+        return {
+          'itemName': item['itemName'].text,
+          'description': item['description'].text,
+          'quantity': quantity,
+          'unitPrice': unitPrice,
+          'total': totalValue.toString(),
+          'file': item['file'],
+        };
+      }).toList();
+      
+      // Submit form
+      final result = await DirectPurchaseService.addDirectPurchase(
+        purchaseDate: _purchaseDateController.text,
+        supplier: _supplierController.text,
+        expenseType: _selectedExpenseType,
+        notes: _notesController.text,
+        items: itemsData,
+      );
+      
+      // Close loading dialog
+      Navigator.of(context).pop();
+      
+      if (result) {
+        // Close dialog and refresh the parent screen
+        Navigator.of(context).pop(true);
+      } else {
+        _showErrorSnackBar('Failed to add direct purchase');
+      }
+    } catch (e) {
+      // Close loading dialog
+      Navigator.of(context).pop();
+      _showErrorSnackBar('Error: ${e.toString()}');
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
+  void _showLoadingDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return const Dialog(
+          child: Padding(
+            padding: EdgeInsets.all(20.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 20),
+                Text("Submitting..."),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
