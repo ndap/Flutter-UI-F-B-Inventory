@@ -72,6 +72,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error loading user data: ${e.toString()}')),
       );
@@ -93,6 +94,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     try {
       final token = await _getAuthToken();
       if (token.isEmpty) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Authentication error. Please login again.')),
         );
@@ -117,7 +119,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         }),
       );
       
-      print('Update Profile Response: ${response.body}');
+      debugPrint('Update Profile Response: ${response.body}');
       
       final responseData = jsonDecode(response.body);
       
@@ -140,16 +142,19 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           });
         }
         
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Profile updated successfully')),
         );
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(responseData['message'] ?? 'Failed to update profile')),
         );
       }
     } catch (e) {
-      print('Error updating profile: $e');
+      debugPrint('Error updating profile: $e');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error updating profile: ${e.toString()}')),
       );
@@ -215,15 +220,18 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         _newPasswordController.clear();
         _confirmPasswordController.clear();
         
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Password updated successfully')),
         );
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(responseData['message'] ?? 'Failed to update password')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error changing password: ${e.toString()}')),
       );
@@ -261,7 +269,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Color.fromRGBO(0, 0, 0, 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -269,7 +277,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       ),
       child: _isLoading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFE91E63)),
+              child: CircularProgressIndicator(color: Color(0xFFC73480)),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,7 +297,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                   children: [
                     CircleAvatar(
                       radius: isMobile ? 40 : 50,
-                      backgroundColor: const Color(0xFFE91E63),
+                      backgroundColor: const Color(0xFFC73480),
                       child: Text(
                         _getInitials(),
                         style: TextStyle(
@@ -305,8 +313,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                       icon: const Icon(Icons.edit, size: 16),
                       label: const Text('Change Picture'),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFE91E63),
-                        side: const BorderSide(color: Color(0xFFE91E63)),
+                        foregroundColor: const Color(0xFFC73480),
+                        side: const BorderSide(color: Color(0xFFC73480)),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -378,7 +386,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _updateProfile,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE91E63),
+                        backgroundColor: const Color(0xFFC73480),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
@@ -414,7 +422,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Color.fromRGBO(0, 0, 0, 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -523,7 +531,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               child: ElevatedButton(
                 onPressed: _isChangingPassword ? null : _changePassword,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE91E63),
+                  backgroundColor: const Color(0xFFC73480),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
@@ -576,14 +584,15 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           height: 20,
           decoration: BoxDecoration(
             color: isMet 
-                ? const Color(0xFFE91E63).withOpacity(0.1)
+                ? Color.fromRGBO(199, 52, 128, 0.1)
+                // ignore: deprecated_member_use
                 : Colors.grey.withOpacity(0.1),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(
             isMet ? Icons.check : Icons.close,
             size: 14,
-            color: isMet ? const Color(0xFFE91E63) : Colors.grey,
+            color: isMet ? const Color(0x00c73480) : Colors.grey,
           ),
         ),
         const SizedBox(width: 8),
@@ -782,43 +791,4 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
   
-  Widget _buildNotificationToggle(
-    String title,
-    String subtitle,
-    bool initialValue,
-    Function(bool) onChanged,
-  ) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF333333),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
-              ),
-            ],
-          ),
-        ),
-        Switch(
-          value: initialValue,
-          onChanged: onChanged,
-          activeColor: const Color(0xFFE91E63),
-        ),
-      ],
-    );
-  }
 }

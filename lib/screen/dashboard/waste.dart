@@ -153,7 +153,7 @@ class _WastePageState extends State<WastePage>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Color.fromRGBO(0, 0, 0, 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -539,7 +539,7 @@ class _WastePageState extends State<WastePage>
                     ],
                   ),
                 );
-              }).toList(),
+              }),
             ],
           ),
         ),
