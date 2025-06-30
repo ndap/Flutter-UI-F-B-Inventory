@@ -33,7 +33,7 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
     if (userJson != null) {
       final userMap = Map<String, dynamic>.from(jsonDecode(userJson));
       setState(() {
-        _currentUserPosition = userMap['position']?.toString().toLowerCase();
+        _currentUserPosition = userMap['position']?.toString().toLowerCase().trim();
       });
     }
   }
@@ -112,7 +112,7 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
         _detail = DirectPurchase.fromJson(result['data']);
         // Ubah status menjadi "APPROVED by (user position)" jika approved
         if (status == 'approved') {
-          final pos = _detail!.user?['position'] ?? '';
+          final pos = _currentUserPosition ?? '';
           _detail = _detail!.copyWith(
             status: '${status.toUpperCase()} by $pos',
           );
@@ -265,20 +265,22 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
                                         onPressed: () => Navigator.of(context).pop(),
                                         label: const Text('Tutup'),
                                       ),
-                                      const SizedBox(width: 12),
                                       if ((_currentUserPosition == 'area manager' || _currentUserPosition == 'accounting') &&
                                           !_detail!.status.toLowerCase().contains('approved'))
-                                        ElevatedButton.icon(
-                                          icon: const Icon(Icons.check, size: 18),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.green,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                        ...[
+                                          const SizedBox(width: 12),
+                                          ElevatedButton.icon(
+                                            icon: const Icon(Icons.check, size: 18),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.green,
+                                              foregroundColor: Colors.white,
+                                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                            ),
+                                            onPressed: () => _handleStatusUpdate('approved'),
+                                            label: const Text('Approve'),
                                           ),
-                                          onPressed: () => _handleStatusUpdate('approved'),
-                                          label: const Text('Approve'),
-                                        ),
+                                        ]
                                     ],
                                   ),
                                 ),

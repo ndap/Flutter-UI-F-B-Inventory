@@ -420,21 +420,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen> with Single
                       ),
                       child: const Text('View Details'),
                     ),
-                    const SizedBox(width: 12),
-                    if (purchase.status.toLowerCase() == 'pending')
-                      ElevatedButton(
-                        onPressed: () {
-                          // Edit action
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE91E63),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text('Edit'),
-                      ),
+                   
                   ],
                 ),
               ],
