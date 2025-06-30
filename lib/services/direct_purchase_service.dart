@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import '../api.dart';
 import '../models/direct_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,25 +16,93 @@ class DirectPurchaseService {
       final response = await http.get(
         Uri.parse('${Api.baseUrl}/direct-purchases'),
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
         },
       );
       
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = json.decode(response.body);
+        final List<dynamic> data = responseData['data'];
         
-        if (responseData['success'] == true && responseData['data'] != null) {
-          final List<dynamic> purchasesJson = responseData['data'];
-          return purchasesJson.map((json) => DirectPurchase.fromJson(json)).toList();
-        } else {
-          throw Exception(responseData['message'] ?? 'Failed to load direct purchases');
-        }
+        return data.map((item) => DirectPurchase.fromJson(item)).toList();
       } else {
-        throw Exception('Failed to load direct purchases. Status code: ${response.statusCode}');
+        throw Exception('Failed to load direct purchases');
       }
     } catch (e) {
       throw Exception('Error fetching direct purchases: $e');
+    }
+  }
+
+  static Future<bool> addDirectPurchase({
+    required String purchaseDate,
+    required String supplier,
+    required String expenseType,
+    String? notes,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('${Api.baseUrl}/direct-purchases'),
+      );
+
+      request.headers.addAll({
+        'Authorization': 'Bearer $token',
+      });
+
+      request.fields['purchase_date'] = purchaseDate;
+      request.fields['supplier'] = supplier;
+      request.fields['expense_type'] = expenseType;
+      if (notes != null && notes.isNotEmpty) {
+        request.fields['notes'] = notes;
+      }
+
+      for (int i = 0; i < items.length; i++) {
+        request.fields['items[$i][item_name]'] = items[i]['itemName'];
+        request.fields['items[$i][description]'] = items[i]['description'];
+        request.fields['items[$i][quantity]'] = items[i]['quantity'];
+        request.fields['items[$i][unit_price]'] = items[i]['unitPrice'];
+        request.fields['items[$i][total]'] = items[i]['total'];
+
+        // Tambahkan file per item jika ada
+        final file = items[i]['file'];
+        if (file != null) {
+          if (kIsWeb) {
+            if (file.bytes != null) {
+              request.files.add(http.MultipartFile.fromBytes(
+                'items[$i][purchase_proof]',
+                file.bytes!,
+                filename: file.name,
+              ));
+            }
+          } else {
+            if (file.path != null) {
+              request.files.add(await http.MultipartFile.fromPath(
+                'items[$i][purchase_proof]',
+                file.path!,
+                filename: file.name,
+              ));
+            }
+          }
+        }
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        final Map<String, dynamic> responseData = json.decode(response.body);
+        // Jika backend tidak ada field 'success', ganti jadi:
+        return responseData.containsKey('data');
+      } else {
+        throw Exception('Failed to add direct purchase. Status code: ${response.statusCode}, Response: ${response.body}');
+      }
+    } catch (e) {
+      throw Exception('Error adding direct purchase: $e');
     }
   }
 }
