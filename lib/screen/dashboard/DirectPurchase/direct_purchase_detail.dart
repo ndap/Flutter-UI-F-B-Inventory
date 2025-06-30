@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -16,11 +18,24 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
   DirectPurchase? _detail;
   bool _loading = true;
   String? _error;
+  String? _currentUserPosition; // Tambahkan ini
 
   @override
   void initState() {
     super.initState();
     fetchDetail();
+    _getCurrentUserPosition();
+  }
+
+  Future<void> _getCurrentUserPosition() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userJson = prefs.getString('user');
+    if (userJson != null) {
+      final userMap = Map<String, dynamic>.from(jsonDecode(userJson));
+      setState(() {
+        _currentUserPosition = userMap['position']?.toString().toLowerCase();
+      });
+    }
   }
 
   Future<void> fetchDetail() async {
@@ -251,9 +266,7 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
                                         label: const Text('Tutup'),
                                       ),
                                       const SizedBox(width: 12),
-                                      if (_detail!.user != null &&
-                                          (_detail!.user?['position'] == 'area manager' ||
-                                           _detail!.user?['position'] == 'accounting') &&
+                                      if ((_currentUserPosition == 'area manager' || _currentUserPosition == 'accounting') &&
                                           !_detail!.status.toLowerCase().contains('approved'))
                                         ElevatedButton.icon(
                                           icon: const Icon(Icons.check, size: 18),
