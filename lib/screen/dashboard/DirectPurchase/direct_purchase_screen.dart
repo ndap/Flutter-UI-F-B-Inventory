@@ -7,6 +7,7 @@ import '../../../services/direct_purchase_service.dart';
 import '../../../models/direct_purchase.dart';
 import 'package:intl/intl.dart';
 import '../../../utils/number_utils.dart';
+import '../DirectPurchase/direct_purchase_detail.dart';
 
 class DirectPurchaseScreen extends StatefulWidget {
   const DirectPurchaseScreen({Key? key}) : super(key: key);
@@ -405,8 +406,11 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen> with Single
                   children: [
                     OutlinedButton(
                       onPressed: () {
-                        // View details action
-                      },
+                      showDialog(
+                        context: context,
+                        builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+                      );
+                    },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF6B7280),
                         side: const BorderSide(color: Color(0xFFE5E7EB)),

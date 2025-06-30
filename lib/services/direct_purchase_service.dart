@@ -105,4 +105,60 @@ class DirectPurchaseService {
       throw Exception('Error adding direct purchase: $e');
     }
   }
+
+  static Future<DirectPurchase?> getDirectPurchaseDetail(int id) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+
+      final response = await http.get(
+        Uri.parse('${Api.baseUrl}/direct-purchases/$id'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = json.decode(response.body);
+        final data = responseData['data'];
+        return DirectPurchase.fromJson(data);
+      } else {
+        throw Exception('Failed to load direct purchase detail');
+      }
+    } catch (e) {
+      throw Exception('Error fetching direct purchase detail: $e');
+    }
+  }
+
+  static Future<Map<String, dynamic>> updateStatus({
+    required int id,
+    required String status,
+    String? remarks,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+
+      final response = await http.post(
+        Uri.parse('${Api.baseUrl}/direct-purchases/$id/status'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'status': status,
+          if (remarks != null) 'remarks': remarks,
+        }),
+      );
+
+      final Map<String, dynamic> responseData = json.decode(response.body);
+      return responseData;
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error: $e',
+      };
+    }
+  }
 }
