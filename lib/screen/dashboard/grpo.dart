@@ -149,7 +149,7 @@ class _GRPOState extends State<GRPO>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Color.fromRGBO(0, 0, 0, 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -545,7 +545,7 @@ class _GRPOState extends State<GRPO>
                     ],
                   ),
                 );
-              }).toList(),
+              }),
             ],
           ),
         ),
@@ -764,7 +764,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
   final TextEditingController _notesController = TextEditingController();
   
   String _selectedExpenseType = 'Inventory';
-  List<Map<String, dynamic>> _items = [];
+  final List<Map<String, dynamic>> _items = [];
   String? _selectedFileName;
 
   @override
@@ -864,7 +864,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
           ),
         );
       }
-      print('File picker error: $e');
+      debugPrint('File picker error: $e'); // Using Flutter's built-in logging
     }
   }
 
@@ -885,7 +885,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Color.fromRGBO(0, 0, 0, 0.1),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -1039,7 +1039,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                       int index = entry.key;
                       Map<String, dynamic> item = entry.value;
                       return _buildItemRow(index, item, isMobile);
-                    }).toList(),
+                    }),
                     
                     const SizedBox(height: 16),
                     
