@@ -19,6 +19,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   String _selectedExpenseType = 'Inventory';
   List<Map<String, dynamic>> _items = [];
   String? _selectedFileName;
+  PlatformFile? _selectedFile;
 
   @override
   void initState() {
@@ -64,17 +65,22 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   }
 
   Future<void> _pickFile() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['jpg', 'png', 'pdf'],
-    );
-
-    if (result != null) {
-      setState(() {
-        _selectedFileName = result.files.single.name;
-      });
-    }
+  FilePickerResult? result = await FilePicker.platform.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+  );
+  if (result != null && result.files.isNotEmpty) {
+    setState(() {
+      _selectedFile = result.files.first;
+    });
   }
+}
+
+void _removeFile() {
+  setState(() {
+    _selectedFile = null;
+  });
+}
 
   Future<void> _pickFileForItem(int index) async {
     try {
@@ -239,11 +245,6 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                       Map<String, dynamic> item = entry.value;
                       return _buildItemRow(item, index, isMobile);
                     }).toList(),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // Upload Purchase Proof
-                    _buildUploadSection(),
                     
                     const SizedBox(height: 24),
                     
@@ -524,6 +525,16 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (item['file'] != null)
+                          IconButton(
+                            icon: const Icon(Icons.close, color: Color(0xFFEF4444)),
+                            onPressed: () {
+                              setState(() {
+                                item['file'] = null;
+                                item['fileName'] = null;
+                              });
+                            },
+                          ),
                       ],
                     ),
                   ),
@@ -730,71 +741,21 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (item['file'] != null)
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Color(0xFFEF4444)),
+                        onPressed: () {
+                          setState(() {
+                            item['file'] = null;
+                            item['fileName'] = null;
+                          });
+                        },
+                      ),
                   ],
                 ),
               ),
             ),
           ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildUploadSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Upload Purchase Proof',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        GestureDetector(
-          onTap: _pickFile,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(8),
-              color: const Color(0xFFF9FAFB),
-            ),
-            child: Column(
-              children: [
-                const Icon(
-                  Icons.cloud_upload_outlined,
-                  size: 40,
-                  color: Color(0xFF6B7280),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _selectedFileName ?? 'Click to upload or drag and drop',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: _selectedFileName != null
-                        ? const Color(0xFF374151)
-                        : const Color(0xFF6B7280),
-                    fontWeight: _selectedFileName != null
-                        ? FontWeight.w500
-                        : FontWeight.normal,
-                  ),
-                ),
-                if (_selectedFileName == null) ...[
-                  const SizedBox(height: 4),
-                  const Text(
-                    'JPG, PNG or PDF (max. 5MB)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
       ],
     );
@@ -930,12 +891,12 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       
       // Submit form
       final result = await DirectPurchaseService.addDirectPurchase(
-        purchaseDate: _purchaseDateController.text,
-        supplier: _supplierController.text,
-        expenseType: _selectedExpenseType,
-        notes: _notesController.text,
-        items: itemsData,
-      );
+  purchaseDate: _purchaseDateController.text,
+  supplier: _supplierController.text,
+  expenseType: _selectedExpenseType,
+  notes: _notesController.text,
+  items: itemsData,
+);
       
       // Close loading dialog
       Navigator.of(context).pop();

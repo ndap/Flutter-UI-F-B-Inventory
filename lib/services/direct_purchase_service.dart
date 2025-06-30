@@ -44,69 +44,60 @@ class DirectPurchaseService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('token');
-      
-      // Create multipart request
+
       var request = http.MultipartRequest(
         'POST',
         Uri.parse('${Api.baseUrl}/direct-purchases'),
       );
-      
-      // Add headers
+
       request.headers.addAll({
         'Authorization': 'Bearer $token',
       });
-      
-      // Add text fields
+
       request.fields['purchase_date'] = purchaseDate;
       request.fields['supplier'] = supplier;
       request.fields['expense_type'] = expenseType;
       if (notes != null && notes.isNotEmpty) {
         request.fields['notes'] = notes;
       }
-      
-      // Add items with the required format
+
       for (int i = 0; i < items.length; i++) {
         request.fields['items[$i][item_name]'] = items[i]['itemName'];
         request.fields['items[$i][description]'] = items[i]['description'];
         request.fields['items[$i][quantity]'] = items[i]['quantity'];
         request.fields['items[$i][unit_price]'] = items[i]['unitPrice'];
         request.fields['items[$i][total]'] = items[i]['total'];
-        
-        // Add file if available
-        if (items[i]['file'] != null) {
-          final file = items[i]['file'] as PlatformFile;
-          
+
+        // Tambahkan file per item jika ada
+        final file = items[i]['file'];
+        if (file != null) {
           if (kIsWeb) {
-            // Web platform
             if (file.bytes != null) {
-              final multipartFile = http.MultipartFile.fromBytes(
+              request.files.add(http.MultipartFile.fromBytes(
                 'items[$i][purchase_proof]',
                 file.bytes!,
                 filename: file.name,
-              );
-              request.files.add(multipartFile);
+              ));
             }
           } else {
-            // Mobile platform
             if (file.path != null) {
-              final multipartFile = await http.MultipartFile.fromPath(
+              request.files.add(await http.MultipartFile.fromPath(
                 'items[$i][purchase_proof]',
                 file.path!,
                 filename: file.name,
-              );
-              request.files.add(multipartFile);
+              ));
             }
           }
         }
       }
-      
-      // Send the request
+
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
-      
+
       if (response.statusCode == 201 || response.statusCode == 200) {
         final Map<String, dynamic> responseData = json.decode(response.body);
-        return responseData['success'] == true;
+        // Jika backend tidak ada field 'success', ganti jadi:
+        return responseData.containsKey('data');
       } else {
         throw Exception('Failed to add direct purchase. Status code: ${response.statusCode}, Response: ${response.body}');
       }
