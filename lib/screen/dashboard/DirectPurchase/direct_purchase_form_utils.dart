@@ -6,6 +6,7 @@ class DirectPurchaseFormUtils {
     TextEditingController controller, {
     IconData? suffixIcon,
     bool readOnly = false,
+    VoidCallback? onTap,
     int maxLines = 1,
     String? hintText,
   }) {
@@ -20,14 +21,17 @@ class DirectPurchaseFormUtils {
             color: Color(0xFF374151),
           ),
         ),
-                const SizedBox(height: 8),
+        const SizedBox(height: 8),
         TextField(
           controller: controller,
           readOnly: readOnly,
+          onTap: onTap,
           maxLines: maxLines,
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            suffixIcon: suffixIcon != null
+                ? Icon(suffixIcon, color: const Color(0xFF6B7280))
+                : null,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -44,9 +48,6 @@ class DirectPurchaseFormUtils {
               horizontal: 12,
               vertical: 12,
             ),
-            suffixIcon: suffixIcon != null
-                ? Icon(suffixIcon, color: const Color(0xFF6B7280))
-                : null,
           ),
         ),
       ],

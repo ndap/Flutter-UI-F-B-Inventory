@@ -110,7 +110,6 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
     if (result['success'] == true) {
       setState(() {
         _detail = DirectPurchase.fromJson(result['data']);
-        // Ubah status menjadi "APPROVED by (user position)" jika approved
         if (status == 'approved') {
           final pos = _currentUserPosition ?? '';
           _detail = _detail!.copyWith(
@@ -121,6 +120,8 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Status updated: ${result['data']['status']}')),
       );
+      // Tutup dialog dan kirim sinyal refresh
+      Navigator.of(context).pop(true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result['message'] ?? 'Failed to update status'), backgroundColor: Colors.red),
@@ -165,10 +166,52 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
                                         ),
                                       ),
                                     ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete, color: Colors.red),
+                                      tooltip: 'Delete',
+                                      onPressed: () async {
+                                        final confirm = await showDialog<bool>(
+                                          context: context,
+                                          builder: (context) => AlertDialog(
+                                            title: const Text('Konfirmasi Hapus'),
+                                            content: const Text('Apakah Anda yakin ingin menghapus Direct Purchase ini?'),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(context, false),
+                                                child: const Text('Batal'),
+                                              ),
+                                              ElevatedButton(
+                                                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                                onPressed: () => Navigator.pop(context, true),
+                                                child: const Text('Hapus'),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                        if (confirm == true) {
+                                          final success = await DirectPurchaseService.deleteDirectPurchase(_detail!.id!);
+                                          if (success) {
+                                            if (mounted) {
+                                              Navigator.of(context).pop(true); // Tutup dialog & trigger refresh
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(content: Text('Direct Purchase berhasil dihapus')),
+                                              );
+                                            }
+                                          } else {
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(content: Text('Gagal menghapus Direct Purchase'), backgroundColor: Colors.red),
+                                              );
+                                            }
+                                          }
+                                        }
+                                      },
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 20),
                                 // Info
+                                _buildInfoRow('No Direct Purchase', _detail!.no ?? '-'),
                                 _buildInfoRow('Supplier', _detail!.supplier),
                                 _buildInfoRow(
                                   'Tanggal',
