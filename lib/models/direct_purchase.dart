@@ -15,6 +15,7 @@ class DirectPurchase {
   final DateTime updatedAt;
   final Map<String, dynamic>? user; // Tambahkan ini jika belum ada
   final String? remarks; // Tambahkan ini
+  final String? no; // Tambahkan ini
 
   DirectPurchase({
     this.id,
@@ -30,6 +31,7 @@ class DirectPurchase {
     required this.updatedAt,
     this.user,
     this.remarks, // Tambahkan ini
+    this.no, // Tambahkan ini
   });
 
   factory DirectPurchase.fromJson(Map<String, dynamic> json) {
@@ -49,6 +51,7 @@ class DirectPurchase {
       updatedAt: DateTime.parse(json['updated_at']),
       user: json['user'],
       remarks: json['remarks'], // Tambahkan ini
+      no: json['no'], // Tambahkan ini
     );
   }
 
@@ -67,6 +70,7 @@ class DirectPurchase {
       'updated_at': updatedAt.toIso8601String(),
       'user': user,
       'remarks': remarks, // Tambahkan ini
+      'no': no, // Tambahkan ini
     };
   }
 
@@ -84,6 +88,7 @@ class DirectPurchase {
     DateTime? updatedAt,
     Map<String, dynamic>? user,
     String? remarks,
+    String? no,
   }) {
     return DirectPurchase(
       id: id ?? this.id,
@@ -99,6 +104,7 @@ class DirectPurchase {
       updatedAt: updatedAt ?? this.updatedAt,
       user: user ?? this.user,
       remarks: remarks ?? this.remarks,
+      no: no ?? this.no,
     );
   }
 

@@ -966,6 +966,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   ],
                 ),
                 const SizedBox(height: 16),
+                _buildStatusBadge(purchase.status),
+                const SizedBox(height: 16),
                 const Divider(color: Color(0xFFE5E7EB)),
                 const SizedBox(height: 16),
                 Text(

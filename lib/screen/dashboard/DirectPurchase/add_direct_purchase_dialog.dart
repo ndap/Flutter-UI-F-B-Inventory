@@ -152,6 +152,18 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         _purchaseDateController,
                         suffixIcon: Icons.calendar_today,
                         readOnly: true,
+                        onTap: () async {
+                          DateTime? picked = await showDatePicker(
+                            context: context,
+                            initialDate: DateTime.tryParse(_purchaseDateController.text) ?? DateTime.now(),
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2100),
+                          );
+                          if (picked != null) {
+                            _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+                            setState(() {});
+                          }
+                        },
                       ),
                       const SizedBox(height: 16),
                       DirectPurchaseFormUtils.buildFormField(
