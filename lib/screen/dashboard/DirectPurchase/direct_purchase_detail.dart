@@ -110,7 +110,6 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
     if (result['success'] == true) {
       setState(() {
         _detail = DirectPurchase.fromJson(result['data']);
-        // Ubah status menjadi "APPROVED by (user position)" jika approved
         if (status == 'approved') {
           final pos = _currentUserPosition ?? '';
           _detail = _detail!.copyWith(
@@ -121,6 +120,8 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Status updated: ${result['data']['status']}')),
       );
+      // Tutup dialog dan kirim sinyal refresh
+      Navigator.of(context).pop(true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result['message'] ?? 'Failed to update status'), backgroundColor: Colors.red),
@@ -169,6 +170,7 @@ class _DirectPurchaseDetailDialogState extends State<DirectPurchaseDetailDialog>
                                 ),
                                 const SizedBox(height: 20),
                                 // Info
+                                _buildInfoRow('No Direct Purchase', _detail!.no ?? '-'),
                                 _buildInfoRow('Supplier', _detail!.supplier),
                                 _buildInfoRow(
                                   'Tanggal',

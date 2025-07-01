@@ -306,34 +306,32 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen> with Single
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            purchase.supplier,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF111827),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Purchase Date: ${DateFormat('dd MMM yyyy').format(DateTime.parse(purchase.purchaseDate))}',
-                            style: const TextStyle(
-                              color: Color(0xFF6B7280),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _buildStatusBadge(purchase.status),
-                  ],
+                Text(
+                  purchase.no ?? '-',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFE91E63),
+                    fontSize: 16,
+                  ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  purchase.supplier,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF111827),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Purchase Date: ${DateFormat('dd MMM yyyy').format(DateTime.parse(purchase.purchaseDate))}',
+                  style: const TextStyle(
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildStatusBadge(purchase.status),
                 const SizedBox(height: 16),
                 const Divider(color: Color(0xFFE5E7EB)),
                 const SizedBox(height: 16),
@@ -405,12 +403,18 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen> with Single
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     OutlinedButton(
-                      onPressed: () {
-                      showDialog(
+                      onPressed: () async {
+                      // Saat membuka detail
+                      final result = await showDialog(
                         context: context,
                         builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
                       );
-                    },
+
+                      if (result == true) {
+                        // Jika approve, refresh data
+                        _refreshData();
+                      }
+                      },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF6B7280),
                         side: const BorderSide(color: Color(0xFFE5E7EB)),
