@@ -11,7 +11,6 @@ class DirectPurchaseFormUtils {
     String? hintText,
     String? Function(String?)? validator,
     TextInputType keyboardType = TextInputType.text,
-    VoidCallback? onTap,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,7 +31,6 @@ class DirectPurchaseFormUtils {
           maxLines: maxLines,
           keyboardType: keyboardType,
           validator: validator,
-          onTap: onTap,
           decoration: InputDecoration(
             hintText: hintText,
             suffixIcon: suffixIcon != null
@@ -62,12 +60,8 @@ class DirectPurchaseFormUtils {
               horizontal: 12,
               vertical: 12,
             ),
-            suffixIcon: suffixIcon != null
-                ? Icon(suffixIcon, color: const Color(0xFF6B7280))
-                : null,
             fillColor: readOnly ? const Color(0xFFF9FAFB) : Colors.white,
             filled: true,
-
           ),
         ),
       ],
