@@ -20,6 +20,7 @@ class _DirectPurchaseDetailDialogState
   bool _loading = true;
   String? _error;
   String? _currentUserPosition;
+  bool _isUpdatingStatus = false;
 
   @override
   void initState() {
@@ -74,18 +75,47 @@ class _DirectPurchaseDetailDialogState
       context: context,
       builder: (context) => Dialog(
         backgroundColor: Colors.black,
-        child: InteractiveViewer(
-          child: Image.network(
-            imageUrl,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Gagal memuat gambar',
-                style: TextStyle(color: Colors.white),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: Colors.white,
+                          size: 48,
+                        ),
+                        SizedBox(height: 16),
+                        Text(
+                          'Gagal memuat gambar',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close, color: Colors.white),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black54,
+                  shape: const CircleBorder(),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -101,6 +131,10 @@ class _DirectPurchaseDetailDialogState
 
     if (!mounted) return;
 
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
     try {
       final result = await DirectPurchaseService.updateStatus(
         id: widget.purchaseId,
@@ -109,6 +143,10 @@ class _DirectPurchaseDetailDialogState
       );
 
       if (!mounted) return;
+
+      setState(() {
+        _isUpdatingStatus = false;
+      });
 
       if (result['success'] == true) {
         setState(() {
@@ -126,6 +164,9 @@ class _DirectPurchaseDetailDialogState
       }
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
         _showErrorMessage('Error: ${e.toString()}');
       }
     }
@@ -137,15 +178,45 @@ class _DirectPurchaseDetailDialogState
       builder: (context) {
         final controller = TextEditingController();
         return AlertDialog(
-          title: const Text('Tambahkan Catatan'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text(
+            'Tambahkan Catatan',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
           content: TextField(
             controller: controller,
-            decoration: const InputDecoration(hintText: 'Catatan (opsional)'),
+            decoration: InputDecoration(
+              hintText: 'Catatan (opsional)',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFE91E63)),
+              ),
+            ),
             maxLines: 3,
           ),
           actions: [
-            TextButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(context, null),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF6B7280),
+                side: const BorderSide(color: Color(0xFFE5E7EB)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
               child: const Text('Batal'),
             ),
             ElevatedButton(
@@ -153,6 +224,9 @@ class _DirectPurchaseDetailDialogState
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE91E63),
                 foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: const Text('OK'),
             ),
@@ -165,7 +239,18 @@ class _DirectPurchaseDetailDialogState
   void _showSuccessMessage(String message) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.green),
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(child: Text(message)),
+            ],
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
       );
     }
   }
@@ -173,7 +258,18 @@ class _DirectPurchaseDetailDialogState
   void _showErrorMessage(String message) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(child: Text(message)),
+            ],
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
       );
     }
   }
@@ -181,99 +277,185 @@ class _DirectPurchaseDetailDialogState
   @override
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.of(context).size.height * 0.85;
-    final theme = Theme.of(context);
 
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? _buildErrorState()
-                : _detail == null
-                ? const Center(child: Text('Data tidak ditemukan'))
-                : _buildDetailContent(theme),
+          constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 520),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: Colors.white,
+            ),
+            child: Column(
+              children: [
+                // Header
+                _buildHeader(),
+
+                // Content
+                Expanded(
+                  child: _loading
+                      ? _buildLoadingState()
+                      : _error != null
+                      ? _buildErrorState()
+                      : _detail == null
+                      ? _buildNotFoundState()
+                      : _buildDetailContent(),
+                ),
+
+                // Footer
+                if (_detail != null) _buildFooter(),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(16),
+        ),
+      ),
+      child: Row(
         children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            'Error: $_error',
-            style: const TextStyle(color: Colors.red),
-            textAlign: TextAlign.center,
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE91E63),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.receipt_long,
+              color: Colors.white,
+              size: 20,
+            ),
           ),
-          const SizedBox(height: 16),
-          ElevatedButton(onPressed: _fetchDetail, child: const Text('Retry')),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Detail Direct Purchase',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF111827),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFF9FAFB),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDetailContent(ThemeData theme) {
+  Widget _buildLoadingState() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('Loading...', style: TextStyle(color: Color(0xFF6B7280))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Color(0xFFEF4444)),
+            const SizedBox(height: 16),
+            Text(
+              'Error: $_error',
+              style: const TextStyle(color: Color(0xFFEF4444)),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _fetchDetail,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotFoundState() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.inbox_outlined, size: 64, color: Color(0xFFE5E7EB)),
+          SizedBox(height: 16),
+          Text(
+            'Data tidak ditemukan',
+            style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailContent() {
     return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          Row(
-            children: [
-              Icon(Icons.receipt_long, color: theme.primaryColor, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Detail Direct Purchase',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.primaryColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-
           // Basic Info
           _buildInfoCard(),
 
-          const SizedBox(height: 16),
-          const Divider(color: Color(0xFFE5E7EB)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
 
           // Items Section
-          Text(
+          const Text(
             'Items',
-            style: theme.textTheme.titleMedium?.copyWith(
+            style: TextStyle(
+              fontSize: 16,
               fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
           ..._detail!.items.map((item) => _buildItemCard(item)),
 
-          const SizedBox(height: 16),
-          const Divider(color: Color(0xFFE5E7EB)),
-
           // User Info
-          if (_detail!.user != null) _buildUserInfo(),
-
-          const SizedBox(height: 20),
-
-          // Action Buttons
-          _buildActionButtons(),
+          if (_detail!.user != null) ...[
+            const SizedBox(height: 16),
+            _buildUserInfo(),
+          ],
         ],
       ),
     );
@@ -330,23 +512,32 @@ class _DirectPurchaseDetailDialogState
   Widget _buildItemCard(item) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE5E7EB)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               item.itemName,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+                color: Color(0xFF111827),
+              ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              item.description,
-              style: const TextStyle(color: Color(0xFF6B7280)),
-            ),
-            const SizedBox(height: 6),
+            if (item.description.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                item.description,
+                style: const TextStyle(color: Color(0xFF6B7280)),
+              ),
+            ],
+            const SizedBox(height: 8),
             Row(
               children: [
                 _buildChip('Qty: ${item.quantity}'),
@@ -356,8 +547,10 @@ class _DirectPurchaseDetailDialogState
                 ),
               ],
             ),
-            if (item.purchaseProof != null)
+            if (item.purchaseProof != null) ...[
+              const SizedBox(height: 12),
               _buildProofButton(item.purchaseProof!),
+            ],
           ],
         ),
       ),
@@ -365,64 +558,81 @@ class _DirectPurchaseDetailDialogState
   }
 
   Widget _buildProofButton(String purchaseProof) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: TextButton.icon(
-        icon: const Icon(Icons.image, size: 18),
-        style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFFE91E63),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        ),
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
         onPressed: () {
           final url = purchaseProof.startsWith('http')
               ? purchaseProof
               : 'http://192.168.1.19:8000/storage/$purchaseProof';
           _showImageDialog(url);
         },
+        icon: const Icon(Icons.image, size: 18),
         label: const Text('Lihat Bukti'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFFE91E63),
+          side: const BorderSide(color: Color(0xFFE91E63)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
       ),
     );
   }
 
   Widget _buildUserInfo() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FAFB),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
       child: Row(
         children: [
           const Icon(Icons.person, size: 18, color: Color(0xFF6B7280)),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Text(
-            'User: ${_detail!.user?['name'] ?? '-'}',
-            style: const TextStyle(fontWeight: FontWeight.w500),
+            'Created by: ${_detail!.user?['name'] ?? '-'}',
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF374151),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildActionButtons() {
-    return Align(
-      alignment: Alignment.centerRight,
+  Widget _buildFooter() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(16),
+          bottomRight: Radius.circular(16),
+        ),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          ElevatedButton.icon(
-            icon: const Icon(Icons.close, size: 18),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6B7280),
-              foregroundColor: Colors.white,
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF6B7280),
+              side: const BorderSide(color: Color(0xFFE5E7EB)),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            onPressed: () => Navigator.of(context).pop(),
-            label: const Text('Tutup'),
+            child: const Text('Tutup'),
           ),
           if (_canApprove()) ...[
             const SizedBox(width: 12),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.check, size: 18),
+            ElevatedButton(
+              onPressed: _isUpdatingStatus
+                  ? null
+                  : () => _handleStatusUpdate('approved'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
                 foregroundColor: Colors.white,
@@ -434,8 +644,23 @@ class _DirectPurchaseDetailDialogState
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              onPressed: () => _handleStatusUpdate('approved'),
-              label: const Text('Approve'),
+              child: _isUpdatingStatus
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.check, size: 18),
+                        SizedBox(width: 4),
+                        Text('Approve'),
+                      ],
+                    ),
             ),
           ],
         ],
@@ -451,7 +676,7 @@ class _DirectPurchaseDetailDialogState
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -459,7 +684,11 @@ class _DirectPurchaseDetailDialogState
             width: 90,
             child: Text(
               label,
-              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+              style: const TextStyle(
+                color: Color(0xFF6B7280),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -467,12 +696,10 @@ class _DirectPurchaseDetailDialogState
             child: Text(
               value,
               style: const TextStyle(
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
                 fontSize: 14,
                 color: Color(0xFF374151),
               ),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 2,
             ),
           ),
         ],
@@ -489,7 +716,11 @@ class _DirectPurchaseDetailDialogState
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
+        style: const TextStyle(
+          fontSize: 12,
+          color: Color(0xFF374151),
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
