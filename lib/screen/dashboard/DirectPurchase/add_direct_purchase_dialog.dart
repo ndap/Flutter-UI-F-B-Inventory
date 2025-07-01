@@ -19,6 +19,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   final TextEditingController _notesController = TextEditingController();
   String _selectedExpenseType = 'Inventory';
   final List<Map<String, dynamic>> _items = [];
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -155,12 +156,18 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         onTap: () async {
                           DateTime? picked = await showDatePicker(
                             context: context,
-                            initialDate: DateTime.tryParse(_purchaseDateController.text) ?? DateTime.now(),
+                            initialDate:
+                                DateTime.tryParse(
+                                  _purchaseDateController.text,
+                                ) ??
+                                DateTime.now(),
                             firstDate: DateTime(2020),
                             lastDate: DateTime(2100),
                           );
                           if (picked != null) {
-                            _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+                            _purchaseDateController.text = DateFormat(
+                              'yyyy-MM-dd',
+                            ).format(picked);
                             setState(() {});
                           }
                         },
@@ -179,6 +186,24 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                               _purchaseDateController,
                               suffixIcon: Icons.calendar_today,
                               readOnly: true,
+                              onTap: () async {
+                                DateTime? picked = await showDatePicker(
+                                  context: context,
+                                  initialDate:
+                                      DateTime.tryParse(
+                                        _purchaseDateController.text,
+                                      ) ??
+                                      DateTime.now(),
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime(2100),
+                                );
+                                if (picked != null) {
+                                  _purchaseDateController.text = DateFormat(
+                                    'yyyy-MM-dd',
+                                  ).format(picked);
+                                  setState(() {});
+                                }
+                              },
                             ),
                           ),
                           const SizedBox(width: 24),
@@ -315,6 +340,12 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFF9FAFB),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
           ),
         ],
       ),
@@ -551,6 +582,12 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                   color: Color(0xFFEF4444),
                   size: 20,
                 ),
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xFFFEE2E2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
               ),
             ],
           ),
@@ -591,6 +628,12 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                 Icons.delete_outline,
                 color: Color(0xFFEF4444),
                 size: 20,
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0xFFFEE2E2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           ],
@@ -795,7 +838,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF6B7280),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -808,7 +851,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           ),
           const SizedBox(width: 16),
           ElevatedButton(
-            onPressed: _submitForm,
+            onPressed: _isSubmitting ? null : _submitForm,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE91E63),
               foregroundColor: Colors.white,
@@ -817,7 +860,16 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: const Text('Save'),
+            child: _isSubmitting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Text('Save'),
           ),
         ],
       ),
@@ -857,8 +909,9 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       }
     }
 
-    // Show loading indicator
-    _showLoadingDialog();
+    setState(() {
+      _isSubmitting = true;
+    });
 
     try {
       // Prepare items data
@@ -890,19 +943,31 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         items: itemsData,
       );
 
-      // Close loading dialog
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
 
-      if (result) {
-        // Close dialog and refresh the parent screen
-        if (mounted) Navigator.of(context).pop(true);
-      } else {
-        _showErrorSnackBar('Failed to add direct purchase');
+        if (result) {
+          // Close dialog and refresh the parent screen
+          Navigator.of(context).pop(true);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Direct purchase added successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          _showErrorSnackBar('Failed to add direct purchase');
+        }
       }
     } catch (e) {
-      // Close loading dialog
-      if (mounted) Navigator.of(context).pop();
-      _showErrorSnackBar('Error: ${e.toString()}');
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+        _showErrorSnackBar('Error: ${e.toString()}');
+      }
     }
   }
 
@@ -912,27 +977,5 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         SnackBar(content: Text(message), backgroundColor: Colors.red),
       );
     }
-  }
-
-  void _showLoadingDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return const Dialog(
-          child: Padding(
-            padding: EdgeInsets.all(20.0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 20),
-                Text("Submitting..."),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 }

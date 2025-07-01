@@ -348,6 +348,171 @@ class DirectPurchaseFormUtils {
     );
   }
 
+  // Enhanced filter button for the new UI
+  static Widget buildFilterButton({
+    VoidCallback? onPressed,
+    String text = 'Filter',
+    bool isActive = false,
+  }) {
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: isActive ? const Color(0xFFE91E63) : const Color(0xFFE5E7EB),
+        ),
+        borderRadius: BorderRadius.circular(8),
+        color: isActive ? const Color(0xFFFDF2F8) : Colors.white,
+      ),
+      child: TextButton.icon(
+        onPressed: onPressed ?? () {},
+        icon: Icon(
+          Icons.tune,
+          color: isActive ? const Color(0xFFE91E63) : const Color(0xFF6B7280),
+          size: 20,
+        ),
+        label: Text(
+          text,
+          style: TextStyle(
+            color: isActive ? const Color(0xFFE91E63) : const Color(0xFF6B7280),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+        ),
+      ),
+    );
+  }
+
+  // Enhanced search field for header
+  static Widget buildHeaderSearchField({
+    required TextEditingController controller,
+    required Function(String) onChanged,
+    String hintText = 'Search transactions',
+    double width = 400,
+  }) {
+    return Container(
+      width: width,
+      height: 40,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FAFB),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+          prefixIcon: const Icon(
+            Icons.search,
+            color: Color(0xFF6B7280),
+            size: 20,
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        ),
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  // Tab with count
+  static Widget buildTabWithCount(String title, int count, bool isActive) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Text(
+        '$title ($count)',
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: isActive ? const Color(0xFFE91E63) : const Color(0xFF6B7280),
+        ),
+      ),
+    );
+  }
+
+  // Notification icon with badge
+  static Widget buildNotificationIcon({
+    required IconData icon,
+    bool hasBadge = false,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F4F6),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Stack(
+          children: [
+            Icon(icon, color: const Color(0xFF6B7280), size: 20),
+            if (hasBadge)
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE91E63),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Profile widget for header
+  static Widget buildProfileWidget({
+    required String name,
+    required String initials,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F4F6),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 12,
+              backgroundColor: const Color(0xFFE91E63),
+              child: Text(
+                initials,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              name,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // Validation helpers
   static String? validateRequired(String? value, String fieldName) {
     if (value == null || value.trim().isEmpty) {
@@ -479,6 +644,59 @@ class DirectPurchaseFormUtils {
           fontSize: 12,
           color: textColor ?? const Color(0xFF374151),
         ),
+      ),
+    );
+  }
+
+  // Enhanced status badge
+  static Widget buildStatusBadge(String status) {
+    Color backgroundColor;
+    Color textColor;
+    IconData icon;
+
+    switch (status.toLowerCase()) {
+      case 'pending':
+      case 'pending area manager':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        icon = Icons.pending;
+        break;
+      case 'approved':
+        backgroundColor = const Color(0xFFF0FDF4);
+        textColor = const Color(0xFF16A34A);
+        icon = Icons.check_circle;
+        break;
+      case 'rejected':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFFDC2626);
+        icon = Icons.cancel;
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF6B7280);
+        icon = Icons.info;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: textColor),
+          const SizedBox(width: 4),
+          Text(
+            status.toUpperCase(),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: textColor,
+            ),
+          ),
+        ],
       ),
     );
   }
