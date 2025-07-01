@@ -12,8 +12,7 @@ class GRPO extends StatefulWidget {
   State<GRPO> createState() => _GRPOState();
 }
 
-class _GRPOState extends State<GRPO>
-    with SingleTickerProviderStateMixin {
+class _GRPOState extends State<GRPO> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _topSearchController = TextEditingController();
@@ -142,8 +141,12 @@ class _GRPOState extends State<GRPO>
   Widget _buildMaterialRequestContent(bool isMobile, bool isTablet) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding from 16 to 12
-      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null, // Add small margin for mobile
+      padding: EdgeInsets.all(
+        isMobile ? 12 : 24,
+      ), // Reduced mobile padding from 16 to 12
+      margin: isMobile
+          ? const EdgeInsets.symmetric(horizontal: 4)
+          : null, // Add small margin for mobile
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -173,7 +176,9 @@ class _GRPOState extends State<GRPO>
 
           // Header with Search and Actions
           Container(
-            padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding
+            padding: EdgeInsets.all(
+              isMobile ? 12 : 24,
+            ), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -259,7 +264,9 @@ class _GRPOState extends State<GRPO>
 
           // Tabs
           Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24), // Reduced mobile padding
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 24,
+            ), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -298,7 +305,9 @@ class _GRPOState extends State<GRPO>
 
           // Pagination
           Container(
-            padding: EdgeInsets.all(isMobile ? 12 : 24), // Reduced mobile padding
+            padding: EdgeInsets.all(
+              isMobile ? 12 : 24,
+            ), // Reduced mobile padding
             decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -478,7 +487,9 @@ class _GRPOState extends State<GRPO>
 
     if (isMobile) {
       return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8), // Reduced padding from 24 to 8
+        padding: const EdgeInsets.symmetric(
+          horizontal: 8,
+        ), // Reduced padding from 24 to 8
         itemCount: requests.length,
         itemBuilder: (context, index) =>
             _buildMobileRequestCard(requests[index]),
@@ -762,29 +773,21 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
   final TextEditingController _receiveByController = TextEditingController();
   final TextEditingController _supplierController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
-  
-  String _selectedExpenseType = 'Inventory';
+
+  String? _selectedExpenseType;
   final List<Map<String, dynamic>> _items = [];
   String? _selectedFileName;
 
   @override
   void initState() {
     super.initState();
-    _noPOController.text = 'PO-123';
-    _noGRPOController.text = 'GR-123';
-    _receiveDateController.text = '24/04/2025';
-    _shippedByController.text = 'Harries';
-    _receiveByController.text = 'John Doe';
-    _supplierController.text = 'MTP';
-    _notesController.text = 'Masukan catatan / remarks';
-    
-    // Add initial item
-    _items.add({
-      'itemCode': 'M-1300',
-      'itemName': 'Bubuk Thai Tea',
-      'qty': '50',
-      'unit': 'PCS',
-    });
+    // Set current date for receive date
+    final now = DateTime.now();
+    _receiveDateController.text =
+        '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
+
+    // Add initial empty item
+    _items.add({'itemCode': '', 'itemName': '', 'qty': '10', 'unit': 'PCS'});
   }
 
   @override
@@ -801,12 +804,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
 
   void _addItem() {
     setState(() {
-      _items.add({
-        'itemCode': '',
-        'itemName': '',
-        'qty': '',
-        'unit': 'PCS',
-      });
+      _items.add({'itemCode': '', 'itemName': '', 'qty': '10', 'unit': 'PCS'});
     });
   }
 
@@ -830,12 +828,14 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
         setState(() {
           _selectedFileName = result.files.single.name;
         });
-        
+
         // Show success message
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('File "${result.files.single.name}" berhasil dipilih'),
+              content: Text(
+                'File "${result.files.single.name}" berhasil dipilih',
+              ),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 2),
             ),
@@ -871,7 +871,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = MediaQuery.of(context).size.width < 768;
-    
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
@@ -898,9 +898,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFE5E7EB)),
-                ),
+                border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
               ),
               child: Row(
                 children: [
@@ -926,7 +924,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                 ],
               ),
             ),
-            
+
             // Content
             Expanded(
               child: SingleChildScrollView(
@@ -948,13 +946,16 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: _buildTextField('NO. GRPO', _noGRPOController),
+                            child: _buildTextField(
+                              'NO. GRPO',
+                              _noGRPOController,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
                     ],
-                    
+
                     // Second Row - Receive Date and Shipped by
                     if (isMobile) ...[
                       _buildDateField('Receive Date', _receiveDateController),
@@ -965,42 +966,76 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                       Row(
                         children: [
                           Expanded(
-                            child: _buildDateField('Receive Date', _receiveDateController),
+                            child: _buildDateField(
+                              'Receive Date',
+                              _receiveDateController,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: _buildTextField('Shipped by', _shippedByController),
+                            child: _buildTextField(
+                              'Shipped by',
+                              _shippedByController,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
                     ],
-                    
+
                     // Third Row - Expense Type and Receive by
                     if (isMobile) ...[
-                      _buildDropdownField('Expense Type', _selectedExpenseType, ['Inventory', 'Office Supplies', 'Equipment']),
+                      _buildDropdownField(
+                        'Expense Type',
+                        _selectedExpenseType,
+                        ['Inventory', 'Office Supplies', 'Equipment'],
+                        placeholder: 'Select Expense Type',
+                      ),
                       const SizedBox(height: 16),
-                      _buildDropdownField('Receive by', _receiveByController.text, ['John Doe', 'Jane Smith', 'Mike Johnson']),
+                      _buildDropdownField(
+                        'Receive by',
+                        _receiveByController.text.isEmpty
+                            ? null
+                            : _receiveByController.text,
+                        ['John Doe', 'Jane Smith', 'Mike Johnson'],
+                        placeholder: 'Select Receiver',
+                      ),
                       const SizedBox(height: 16),
                     ] else ...[
                       Row(
                         children: [
                           Expanded(
-                            child: _buildDropdownField('Expense Type', _selectedExpenseType, ['Inventory', 'Office Supplies', 'Equipment']),
+                            child: _buildDropdownField(
+                              'Expense Type',
+                              _selectedExpenseType,
+                              ['Inventory', 'Office Supplies', 'Equipment'],
+                              placeholder: 'Select Expense Type',
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: _buildDropdownField('Receive by', _receiveByController.text, ['John Doe', 'Jane Smith', 'Mike Johnson']),
+                            child: _buildDropdownField(
+                              'Receive by',
+                              _receiveByController.text.isEmpty
+                                  ? null
+                                  : _receiveByController.text,
+                              ['John Doe', 'Jane Smith', 'Mike Johnson'],
+                              placeholder: 'Select Receiver',
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
                     ],
-                    
+
                     // Supplier Field
-                    _buildTextField('Supplier', _supplierController, enabled: false),
+                    _buildTextField(
+                      'Supplier',
+                      _supplierController,
+                      enabled: false,
+                    ),
                     const SizedBox(height: 24),
-                    
+
                     // Items Section
                     const Text(
                       'Item',
@@ -1011,11 +1046,14 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    
+
                     // Items Table Header
                     if (!isMobile) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF9FAFB),
                           borderRadius: BorderRadius.circular(8),
@@ -1023,26 +1061,50 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         ),
                         child: const Row(
                           children: [
-                            Expanded(flex: 2, child: Text('Item Code', style: TextStyle(fontWeight: FontWeight.w600))),
-                            Expanded(flex: 3, child: Text('Item Name', style: TextStyle(fontWeight: FontWeight.w600))),
-                            Expanded(flex: 1, child: Text('Qty', style: TextStyle(fontWeight: FontWeight.w600))),
-                            Expanded(flex: 1, child: Text('Unit', style: TextStyle(fontWeight: FontWeight.w600))),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Item Code',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                'Item Name',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                'Qty',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                'Unit',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
                             SizedBox(width: 48),
                           ],
                         ),
                       ),
                       const SizedBox(height: 8),
                     ],
-                    
+
                     // Items List
                     ..._items.asMap().entries.map((entry) {
                       int index = entry.key;
                       Map<String, dynamic> item = entry.value;
                       return _buildItemRow(index, item, isMobile);
                     }),
-                    
+
                     const SizedBox(height: 16),
-                    
+
                     // Add Item Button
                     TextButton.icon(
                       onPressed: _addItem,
@@ -1052,9 +1114,9 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         style: TextStyle(color: Color(0xFFE91E63)),
                       ),
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Upload Packing Slip
                     const Text(
                       'Upload Packing Slip',
@@ -1065,7 +1127,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    
+
                     GestureDetector(
                       onTap: _pickFile,
                       child: Container(
@@ -1077,30 +1139,32 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.attach_file, color: Color(0xFF6B7280)),
+                            const Icon(
+                              Icons.attach_file,
+                              color: Color(0xFF6B7280),
+                            ),
                             const SizedBox(width: 8),
                             Text(
                               _selectedFileName ?? 'Choose File...',
                               style: TextStyle(
-                                color: _selectedFileName != null ? const Color(0xFF374151) : const Color(0xFF9CA3AF),
+                                color: _selectedFileName != null
+                                    ? const Color(0xFF374151)
+                                    : const Color(0xFF9CA3AF),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    
+
                     const SizedBox(height: 8),
                     const Text(
                       'Supported formats: JPG, PNG, PDF (Max. 5MB)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF6B7280),
-                      ),
+                      style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Notes
                     const Text(
                       'Notes',
@@ -1111,7 +1175,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    
+
                     TextField(
                       controller: _notesController,
                       maxLines: 4,
@@ -1120,15 +1184,21 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE5E7EB),
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE5E7EB),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFE91E63)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE91E63),
+                          ),
                         ),
                         contentPadding: const EdgeInsets.all(12),
                       ),
@@ -1137,14 +1207,12 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                 ),
               ),
             ),
-            
+
             // Footer
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: Color(0xFFE5E7EB)),
-                ),
+                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -1165,7 +1233,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFE91E63),
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -1180,8 +1251,12 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
       ),
     );
   }
-  
-  Widget _buildTextField(String label, TextEditingController controller, {bool enabled = true}) {
+
+  Widget _buildTextField(
+    String label,
+    TextEditingController controller, {
+    bool enabled = true,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1215,7 +1290,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
             filled: !enabled,
             fillColor: !enabled ? const Color(0xFFF9FAFB) : null,
           ),
@@ -1223,7 +1301,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
       ],
     );
   }
-  
+
   Widget _buildDateField(String label, TextEditingController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1253,15 +1331,32 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            suffixIcon: const Icon(Icons.calendar_today, color: Color(0xFF6B7280), size: 20),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            suffixIcon: const Icon(
+              Icons.calendar_today,
+              color: Color(0xFF6B7280),
+              size: 20,
+            ),
           ),
         ),
       ],
     );
   }
-  
-  Widget _buildDropdownField(String label, String value, List<String> options) {
+
+  Widget _buildDropdownField(
+    String label,
+    String? value,
+    List<String> options, {
+    String? placeholder,
+  }) {
+    // Add a placeholder option if value is null
+    final allOptions = value == null && placeholder != null
+        ? [placeholder, ...options]
+        : options;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1276,6 +1371,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           value: value,
+          hint: placeholder != null ? Text(placeholder) : null,
           decoration: InputDecoration(
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -1289,30 +1385,36 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
           ),
-          items: options.map((String option) {
+          items: allOptions.map((String option) {
             return DropdownMenuItem<String>(
-              value: option,
-              child: Text(option),
+              value: option == placeholder ? null : option,
+              child: Text(
+                option,
+                style: TextStyle(
+                  color: option == placeholder ? const Color(0xFF9CA3AF) : null,
+                ),
+              ),
             );
           }).toList(),
           onChanged: (String? newValue) {
-            if (newValue != null) {
-              setState(() {
-                if (label == 'Expense Type') {
-                  _selectedExpenseType = newValue;
-                } else if (label == 'Receive by') {
-                  _receiveByController.text = newValue;
-                }
-              });
-            }
+            setState(() {
+              if (label == 'Expense Type') {
+                _selectedExpenseType = newValue;
+              } else if (label == 'Receive by') {
+                _receiveByController.text = newValue ?? '';
+              }
+            });
           },
         ),
       ],
     );
   }
-  
+
   Widget _buildItemRow(int index, Map<String, dynamic> item, bool isMobile) {
     if (isMobile) {
       return Container(
@@ -1344,14 +1446,18 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
               ],
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextFormField(
+              initialValue: item['itemCode'],
               decoration: InputDecoration(
                 labelText: 'Item Code',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
               ),
               onChanged: (value) {
                 setState(() {
@@ -1360,14 +1466,18 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
               },
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextFormField(
+              initialValue: item['itemName'],
               decoration: InputDecoration(
                 labelText: 'Item Name',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
               ),
               onChanged: (value) {
                 setState(() {
@@ -1387,7 +1497,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         borderRadius: BorderRadius.circular(8),
                         borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                     items: ['10', '20', '30', '40', '50'].map((String value) {
                       return DropdownMenuItem<String>(
@@ -1414,7 +1527,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         borderRadius: BorderRadius.circular(8),
                         borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                     items: ['PCS', 'KG', 'LITER', 'BOX'].map((String value) {
                       return DropdownMenuItem<String>(
@@ -1448,14 +1564,18 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
           children: [
             Expanded(
               flex: 2,
-              child: TextField(
+              child: TextFormField(
+                initialValue: item['itemCode'],
                 decoration: InputDecoration(
-                  hintText: item['itemCode'],
+                  hintText: 'Item Code',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(6),
                     borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
                 ),
                 onChanged: (value) {
                   setState(() {
@@ -1467,14 +1587,18 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
             const SizedBox(width: 12),
             Expanded(
               flex: 3,
-              child: TextField(
+              child: TextFormField(
+                initialValue: item['itemName'],
                 decoration: InputDecoration(
-                  hintText: item['itemName'],
+                  hintText: 'Item Name',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(6),
                     borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
                 ),
                 onChanged: (value) {
                   setState(() {
@@ -1493,7 +1617,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                     borderRadius: BorderRadius.circular(6),
                     borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
                 ),
                 items: ['10', '20', '30', '40', '50'].map((String value) {
                   return DropdownMenuItem<String>(
@@ -1520,7 +1647,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                     borderRadius: BorderRadius.circular(6),
                     borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
                 ),
                 items: ['PCS', 'KG', 'LITER', 'BOX'].map((String value) {
                   return DropdownMenuItem<String>(

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import '../api.dart';
 import '../models/direct_purchase.dart';
