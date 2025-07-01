@@ -9,7 +9,8 @@ class AddDirectPurchaseDialog extends StatefulWidget {
   const AddDirectPurchaseDialog({super.key});
 
   @override
-  State<AddDirectPurchaseDialog> createState() => _AddDirectPurchaseDialogState();
+  State<AddDirectPurchaseDialog> createState() =>
+      _AddDirectPurchaseDialogState();
 }
 
 class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
@@ -18,14 +19,14 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   final TextEditingController _notesController = TextEditingController();
   String _selectedExpenseType = 'Inventory';
   final List<Map<String, dynamic>> _items = [];
-  String? _selectedFileName;
-  PlatformFile? _selectedFile;
 
   @override
   void initState() {
     super.initState();
-    _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    
+    _purchaseDateController.text = DateFormat(
+      'yyyy-MM-dd',
+    ).format(DateTime.now());
+
     // Initialize with one empty item
     _items.add({
       'itemName': TextEditingController(),
@@ -64,24 +65,6 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
     }
   }
 
-  Future<void> _pickFile() async {
-  FilePickerResult? result = await FilePicker.platform.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
-  );
-  if (result != null && result.files.isNotEmpty) {
-    setState(() {
-      _selectedFile = result.files.first;
-    });
-  }
-}
-
-void _removeFile() {
-  setState(() {
-    _selectedFile = null;
-  });
-}
-
   Future<void> _pickFileForItem(int index) async {
     try {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -96,12 +79,14 @@ void _removeFile() {
         });
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error picking file: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error picking file: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -124,7 +109,7 @@ void _removeFile() {
     final bool isMobile = Responsive.isMobile(context);
     final screenWidth = MediaQuery.of(context).size.width;
     final dialogWidth = isMobile ? screenWidth * 0.95 : 800.0;
-    
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
@@ -141,8 +126,7 @@ void _removeFile() {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              // ignore: deprecated_member_use
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 20,
               offset: const Offset(0, 4),
             ),
@@ -153,7 +137,7 @@ void _removeFile() {
           children: [
             // Header
             _buildHeader(isMobile),
-            
+
             // Content
             Expanded(
               child: SingleChildScrollView(
@@ -207,9 +191,9 @@ void _removeFile() {
                         ],
                       ),
                     ],
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Expense Type
                     DirectPurchaseFormUtils.buildDropdownField(
                       'Expense Type',
@@ -217,15 +201,15 @@ void _removeFile() {
                       ['Inventory', 'Office Supplies', 'Equipment'],
                       (value) => setState(() => _selectedExpenseType = value!),
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Items Section
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'Item',
+                          'Items',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -249,18 +233,18 @@ void _removeFile() {
                         ),
                       ],
                     ),
-                    
+
                     const SizedBox(height: 16),
-                    
+
                     // Items List
                     ..._items.asMap().entries.map((entry) {
                       int index = entry.key;
                       Map<String, dynamic> item = entry.value;
                       return _buildItemRow(item, index, isMobile);
                     }),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Notes
                     DirectPurchaseFormUtils.buildFormField(
                       'Notes',
@@ -268,16 +252,16 @@ void _removeFile() {
                       maxLines: 4,
                       hintText: 'Masukkan catatan / remarks',
                     ),
-                    
+
                     const SizedBox(height: 24),
-                    
+
                     // Info Message
                     _buildInfoMessage(isMobile),
                   ],
                 ),
               ),
             ),
-            
+
             // Footer
             _buildFooter(isMobile),
           ],
@@ -290,9 +274,7 @@ void _removeFile() {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE5E7EB)),
-        ),
+        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
       ),
       child: Row(
         children: [
@@ -324,11 +306,8 @@ void _removeFile() {
                 ),
                 if (!isMobile)
                   const Text(
-                    'John Doe',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF6B7280),
-                    ),
+                    'Create new direct purchase request',
+                    style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
                   ),
               ],
             ),
@@ -540,7 +519,10 @@ void _removeFile() {
                         ),
                         if (item['file'] != null)
                           IconButton(
-                            icon: const Icon(Icons.close, color: Color(0xFFEF4444)),
+                            icon: const Icon(
+                              Icons.close,
+                              color: Color(0xFFEF4444),
+                            ),
                             onPressed: () {
                               setState(() {
                                 item['file'] = null;
@@ -728,7 +710,10 @@ void _removeFile() {
               onTap: () => _pickFileForItem(index),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF9FAFB),
                   borderRadius: BorderRadius.circular(8),
@@ -784,11 +769,7 @@ void _removeFile() {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline,
-            color: Color(0xFF7C3AED),
-            size: 20,
-          ),
+          const Icon(Icons.info_outline, color: Color(0xFF7C3AED), size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -808,9 +789,7 @@ void _removeFile() {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Color(0xFFE5E7EB)),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -851,17 +830,17 @@ void _removeFile() {
       _showErrorSnackBar('Please select a purchase date');
       return;
     }
-    
+
     if (_supplierController.text.isEmpty) {
       _showErrorSnackBar('Please enter a supplier name');
       return;
     }
-    
+
     if (_items.isEmpty) {
       _showErrorSnackBar('Please add at least one item');
       return;
     }
-    
+
     // Check if all items have required fields
     for (var item in _items) {
       if (item['itemName'].text.isEmpty) {
@@ -877,21 +856,21 @@ void _removeFile() {
         return;
       }
     }
-    
+
     // Show loading indicator
     _showLoadingDialog();
-    
+
     try {
       // Prepare items data
       List<Map<String, dynamic>> itemsData = _items.map((item) {
         final quantity = item['qty'].text;
         final unitPrice = item['price'].text;
-        
+
         // Calculate total
         final double qtyValue = double.tryParse(quantity) ?? 0;
         final double priceValue = double.tryParse(unitPrice) ?? 0;
         final double totalValue = qtyValue * priceValue;
-        
+
         return {
           'itemName': item['itemName'].text,
           'description': item['description'].text,
@@ -901,39 +880,38 @@ void _removeFile() {
           'file': item['file'],
         };
       }).toList();
-      
+
       // Submit form
       final result = await DirectPurchaseService.addDirectPurchase(
-  purchaseDate: _purchaseDateController.text,
-  supplier: _supplierController.text,
-  expenseType: _selectedExpenseType,
-  notes: _notesController.text,
-  items: itemsData,
-);
-      
+        purchaseDate: _purchaseDateController.text,
+        supplier: _supplierController.text,
+        expenseType: _selectedExpenseType,
+        notes: _notesController.text,
+        items: itemsData,
+      );
+
       // Close loading dialog
-      Navigator.of(context).pop();
-      
+      if (mounted) Navigator.of(context).pop();
+
       if (result) {
         // Close dialog and refresh the parent screen
-        Navigator.of(context).pop(true);
+        if (mounted) Navigator.of(context).pop(true);
       } else {
         _showErrorSnackBar('Failed to add direct purchase');
       }
     } catch (e) {
       // Close loading dialog
-      Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop();
       _showErrorSnackBar('Error: ${e.toString()}');
     }
   }
 
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
-    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.red),
+      );
+    }
   }
 
   void _showLoadingDialog() {

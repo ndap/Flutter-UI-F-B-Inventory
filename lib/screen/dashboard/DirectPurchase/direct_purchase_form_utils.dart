@@ -9,6 +9,8 @@ class DirectPurchaseFormUtils {
     VoidCallback? onTap,
     int maxLines = 1,
     String? hintText,
+    String? Function(String?)? validator,
+    TextInputType keyboardType = TextInputType.text,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -22,11 +24,13 @@ class DirectPurchaseFormUtils {
           ),
         ),
         const SizedBox(height: 8),
-        TextField(
+        TextFormField(
           controller: controller,
           readOnly: readOnly,
           onTap: onTap,
           maxLines: maxLines,
+          keyboardType: keyboardType,
+          validator: validator,
           decoration: InputDecoration(
             hintText: hintText,
             suffixIcon: suffixIcon != null
@@ -44,10 +48,20 @@ class DirectPurchaseFormUtils {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 12,
             ),
+            fillColor: readOnly ? const Color(0xFFF9FAFB) : Colors.white,
+            filled: true,
           ),
         ),
       ],
@@ -58,8 +72,10 @@ class DirectPurchaseFormUtils {
     String label,
     String value,
     List<String> items,
-    Function(String?) onChanged,
-  ) {
+    Function(String?) onChanged, {
+    String? Function(String?)? validator,
+    String? hintText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -73,8 +89,10 @@ class DirectPurchaseFormUtils {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: value,
+          value: value.isEmpty ? null : value,
           decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -87,27 +105,42 @@ class DirectPurchaseFormUtils {
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 12,
             ),
+            fillColor: Colors.white,
+            filled: true,
           ),
           items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item),
-            );
+            return DropdownMenuItem<String>(value: item, child: Text(item));
           }).toList(),
           onChanged: onChanged,
+          validator: validator,
         ),
       ],
     );
   }
 
-  static InputDecoration getInputDecoration() {
+  static InputDecoration getInputDecoration({
+    String? hintText,
+    Widget? suffixIcon,
+    bool filled = true,
+    Color? fillColor,
+  }) {
     return InputDecoration(
-      filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      hintText: hintText,
+      hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+      filled: filled,
+      fillColor: fillColor ?? const Color(0xFFF9FAFB),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -120,6 +153,332 @@ class DirectPurchaseFormUtils {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
         borderSide: const BorderSide(color: Color(0xFFE91E63)),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+      suffixIcon: suffixIcon,
+    );
+  }
+
+  // Date picker field
+  static Widget buildDateField(
+    String label,
+    TextEditingController controller, {
+    required VoidCallback onTap,
+    String? hintText,
+    String? Function(String?)? validator,
+  }) {
+    return buildFormField(
+      label,
+      controller,
+      suffixIcon: Icons.calendar_today,
+      readOnly: true,
+      hintText: hintText ?? 'Select date',
+      validator: validator,
+      onTap: onTap,
+    );
+  }
+
+  // Number field with currency formatting
+  static Widget buildCurrencyField(
+    String label,
+    TextEditingController controller, {
+    String? hintText,
+    String? Function(String?)? validator,
+  }) {
+    return buildFormField(
+      label,
+      controller,
+      keyboardType: TextInputType.number,
+      hintText: hintText ?? 'Enter amount',
+      validator: validator,
+    );
+  }
+
+  // Search field
+  static Widget buildSearchField({
+    required TextEditingController controller,
+    required Function(String) onChanged,
+    String hintText = 'Search...',
+    double? width,
+  }) {
+    return Container(
+      width: width,
+      height: 40,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FAFB),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+          prefixIcon: const Icon(
+            Icons.search,
+            color: Color(0xFF6B7280),
+            size: 20,
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        ),
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  // File upload field
+  static Widget buildFileUploadField({
+    required String label,
+    required VoidCallback onTap,
+    String? fileName,
+    VoidCallback? onRemove,
+    bool required = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          required ? '$label *' : label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: required ? const Color(0xFF374151) : const Color(0xFF6B7280),
+          ),
+        ),
+        const SizedBox(height: 4),
+        InkWell(
+          onTap: onTap,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9FAFB),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.upload_file,
+                  color: Color(0xFF6B7280),
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    fileName ?? 'Upload file (JPG, PNG, PDF)',
+                    style: TextStyle(
+                      color: fileName != null
+                          ? const Color(0xFF111827)
+                          : const Color(0xFF9CA3AF),
+                      fontSize: 14,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (fileName != null && onRemove != null)
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Color(0xFFEF4444)),
+                    onPressed: onRemove,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Action buttons (Save/Cancel)
+  static Widget buildActionButtons({
+    required VoidCallback onSave,
+    required VoidCallback onCancel,
+    String saveText = 'Save',
+    String cancelText = 'Cancel',
+    bool isLoading = false,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        OutlinedButton(
+          onPressed: isLoading ? null : onCancel,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF6B7280),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            side: const BorderSide(color: Color(0xFFE5E7EB)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          child: Text(cancelText),
+        ),
+        const SizedBox(width: 16),
+        ElevatedButton(
+          onPressed: isLoading ? null : onSave,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFE91E63),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          child: isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : Text(saveText),
+        ),
+      ],
+    );
+  }
+
+  // Validation helpers
+  static String? validateRequired(String? value, String fieldName) {
+    if (value == null || value.trim().isEmpty) {
+      return '$fieldName is required';
+    }
+    return null;
+  }
+
+  static String? validateNumber(String? value, String fieldName) {
+    if (value == null || value.trim().isEmpty) {
+      return '$fieldName is required';
+    }
+    if (double.tryParse(value) == null) {
+      return '$fieldName must be a valid number';
+    }
+    return null;
+  }
+
+  static String? validatePositiveNumber(String? value, String fieldName) {
+    if (value == null || value.trim().isEmpty) {
+      return '$fieldName is required';
+    }
+    final number = double.tryParse(value);
+    if (number == null) {
+      return '$fieldName must be a valid number';
+    }
+    if (number <= 0) {
+      return '$fieldName must be greater than 0';
+    }
+    return null;
+  }
+
+  static String? validateEmail(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Email is required';
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+      return 'Please enter a valid email';
+    }
+    return null;
+  }
+
+  // Color schemes for status
+  static Color getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+      case 'pending area manager':
+        return const Color(0xFFD97706);
+      case 'approved':
+        return const Color(0xFF16A34A);
+      case 'rejected':
+        return const Color(0xFFDC2626);
+      default:
+        return const Color(0xFF6B7280);
+    }
+  }
+
+  static Color getStatusBackgroundColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+      case 'pending area manager':
+        return const Color(0xFFFEF3C7);
+      case 'approved':
+        return const Color(0xFFF0FDF4);
+      case 'rejected':
+        return const Color(0xFFFEE2E2);
+      default:
+        return const Color(0xFFF3F4F6);
+    }
+  }
+
+  // Helper for building info cards
+  static Widget buildInfoCard({
+    required String title,
+    required List<Widget> children,
+    IconData? icon,
+  }) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE5E7EB)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (icon != null || title.isNotEmpty)
+              Row(
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, color: const Color(0xFFE91E63), size: 20),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF111827),
+                    ),
+                  ),
+                ],
+              ),
+            if (icon != null || title.isNotEmpty) const SizedBox(height: 12),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Helper for building chips
+  static Widget buildChip(
+    String text, {
+    Color? backgroundColor,
+    Color? textColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: backgroundColor ?? const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          color: textColor ?? const Color(0xFF374151),
+        ),
       ),
     );
   }
