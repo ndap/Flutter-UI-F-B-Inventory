@@ -40,9 +40,8 @@ class _TransferStock extends State<TransferStock>
   List<Map<String, dynamic>> _formItems = [];
 
   // File picker state
-  List<PlatformFile> _uploadedFiles = [];
+  final List<PlatformFile> _uploadedFiles = [];
   bool _isPickingFile = false;
-  bool _isDragOver = false;
 
   @override
   void initState() {
@@ -1069,6 +1068,7 @@ class _TransferStock extends State<TransferStock>
         color: const Color(0xFFF8F9FA),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
+          // ignore: deprecated_member_use
           color: _getFileIconColor(file.extension ?? '').withOpacity(0.2),
         ),
       ),
@@ -1079,6 +1079,7 @@ class _TransferStock extends State<TransferStock>
             width: 40,
             height: 40,
             decoration: BoxDecoration(
+              // ignore: deprecated_member_use
               color: _getFileIconColor(file.extension ?? '').withOpacity(0.1),
               borderRadius: BorderRadius.circular(6),
             ),
@@ -1193,7 +1194,7 @@ class _TransferStock extends State<TransferStock>
     _destinationLocationController.clear(); // Kosongkan default
     _notesController.clear();
     _uploadedFiles.clear(); // Reset uploaded files
-    _isDragOver = false; // Reset drag state
+    // Reset drag state
     _formItems = []; // Kosongkan items default
 
     showDialog(
