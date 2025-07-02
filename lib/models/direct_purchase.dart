@@ -13,9 +13,11 @@ class DirectPurchase {
   final List<DirectPurchaseItem> items;
   final DateTime createdAt;
   final DateTime updatedAt;
-  final Map<String, dynamic>? user; // Tambahkan ini jika belum ada
-  final String? remarks; // Tambahkan ini
-  final String? no; // Tambahkan ini
+  final Map<String, dynamic>? user;
+  final String? remarks;
+  final String? no;
+  final Map<String, dynamic>? approvedByUser;
+  final Map<String, dynamic>? rejectedByUser;
 
   DirectPurchase({
     this.id,
@@ -30,14 +32,16 @@ class DirectPurchase {
     required this.createdAt,
     required this.updatedAt,
     this.user,
-    this.remarks, // Tambahkan ini
-    this.no, // Tambahkan ini
+    this.remarks,
+    this.no,
+    this.approvedByUser,
+    this.rejectedByUser,
   });
 
   factory DirectPurchase.fromJson(Map<String, dynamic> json) {
     return DirectPurchase(
       id: json['id'],
-      userId: json['user_id'],
+      userId: json['user_id'].toString(),
       purchaseDate: json['purchase_date'],
       supplier: json['supplier'],
       expenseType: json['expense_type'],
@@ -45,13 +49,15 @@ class DirectPurchase {
       totalAmount: json['total_amount'],
       status: json['status'],
       items: (json['items'] as List?)
-          ?.map((item) => DirectPurchaseItem.fromJson(item))
-          .toList() ?? [],
+              ?.map((item) => DirectPurchaseItem.fromJson(item))
+              .toList() ?? [],
       createdAt: DateTime.parse(json['created_at']),
       updatedAt: DateTime.parse(json['updated_at']),
       user: json['user'],
-      remarks: json['remarks'], // Tambahkan ini
-      no: json['no'], // Tambahkan ini
+      remarks: json['remarks'],
+      no: json['no'],
+      approvedByUser: json['approved_by_user'],
+      rejectedByUser: json['rejected_by_user'],
     );
   }
 
@@ -69,8 +75,10 @@ class DirectPurchase {
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
       'user': user,
-      'remarks': remarks, // Tambahkan ini
-      'no': no, // Tambahkan ini
+      'remarks': remarks,
+      'no': no,
+      'approved_by_user': approvedByUser,
+      'rejected_by_user': rejectedByUser,
     };
   }
 
@@ -89,6 +97,8 @@ class DirectPurchase {
     Map<String, dynamic>? user,
     String? remarks,
     String? no,
+    Map<String, dynamic>? approvedByUser,
+    Map<String, dynamic>? rejectedByUser,
   }) {
     return DirectPurchase(
       id: id ?? this.id,
@@ -105,6 +115,8 @@ class DirectPurchase {
       user: user ?? this.user,
       remarks: remarks ?? this.remarks,
       no: no ?? this.no,
+      approvedByUser: approvedByUser ?? this.approvedByUser,
+      rejectedByUser: rejectedByUser ?? this.rejectedByUser,
     );
   }
 
@@ -116,7 +128,7 @@ class DirectPurchase {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    
+
     return other is DirectPurchase &&
         other.id == id &&
         other.userId == userId &&
@@ -140,17 +152,14 @@ class DirectPurchase {
         status.hashCode;
   }
 
-  // Metode untuk mendapatkan totalAmount sebagai double
   double getTotalAmountAsDouble() {
     return NumberUtils.parseDouble(totalAmount);
   }
 
-  // Metode untuk format totalAmount sebagai currency
   String getFormattedTotalAmount() {
     return NumberUtils.formatCurrency(totalAmount);
   }
 
-  // Metode untuk mendapatkan tanggal pembelian dalam format yang lebih user-friendly
   String getFormattedPurchaseDate() {
     try {
       final date = DateTime.parse(purchaseDate);
@@ -160,7 +169,6 @@ class DirectPurchase {
     }
   }
 
-  // Metode untuk menghitung total dari semua item
   String calculateTotalFromItems() {
     double total = 0;
     for (var item in items) {
@@ -201,8 +209,8 @@ class DirectPurchaseItem {
       directPurchaseId: json['direct_purchase_id']?.toString() ?? '',
       itemName: json['item_name'] ?? '',
       description: json['description'] ?? '',
-      quantity: json['quantity'] is int 
-          ? json['quantity'] 
+      quantity: json['quantity'] is int
+          ? json['quantity']
           : NumberUtils.parseInt(json['quantity']?.toString()),
       unitPrice: json['unit_price']?.toString() ?? '0',
       total: json['total']?.toString() ?? '0',
@@ -212,28 +220,23 @@ class DirectPurchaseItem {
     );
   }
 
-  // Metode untuk menghitung total berdasarkan quantity dan unitPrice
   String calculateTotal() {
     double price = NumberUtils.parseDouble(unitPrice);
     return (price * quantity).toString();
   }
 
-  // Metode untuk mendapatkan total sebagai double
   double getTotalAsDouble() {
     return NumberUtils.parseDouble(total);
   }
 
-  // Metode untuk mendapatkan unitPrice sebagai double
   double getUnitPriceAsDouble() {
     return NumberUtils.parseDouble(unitPrice);
   }
 
-  // Metode untuk format total sebagai currency
   String getFormattedTotal() {
     return NumberUtils.formatCurrency(total);
   }
 
-  // Metode untuk format unitPrice sebagai currency
   String getFormattedUnitPrice() {
     return NumberUtils.formatCurrency(unitPrice);
   }
@@ -287,7 +290,7 @@ class DirectPurchaseItem {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    
+
     return other is DirectPurchaseItem &&
         other.id == id &&
         other.directPurchaseId == directPurchaseId &&

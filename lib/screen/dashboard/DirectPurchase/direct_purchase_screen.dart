@@ -277,7 +277,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               indicatorColor: const Color(0xFFE91E63),
               indicatorWeight: 3,
               tabs: [
-                Tab(text: 'Pending Approval (${_pendingPurchases.length})'),
+                Tab(text: 'Pending (${_pendingPurchases.length})'),
                 Tab(text: 'Approved (${_approvedPurchases.length})'),
               ],
             ),
@@ -557,7 +557,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   child: Row(
                     children: [
                       _buildDataCell(
-                        'REQ-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                        'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
                         flex: 2,
                       ),
                       _buildDataCell(
@@ -624,7 +624,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
             borderRadius: BorderRadius.circular(16),
           ),
           child: Text(
-            status.toLowerCase() == 'pending' ? 'Pending Area Manager' : status,
+            status.toLowerCase() == 'pending' ? 'Pending' : status,
             style: TextStyle(
               fontSize: 12,
               color: status.toLowerCase() == 'approved'
@@ -643,12 +643,12 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     return Expanded(
       flex: flex,
       child: ElevatedButton(
-        onPressed: () {
-          showDialog(
+        onPressed: () async {
+          await showDialog(
             context: context,
-            builder: (context) =>
-                DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+            builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
           );
+          _loadDirectPurchases(); // selalu refresh setelah dialog ditutup
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFE91E63),
@@ -682,7 +682,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               runSpacing: 8,
               children: [
                 Text(
-                  'REQ-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                  'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -702,7 +702,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   ),
                   child: Text(
                     purchase.status.toLowerCase() == 'pending'
-                        ? 'Pending Area Manager'
+                        ? 'Pending'
                         : purchase.status,
                     style: TextStyle(
                       fontSize: 12,
@@ -740,9 +740,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                 onPressed: () {
                   showDialog(
                     context: context,
-                    builder: (context) =>
-                        DirectPurchaseDetailDialog(purchaseId: purchase.id!),
-                  );
+                    builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+                  ).then((_) => _loadDirectPurchases()); // refresh setelah dialog ditutup
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE91E63),
