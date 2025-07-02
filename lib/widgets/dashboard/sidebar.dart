@@ -562,18 +562,11 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 isActive: _isSubmenuActive(
                                   'Material Calculate',
                                 ),
-                                onTap: () {
-                                  // Placeholder for future implementation
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Material Calculate page not implemented yet',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
+                                onTap: () => _navigateToPage(
+                                  '/material_calculate',
+                                  submenuItem: 'Material Calculate',
+                                  parentMenu: 'Stock Management',
+                                ),
                               ),
                               _buildSubmenuItem(
                                 title: 'Waste',
