@@ -151,14 +151,9 @@ class _DirectPurchaseDetailDialogState
       if (result['success'] == true) {
         setState(() {
           _detail = DirectPurchase.fromJson(result['data']);
-          if (status == 'approved') {
-            final pos = _currentUserPosition ?? '';
-            _detail = _detail!.copyWith(
-              status: '${status.toUpperCase()} by $pos',
-            );
-          }
         });
         _showSuccessMessage('Status updated: ${result['data']['status']}');
+        Navigator.of(context).pop(true); // Beri nilai true jika ada perubahan (approve)
       } else {
         _showErrorMessage(result['message'] ?? 'Failed to update status');
       }
@@ -473,8 +468,8 @@ class _DirectPurchaseDetailDialogState
         child: Column(
           children: [
             _buildInfoRow(
-              'No. Request',
-              'REQ-${DateTime.now().year}-${_detail!.id?.toString().padLeft(4, '0') ?? '0000'}',
+              'No. Direct Purchase',
+              'DP-${DateTime.now().year}-${_detail!.id?.toString().padLeft(4, '0') ?? '0000'}',
             ),
             _buildInfoRow('Supplier', _detail!.supplier),
             _buildInfoRow(
@@ -486,11 +481,11 @@ class _DirectPurchaseDetailDialogState
             _buildInfoRow('Tipe', _detail!.expenseType),
             _buildInfoRow(
               'Status',
-              _detail!.status.toLowerCase() == 'approved' &&
-                      _detail!.user?['position'] != null
-                  ? 'APPROVED by ${_detail!.user?['position']}'
-                  : _detail!.status[0].toUpperCase() +
-                        _detail!.status.substring(1),
+              _detail!.status.toLowerCase() == 'approved'
+                  ? (_detail!.approvedByUser != null && _detail!.approvedByUser!['position'] != null
+                      ? 'APPROVED by ${_detail!.approvedByUser!['position'].toString().replaceFirstMapped(RegExp(r'^\w'), (m) => m[0]!.toUpperCase())}'
+                      : 'APPROVED')
+                  : _detail!.status[0].toUpperCase() + _detail!.status.substring(1),
             ),
             if (_detail!.remarks != null && _detail!.remarks!.isNotEmpty)
               _buildInfoRow('Remarks', _detail!.remarks!),
@@ -616,7 +611,7 @@ class _DirectPurchaseDetailDialogState
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).pop(false), // Nilai false jika hanya tutup
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF6B7280),
               side: const BorderSide(color: Color(0xFFE5E7EB)),

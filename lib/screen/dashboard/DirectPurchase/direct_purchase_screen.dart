@@ -841,7 +841,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               indicatorColor: const Color(0xFFE91E63),
               indicatorWeight: 3,
               tabs: [
-                Tab(text: 'Pending Approval (${_pendingPurchases.length})'),
+                Tab(text: 'Pending (${_pendingPurchases.length})'),
                 Tab(text: 'Approved (${_approvedPurchases.length})'),
               ],
             ),
@@ -1034,13 +1034,24 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   ),
                   child: Row(
                     children: [
-                      _buildHeaderCell('No. Request', flex: 2),
-                      _buildHeaderCell('Date', flex: 2),
-                      _buildHeaderCell('Supplier', flex: 2),
-                      _buildHeaderCell('Qty', flex: 1),
-                      _buildHeaderCell('Total', flex: 2),
-                      _buildHeaderCell('Status', flex: 2),
-                      _buildHeaderCell('Action', flex: 1),
+                      _buildDataCell(
+                        'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                        flex: 2,
+                      ),
+                      _buildDataCell(
+                        DateFormat(
+                          'dd/MM/yyyy',
+                        ).format(DateTime.parse(purchase.purchaseDate)),
+                        flex: 2,
+                      ),
+                      _buildDataCell(purchase.supplier, flex: 2),
+                      _buildDataCell(purchase.items.length.toString(), flex: 1),
+                      _buildDataCell(
+                        NumberUtils.formatCurrency(purchase.totalAmount),
+                        flex: 2,
+                      ),
+                      _buildStatusCell(purchase.status, flex: 2),
+                      _buildActionCell(purchase, flex: 1),
                     ],
                   ),
                 ),
@@ -1148,9 +1159,20 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           style: TextStyle(
             fontSize: 11,
             color: status.toLowerCase() == 'approved'
-                ? const Color(0xFF16A34A)
-                : const Color(0xFFD97706),
-            fontWeight: FontWeight.w600,
+                ? const Color(0xFFF0FDF4)
+                : const Color(0xFFFEF3C7),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(
+            status.toLowerCase() == 'pending' ? 'Pending' : status,
+            style: TextStyle(
+              fontSize: 12,
+              color: status.toLowerCase() == 'approved'
+                  ? const Color(0xFF16A34A)
+                  : const Color(0xFFD97706),
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
           ),
           textAlign: TextAlign.center,
           maxLines: 1,
@@ -1163,26 +1185,20 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   Widget _buildActionCell(DirectPurchase purchase, {int flex = 1}) {
     return Expanded(
       flex: flex,
-      child: Center(
-        child: ElevatedButton(
-          onPressed: () {
-            showDialog(
-              context: context,
-              builder: (context) =>
-                  DirectPurchaseDetailDialog(purchaseId: purchase.id!),
-            );
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFE91E63),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
-            elevation: 0,
-            minimumSize: const Size(60, 32),
-          ),
-          child: const Text('Detail', style: TextStyle(fontSize: 11)),
+      child: ElevatedButton(
+        onPressed: () async {
+          await showDialog(
+            context: context,
+            builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+          );
+          _loadDirectPurchases(); // selalu refresh setelah dialog ditutup
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFE91E63),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          elevation: 0,
         ),
       ),
     );
@@ -1208,7 +1224,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               runSpacing: 8,
               children: [
                 Text(
-                  'REQ-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                  'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -1228,7 +1244,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   ),
                   child: Text(
                     purchase.status.toLowerCase() == 'pending'
-                        ? 'Pending Area Manager'
+                        ? 'Pending'
                         : purchase.status,
                     style: TextStyle(
                       fontSize: 12,
@@ -1266,9 +1282,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                 onPressed: () {
                   showDialog(
                     context: context,
-                    builder: (context) =>
-                        DirectPurchaseDetailDialog(purchaseId: purchase.id!),
-                  );
+                    builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+                  ).then((_) => _loadDirectPurchases()); // refresh setelah dialog ditutup
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE91E63),
