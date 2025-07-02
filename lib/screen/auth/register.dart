@@ -49,7 +49,6 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-
   final _formKey = GlobalKey<FormState>();
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
@@ -138,36 +137,71 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // Mobile Layout (Stacked)
   Widget _buildMobileLayout() {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          // Logo
-          Container(
-            height: 150,
-            width: 150,
-            padding: EdgeInsets.all(20),
-            child: Image.asset(
-              'assets/haus.jpg', // Replace with your actual logo image
-              fit: BoxFit.contain,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.of(context).size.height,
+          ),
+          child: IntrinsicHeight(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  // Top spacing
+                  const SizedBox(height: 40),
+
+                  // Logo without animation and shadow
+                  Container(
+                    height: 160,
+                    width: 160,
+                    padding: const EdgeInsets.all(16),
+                    child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+                  ),
+
+                  const SizedBox(height: 40),
+
+                  // Registration Form Container
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(25),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.grey.withOpacity(0.08),
+                          spreadRadius: 5,
+                          blurRadius: 15,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: _buildRegistrationForm(isDesktop: false),
+                  ),
+
+                  // Spacer to push illustration to bottom
+                  const Spacer(),
+
+                  // Bottom illustration as part of scroll content
+                  Container(
+                    height: 150,
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(top: 30),
+                    child: Image.asset(
+                      'assets/tanganBawah.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-
-          // Registration Form
-          Padding(
-            padding: EdgeInsets.all(24),
-            child: _buildRegistrationForm(isDesktop: false),
-          ),
-
-          // Small illustration at bottom
-          SizedBox(
-            height: 150,
-            child: Image.asset(
-              'assets/tanganBawah.png', // Replace with your actual illustration image
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -177,83 +211,289 @@ class _RegisterPageState extends State<RegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 20),
-        // Header
-        Text(
-          'HAUS Inventory',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[800],
+        // Animated Welcome Text
+        TweenAnimationBuilder(
+          duration: const Duration(milliseconds: 600),
+          tween: Tween<double>(begin: 0, end: 1),
+          builder: (context, double value, child) {
+            return Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, 20 * (1 - value)),
+                child: child,
+              ),
+            );
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Create Account',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFD23F8D),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Join HAUS Inventory Management System',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
-        SizedBox(height: 16),
-        // Register title
-        Text(
-          'Register',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[800],
-          ),
-        ),
-        SizedBox(height: 8),
-        // Subtitle
-        Text(
-          'Create a new account for the HAUS Inventory Management System',
-          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-        ),
-        SizedBox(height: 30),
+
+        const SizedBox(height: 32),
 
         // Registration Form
         Form(
           key: _formKey,
           child: Column(
             children: [
-              // First row: Employee ID and Full Name
-              isDesktop
-                  ? _buildDesktopFormRow(
-                      firstField: _buildEmployeeIdField(),
-                      secondField: _buildFullNameField(),
-                    )
-                  : Column(
-                      children: [
-                        _buildEmployeeIdField(),
-                        SizedBox(height: 20),
-                        _buildFullNameField(),
-                      ],
+              // Employee ID Field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _employeeIdController,
+                  decoration: InputDecoration(
+                    labelText: 'Employee ID',
+                    prefixIcon: const Icon(
+                      Icons.badge_outlined,
+                      color: Color(0xFFD23F8D),
                     ),
-              SizedBox(height: 20),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    labelStyle: TextStyle(color: Colors.grey[600]),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your Employee ID';
+                    }
+                    return null;
+                  },
+                ),
+              ),
 
-              // Second row: Email and Phone Number
-              isDesktop
-                  ? _buildDesktopFormRow(
-                      firstField: _buildEmailField(),
-                      secondField: _buildPhoneField(),
-                    )
-                  : Column(
-                      children: [
-                        _buildEmailField(),
-                        SizedBox(height: 20),
-                        _buildPhoneField(),
-                      ],
-                    ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
 
-              // Third row: Password and Confirm Password
-              isDesktop
-                  ? _buildDesktopFormRow(
-                      firstField: _buildPasswordField(),
-                      secondField: _buildConfirmPasswordField(),
-                    )
-                  : Column(
-                      children: [
-                        _buildPasswordField(),
-                        SizedBox(height: 20),
-                        _buildConfirmPasswordField(),
-                      ],
+              // Full Name Field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _fullNameController,
+                  decoration: InputDecoration(
+                    labelText: 'Full Name',
+                    prefixIcon: const Icon(
+                      Icons.person_outline,
+                      color: Color(0xFFD23F8D),
                     ),
-              SizedBox(height: 40),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    labelStyle: TextStyle(color: Colors.grey[600]),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your full name';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Email Field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: const Icon(
+                      Icons.email_outlined,
+                      color: Color(0xFFD23F8D),
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    labelStyle: TextStyle(color: Colors.grey[600]),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your email';
+                    }
+                    if (!RegExp(
+                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}',
+                    ).hasMatch(value)) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Phone Field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: 'Phone Number',
+                    prefixIcon: const Icon(
+                      Icons.phone_outlined,
+                      color: Color(0xFFD23F8D),
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    labelStyle: TextStyle(color: Colors.grey[600]),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your phone number';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Password Field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _passwordController,
+                  obscureText: !_isPasswordVisible,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: const Icon(
+                      Icons.lock_outline,
+                      color: Color(0xFFD23F8D),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: Colors.grey[600],
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    labelStyle: TextStyle(color: Colors.grey[600]),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your password';
+                    }
+                    if (value.length < 6) {
+                      return 'Password must be at least 6 characters';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Confirm Password Field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _confirmPasswordController,
+                  obscureText: !_isConfirmPasswordVisible,
+                  decoration: InputDecoration(
+                    labelText: 'Confirm Password',
+                    prefixIcon: const Icon(
+                      Icons.lock_outline,
+                      color: Color(0xFFD23F8D),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isConfirmPasswordVisible
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: Colors.grey[600],
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isConfirmPasswordVisible =
+                              !_isConfirmPasswordVisible;
+                        });
+                      },
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    labelStyle: TextStyle(color: Colors.grey[600]),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please confirm your password';
+                    }
+                    if (value != _passwordController.text) {
+                      return 'Passwords do not match';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 32),
 
               // Sign Up Button
               SizedBox(
@@ -261,9 +501,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 height: 55,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(
-                      0xFFD23F8D,
-                    ), // Pink color similar to the image
+                    backgroundColor: const Color(0xFFD23F8D),
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -275,7 +514,6 @@ class _RegisterPageState extends State<RegisterPage> {
                         _isLoading = true;
                       });
 
-                      // Call register API
                       final authService = AuthService();
                       final result = await authService.register(
                         employeeId: _employeeIdController.text,
@@ -291,20 +529,21 @@ class _RegisterPageState extends State<RegisterPage> {
                       });
 
                       if (result['success']) {
-                        // Registration successful
                         // ignore: use_build_context_synchronously
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Registration successful!')),
+                          const SnackBar(
+                            content: Text('Registration successful!'),
+                            backgroundColor: Color(0xFF4CAF50),
+                          ),
                         );
 
                         // Navigate to login page
+                        // ignore: use_build_context_synchronously
                         Navigator.pushReplacement(
-                          // ignore: use_build_context_synchronously
                           context,
                           MaterialPageRoute(builder: (_) => LoginPage()),
                         );
                       } else {
-                        // Registration failed
                         // ignore: use_build_context_synchronously
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -318,196 +557,57 @@ class _RegisterPageState extends State<RegisterPage> {
                     }
                   },
                   child: _isLoading
-                      ? CircularProgressIndicator(
+                      ? const CircularProgressIndicator(
                           valueColor: AlwaysStoppedAnimation<Color>(
                             Colors.white,
                           ),
                         )
-                      : Text(
-                          'Sign Up',
+                      : const Text(
+                          'Create Account',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
                           ),
                         ),
                 ),
               ),
-              SizedBox(height: 20),
+
+              const SizedBox(height: 24),
 
               // Already have an account
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Already have an account? ',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Already have an account? ',
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
-                    GestureDetector(
-                      onTap: () {
-                        // Navigate to login page
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(builder: (_) => LoginPage()),
-                        );
-                      },
-                      child: Text(
-                        'Sign In',
-                        style: TextStyle(
-                          color: Color(0xFFD23F8D),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (_) => LoginPage()),
+                      );
+                    },
+                    child: const Text(
+                      'Sign In',
+                      style: TextStyle(
+                        color: Color(0xFFD23F8D),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              SizedBox(height: 40),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  // Helper method to build desktop form row with two fields side by side
-  Widget _buildDesktopFormRow({
-    required Widget firstField,
-    required Widget secondField,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: firstField),
-        SizedBox(width: 20),
-        Expanded(child: secondField),
-      ],
-    );
-  }
-
-  // Employee ID Field
-  Widget _buildEmployeeIdField() {
-    return TextFormField(
-      controller: _employeeIdController,
-      decoration: InputDecoration(hintText: 'Employee ID'),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please enter your Employee ID';
-        }
-        return null;
-      },
-    );
-  }
-
-  // Full Name Field
-  Widget _buildFullNameField() {
-    return TextFormField(
-      controller: _fullNameController,
-      decoration: InputDecoration(hintText: 'Full Name'),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please enter your full name';
-        }
-        return null;
-      },
-    );
-  }
-
-  // Email Field
-  Widget _buildEmailField() {
-    return TextFormField(
-      controller: _emailController,
-      keyboardType: TextInputType.emailAddress,
-      decoration: InputDecoration(hintText: 'Email'),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please enter your email';
-        }
-        // Fixed regex pattern - there was a missing parenthesis
-        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}').hasMatch(value)) {
-          return 'Please enter a valid email';
-        }
-        return null;
-      },
-    );
-  }
-
-  // Phone Field
-  Widget _buildPhoneField() {
-    return TextFormField(
-      controller: _phoneController,
-      keyboardType: TextInputType.phone,
-      decoration: InputDecoration(hintText: 'Phone Number'),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please enter your phone number';
-        }
-        return null;
-      },
-    );
-  }
-
-  // Password Field
-  Widget _buildPasswordField() {
-    return TextFormField(
-      controller: _passwordController,
-      obscureText: !_isPasswordVisible,
-      decoration: InputDecoration(
-        hintText: 'Password',
-        suffixIcon: IconButton(
-          icon: Icon(
-            _isPasswordVisible ? Icons.visibility_off : Icons.visibility,
-            color: Colors.grey,
-          ),
-          onPressed: () {
-            setState(() {
-              _isPasswordVisible = !_isPasswordVisible;
-            });
-          },
-        ),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please enter your password';
-        }
-        if (value.length < 6) {
-          return 'Password must be at least 6 characters';
-        }
-        return null;
-      },
-    );
-  }
-
-  // Confirm Password Field
-  Widget _buildConfirmPasswordField() {
-    return TextFormField(
-      controller: _confirmPasswordController,
-      obscureText: !_isConfirmPasswordVisible,
-      decoration: InputDecoration(
-        hintText: 'Confirm Password',
-        suffixIcon: IconButton(
-          icon: Icon(
-            _isConfirmPasswordVisible ? Icons.visibility_off : Icons.visibility,
-            color: Colors.grey,
-          ),
-          onPressed: () {
-            setState(() {
-              _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
-            });
-          },
-        ),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please confirm your password';
-        }
-        if (value != _passwordController.text) {
-          return 'Passwords do not match';
-        }
-        return null;
-      },
     );
   }
 }
