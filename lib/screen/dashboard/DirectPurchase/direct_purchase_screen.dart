@@ -1034,24 +1034,13 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   ),
                   child: Row(
                     children: [
-                      _buildDataCell(
-                        'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
-                        flex: 2,
-                      ),
-                      _buildDataCell(
-                        DateFormat(
-                          'dd/MM/yyyy',
-                        ).format(DateTime.parse(purchase.purchaseDate)),
-                        flex: 2,
-                      ),
-                      _buildDataCell(purchase.supplier, flex: 2),
-                      _buildDataCell(purchase.items.length.toString(), flex: 1),
-                      _buildDataCell(
-                        NumberUtils.formatCurrency(purchase.totalAmount),
-                        flex: 2,
-                      ),
-                      _buildStatusCell(purchase.status, flex: 2),
-                      _buildActionCell(purchase, flex: 1),
+                      _buildHeaderCell('Purchase ID', flex: 2),
+                      _buildHeaderCell('Date', flex: 2),
+                      _buildHeaderCell('Supplier', flex: 2),
+                      _buildHeaderCell('Items', flex: 1),
+                      _buildHeaderCell('Total', flex: 2),
+                      _buildHeaderCell('Status', flex: 2),
+                      _buildHeaderCell('Action', flex: 1),
                     ],
                   ),
                 ),
@@ -1157,22 +1146,11 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         child: Text(
           status.toLowerCase() == 'pending' ? 'Pending' : status,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             color: status.toLowerCase() == 'approved'
-                ? const Color(0xFFF0FDF4)
-                : const Color(0xFFFEF3C7),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Text(
-            status.toLowerCase() == 'pending' ? 'Pending' : status,
-            style: TextStyle(
-              fontSize: 12,
-              color: status.toLowerCase() == 'approved'
-                  ? const Color(0xFF16A34A)
-                  : const Color(0xFFD97706),
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
+                ? const Color(0xFF16A34A)
+                : const Color(0xFFD97706),
+            fontWeight: FontWeight.w500,
           ),
           textAlign: TextAlign.center,
           maxLines: 1,
@@ -1189,7 +1167,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         onPressed: () async {
           await showDialog(
             context: context,
-            builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+            builder: (context) =>
+                DirectPurchaseDetailDialog(purchaseId: purchase.id!),
           );
           _loadDirectPurchases(); // selalu refresh setelah dialog ditutup
         },
@@ -1200,6 +1179,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           elevation: 0,
         ),
+        child: const Text('Detail'),
       ),
     );
   }
@@ -1282,8 +1262,11 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                 onPressed: () {
                   showDialog(
                     context: context,
-                    builder: (context) => DirectPurchaseDetailDialog(purchaseId: purchase.id!),
-                  ).then((_) => _loadDirectPurchases()); // refresh setelah dialog ditutup
+                    builder: (context) =>
+                        DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+                  ).then(
+                    (_) => _loadDirectPurchases(),
+                  ); // refresh setelah dialog ditutup
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE91E63),
