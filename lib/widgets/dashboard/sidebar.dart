@@ -130,6 +130,12 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         isStockManagementExpanded = true;
         _scheduleAnimation(() => _stockController.forward());
         break;
+      case '/material_calculate':
+        activeMenuItem = 'Stock Management';
+        activeSubmenuItem = 'Material Calculate';
+        isStockManagementExpanded = true;
+        _scheduleAnimation(() => _stockController.forward());
+        break;
       case '/account_settings':
         activeMenuItem = 'Account & Settings';
         break;
@@ -138,6 +144,12 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         break;
       case '/help':
         activeMenuItem = 'Help';
+        break;
+      case '/inbound_mtp':
+        activeMenuItem = 'Purchasing';
+        activeSubmenuItem = 'Inbound MTP';
+        isPurchasingExpanded = true;
+        _scheduleAnimation(() => _purchasingController.forward());
         break;
       default:
         activeMenuItem = 'Dashboard';
@@ -479,18 +491,11 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                               _buildSubmenuItem(
                                 title: 'Inbound MTP',
                                 isActive: _isSubmenuActive('Inbound MTP'),
-                                onTap: () {
-                                  // Placeholder for future implementation
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Inbound MTP page not implemented yet',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
+                                onTap: () => _navigateToPage(
+                                  '/inbound_mtp',
+                                  submenuItem: 'Inbound MTP',
+                                  parentMenu: 'Purchasing',
+                                ),
                               ),
                               _buildSubmenuItem(
                                 title: 'GRPO',
