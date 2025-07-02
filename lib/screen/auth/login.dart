@@ -17,9 +17,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-
   final String baseUrl = Api.baseUrl; // Use the base URL from your API config
-
 
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -66,12 +64,12 @@ class _LoginPageState extends State<LoginPage> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        
+
         // Save token and user data to SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('token', data['data']['token']);
         await prefs.setString('user', jsonEncode(data['data']['user']));
-        
+
         // Show success message
         if (mounted) {
           _showCustomAlert(
@@ -92,7 +90,8 @@ class _LoginPageState extends State<LoginPage> {
         if (mounted) {
           _showCustomAlert(
             title: 'Login Gagal',
-            message: 'EmployeeID/NoTelp/Email atau password Anda salah.\nSilakan periksa kembali data yang Anda masukkan.',
+            message:
+                'EmployeeID/NoTelp/Email atau password Anda salah.\nSilakan periksa kembali data yang Anda masukkan.',
             isError: true,
           );
         }
@@ -101,12 +100,13 @@ class _LoginPageState extends State<LoginPage> {
       setState(() {
         _isLoading = false;
       });
-      
+
       // Show custom error alert
       if (mounted) {
         _showCustomAlert(
           title: 'Koneksi Bermasalah',
-          message: 'Terjadi kesalahan koneksi.\nSilakan periksa koneksi internet Anda dan coba lagi.',
+          message:
+              'Terjadi kesalahan koneksi.\nSilakan periksa koneksi internet Anda dan coba lagi.',
           isError: true,
         );
       }
@@ -143,8 +143,8 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: isError 
-                        ? const Color(0xFFFFEBEE) 
+                    color: isError
+                        ? const Color(0xFFFFEBEE)
                         : const Color(0xFFE8F5E8),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(16),
@@ -157,13 +157,15 @@ class _LoginPageState extends State<LoginPage> {
                         width: 60,
                         height: 60,
                         decoration: BoxDecoration(
-                          color: isError 
-                              ? const Color(0xFFE57373) 
+                          color: isError
+                              ? const Color(0xFFE57373)
                               : const Color(0xFF66BB6A),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          isError ? Icons.error_outline : Icons.check_circle_outline,
+                          isError
+                              ? Icons.error_outline
+                              : Icons.check_circle_outline,
                           color: Colors.white,
                           size: 32,
                         ),
@@ -174,8 +176,8 @@ class _LoginPageState extends State<LoginPage> {
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: isError 
-                              ? const Color(0xFFD32F2F) 
+                          color: isError
+                              ? const Color(0xFFD32F2F)
                               : const Color(0xFF388E3C),
                         ),
                         textAlign: TextAlign.center,
@@ -204,8 +206,8 @@ class _LoginPageState extends State<LoginPage> {
                         height: 48,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isError 
-                                ? const Color(0xFFE91E63) 
+                            backgroundColor: isError
+                                ? const Color(0xFFE91E63)
                                 : const Color(0xFF4CAF50),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
@@ -213,9 +215,11 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             elevation: 0,
                           ),
-                          onPressed: onOkPressed ?? () {
-                            Navigator.of(context).pop();
-                          },
+                          onPressed:
+                              onOkPressed ??
+                              () {
+                                Navigator.of(context).pop();
+                              },
                           child: Text(
                             isError ? 'Coba Lagi' : 'Lanjutkan',
                             style: const TextStyle(
@@ -264,10 +268,7 @@ class _LoginPageState extends State<LoginPage> {
                   height: 400,
                   width: 400,
                   margin: const EdgeInsets.only(top: 100),
-                  child: Image.asset(
-                    'assets/haus.jpg',
-                    fit: BoxFit.contain,
-                  ),
+                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
                 ),
                 const SizedBox(height: 40),
                 // Illustration
@@ -289,9 +290,7 @@ class _LoginPageState extends State<LoginPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Center(
-              child: SingleChildScrollView(
-                child: _buildLoginForm(),
-              ),
+              child: SingleChildScrollView(child: _buildEnhancedLoginForm()),
             ),
           ),
         ),
@@ -301,130 +300,273 @@ class _LoginPageState extends State<LoginPage> {
 
   // Mobile Layout (Stacked)
   Widget _buildMobileLayout() {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          // Logo
-          Container(
-            height: 150,
-            width: 150,
-            padding: const EdgeInsets.all(20),
-            child: Image.asset(
-              'assets/haus.jpg',
-              fit: BoxFit.contain,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: MediaQuery.of(context).size.height,
+          ),
+          child: IntrinsicHeight(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  // Top spacing
+                  const SizedBox(height: 40),
+
+                  // Logo without animation and shadow
+                  Container(
+                    height: 160,
+                    width: 160,
+                    padding: const EdgeInsets.all(16),
+                    child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+                  ),
+
+                  const SizedBox(height: 40),
+
+                  // Login Form Container
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(25),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.grey.withOpacity(0.08),
+                          spreadRadius: 5,
+                          blurRadius: 15,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: _buildEnhancedLoginForm(),
+                  ),
+
+                  // Spacer to push illustration to bottom
+                  const Spacer(),
+
+                  // Bottom illustration as part of scroll content
+                  Container(
+                    height: 150,
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(top: 30),
+                    child: Image.asset(
+                      'assets/tanganBawah.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          // Login Form
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: _buildLoginForm(),
-          ),
-          // Small illustration at bottom
-          SizedBox(
-            height: 150,
-            child: Image.asset(
-              'assets/tanganBawah.png',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildLoginForm() {
+  Widget _buildEnhancedLoginForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('HAUS Inventory', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        const SizedBox(height: 16),
-        // Register title
-        Text(
-          'Login',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[800],
+        // Animated Welcome Text
+        TweenAnimationBuilder(
+          duration: const Duration(milliseconds: 600),
+          tween: Tween<double>(begin: 0, end: 1),
+          builder: (context, double value, child) {
+            return Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, 20 * (1 - value)),
+                child: child,
+              ),
+            );
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Welcome Back!',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFD23F8D),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Sign in to continue',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
-        Text('HAUS Inventory Management System', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
-        const SizedBox(height: 24),
 
-        TextFormField(
-          controller: _usernameController,
-          decoration: const InputDecoration(
-            labelText: 'EmployeeID/Email/Phone',
+        const SizedBox(height: 32),
+
+        // Enhanced Input Fields
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.grey.withOpacity(0.1)),
           ),
-        ),
-        const SizedBox(height: 16),
-
-        TextFormField(
-          controller: _passwordController,
-          obscureText: _obscurePassword,
-          decoration: InputDecoration(
-            labelText: 'Password',
-            suffixIcon: IconButton(
-              icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
-              onPressed: () {
-                setState(() => _obscurePassword = !_obscurePassword);
-              },
+          child: TextFormField(
+            controller: _usernameController,
+            decoration: InputDecoration(
+              labelText: 'EmployeeID/Email/Phone',
+              prefixIcon: const Icon(
+                Icons.person_outline,
+                color: Color(0xFFD23F8D),
+              ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 15,
+              ),
+              labelStyle: TextStyle(color: Colors.grey[600]),
             ),
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
+
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.grey.withOpacity(0.1)),
+          ),
+          child: TextFormField(
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            decoration: InputDecoration(
+              labelText: 'Password',
+              prefixIcon: const Icon(
+                Icons.lock_outline,
+                color: Color(0xFFD23F8D),
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                  color: Colors.grey[600],
+                ),
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+              ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 15,
+              ),
+              labelStyle: TextStyle(color: Colors.grey[600]),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // Remember me and Forgot password row
         Row(
           children: [
-            Checkbox(
-              value: _rememberMe,
-              onChanged: (value) {
-                setState(() {
-                  _rememberMe = value ?? false;
-                });
-              },
+            Transform.scale(
+              scale: 0.9,
+              child: Checkbox(
+                value: _rememberMe,
+                onChanged: (value) =>
+                    setState(() => _rememberMe = value ?? false),
+                activeColor: const Color(0xFFD23F8D),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
             ),
-            const Text('Remember me ?'),
+            Text(
+              'Remember me',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[700],
+                fontWeight: FontWeight.w500,
+              ),
+            ),
             const Spacer(),
             TextButton(
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ForgotPasswordPage()),
-    );
-  },
-  child: const Text('Forget Password', style: TextStyle(color: Colors.pink)),
-),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ForgotPasswordPage()),
+                );
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFD23F8D),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              child: const Text(
+                'Forgot Password?',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
           ],
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 30),
+
+        // Enhanced Sign In Button
         SizedBox(
           width: double.infinity,
-          height: 50,
+          height: 55,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFD23F8D),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+              elevation: 2,
+              shadowColor: const Color(0xFFD23F8D).withOpacity(0.5),
             ),
             onPressed: _isLoading ? null : _login,
-            child: _isLoading 
-              ? const CircularProgressIndicator(color: Colors.white)
-              : const Text('Sign In', style: TextStyle(fontSize: 16, color: Colors.white)),
+            child: _isLoading
+                ? const SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Text(
+                    'Sign In',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
           ),
         ),
-        const SizedBox(height: 20),
+
+        const SizedBox(height: 24),
+
+        // Sign Up Link
         Center(
           child: RichText(
             text: TextSpan(
-              text: "Don't have account? ", // Using double quotes to avoid escaping
-              style: const TextStyle(color: Colors.grey),
+              text: "Don't have an account? ",
+              style: TextStyle(color: Colors.grey[600], fontSize: 15),
               children: [
                 TextSpan(
                   text: 'Sign Up',
                   style: const TextStyle(
-                    color: Colors.pink,
+                    color: Color(0xFFD23F8D),
                     fontWeight: FontWeight.bold,
                   ),
                   recognizer: TapGestureRecognizer()

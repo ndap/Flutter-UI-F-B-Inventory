@@ -775,7 +775,7 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
   PlatformFile? _selectedFile;
   bool _isUploading = false;
 
-  List<WasteItem> _wasteItems = [
+  final List<WasteItem> _wasteItems = [
     WasteItem(
       itemCode: 'BV-001',
       itemName: 'Bubuk Vanilla',
@@ -1906,7 +1906,6 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
       };
 
       // Handle form submission - Here you would normally send data to API
-      print('Waste Data: $wasteData');
 
       Navigator.of(context).pop();
 
