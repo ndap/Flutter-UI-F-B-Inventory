@@ -765,6 +765,8 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
   static const Color _primaryColor = Color(0xFFE91E63);
   static const Color _textColor = Color(0xFF374151);
   static const Color _disabledColor = Color(0xFFF9FAFB);
+  static const Color _inputBgColor = Color(0xFFF9FAFB);
+  static const Color _labelColor = Color(0xFF6B7280);
 
   final TextEditingController _stockOpnameNoController =
       TextEditingController();
@@ -785,15 +787,15 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
   @override
   void initState() {
     super.initState();
-    // Initialize with one item
+    // Initialize with one empty item
     _addItem();
 
-    // Set default values
-    _stockOpnameNoController.text = 'SO - 1234';
-    _stockOpnameDateController.text = '15/03/2025/dd/yyyy';
-    _inputStockOpnameDateController.text = '17/03/2025';
-    _preparedByController.text = 'John Doe';
-    _outletStoreController.text = 'Haus Jakarta';
+    // Set current date for date fields
+    final now = DateTime.now();
+    final formattedDate =
+        '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
+    _stockOpnameDateController.text = formattedDate;
+    _inputStockOpnameDateController.text = formattedDate;
   }
 
   @override
@@ -814,21 +816,20 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
   void _addItem() {
     setState(() {
       _items.add({
-        'itemCode': 'BV-001',
-        'itemName': 'Boba',
-        'qtyController': TextEditingController(text: '100'),
-        'uom': 'gram',
+        'itemCode': '',
+        'itemName': '',
+        'qtyController': TextEditingController(),
+        'uom': '',
       });
     });
   }
 
   void _removeItem(int index) {
-    if (_items.length > 1) {
-      setState(() {
-        _items[index]['qtyController']?.dispose();
-        _items.removeAt(index);
-      });
-    }
+    setState(() {
+      final item = _items[index];
+      (item['qtyController'] as TextEditingController).dispose();
+      _items.removeAt(index);
+    });
   }
 
   @override
@@ -1324,9 +1325,9 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: _textColor,
+              color: _labelColor,
             ),
           ),
           SizedBox(height: _smallSpacing / 2),
@@ -1334,25 +1335,51 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
         Container(
           height: _inputHeight,
           decoration: BoxDecoration(
-            color: enabled ? Colors.white : _disabledColor,
-            border: Border.all(color: _borderColor),
+            color: enabled ? _inputBgColor : _disabledColor,
             borderRadius: BorderRadius.circular(_borderRadius),
           ),
           child: TextField(
             controller: controller,
             enabled: enabled,
             style: TextStyle(fontSize: 14, color: _textColor),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
+            decoration: InputDecoration(
+              border: OutlineInputBorder(
+                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(_borderRadius),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
+              ),
+              filled: true,
+              fillColor: enabled ? _inputBgColor : _disabledColor,
+              hintText: _getPlaceholder(label),
+              hintStyle: TextStyle(
+                color: _labelColor.withOpacity(0.5),
+                fontSize: 14,
               ),
             ),
           ),
         ),
       ],
     );
+  }
+
+  String _getPlaceholder(String label) {
+    switch (label) {
+      case 'No. Stock Opname':
+        return 'Enter stock opname number';
+      case 'Counted By':
+        return 'Enter counter name';
+      case 'Prepared by':
+        return 'Enter preparer name';
+      case 'Outlet/Store':
+        return 'Enter outlet/store name';
+      case 'Qty':
+        return 'Enter quantity';
+      default:
+        return '';
+    }
   }
 
   Widget _buildDateField(String label, TextEditingController controller) {
@@ -1362,30 +1389,34 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: _textColor,
+            color: _labelColor,
           ),
         ),
         SizedBox(height: _smallSpacing / 2),
         Container(
           height: _inputHeight,
           decoration: BoxDecoration(
-            border: Border.all(color: _borderColor),
-            borderRadius: BorderRadius.circular(6),
-            color: Colors.white,
+            borderRadius: BorderRadius.circular(_borderRadius),
+            color: _inputBgColor,
           ),
           child: TextField(
             controller: controller,
             readOnly: true,
             style: TextStyle(fontSize: 14, color: _textColor),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
+            decoration: InputDecoration(
+              border: OutlineInputBorder(
+                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(_borderRadius),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
               ),
-              suffixIcon: Icon(
+              filled: true,
+              fillColor: _inputBgColor,
+              suffixIcon: const Icon(
                 Icons.calendar_today,
                 size: 16,
                 color: Color(0xFF6B7280),
@@ -1422,9 +1453,9 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: _textColor,
+              color: _labelColor,
             ),
           ),
           SizedBox(height: _smallSpacing / 2),
@@ -1432,19 +1463,34 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
         Container(
           height: _inputHeight,
           decoration: BoxDecoration(
-            border: Border.all(color: _borderColor),
-            borderRadius: BorderRadius.circular(6),
+            color: _inputBgColor,
+            borderRadius: BorderRadius.circular(_borderRadius),
           ),
           child: DropdownButtonFormField<String>(
-            value: value,
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
+            value: value.isEmpty ? null : value,
+            decoration: InputDecoration(
+              border: OutlineInputBorder(
+                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(_borderRadius),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
               ),
+              filled: true,
+              fillColor: _inputBgColor,
+              hintText: _getDropdownPlaceholder(label),
+              hintStyle: TextStyle(
+                color: _labelColor.withOpacity(0.5),
+                fontSize: 14,
+              ),
             ),
             style: TextStyle(fontSize: 14, color: _textColor),
+            dropdownColor: Colors.white,
+            icon: const Icon(
+              Icons.keyboard_arrow_down,
+              color: Color(0xFF6B7280),
+            ),
             items: options.map((String option) {
               return DropdownMenuItem<String>(
                 value: option,
@@ -1452,11 +1498,38 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
               );
             }).toList(),
             onChanged: (String? newValue) {
-              // Handle dropdown change
+              if (newValue != null) {
+                setState(() {
+                  switch (label) {
+                    case 'Item Code':
+                      _items[_items.length - 1]['itemCode'] = newValue;
+                      break;
+                    case 'Item Name':
+                      _items[_items.length - 1]['itemName'] = newValue;
+                      break;
+                    case 'UoM':
+                      _items[_items.length - 1]['uom'] = newValue;
+                      break;
+                  }
+                });
+              }
             },
           ),
         ),
       ],
     );
+  }
+
+  String _getDropdownPlaceholder(String label) {
+    switch (label) {
+      case 'Item Code':
+        return 'Select item code';
+      case 'Item Name':
+        return 'Select item name';
+      case 'UoM':
+        return 'Select unit';
+      default:
+        return 'Select an option';
+    }
   }
 }
