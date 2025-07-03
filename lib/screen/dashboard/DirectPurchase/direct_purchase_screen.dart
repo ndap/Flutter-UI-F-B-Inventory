@@ -28,13 +28,15 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   List<DirectPurchase> _filteredPurchases = [];
   List<DirectPurchase> _pendingPurchases = [];
   List<DirectPurchase> _approvedPurchases = [];
+  List<DirectPurchase> _draftPurchases = [];
+  List<DirectPurchase> _rejectedPurchases = [];
   bool _isLoading = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 4, vsync: this); // 4 tab
     _loadDirectPurchases();
   }
 
@@ -49,6 +51,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     try {
       final purchases = await DirectPurchaseService.getDirectPurchases();
 
+      // Sort dari yang terbaru
+      purchases.sort((a, b) =>
+          DateTime.parse(b.purchaseDate).compareTo(DateTime.parse(a.purchaseDate)));
+
       if (mounted) {
         setState(() {
           _allPurchases = purchases;
@@ -58,6 +64,12 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               .toList();
           _approvedPurchases = purchases
               .where((p) => p.status.toLowerCase() == 'approved')
+              .toList();
+          _draftPurchases = purchases
+              .where((p) => p.status.toLowerCase() == 'draft')
+              .toList();
+          _rejectedPurchases = purchases
+              .where((p) => p.status.toLowerCase() == 'rejected')
               .toList();
           _isLoading = false;
         });
@@ -245,79 +257,122 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   const SizedBox(height: 20),
                   // Tabs
                   Container(
+                    margin: EdgeInsets.zero,
+                    padding: EdgeInsets.zero,
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: TabBar(
-                      controller: _tabController,
-                      labelColor: Colors.white,
-                      unselectedLabelColor: Colors.white70,
-                      indicatorColor: Colors.white,
-                      indicatorWeight: 3,
-                      indicatorPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                      ),
-                      labelStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      tabs: [
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('Pending'),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  _pendingPurchases.length.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFE91E63),
-                                    fontWeight: FontWeight.bold,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TabBar(
+                        isScrollable: true,
+                        controller: _tabController,
+                        labelColor: Colors.white,
+                        unselectedLabelColor: Colors.white70,
+                        indicatorColor: Colors.white,
+                        indicatorWeight: 3,
+                        indicatorPadding: EdgeInsets.zero,
+                        labelPadding: EdgeInsets.symmetric(horizontal: 12), // tab lebih rapat
+                        labelStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        tabs: [
+                          Tab(
+                            child: Row(
+                              children: [
+                                const Text('Draft'),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _draftPurchases.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('Approved'),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  _approvedPurchases.length.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFE91E63),
-                                    fontWeight: FontWeight.bold,
+                          Tab(
+                            child: Row(
+                              children: [
+                                const Text('Pending'),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _pendingPurchases.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          Tab(
+                            child: Row(
+                              children: [
+                                const Text('Approved'),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _approvedPurchases.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Tab(
+                            child: Row(
+                              children: [
+                                const Text('Rejected'),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _rejectedPurchases.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -329,12 +384,18 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
+          _draftPurchases.isEmpty
+              ? _buildEmptyState('No draft purchases')
+              : _buildScrollablePurchasesList(_draftPurchases),
           _pendingPurchases.isEmpty
               ? _buildEmptyState('No pending purchases')
               : _buildScrollablePurchasesList(_pendingPurchases),
           _approvedPurchases.isEmpty
               ? _buildEmptyState('No approved purchases')
               : _buildScrollablePurchasesList(_approvedPurchases),
+          _rejectedPurchases.isEmpty
+              ? _buildEmptyState('No rejected purchases')
+              : _buildScrollablePurchasesList(_rejectedPurchases),
         ],
       ),
     );
@@ -556,7 +617,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'REQ-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                            'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
@@ -629,7 +690,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           ),
         ),
       ),
-    );
+      );
   }
 
   Widget _buildInfoColumn(
@@ -841,8 +902,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               indicatorColor: const Color(0xFFE91E63),
               indicatorWeight: 3,
               tabs: [
+                Tab(text: 'Draft (${_draftPurchases.length})'),
                 Tab(text: 'Pending (${_pendingPurchases.length})'),
                 Tab(text: 'Approved (${_approvedPurchases.length})'),
+                Tab(text: 'Rejected (${_rejectedPurchases.length})'),
               ],
             ),
           ),
@@ -859,7 +922,15 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                         child: TabBarView(
                           controller: _tabController,
                           children: [
-                            // Pending Requests Tab
+                            // Draft Tab
+                            _draftPurchases.isEmpty
+                                ? _buildEmptyState('No draft purchases')
+                                : _buildRequestTable(
+                                    _draftPurchases,
+                                    isMobile,
+                                    isTablet,
+                                  ),
+                            // Pending Tab
                             _pendingPurchases.isEmpty
                                 ? _buildEmptyState('No pending purchases')
                                 : _buildRequestTable(
@@ -867,8 +938,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                                     isMobile,
                                     isTablet,
                                   ),
-
-                            // Approved Requests Tab
+                            // Approved Tab
                             _approvedPurchases.isEmpty
                                 ? _buildEmptyState('No approved purchases')
                                 : _buildRequestTable(
@@ -876,61 +946,18 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                                     isMobile,
                                     isTablet,
                                   ),
+                            // Rejected Tab
+                            _rejectedPurchases.isEmpty
+                                ? _buildEmptyState('No rejected purchases')
+                                : _buildRequestTable(
+                                    _rejectedPurchases,
+                                    isMobile,
+                                    isTablet,
+                                  ),
                           ],
                         ),
                       ),
-
-                      // Pagination moved inside the expanded area
-                      if (!isMobile && _filteredPurchases.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              top: BorderSide(
-                                color: Color(0xFFF1F5F9),
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '1 - ${_filteredPurchases.length} of ${_filteredPurchases.length} Pages',
-                                style: const TextStyle(
-                                  color: Color(0xFF6B7280),
-                                  fontSize: 14,
-                                ),
-                              ),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _buildPaginationButton(Icons.chevron_left),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFE91E63),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      '1',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _buildPaginationButton(Icons.chevron_right),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
+                      // ...pagination jika perlu...
                     ],
                   ),
           ),
@@ -1070,7 +1097,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                         child: Row(
                           children: [
                             _buildDataCell(
-                              'REQ-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                              'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
                               flex: 2,
                             ),
                             _buildDataCell(
@@ -1414,7 +1441,7 @@ class DirectPurchaseSearchDelegate extends SearchDelegate<String> {
         final purchase = filteredPurchases[index];
         return ListTile(
           title: Text(
-            'REQ-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+            'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
           ),
           subtitle: Text(purchase.supplier),
           trailing: Text(NumberUtils.formatCurrency(purchase.totalAmount)),

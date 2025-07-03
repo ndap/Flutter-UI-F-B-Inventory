@@ -46,7 +46,7 @@ class DirectPurchase {
       supplier: json['supplier'],
       expenseType: json['expense_type'],
       notes: json['notes'],
-      totalAmount: json['total_amount'],
+      totalAmount: json['total_amount'].toString(),
       status: json['status'],
       items: (json['items'] as List?)
               ?.map((item) => DirectPurchaseItem.fromJson(item))
@@ -183,9 +183,9 @@ class DirectPurchaseItem {
   final String directPurchaseId;
   final String itemName;
   final String description;
-  final int quantity;
-  final String unitPrice;
-  final String total;
+  final String quantity; // String agar aman untuk jumlah besar
+  final String unitPrice; // String agar aman untuk nominal besar
+  final String total; // String agar aman untuk nominal besar
   final String? purchaseProof;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -209,9 +209,7 @@ class DirectPurchaseItem {
       directPurchaseId: json['direct_purchase_id']?.toString() ?? '',
       itemName: json['item_name'] ?? '',
       description: json['description'] ?? '',
-      quantity: json['quantity'] is int
-          ? json['quantity']
-          : NumberUtils.parseInt(json['quantity']?.toString()),
+      quantity: json['quantity']?.toString() ?? '0',
       unitPrice: json['unit_price']?.toString() ?? '0',
       total: json['total']?.toString() ?? '0',
       purchaseProof: json['purchase_proof'],
@@ -222,7 +220,8 @@ class DirectPurchaseItem {
 
   String calculateTotal() {
     double price = NumberUtils.parseDouble(unitPrice);
-    return (price * quantity).toString();
+    double qty = NumberUtils.parseDouble(quantity);
+    return (price * qty).toString();
   }
 
   double getTotalAsDouble() {
@@ -231,6 +230,10 @@ class DirectPurchaseItem {
 
   double getUnitPriceAsDouble() {
     return NumberUtils.parseDouble(unitPrice);
+  }
+
+  double getQuantityAsDouble() {
+    return NumberUtils.parseDouble(quantity);
   }
 
   String getFormattedTotal() {
@@ -261,7 +264,7 @@ class DirectPurchaseItem {
     String? directPurchaseId,
     String? itemName,
     String? description,
-    int? quantity,
+    String? quantity,
     String? unitPrice,
     String? total,
     String? purchaseProof,
