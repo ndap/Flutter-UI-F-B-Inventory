@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
+import 'edit_direct_purchase_dialog.dart';
 
 class DirectPurchaseDetailDialog extends StatefulWidget {
   final int purchaseId;
@@ -325,6 +326,22 @@ class _DirectPurchaseDetailDialogState
     }
   }
 
+  // Tambahkan fungsi untuk membuka dialog edit
+  Future<void> _showEditDialog() async {
+    if (_detail == null) return;
+    final result = await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => EditDirectPurchaseDialog(
+        directPurchase: _detail!,
+      ),
+    );
+    if (result == true) {
+      // Refresh detail setelah edit
+      _fetchDetail();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.of(context).size.height * 0.85;
@@ -494,7 +511,26 @@ class _DirectPurchaseDetailDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --- Tombol Revision ---
+          // --- Tombol Edit untuk status draft ---
+          if (_detail!.status.toLowerCase() == 'draft')
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.edit, size: 18),
+                label: const Text('Edit'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: _isUpdatingStatus ? null : _showEditDialog,
+              ),
+            ),
+
+          // --- Tombol Revision untuk status pending ---
           if (_detail!.status.toLowerCase() == 'pending')
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -751,6 +787,10 @@ class _DirectPurchaseDetailDialogState
   }
 
   bool _canApprove() {
+    // Tambahkan pengecekan status draft
+    if (_detail?.status.toLowerCase() == 'draft') {
+      return false;
+    }
     return (_currentUserPosition == 'area manager' ||
             _currentUserPosition == 'accounting') &&
         !_detail!.status.toLowerCase().contains('approved');

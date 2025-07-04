@@ -300,72 +300,64 @@ class _LoginPageState extends State<LoginPage> {
 
   // Mobile Layout (Stacked)
   Widget _buildMobileLayout() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: MediaQuery.of(context).size.height,
+    // Menggunakan Stack agar ilustrasi "tanganBawah.png" selalu berada di
+    // bagian bawah layar. SingleChildScrollView menjadi layer di atasnya.
+    return Stack(
+      children: [
+        // Ilustrasi fixed di bagian bawah
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Image.asset(
+            'assets/tanganBawah.png',
+            height: 150,
+            fit: BoxFit.contain,
           ),
-          child: IntrinsicHeight(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  // Top spacing
-                  const SizedBox(height: 40),
+        ),
+        // Konten scrollable
+        SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+            child: Column(
+              children: [
+                // Logo
+                Container(
+                  height: 160,
+                  width: 160,
+                  padding: const EdgeInsets.all(16),
+                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+                ),
 
-                  // Logo without animation and shadow
-                  Container(
-                    height: 160,
-                    width: 160,
-                    padding: const EdgeInsets.all(16),
-                    child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+                const SizedBox(height: 40),
+
+                // Login Form Container
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withOpacity(0.08),
+                        spreadRadius: 5,
+                        blurRadius: 15,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
+                  child: _buildEnhancedLoginForm(),
+                ),
 
-                  const SizedBox(height: 40),
-
-                  // Login Form Container
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(25),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withOpacity(0.08),
-                          spreadRadius: 5,
-                          blurRadius: 15,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: _buildEnhancedLoginForm(),
-                  ),
-
-                  // Spacer to push illustration to bottom
-                  const Spacer(),
-
-                  // Bottom illustration as part of scroll content
-                  Container(
-                    height: 150,
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 30),
-                    child: Image.asset(
-                      'assets/tanganBawah.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ],
-              ),
+                const SizedBox(
+                  height: 200,
+                ), // tambahkan ruang agar konten tidak tertutup ilustrasi
+              ],
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 

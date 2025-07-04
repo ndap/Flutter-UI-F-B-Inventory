@@ -212,4 +212,80 @@ class DirectPurchaseService {
       };
     }
   }
+
+  static Future<Map<String, dynamic>> updateDirectPurchase({
+    required int id,
+    required String purchaseDate,
+    required String supplier,
+    required String expenseType,
+    String? notes,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('${Api.baseUrl}/direct-purchases/$id?_method=PUT'),
+      );
+
+      request.headers.addAll({
+        'Authorization': 'Bearer $token',
+      });
+
+      request.fields['purchase_date'] = purchaseDate;
+      request.fields['supplier'] = supplier;
+      request.fields['expense_type'] = expenseType;
+      if (notes != null && notes.isNotEmpty) {
+        request.fields['notes'] = notes;
+      }
+
+      for (int i = 0; i < items.length; i++) {
+        final item = items[i];
+        if (item['id'] != null) {
+          request.fields['items[$i][id]'] = item['id'].toString();
+        }
+        request.fields['items[$i][item_name]'] = item['item_name'];
+        request.fields['items[$i][description]'] = item['description'];
+        request.fields['items[$i][quantity]'] = item['quantity'];
+        request.fields['items[$i][unit_price]'] = item['unit_price'];
+        request.fields['items[$i][total]'] = item['total'];
+        final file = item['file'];
+        if (file != null) {
+          if (kIsWeb) {
+            if (file.bytes != null) {
+              request.files.add(http.MultipartFile.fromBytes(
+                'items[$i][purchase_proof]',
+                file.bytes!,
+                filename: file.name,
+              ));
+            }
+          } else {
+            if (file.path != null) {
+              request.files.add(await http.MultipartFile.fromPath(
+                'items[$i][purchase_proof]',
+                file.path!,
+                filename: file.name,
+              ));
+            }
+          }
+        }
+      }
+
+      // Status akan diubah ke pending oleh backend setelah update
+      request.fields['status'] = 'pending';
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      final Map<String, dynamic> responseData = json.decode(response.body);
+      return responseData;
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error: $e',
+      };
+    }
+  }
 }
