@@ -183,4 +183,33 @@ class DirectPurchaseService {
       return false;
     }
   }
+
+  static Future<Map<String, dynamic>> revision({
+    required int id,
+    required String remarks,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+
+      final response = await http.post(
+        Uri.parse('${Api.baseUrl}/direct-purchases/$id/revision'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'remarks': remarks,
+        }),
+      );
+
+      final Map<String, dynamic> responseData = json.decode(response.body);
+      return responseData;
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error: $e',
+      };
+    }
+  }
 }

@@ -168,41 +168,51 @@ class _DirectPurchaseDetailDialogState
   }
 
   Future<void> _handleRevision() async {
+    final remarks = await _showRemarksDialog(required: true);
+    if (remarks == null || remarks.trim().isEmpty) {
+      _showErrorMessage('Remarks wajib diisi untuk revisi.');
+      return;
+    }
+
     setState(() {
       _isUpdatingStatus = true;
     });
 
     try {
-      final result = await DirectPurchaseService.updateStatus(
+      final result = await DirectPurchaseService.revision(
         id: widget.purchaseId,
-        status: 'draft',
-        remarks: 'Revision by user',
+        remarks: remarks,
       );
 
-      setState(() {
-        _isUpdatingStatus = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+      }
 
       if (result['success'] == true) {
         if (mounted) {
           Navigator.of(context).pop(true); // Tutup dialog, trigger refresh
         }
       } else {
-        _showErrorMessage(result['message'] ?? 'Failed to move to draft');
+        _showErrorMessage(result['message'] ?? 'Failed to move to revision');
       }
     } catch (e) {
-      setState(() {
-        _isUpdatingStatus = false;
-      });
-      _showErrorMessage('Error: ${e.toString()}');
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+        _showErrorMessage('Error: ${e.toString()}');
+      }
     }
   }
 
-  Future<String?> _showRemarksDialog() async {
+  Future<String?> _showRemarksDialog({bool required = false}) async {
     return showDialog<String>(
       context: context,
       builder: (context) {
         final controller = TextEditingController();
+        final formKey = GlobalKey<FormState>();
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -214,24 +224,35 @@ class _DirectPurchaseDetailDialogState
               color: Color(0xFF111827),
             ),
           ),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              hintText: 'Catatan (opsional)',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: 'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE91E63)),
+                ),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE91E63)),
-              ),
+              maxLines: 3,
+              validator: required
+                  ? (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Remarks wajib diisi';
+                      }
+                      return null;
+                    }
+                  : null,
             ),
-            maxLines: 3,
           ),
           actions: [
             OutlinedButton(
@@ -246,7 +267,11 @@ class _DirectPurchaseDetailDialogState
               child: const Text('Batal'),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context, controller.text),
+              onPressed: () {
+                if (!required || formKey.currentState?.validate() == true) {
+                  Navigator.pop(context, controller.text);
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE91E63),
                 foregroundColor: Colors.white,
@@ -469,7 +494,7 @@ class _DirectPurchaseDetailDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --- Tambahkan di sini ---
+          // --- Tombol Revision ---
           if (_detail!.status.toLowerCase() == 'pending')
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -489,7 +514,6 @@ class _DirectPurchaseDetailDialogState
                     : () => _handleRevision(),
               ),
             ),
-          // --- END Tambah ---
 
           // Basic Info
           _buildInfoCard(),
