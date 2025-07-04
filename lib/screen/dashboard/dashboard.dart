@@ -1309,48 +1309,74 @@ class _DashboardPageState extends State<DashboardPage>
 
   // Stats cards for mobile view - grid layout with action buttons
   Widget _buildEnhancedStatsCardsMobile() {
-    return Column(
-      children: [
-        // First row - PO and Direct Purchase side by side
-        Row(
-          children: [
-            // Outstanding PO
-            Expanded(
-              child: _buildMobileStatsCard(
+    // Adapt layout based on the available width. When the usable width is
+    // extremely narrow we fall back to a single-column list to guarantee that
+    // no horizontal overflow can ever occur.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool veryNarrow = constraints.maxWidth < 360;
+
+        if (veryNarrow) {
+          return Column(
+            children: [
+              _buildMobileStatsCard(
                 title: 'Outstanding PO',
                 value: '3',
-                onPressed: () {
-                  _navigateToPOPage();
-                },
-                isSmall: true,
+                onPressed: _navigateToPOPage,
+                isSmall: false,
               ),
-            ),
-            const SizedBox(width: 16),
-            // Outstanding Direct Purchase
-            Expanded(
-              child: _buildMobileStatsCard(
+              const SizedBox(height: 16),
+              _buildMobileStatsCard(
                 title: 'Outstanding Direct Purchase',
                 value: '5',
-                onPressed: () {
-                  _navigateToDirectPurchasePage();
-                },
-                isSmall: true,
+                onPressed: _navigateToDirectPurchasePage,
+                isSmall: false,
               ),
+              const SizedBox(height: 16),
+              _buildMobileStatsCard(
+                title: 'Outstanding Transfer Out',
+                value: '8',
+                onPressed: _navigateToTransferOutPage,
+                isSmall: false,
+              ),
+            ],
+          );
+        }
+
+        // Default two-column + one-row layout for typical phone widths.
+        return Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _buildMobileStatsCard(
+                    title: 'Outstanding PO',
+                    value: '3',
+                    onPressed: _navigateToPOPage,
+                    isSmall: true,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildMobileStatsCard(
+                    title: 'Outstanding Direct Purchase',
+                    value: '5',
+                    onPressed: _navigateToDirectPurchasePage,
+                    isSmall: true,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildMobileStatsCard(
+              title: 'Outstanding Transfer Out',
+              value: '8',
+              onPressed: _navigateToTransferOutPage,
+              isSmall: false,
             ),
           ],
-        ),
-        const SizedBox(height: 16),
-
-        // Second row - Transfer Out full width
-        _buildMobileStatsCard(
-          title: 'Outstanding Transfer Out',
-          value: '8',
-          onPressed: () {
-            _navigateToTransferOutPage();
-          },
-          isSmall: false,
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -1410,7 +1436,7 @@ class _DashboardPageState extends State<DashboardPage>
                           fontWeight: FontWeight.w500,
                           color: const Color(0xFF64748B),
                         ),
-                        maxLines: isSmall ? 2 : 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       SizedBox(height: isSmall ? 8 : 10),
