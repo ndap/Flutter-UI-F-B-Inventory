@@ -167,11 +167,52 @@ class _DirectPurchaseDetailDialogState
     }
   }
 
-  Future<String?> _showRemarksDialog() async {
+  Future<void> _handleRevision() async {
+    final remarks = await _showRemarksDialog(required: true);
+    if (remarks == null || remarks.trim().isEmpty) {
+      _showErrorMessage('Remarks wajib diisi untuk revisi.');
+      return;
+    }
+
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
+    try {
+      final result = await DirectPurchaseService.revision(
+        id: widget.purchaseId,
+        remarks: remarks,
+      );
+
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+      }
+
+      if (result['success'] == true) {
+        if (mounted) {
+          Navigator.of(context).pop(true); // Tutup dialog, trigger refresh
+        }
+      } else {
+        _showErrorMessage(result['message'] ?? 'Failed to move to revision');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+        _showErrorMessage('Error: ${e.toString()}');
+      }
+    }
+  }
+
+  Future<String?> _showRemarksDialog({bool required = false}) async {
     return showDialog<String>(
       context: context,
       builder: (context) {
         final controller = TextEditingController();
+        final formKey = GlobalKey<FormState>();
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -183,24 +224,35 @@ class _DirectPurchaseDetailDialogState
               color: Color(0xFF111827),
             ),
           ),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              hintText: 'Catatan (opsional)',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: 'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE91E63)),
+                ),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE91E63)),
-              ),
+              maxLines: 3,
+              validator: required
+                  ? (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Remarks wajib diisi';
+                      }
+                      return null;
+                    }
+                  : null,
             ),
-            maxLines: 3,
           ),
           actions: [
             OutlinedButton(
@@ -215,7 +267,11 @@ class _DirectPurchaseDetailDialogState
               child: const Text('Batal'),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context, controller.text),
+              onPressed: () {
+                if (!required || formKey.currentState?.validate() == true) {
+                  Navigator.pop(context, controller.text);
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE91E63),
                 foregroundColor: Colors.white,
@@ -423,11 +479,42 @@ class _DirectPurchaseDetailDialogState
   }
 
   Widget _buildDetailContent() {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return _buildErrorState();
+    }
+    if (_detail == null) {
+      return _buildNotFoundState();
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // --- Tombol Revision ---
+          if (_detail!.status.toLowerCase() == 'pending')
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.edit, size: 18),
+                label: const Text('Revision'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: _isUpdatingStatus
+                    ? null
+                    : () => _handleRevision(),
+              ),
+            ),
+
           // Basic Info
           _buildInfoCard(),
 
@@ -559,7 +646,7 @@ class _DirectPurchaseDetailDialogState
         onPressed: () {
           final url = purchaseProof.startsWith('http')
               ? purchaseProof
-              : 'http://192.168.1.19:8000/storage/$purchaseProof';
+              : 'http://192.168.1.25:8000/storage/$purchaseProof';
           _showImageDialog(url);
         },
         icon: const Icon(Icons.image, size: 18),
