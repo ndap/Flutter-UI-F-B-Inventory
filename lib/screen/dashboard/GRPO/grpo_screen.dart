@@ -13,7 +13,8 @@ class GRPOScreen extends StatefulWidget {
   State<GRPOScreen> createState() => _GRPOScreenState();
 }
 
-class _GRPOScreenState extends State<GRPOScreen> with SingleTickerProviderStateMixin {
+class _GRPOScreenState extends State<GRPOScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _topSearchController = TextEditingController();
@@ -79,7 +80,9 @@ class _GRPOScreenState extends State<GRPOScreen> with SingleTickerProviderStateM
 
     return Scaffold(
       key: _scaffoldKey,
+      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
       drawer: isMobile || isTablet ? const MobileDrawer() : null,
+      floatingActionButton: isMobile ? _buildFloatingActionButton() : null,
       body: Responsive(
         mobile: _buildMobileLayout(),
         tablet: _buildTabletLayout(),
@@ -96,7 +99,7 @@ class _GRPOScreenState extends State<GRPOScreen> with SingleTickerProviderStateM
           scaffoldKey: _scaffoldKey,
           showMenuButton: true,
         ),
-        Expanded(child: _buildGRPOContent(true, false)),
+        Expanded(child: _buildMobileContentWithHeader()),
       ],
     );
   }
@@ -170,13 +173,28 @@ class _GRPOScreenState extends State<GRPOScreen> with SingleTickerProviderStateM
             searchController: _searchController,
             onAdd: () => _showAddGRPODialog(context),
           ),
-          GRPOUtils.buildTabs(_tabController, isMobile: isMobile),
+          GRPOUtils.buildTabs(
+            _tabController,
+            isMobile: isMobile,
+            pendingCount: _pendingRequests.length,
+            receivedCount: _approvedRequests.length,
+          ),
           Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
-                GRPOUtils.buildRequestTable(_pendingRequests, isMobile, isTablet),
-                GRPOUtils.buildRequestTable(_approvedRequests, isMobile, isTablet),
+                GRPOUtils.buildRequestTable(
+                  context,
+                  _pendingRequests,
+                  isMobile,
+                  isTablet,
+                ),
+                GRPOUtils.buildRequestTable(
+                  context,
+                  _approvedRequests,
+                  isMobile,
+                  isTablet,
+                ),
               ],
             ),
           ),
@@ -193,6 +211,179 @@ class _GRPOScreenState extends State<GRPOScreen> with SingleTickerProviderStateM
       builder: (BuildContext context) {
         return const AddGRPODialog();
       },
+    );
+  }
+
+  Widget _buildFloatingActionButton() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFD23F8D), Color(0xFFE91E63)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFE91E63).withOpacity(0.3),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: FloatingActionButton(
+        onPressed: () => _showAddGRPODialog(context),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: const Icon(Icons.add, color: Colors.white, size: 28),
+      ),
+    );
+  }
+
+  Widget _buildMobileContentWithHeader() {
+    return NestedScrollView(
+      headerSliverBuilder: (context, _) {
+        return [
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFFD23F8D),
+                    Color(0xFFE91E63),
+                    Color(0xFFF06292),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFE91E63).withOpacity(0.2),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "GRPO",
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: IconButton(
+                          onPressed: () {},
+                          icon: const Icon(
+                            Icons.search_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      labelColor: Colors.white,
+                      unselectedLabelColor: Colors.white70,
+                      indicatorColor: Colors.white,
+                      indicatorWeight: 3,
+                      indicatorPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                      ),
+                      labelStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      tabs: [
+                        Tab(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text('Pending'),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  _pendingRequests.length.toString(),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFFE91E63),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Tab(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text('Received'),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  _approvedRequests.length.toString(),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFFE91E63),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ];
+      },
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          GRPOUtils.buildRequestTable(context, _pendingRequests, true, false),
+          GRPOUtils.buildRequestTable(context, _approvedRequests, true, false),
+        ],
+      ),
     );
   }
 }
