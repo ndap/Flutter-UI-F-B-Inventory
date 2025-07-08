@@ -261,107 +261,207 @@ class GRPOUtils {
     BuildContext context,
     Map<String, dynamic> req,
   ) {
-    final String status = req['status'] ?? '';
-    final bool isReceived = status.toLowerCase() == 'received';
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE5E7EB)),
+    // Modern card style mirroring Direct Purchase mobile card
+    final String status = (req['status'] ?? '').toString();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header with number and status
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 8,
-              runSpacing: 8,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            showDialog(
+              context: context,
+              builder: (_) => AlertDialog(
+                title: const Text('GRPO Detail'),
+                content: Text('Detail for \\${req['no'] ?? ''}'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  req['no'] ?? '',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Color(0xFF374151),
+                // Header row with ID & status badge
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            req['no'] ?? '',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            req['supplier'] ?? '-',
+                            style: const TextStyle(
+                              color: Color(0xFF6B7280),
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _buildStatusBadge(status),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                // Info strip row
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildInfoColumn(
+                        'Date',
+                        req['date'] ?? '-',
+                        Icons.calendar_today_rounded,
+                      ),
+                      const SizedBox(width: 20),
+                      _buildInfoColumn(
+                        'Items',
+                        req['items'] != null
+                            ? '${req['items'] is List ? (req['items'] as List).length : req['items']}'
+                            : '-',
+                        Icons.inventory_2_rounded,
+                      ),
+                      const Spacer(),
+                      _buildInfoColumn(
+                        'Total',
+                        req['total'] != null
+                            ? NumberUtils.formatCurrency(req['total'])
+                            : '-',
+                        Icons.payments_rounded,
+                        isAmount: true,
+                      ),
+                    ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isReceived
-                        ? const Color(0xFFF0FDF4)
-                        : const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    isReceived ? 'Received' : 'Pending',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isReceived
-                          ? const Color(0xFF16A34A)
-                          : const Color(0xFFD97706),
-                      fontWeight: FontWeight.w500,
+
+                const SizedBox(height: 16),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Tap to view details',
+                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
                     ),
-                  ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 16,
+                      color: Colors.grey[400],
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            _buildInfoRow('Supplier', req['supplier'] ?? '-'),
-            _buildInfoRow('Date', req['date'] ?? '-'),
-            _buildInfoRow(
-              'Quantity',
-              req['items'] != null
-                  ? '${req['items'] is List ? (req['items'] as List).length : req['items']} items'
-                  : '-',
-            ),
-            _buildInfoRow(
-              'Total',
-              req['total'] != null
-                  ? NumberUtils.formatCurrency(req['total'])
-                  : '-',
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('GRPO Detail'),
-                      content: Text('Detail for ${req['no'] ?? ''}'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Close'),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE91E63),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text('Detail'),
-              ),
-            ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+
+  // ===== Helper widgets reused from Direct Purchase card style =====
+
+  static Widget _buildInfoColumn(
+    String label,
+    String value,
+    IconData icon, {
+    bool isAmount = false,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, size: 20, color: const Color(0xFF6B7280)),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: isAmount ? 14 : 16,
+            fontWeight: FontWeight.w600,
+            color: isAmount ? const Color(0xFF059669) : const Color(0xFF1F2937),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static Widget _buildStatusBadge(String status) {
+    Color bg;
+    Color txt;
+    IconData icon;
+    switch (status.toLowerCase()) {
+      case 'pending':
+        bg = const Color(0xFFFEF3C7);
+        txt = const Color(0xFFD97706);
+        icon = Icons.pending_rounded;
+        break;
+      case 'received':
+      case 'approved':
+        bg = const Color(0xFFDCFCE7);
+        txt = const Color(0xFF059669);
+        icon = Icons.check_circle_rounded;
+        break;
+      default:
+        bg = const Color(0xFFF3F4F6);
+        txt = const Color(0xFF6B7280);
+        icon = Icons.info_rounded;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: txt),
+          const SizedBox(width: 6),
+          Text(
+            status.toUpperCase(),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: txt,
+            ),
+          ),
+        ],
       ),
     );
   }
