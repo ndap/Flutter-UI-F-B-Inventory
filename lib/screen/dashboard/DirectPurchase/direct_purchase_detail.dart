@@ -123,11 +123,40 @@ class _DirectPurchaseDetailDialogState
   }
 
   Future<void> _handleStatusUpdate(String status) async {
-    String? remarks;
-
-    if (status == 'approved') {
-      remarks = await _showRemarksDialog();
-      if (remarks == null) return; // User cancelled
+    if (status == 'rejected') {
+      // Tampilkan dialog konfirmasi tanpa input remarks
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          title: const Text(
+            'Konfirmasi Reject',
+            style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+          ),
+          content: const Text('Apakah Anda yakin ingin menolak (reject) Direct Purchase ini? Data akan berpindah ke tab Rejected.'),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, false),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF6B7280),
+                side: const BorderSide(color: Color(0xFFE5E7EB)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('Reject'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true) return;
     }
 
     if (!mounted) return;
@@ -140,7 +169,7 @@ class _DirectPurchaseDetailDialogState
       final result = await DirectPurchaseService.updateStatus(
         id: widget.purchaseId,
         status: status,
-        remarks: remarks,
+        remarks: null, // Tidak perlu remarks untuk reject
       );
 
       if (!mounted) return;
@@ -150,11 +179,12 @@ class _DirectPurchaseDetailDialogState
       });
 
       if (result['success'] == true) {
+        // Data tetap ada, hanya status berubah menjadi rejected
         setState(() {
           _detail = DirectPurchase.fromJson(result['data']);
         });
         _showSuccessMessage('Status updated: ${result['data']['status']}');
-        Navigator.of(context).pop(true); // Beri nilai true jika ada perubahan (approve)
+        Navigator.of(context).pop(true); // Tutup dialog, trigger refresh list
       } else {
         _showErrorMessage(result['message'] ?? 'Failed to update status');
       }
@@ -339,6 +369,65 @@ class _DirectPurchaseDetailDialogState
     if (result == true) {
       // Refresh detail setelah edit
       _fetchDetail();
+    }
+  }
+
+  Future<void> _handleForceDelete() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: const Text(
+          'Hapus Permanen',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+        ),
+        content: const Text('Data yang dihapus permanen tidak dapat dikembalikan. Lanjutkan?'),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context, false),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF6B7280),
+              side: const BorderSide(color: Color(0xFFE5E7EB)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Hapus Permanen'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
+    try {
+      final result = await DirectPurchaseService.forceDelete(widget.purchaseId);
+
+      setState(() {
+        _isUpdatingStatus = false;
+      });
+
+      if (result['success'] == true) {
+        Navigator.of(context).pop(true); // Tutup dialog, trigger refresh list
+        _showSuccessMessage('Data berhasil dihapus permanen.');
+      } else {
+        _showErrorMessage(result['message'] ?? 'Gagal menghapus permanen');
+      }
+    } catch (e) {
+      setState(() {
+        _isUpdatingStatus = false;
+      });
+      _showErrorMessage('Error: ${e.toString()}');
     }
   }
 
@@ -574,6 +663,26 @@ class _DirectPurchaseDetailDialogState
             const SizedBox(height: 16),
             _buildUserInfo(),
           ],
+
+          // Tombol Hapus Permanen untuk status rejected
+          if (_detail!.status.toLowerCase() == 'rejected' &&
+              (_currentUserPosition == 'area manager' || _currentUserPosition == 'accounting'))
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.delete_forever, size: 18),
+                label: const Text('Hapus Permanen'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: _isUpdatingStatus ? null : _handleForceDelete,
+              ),
+            ),
         ],
       ),
     );
