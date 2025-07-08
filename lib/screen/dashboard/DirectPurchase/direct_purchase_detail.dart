@@ -682,7 +682,7 @@ class _DirectPurchaseDetailDialogState
         onPressed: () {
           final url = purchaseProof.startsWith('http')
               ? purchaseProof
-              : 'http://192.168.1.25:8000/storage/$purchaseProof';
+              : 'http://192.168.1.22:8000/storage/$purchaseProof';
           _showImageDialog(url);
         },
         icon: const Icon(Icons.image, size: 18),
@@ -721,6 +721,10 @@ class _DirectPurchaseDetailDialogState
   }
 
   Widget _buildFooter() {
+    final isPending = _detail?.status.toLowerCase() == 'pending';
+    final canApprove = _canApprove();
+    final canReject = (_currentUserPosition == 'area manager' || _currentUserPosition == 'accounting');
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
@@ -733,19 +737,41 @@ class _DirectPurchaseDetailDialogState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(false), // Nilai false jika hanya tutup
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF6B7280),
-              side: const BorderSide(color: Color(0xFFE5E7EB)),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+          // Jika bisa approve, urutan: Reject - Approve
+          if (isPending && canApprove && canReject) ...[
+            ElevatedButton(
+              onPressed: _isUpdatingStatus
+                  ? null
+                  : () => _handleStatusUpdate('rejected'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
+              child: _isUpdatingStatus
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.close, size: 18),
+                        SizedBox(width: 4),
+                        Text('Reject'),
+                      ],
+                    ),
             ),
-            child: const Text('Tutup'),
-          ),
-          if (_canApprove()) ...[
             const SizedBox(width: 12),
             ElevatedButton(
               onPressed: _isUpdatingStatus
@@ -780,7 +806,44 @@ class _DirectPurchaseDetailDialogState
                       ],
                     ),
             ),
-          ],
+          ]
+          // Jika tidak bisa approve, hanya Reject (dan hanya jika area manager/accounting)
+          else if (isPending && !canApprove && canReject) ...[
+            ElevatedButton(
+              onPressed: _isUpdatingStatus
+                  ? null
+                  : () => _handleStatusUpdate('rejected'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: _isUpdatingStatus
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.close, size: 18),
+                        SizedBox(width: 4),
+                        Text('Reject'),
+                      ],
+                    ),
+            ),
+          ]
+          // Jika bukan pending, tidak ada tombol apapun
         ],
       ),
     );
