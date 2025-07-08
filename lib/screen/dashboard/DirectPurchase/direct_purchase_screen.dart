@@ -737,6 +737,11 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         textColor = const Color(0xFF059669);
         icon = Icons.check_circle_rounded;
         break;
+      case 'rejected':
+        backgroundColor = const Color(0xFFFFF1F2);
+        textColor = const Color(0xFFB91C1C);
+        icon = Icons.cancel_rounded;
+        break;
       default:
         backgroundColor = const Color(0xFFF3F4F6);
         textColor = const Color(0xFF6B7280);
