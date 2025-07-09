@@ -288,4 +288,17 @@ class DirectPurchaseService {
       };
     }
   }
+
+  static Future<Map<String, dynamic>> forceDelete(int id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+    final response = await http.delete(
+      Uri.parse('${Api.baseUrl}/direct-purchases/$id/force'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+    );
+    return json.decode(response.body);
+  }
 }

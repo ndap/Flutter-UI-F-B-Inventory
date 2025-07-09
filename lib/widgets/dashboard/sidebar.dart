@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import '../../../api.dart'; // Pastikan path ini sesuai dengan lokasi Api.baseUrl Anda
+import 'dart:convert';
 
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
@@ -710,6 +714,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   }
 
   void _showLogoutDialog() {
+    final rootContext = context; // Simpan context root di sini
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -725,17 +730,20 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               child: Text('Batal', style: TextStyle(color: Colors.grey[600])),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.of(context).pop();
-                // Implement logout logic here
-                // Example:
-                // AuthService.logout();
-                // Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Logout functionality not implemented yet'),
-                  ),
-                );
+                final success = await _logoutUser();
+                if (success && mounted) {
+                  // Gunakan rootContext di sini!
+                  Navigator.of(rootContext, rootNavigator: true)
+                      .pushNamedAndRemoveUntil('/login', (route) => false);
+                } else if (mounted) {
+                  ScaffoldMessenger.of(rootContext).showSnackBar(
+                    const SnackBar(
+                      content: Text('Logout gagal. Silakan coba lagi.'),
+                    ),
+                  );
+                }
               },
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
               child: const Text(
@@ -747,6 +755,33 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         );
       },
     );
+  }
+
+  Future<bool> _logoutUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+      if (token == null) return false;
+
+      final response = await http.post(
+        Uri.parse('${Api.baseUrl}/logout'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      final data = json.decode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        await prefs.remove('token');
+        await prefs.remove('user');
+        return true;
+      } else {
+        return false;
+      }
+    } catch (e) {
+      return false;
+    }
   }
 
   Widget _buildMenuItem({
@@ -808,7 +843,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
           ),
         ),
       ),
-    );
+      );
   }
 
   Widget _buildSubmenuItem({
@@ -855,6 +890,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
           ),
         ),
       ),
-    );
+      );
   }
 }

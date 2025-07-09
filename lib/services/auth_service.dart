@@ -476,99 +476,53 @@ class AuthService {
 
   // Method untuk update profile
   Future<Map<String, dynamic>> updateProfile({
-  required String name,
-  required String email,
-  required String phone,
-  String? storeLocation,
-  String? position,
-}) async {
-  try {
+    required String name,
+    required String email,
+    required String phone,
+    required String position,
+    required String outletName,
+  }) async {
+    final allowedPositions = [
+      'user_outlet',
+      'administrator',
+      'superadmin',
+      'accounting',
+      'area manager',
+      'supply change management'
+    ];
+    if (!allowedPositions.contains(position.toLowerCase())) {
+      return {'success': false, 'message': 'Posisi tidak valid'};
+    }
+    if (outletName.isEmpty) {
+      return {'success': false, 'message': 'Outlet tidak ditemukan'};
+    }
+
     final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
-    
+    final token = prefs.getString('token');
     if (token == null) {
-      return {
-        'success': false,
-        'message': 'No active session found',
-      };
+      return {'success': false, 'message': 'Token not found'};
     }
-    
-    final Map<String, dynamic> requestBody = {
-      'name': name,
-      'email': email,
-      'phone': phone,
-    };
-    
-    // Add optional fields if provided
-    if (storeLocation != null && storeLocation.isNotEmpty) {
-      requestBody['store_location'] = storeLocation;
-    }
-    
-    if (position != null && position.isNotEmpty) {
-      requestBody['position'] = position;
-    }
-    
-    // Debug print to see what's being sent
-    print('Update Profile Request Body: $requestBody');
-    
     final response = await http.post(
       Uri.parse('$baseUrl/update-profile'),
       headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
         'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
       },
-      body: jsonEncode(requestBody),
+      body: json.encode({
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'position': position,
+        'outlet_name': outletName,
+      }),
     );
-
-    // Debug print to see the response
-    print('Update Profile Response Status: ${response.statusCode}');
-    print('Update Profile Response Body: ${response.body}');
-    
-    final responseData = jsonDecode(response.body);
-    
-    if (response.statusCode == 200) {
-      // Update stored user data
-      if (responseData['data'] != null && responseData['data']['user'] != null) {
-        await prefs.setString('user', jsonEncode(responseData['data']['user']));
-      }
-      
-      return {
-        'success': true,
-        'message': responseData['message'] ?? 'Profile updated successfully',
-        'data': responseData['data']
-      };
+    final data = json.decode(response.body);
+    if (response.statusCode == 200 && data['success'] == true) {
+      await prefs.setString('user', json.encode(data['data']));
+      return {'success': true, 'data': data['data']};
     }
-    
-    // Handle validation errors
-    if (response.statusCode == 422 && responseData['errors'] != null) {
-      String errorMessage = '';
-      
-      responseData['errors'].forEach((key, value) {
-        if (value is List && value.isNotEmpty) {
-          errorMessage += '$key: ${value.join(', ')}\n';
-        }
-      });
-      
-      return {
-        'success': false,
-        'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to update profile',
-        'errors': responseData['errors']
-      };
-    }
-    
-    return {
-      'success': false,
-      'message': responseData['message'] ?? 'Failed to update profile',
-    };
-  } catch (e) {
-    print('Update Profile Error: $e');
-    return {
-      'success': false,
-      'message': 'Connection error: $e',
-    };
+    return {'success': false, 'message': data['message'] ?? 'Failed to update profile'};
   }
-}
 
   // Method untuk change password
   Future<Map<String, dynamic>> changePassword({
@@ -724,5 +678,27 @@ class AuthService {
         'message': 'Connection error: $e',
       };
     }
+  }
+
+  Future<Map<String, dynamic>> getProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+    if (token == null) {
+      return {'success': false, 'message': 'Token not found'};
+    }
+    final response = await http.get(
+      Uri.parse('$baseUrl/profile'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+    );
+    final data = json.decode(response.body);
+
+    if (response.statusCode == 200 && data['success'] == true && data['data'] != null) {
+      await prefs.setString('user', json.encode(data['data']));
+      return {'success': true, 'data': data['data']};
+    }
+    return {'success': false, 'message': data['message'] ?? 'Failed to get profile'};
   }
 }

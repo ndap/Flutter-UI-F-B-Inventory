@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../widgets/dashboard/sidebar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/auth_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../../services/auth_service.dart';
+import '../../api.dart';
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});
@@ -13,239 +13,152 @@ class AccountSettingsPage extends StatefulWidget {
 }
 
 class _AccountSettingsPageState extends State<AccountSettingsPage> {
-  // Form controllers
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _employeeIdController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _storeLocationController = TextEditingController();
-  final TextEditingController _positionController = TextEditingController();
 
-  // Password controllers
-  final TextEditingController _currentPasswordController = TextEditingController();
-  final TextEditingController _newPasswordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
-
-  // Password visibility toggles
-  bool _currentPasswordVisible = false;
-  bool _newPasswordVisible = false;
-  bool _confirmPasswordVisible = false;
-  
-  // Loading state
   bool _isLoading = true;
   bool _isSaving = false;
-  bool _isChangingPassword = false;
-  
-  // Auth service
-  final AuthService _authService = AuthService();
-  
-  // User data
   Map<String, dynamic>? _userData;
-  
+  final AuthService _authService = AuthService();
+
+  // Dropdown data from API
+  List<Map<String, dynamic>> _outletOptions = [];
+  List<String> _positionOptions = [];
+  String? _selectedOutlet;
+  String? _selectedPosition;
+
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _loadOptionsAndUser();
   }
 
-  // Load user data from SharedPreferences
-  Future<void> _loadUserData() async {
-    setState(() {
-      _isLoading = true;
-    });
-    
+  Future<void> _loadOptionsAndUser() async {
+    setState(() => _isLoading = true);
+    await Future.wait([
+      _fetchOutletOptions(),
+      _fetchPositionOptions(),
+    ]);
+    await _loadUserData();
+    setState(() => _isLoading = false);
+  }
+
+  Future<void> _fetchOutletOptions() async {
     try {
-      // Get user data from AuthService
-      final userData = await _authService.getCurrentUser();
-      
-      if (userData != null) {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+      final response = await http.get(
+        Uri.parse('${Api.baseUrl}/outlet-options'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+      final data = json.decode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        setState(() {
+          _outletOptions = (data['data'] as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _fetchPositionOptions() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+      final response = await http.get(
+        Uri.parse('${Api.baseUrl}/position-options'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+      final data = json.decode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        setState(() {
+          _positionOptions = List<String>.from(data['data']);
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final result = await _authService.getProfile();
+      if (result['success'] == true && result['data'] != null) {
+        final userData = result['data'];
+        final user = userData['user'] ?? {};
         setState(() {
           _userData = userData;
-          
-          // Update controllers with user data
-          _fullNameController.text = userData['name'] ?? '';
-          _employeeIdController.text = userData['employee_id'] ?? '';
-          _emailController.text = userData['email'] ?? '';
-          _phoneController.text = userData['phone'] ?? '';
-          _storeLocationController.text = userData['store_location'] ?? '';
-          _positionController.text = userData['position'] ?? '';
+          _fullNameController.text = user['name'] ?? '';
+          _employeeIdController.text = user['employee_id'] ?? '';
+          _emailController.text = user['email'] ?? '';
+          _phoneController.text = user['phone'] ?? '';
+          _selectedOutlet = userData['outlet_name'] ?? user['outlet']?['name'] ?? '';
+          _selectedPosition = user['position'] ?? '';
         });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'] ?? 'Gagal mengambil data profile')),
+        );
       }
     } catch (e) {
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error loading user data: ${e.toString()}')),
+        SnackBar(content: Text('Error loading user data: $e')),
       );
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
     }
   }
-  
-  // Update profile information
+
   Future<void> _updateProfile() async {
-    if (_isLoading || _isSaving) return;
-    
-    setState(() {
-      _isSaving = true;
-    });
-    
-    try {
-      final token = await _getAuthToken();
-      if (token.isEmpty) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Authentication error. Please login again.')),
-        );
-        setState(() {
-          _isSaving = false;
-        });
-        return;
-      }
-      
-      final response = await http.post(
-        Uri.parse('${_authService.baseUrl}/update-profile'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({
-          'name': _fullNameController.text,
-          'email': _emailController.text,
-          'phone': _phoneController.text,
-          'store_location': _storeLocationController.text,
-        }),
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+
+    if (_selectedPosition == null || !_positionOptions.contains(_selectedPosition)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Posisi tidak valid')),
       );
-      
-      debugPrint('Update Profile Response: ${response.body}');
-      
-      final responseData = jsonDecode(response.body);
-      
-      if (response.statusCode == 200 && responseData['success'] == true) {
-        // Update local user data
-        final prefs = await SharedPreferences.getInstance();
-        if (responseData['data'] != null) {
-          // Update the user data in SharedPreferences
-          Map<String, dynamic> updatedUser = {
-            ..._userData ?? {},
-            'name': _fullNameController.text,
-            'email': _emailController.text,
-            'phone': _phoneController.text,
-            'store_location': _storeLocationController.text,
-          };
-          
-          await prefs.setString('user', jsonEncode(updatedUser));
-          setState(() {
-            _userData = updatedUser;
-          });
-        }
-        
-        if (!mounted) return;
+      setState(() => _isSaving = false);
+      return;
+    }
+    if (_selectedOutlet == null || _selectedOutlet!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Outlet tidak ditemukan')),
+      );
+      setState(() => _isSaving = false);
+      return;
+    }
+
+    try {
+      final result = await _authService.updateProfile(
+        name: _fullNameController.text.trim(),
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim(),
+        position: _selectedPosition!,
+        outletName: _selectedOutlet!,
+      );
+      if (result['success'] == true) {
+        // Tambahkan ini agar data user ter-refresh
+        await _loadUserData();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Profile updated successfully')),
         );
       } else {
-        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(responseData['message'] ?? 'Failed to update profile')),
+          SnackBar(content: Text(result['message'] ?? 'Failed to update profile')),
         );
       }
     } catch (e) {
-      debugPrint('Error updating profile: $e');
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error updating profile: ${e.toString()}')),
+        SnackBar(content: Text('Error updating profile: $e')),
       );
     } finally {
-      setState(() {
-        _isSaving = false;
-      });
+      setState(() => _isSaving = false);
     }
-  }
-  
-  // Change password
-  Future<void> _changePassword() async {
-    if (_isLoading || _isChangingPassword) return;
-    
-    // Validate passwords
-    if (_currentPasswordController.text.isEmpty ||
-        _newPasswordController.text.isEmpty ||
-        _confirmPasswordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all password fields')),
-      );
-      return;
-    }
-    
-    if (_newPasswordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('New password and confirmation do not match')),
-      );
-      return;
-    }
-    
-    if (_newPasswordController.text.length < 8) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password must be at least 8 characters')),
-      );
-      return;
-    }
-    
-    setState(() {
-      _isChangingPassword = true;
-    });
-    
-    try {
-      final response = await http.post(
-        Uri.parse('${_authService.baseUrl}/change-password'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer ${await _getAuthToken()}',
-        },
-        body: jsonEncode({
-          'current_password': _currentPasswordController.text,
-          'password': _newPasswordController.text,
-          'password_confirmation': _confirmPasswordController.text,
-        }),
-      );
-      
-      final responseData = jsonDecode(response.body);
-      
-      if (response.statusCode == 200) {
-        // Clear password fields
-        _currentPasswordController.clear();
-        _newPasswordController.clear();
-        _confirmPasswordController.clear();
-        
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password updated successfully')),
-        );
-      } else {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(responseData['message'] ?? 'Failed to update password')),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error changing password: ${e.toString()}')),
-      );
-    } finally {
-      setState(() {
-        _isChangingPassword = false;
-      });
-    }
-  }
-  
-  // Get auth token from SharedPreferences
-  Future<String> _getAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token') ?? '';
   }
 
   @override
@@ -254,14 +167,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     _employeeIdController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
-    _storeLocationController.dispose();
-    _positionController.dispose();
-    _currentPasswordController.dispose();
-    _newPasswordController.dispose();
-    _confirmPasswordController.dispose();
     super.dispose();
   }
-    Widget _buildProfileInformationCard(bool isMobile, bool isTablet) {
+
+  Widget _buildProfileInformationCard(bool isMobile, bool isTablet) {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
@@ -276,9 +185,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ],
       ),
       child: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFC73480)),
-            )
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFFC73480)))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -291,8 +198,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-
-                // Profile Picture
                 Row(
                   children: [
                     CircleAvatar(
@@ -323,8 +228,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                   ],
                 ),
                 const SizedBox(height: 32),
-
-                // Form Fields
                 if (isMobile)
                   Column(
                     children: [
@@ -336,9 +239,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                       const SizedBox(height: 16),
                       _buildFormField('Phone Number', _phoneController),
                       const SizedBox(height: 16),
-                      _buildFormField('Store Location', _storeLocationController),
+                      _buildDropdownFieldOutlet(),
                       const SizedBox(height: 16),
-                      _buildFormField('Position', _positionController, enabled: false),
+                      _buildDropdownFieldPosition(),
                     ],
                   )
                 else
@@ -354,12 +257,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                             const SizedBox(height: 20),
                             _buildFormField('Email', _emailController),
                             const SizedBox(height: 20),
-                            _buildFormField('Store Location', _storeLocationController),
+                            _buildDropdownFieldOutlet(),
                           ],
                         ),
                       ),
                       const SizedBox(width: 24),
-
                       // Right Column
                       Expanded(
                         child: Column(
@@ -369,16 +271,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                             const SizedBox(height: 20),
                             _buildFormField('Phone Number', _phoneController),
                             const SizedBox(height: 20),
-                            _buildFormField('Position', _positionController, enabled: false),
+                            _buildDropdownFieldPosition(),
                           ],
                         ),
                       ),
                     ],
                   ),
-
                 const SizedBox(height: 32),
-
-                // Save Button
                 Align(
                   alignment: isMobile ? Alignment.center : Alignment.centerRight,
                   child: SizedBox(
@@ -411,201 +310,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 ),
               ],
             ),
-    );
-  }
-
-  Widget _buildChangePasswordCard(bool isMobile, bool isTablet) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Change Password',
-            style: TextStyle(
-              fontSize: isMobile ? 18 : 20,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF333333),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Password Fields
-          if (isMobile)
-            Column(
-              children: [
-                _buildPasswordField(
-                  'Current Password',
-                  _currentPasswordController,
-                  _currentPasswordVisible,
-                  () => setState(() => _currentPasswordVisible = !_currentPasswordVisible),
-                ),
-                const SizedBox(height: 16),
-                _buildPasswordField(
-                  'New Password',
-                  _newPasswordController,
-                  _newPasswordVisible,
-                  () => setState(() => _newPasswordVisible = !_newPasswordVisible),
-                ),
-                const SizedBox(height: 16),
-                _buildPasswordField(
-                  'Confirm New Password',
-                  _confirmPasswordController,
-                  _confirmPasswordVisible,
-                  () => setState(() => _confirmPasswordVisible = !_confirmPasswordVisible),
-                ),
-              ],
-            )
-                    else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _buildPasswordField(
-                    'Current Password',
-                    _currentPasswordController,
-                    _currentPasswordVisible,
-                    () => setState(() => _currentPasswordVisible = !_currentPasswordVisible),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildPasswordField(
-                    'New Password',
-                    _newPasswordController,
-                    _newPasswordVisible,
-                    () => setState(() => _newPasswordVisible = !_newPasswordVisible),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildPasswordField(
-                    'Confirm New Password',
-                    _confirmPasswordController,
-                    _confirmPasswordVisible,
-                    () => setState(() => _confirmPasswordVisible = !_confirmPasswordVisible),
-                  ),
-                ),
-              ],
-            ),
-
-          const SizedBox(height: 24),
-
-          // Password Requirements
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildPasswordRequirement('Minimum 8 characters', 
-                _newPasswordController.text.length >= 8),
-              const SizedBox(height: 8),
-              _buildPasswordRequirement(
-                'Use combination of uppercase and lowercase letters',
-                _newPasswordController.text.contains(RegExp(r'[A-Z]')) && 
-                _newPasswordController.text.contains(RegExp(r'[a-z]')),
-              ),
-              const SizedBox(height: 8),
-              _buildPasswordRequirement(
-                'Use of special characters (e.g., !, @, #, %)',
-                _newPasswordController.text.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]')),
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-
-          // Update Password Button
-          Align(
-            alignment: isMobile ? Alignment.center : Alignment.centerRight,
-            child: SizedBox(
-              width: isMobile ? double.infinity : null,
-              child: ElevatedButton(
-                onPressed: _isChangingPassword ? null : _changePassword,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC73480),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: _isChangingPassword
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Text('Update Password'),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Helper method to get user initials for avatar
-  String _getInitials() {
-    if (_userData == null || _fullNameController.text.isEmpty) {
-      return 'U';
-    }
-    
-    final nameParts = _fullNameController.text.split(' ');
-    if (nameParts.length > 1) {
-      return '${nameParts[0][0]}${nameParts[1][0]}';
-    } else if (nameParts.isNotEmpty) {
-      return nameParts[0][0];
-    }
-    
-    return 'U';
-  }
-
-  // Updated method to show password requirements with validation
-  Widget _buildPasswordRequirement(String text, bool isMet) {
-    return Row(
-      children: [
-        Container(
-          width: 20,
-          height: 20,
-          decoration: BoxDecoration(
-            color: isMet 
-                ? Color.fromRGBO(199, 52, 128, 0.1)
-                // ignore: deprecated_member_use
-                : Colors.grey.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(
-            isMet ? Icons.check : Icons.close,
-            size: 14,
-            color: isMet ? const Color(0x00c73480) : Colors.grey,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey[700],
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -658,33 +362,29 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
 
-  Widget _buildPasswordField(
-    String label,
-    TextEditingController controller,
-    bool isVisible,
-    VoidCallback toggleVisibility,
-  ) {
+  Widget _buildDropdownFieldOutlet() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
+        const Text(
+          'Outlet',
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
             color: Color(0xFF555555),
           ),
         ),
         const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          obscureText: !isVisible,
-          onChanged: (value) {
-            // Trigger rebuild to update password requirement indicators
-            if (label.contains('New Password')) {
-              setState(() {});
-            }
-          },
+        DropdownButtonFormField<String>(
+          value: _selectedOutlet != '' ? _selectedOutlet : null,
+          items: _outletOptions
+              .where((outlet) => outlet['name'] != null)
+              .map((outlet) => DropdownMenuItem<String>(
+                    value: outlet['name'] as String,
+                    child: Text(outlet['name'] as String),
+                  ))
+              .toList(),
+          onChanged: (val) => setState(() => _selectedOutlet = val),
           decoration: InputDecoration(
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -702,28 +402,76 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               vertical: 16.0,
               horizontal: 20.0,
             ),
-            suffixIcon: IconButton(
-              icon: Icon(
-                isVisible ? Icons.visibility : Icons.visibility_off,
-                color: Colors.grey,
-              ),
-              onPressed: toggleVisibility,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownFieldPosition() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Position',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF555555),
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: _selectedPosition != '' ? _selectedPosition : null,
+          items: _positionOptions
+              .map((pos) => DropdownMenuItem(
+                    value: pos,
+                    child: Text(pos[0].toUpperCase() + pos.substring(1)),
+                  ))
+              .toList(),
+          onChanged: (val) => setState(() => _selectedPosition = val),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 16.0,
+              horizontal: 20.0,
             ),
           ),
         ),
       ],
     );
   }
-  
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  String _getInitials() {
+    if (_userData == null || _fullNameController.text.trim().isEmpty) {
+      return 'U';
+    }
+    final nameParts = _fullNameController.text.trim().split(' ').where((p) => p.isNotEmpty).toList();
+    if (nameParts.length > 1) {
+      return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
+    } else if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
+      return nameParts[0][0].toUpperCase();
+    }
+    return 'U';
+  }
 
   @override
   Widget build(BuildContext context) {
     final bool isMobile = MediaQuery.of(context).size.width < 600;
     final bool isTablet = MediaQuery.of(context).size.width >= 600 && MediaQuery.of(context).size.width < 1200;
-    
+
     return Scaffold(
-      key: _scaffoldKey,
       appBar: isMobile
           ? AppBar(
               title: const Text('Account & Settings'),
@@ -732,15 +480,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               elevation: 0,
             )
           : null,
-      drawer: isMobile ? const Sidebar() : null,
       body: SafeArea(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Show sidebar for tablet and desktop
-            if (!isMobile) const Sidebar(),
-            
-            // Main content
             Expanded(
               child: Container(
                 color: const Color(0xFFF5F5F5),
@@ -748,7 +491,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header
                     if (!isMobile)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 24),
@@ -761,22 +503,14 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                           ),
                         ),
                       ),
-                    
-                    // Content
                     Expanded(
                       child: SingleChildScrollView(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Profile Information Card
                             _buildProfileInformationCard(isMobile, isTablet),
-                            
                             const SizedBox(height: 24),
-                            
-                            // Change Password Card
-                            _buildChangePasswordCard(isMobile, isTablet),
-                            
-                            const SizedBox(height: 24),
+                            // ...password card, etc...
                           ],
                         ),
                       ),
@@ -790,5 +524,4 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       ),
     );
   }
-  
 }
