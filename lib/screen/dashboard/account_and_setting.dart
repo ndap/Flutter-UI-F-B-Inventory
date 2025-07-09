@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../api.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});
@@ -17,6 +20,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   final TextEditingController _employeeIdController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  File? _imageFile;
+  final ImagePicker _picker = ImagePicker();
 
   bool _isLoading = true;
   bool _isSaving = false;
@@ -34,6 +39,88 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     super.initState();
     _loadOptionsAndUser();
   }
+
+  void _showImageSourceActionSheet() {
+  showModalBottomSheet(
+    context: context,
+    builder: (BuildContext context) {
+      return SafeArea(
+        child: Wrap(
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () {
+                _getImage(ImageSource.gallery);
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Take a Photo'),
+              onTap: () {
+                _getImage(ImageSource.camera);
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _getImage(ImageSource source) async {
+  final pickedFile = await _picker.pickImage(source: source);
+  if (pickedFile != null) {
+    setState(() {
+      _imageFile = File(pickedFile.path);
+    });
+    _uploadProfilePicture();
+  }
+}
+
+Future<void> _uploadProfilePicture() async {
+  if (_imageFile == null) return;
+
+  setState(() => _isSaving = true);
+
+  try {
+    final result = await _authService.updateProfilePicture(_imageFile!);
+    if (result['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile picture updated successfully')),
+      );
+      // Refresh user data to get the new profile picture URL
+      await _loadUserData();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to update profile picture')),
+      );
+    }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Error updating profile picture: $e')),
+    );
+  } finally {
+    setState(() => _isSaving = false);
+  }
+}
+
+ImageProvider? _getProfileImage() {
+  if (_imageFile != null) {
+    return FileImage(_imageFile!);
+  } else if (_userData != null &&
+      _userData!['user'] != null &&
+      _userData!['user']['profile_picture'] != null) {
+    return CachedNetworkImageProvider(
+      _userData!['user']['profile_picture'],
+      // Add a unique key to force refresh
+      cacheKey: 'profile_${DateTime.now().millisecondsSinceEpoch}',
+    );
+  }
+  return null;
+}
 
   Future<void> _loadOptionsAndUser() async {
     setState(() => _isLoading = true);
@@ -142,7 +229,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         outletName: _selectedOutlet!,
       );
       if (result['success'] == true) {
-        // Tambahkan ini agar data user ter-refresh
+        // Upload profile picture if it has been changed
+        if (_imageFile != null) {
+          await _uploadProfilePicture();
+        }
+        // Refresh user data
         await _loadUserData();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Profile updated successfully')),
@@ -171,62 +262,68 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Widget _buildProfileInformationCard(bool isMobile, bool isTablet) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFC73480)))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Profile Information',
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 20,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF333333),
-                  ),
+  return Container(
+    padding: EdgeInsets.all(isMobile ? 16 : 24),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      boxShadow: [
+        BoxShadow(
+          color: Color.fromRGBO(0, 0, 0, 0.05),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: _isLoading
+        ? const Center(child: CircularProgressIndicator(color: Color(0xFFC73480)))
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Profile Information',
+                style: TextStyle(
+                  fontSize: isMobile ? 18 : 20,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF333333),
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    CircleAvatar(
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: _showImageSourceActionSheet,
+                    child: CircleAvatar(
                       radius: isMobile ? 40 : 50,
                       backgroundColor: const Color(0xFFC73480),
-                      child: Text(
-                        _getInitials(),
-                        style: TextStyle(
-                          fontSize: isMobile ? 24 : 30,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      backgroundImage: _getProfileImage(),
+                      child: _getProfileImage() == null
+                          ? Text(
+                              _getInitials(),
+                              style: TextStyle(
+                                fontSize: isMobile ? 24 : 30,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  TextButton.icon(
+                    onPressed: _showImageSourceActionSheet,
+                    icon: const Icon(Icons.edit, size: 16),
+                    label: const Text('Change Picture'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFC73480),
+                      side: const BorderSide(color: Color(0xFFC73480)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    TextButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.edit, size: 16),
-                      label: const Text('Change Picture'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFC73480),
-                        side: const BorderSide(color: Color(0xFFC73480)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
                 const SizedBox(height: 32),
                 if (isMobile)
                   Column(
