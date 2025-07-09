@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -598,85 +599,41 @@ class AuthService {
   }
 
   // Method untuk update profile picture
-  Future<Map<String, dynamic>> updateProfilePicture({
-    required String filePath,
-  }) async {
+  Future<Map<String, dynamic>> updateProfilePicture(File imageFile) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-      
+      final token = prefs.getString('token'); // Menggunakan 'auth_token' sesuai dengan kode lainnya
       if (token == null) {
-        return {
-          'success': false,
-          'message': 'Authentication token not found',
-        };
+        return {'success': false, 'message': 'Token not found'};
       }
+
+      var uri = Uri.parse('$baseUrl/update-profile-picture'); // Menggunakan baseUrl yang sama
+      var request = http.MultipartRequest('POST', uri);
       
-      // Create multipart request
-      var request = http.MultipartRequest(
-        'POST',
-        Uri.parse('$baseUrl/update-profile-picture'),
-      );
+      request.headers['Authorization'] = 'Bearer $token';
+      request.headers['Accept'] = 'application/json';
       
-      // Add authorization header
-      request.headers.addAll({
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      });
-      
-      // Add file to request
-      var file = await http.MultipartFile.fromPath('profile_picture', filePath);
-      request.files.add(file);
-      
-      // Send request
+      request.files.add(await http.MultipartFile.fromPath('profile_picture', imageFile.path));
+
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
-      
-      // Debug print
-      print('Update Profile Picture Response: ${response.body}');
-      
-      // Parse response
-      final responseData = jsonDecode(response.body);
-      
+
+      print('Update Profile Picture Response Status: ${response.statusCode}');
+      print('Update Profile Picture Response Body: ${response.body}');
+
       if (response.statusCode == 200) {
-        // Update local user data
-        if (responseData['data'] != null && responseData['data']['user'] != null) {
-          await prefs.setString('user', jsonEncode(responseData['data']['user']));
+        var data = json.decode(response.body);
+        if (data['success'] == true) {
+          return {'success': true, 'data': data['data']};
         }
-        
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Profile picture updated successfully',
-          'data': responseData['data'],
-        };
+      } else if (response.statusCode == 401) {
+        return {'success': false, 'message': 'Unauthenticated. Please login again.'};
       }
       
-      // Handle validation errors
-      if (response.statusCode == 422 && responseData['errors'] != null) {
-        String errorMessage = '';
-        
-        responseData['errors'].forEach((key, value) {
-          if (value is List && value.isNotEmpty) {
-            errorMessage += value.join(', ') + '\n';
-          }
-        });
-        
-        return {
-          'success': false,
-          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to update profile picture',
-        };
-      }
-      
-      return {
-        'success': false,
-        'message': responseData['message'] ?? 'Failed to update profile picture',
-      };
+      return {'success': false, 'message': 'Failed to update profile picture: ${response.body}'};
     } catch (e) {
-      print('Update Profile Picture Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
-      };
+      print('Error updating profile picture: $e');
+      return {'success': false, 'message': 'Error: $e'};
     }
   }
 
