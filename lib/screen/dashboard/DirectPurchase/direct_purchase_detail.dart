@@ -20,33 +20,26 @@ class _DirectPurchaseDetailDialogState
   DirectPurchase? _detail;
   bool _loading = true;
   String? _error;
-  String? _currentUserPosition;
+  String _currentUserPosition = '';
   bool _isUpdatingStatus = false;
 
   @override
   void initState() {
     super.initState();
+    _fetchUserPosition();
     _fetchDetail();
-    _getCurrentUserPosition();
   }
 
-  Future<void> _getCurrentUserPosition() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userJson = prefs.getString('user');
-      if (userJson != null) {
-        final userMap = Map<String, dynamic>.from(jsonDecode(userJson));
-        if (mounted) {
-          setState(() {
-            _currentUserPosition = userMap['position']
-                ?.toString()
-                .toLowerCase()
-                .trim();
-          });
-        }
-      }
-    } catch (e) {
-      // Handle error silently
+  Future<void> _fetchUserPosition() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userString = prefs.getString('user');
+    if (userString != null) {
+      final userData = json.decode(userString);
+      // Jika struktur userData ada field user, ambil dari situ
+      final user = userData['user'] ?? userData;
+      setState(() {
+        _currentUserPosition = (user['position'] ?? '').toLowerCase();
+      });
     }
   }
 
