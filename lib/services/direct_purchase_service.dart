@@ -64,6 +64,7 @@ class DirectPurchaseService {
         request.fields['items[$i][item_name]'] = items[i]['itemName'];
         request.fields['items[$i][description]'] = items[i]['description'];
         request.fields['items[$i][quantity]'] = items[i]['quantity'];
+        request.fields['items[$i][unit]'] = items[i]['unit'] ?? ''; // <-- pastikan ini ada!
         request.fields['items[$i][unit_price]'] = items[i]['unitPrice'];
         request.fields['items[$i][total]'] = items[i]['total'];
 
@@ -249,6 +250,7 @@ class DirectPurchaseService {
         request.fields['items[$i][item_name]'] = item['item_name'];
         request.fields['items[$i][description]'] = item['description'];
         request.fields['items[$i][quantity]'] = item['quantity'];
+        request.fields['items[$i][unit]'] = item['unit'] ?? ''; // <-- pastikan ini ada!
         request.fields['items[$i][unit_price]'] = item['unit_price'];
         request.fields['items[$i][total]'] = item['total'];
         final file = item['file'];

@@ -579,119 +579,132 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     );
   }
 
-  Widget _buildEnhancedPurchaseCard(DirectPurchase purchase) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
+  
+Widget _buildEnhancedPurchaseCard(DirectPurchase purchase) {
+  return Container(
+    margin: const EdgeInsets.only(bottom: 16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.05),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          showDialog(
+            context: context,
+            builder: (context) =>
+                DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+          );
+        },
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            showDialog(
-              context: context,
-              builder: (context) =>
-                  DirectPurchaseDetailDialog(purchaseId: purchase.id!),
-            );
-          },
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                              color: Color(0xFF1F2937),
-                            ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: Color(0xFF1F2937),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            purchase.supplier,
-                            style: const TextStyle(
-                              color: Color(0xFF6B7280),
-                              fontSize: 14,
-                            ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          purchase.supplier,
+                          style: const TextStyle(
+                            color: Color(0xFF6B7280),
+                            fontSize: 14,
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: 2),
+                      Text(
+                        purchase.expenseType,
+                        style: const TextStyle(
+                          color: Color(0xFF9CA3AF),
+                          fontSize: 13,
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
+                      ],
                     ),
-                    _buildModernStatusBadge(purchase.status),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
-                    children: [
-                      _buildInfoColumn(
-                        'Date',
-                        DateFormat(
-                          'dd MMM',
-                        ).format(DateTime.parse(purchase.purchaseDate)),
-                        Icons.calendar_today_rounded,
-                      ),
-                      const SizedBox(width: 20),
-                      _buildInfoColumn(
-                        'Items',
-                        '${purchase.items.length}',
-                        Icons.inventory_2_rounded,
-                      ),
-                      const Spacer(),
-                      _buildInfoColumn(
-                        'Total',
-                        NumberUtils.formatCurrency(purchase.totalAmount),
-                        Icons.payments_rounded,
-                        isAmount: true,
-                      ),
-                    ],
-                  ),
+                  _buildModernStatusBadge(purchase.status),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Column(
                   children: [
-                    Text(
-                      'Tap to view details',
-                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                    Row(
+                      children: [
+                        _buildInfoColumn(
+                          'Date',
+                          DateFormat('dd MMM').format(DateTime.parse(purchase.purchaseDate)),
+                          Icons.calendar_today_rounded,
+                        ),
+                        const SizedBox(width: 20),
+                        _buildInfoColumn(
+                          'Items',
+                          '${purchase.items.length}',
+                          Icons.inventory_2_rounded,
+                        ),
+                        const Spacer(),
+                        _buildInfoColumn(
+                          'Total',
+                          NumberUtils.formatCurrency(purchase.totalAmount),
+                          Icons.payments_rounded,
+                          isAmount: true,
+                        ),
+                      ],
                     ),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 16,
-                      color: Colors.grey[400],
-                    ),
-                  ],
-                ),
-              ],
-            ),
+
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Tap to view details',
+                    style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: Colors.grey[400],
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
+            ],
       ),
-      );
-  }
+    ),
+      ),
+    ),
+  );
+}
 
   Widget _buildInfoColumn(
     String label,

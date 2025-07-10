@@ -101,7 +101,7 @@ class DirectPurchaseFormUtils {
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 40, maxHeight: 40),
           child: DropdownButtonFormField<String>(
-            value: value.isEmpty ? null : value,
+            value: (value.isEmpty || !items.contains(value)) ? null : value, // <-- perbaikan di sini
             isExpanded: true,
             style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
             decoration: InputDecoration(
@@ -673,7 +673,7 @@ class DirectPurchaseFormUtils {
           color: textColor ?? const Color(0xFF374151),
         ),
       ),
-    );
+      );
   }
 
   // Enhanced status badge

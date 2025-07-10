@@ -5,6 +5,12 @@ import 'package:intl/intl.dart';
 import '../../../services/direct_purchase_service.dart';
 import 'direct_purchase_form_utils.dart';
 
+extension StringExtension on String {
+  String capitalize() {
+    return "${this[0].toUpperCase()}${this.substring(1)}";
+  }
+}
+
 class AddDirectPurchaseDialog extends StatefulWidget {
   const AddDirectPurchaseDialog({super.key});
 
@@ -21,6 +27,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   final List<Map<String, dynamic>> _items = [];
   bool _isSubmitting = false;
   final ScrollController _scrollController = ScrollController();
+  final List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
 
   @override
   void initState() {
@@ -47,7 +54,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         'itemName': TextEditingController(),
         'description': TextEditingController(),
         'qty': TextEditingController(),
-        'unit': 'PCS',
+        'unit': 'PCS', // Default unit
         'price': TextEditingController(),
         'file': null,
         'fileName': null,
@@ -228,12 +235,26 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         const SizedBox(height: 24),
 
                         // Expense Type
-                        DirectPurchaseFormUtils.buildDropdownField(
-                          'Expense Type',
-                          _selectedExpenseType,
-                          ['Inventory', 'Office Supplies', 'Equipment'],
-                          (value) =>
-                              setState(() => _selectedExpenseType = value!),
+                        DropdownButtonFormField<String>(
+                          value: _selectedExpenseType,
+                          decoration: InputDecoration(labelText: 'Expense Type'),
+                          items: ['Inventory', 'Non-Inventory'].map((String value) {
+                            return DropdownMenuItem<String>(
+                              value: value,
+                              child: Text(value.capitalize()),
+                            );
+                          }).toList(),
+                          onChanged: (newValue) {
+                            setState(() {
+                              _selectedExpenseType = newValue!;
+                            });
+                          },
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please select an expense type';
+                            }
+                            return null;
+                          },
                         ),
 
                         const SizedBox(height: 24),
@@ -494,7 +515,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                       isExpanded: true,
                       style: const TextStyle(fontSize: 14),
                       decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                      items: ['PCS', 'KG', 'LITER', 'BOX'].map((String unit) {
+                      items: _unitOptions.map((String unit) {
                         return DropdownMenuItem<String>(
                           value: unit,
                           child: Text(
@@ -766,7 +787,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                     value: item['unit'],
                     isExpanded: true,
                     decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                    items: ['PCS', 'KG', 'LITER', 'BOX'].map((String unit) {
+                    items: _unitOptions.map((String unit) {
                       return DropdownMenuItem<String>(
                         value: unit,
                         child: Text(unit, overflow: TextOverflow.ellipsis),
@@ -976,6 +997,10 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         _showErrorSnackBar('Please enter a price for all items');
         return;
       }
+      if (item['unit'] == null || item['unit'].toString().isEmpty) {
+        _showErrorSnackBar('Please select a unit for all items');
+        return;
+      }
     }
 
     setState(() {
@@ -999,6 +1024,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           'quantity': quantity,
           'unitPrice': unitPrice,
           'total': totalValue.toString(),
+          'unit': item['unit'], // <-- pastikan ini ada!
           'file': item['file'],
         };
       }).toList();

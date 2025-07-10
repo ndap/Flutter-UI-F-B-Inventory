@@ -184,6 +184,7 @@ class DirectPurchaseItem {
   final String itemName;
   final String description;
   final String quantity; // String agar aman untuk jumlah besar
+  final String? unit;
   final String unitPrice; // String agar aman untuk nominal besar
   final String total; // String agar aman untuk nominal besar
   final String? purchaseProof;
@@ -196,6 +197,7 @@ class DirectPurchaseItem {
     required this.itemName,
     required this.description,
     required this.quantity,
+    required this.unit,
     required this.unitPrice,
     required this.total,
     this.purchaseProof,
@@ -210,6 +212,7 @@ class DirectPurchaseItem {
       itemName: json['item_name'] ?? '',
       description: json['description'] ?? '',
       quantity: json['quantity']?.toString() ?? '0',
+      unit: json['unit'] ?? '',
       unitPrice: json['unit_price']?.toString() ?? '0',
       total: json['total']?.toString() ?? '0',
       purchaseProof: json['purchase_proof'],
@@ -251,6 +254,7 @@ class DirectPurchaseItem {
       'item_name': itemName,
       'description': description,
       'quantity': quantity,
+      'unit': unit,
       'unit_price': unitPrice,
       'total': total,
       'purchase_proof': purchaseProof,
@@ -265,6 +269,7 @@ class DirectPurchaseItem {
     String? itemName,
     String? description,
     String? quantity,
+    String? unit,
     String? unitPrice,
     String? total,
     String? purchaseProof,
@@ -277,6 +282,7 @@ class DirectPurchaseItem {
       itemName: itemName ?? this.itemName,
       description: description ?? this.description,
       quantity: quantity ?? this.quantity,
+      unit: unit ?? this.unit,
       unitPrice: unitPrice ?? this.unitPrice,
       total: total ?? this.total,
       purchaseProof: purchaseProof ?? this.purchaseProof,

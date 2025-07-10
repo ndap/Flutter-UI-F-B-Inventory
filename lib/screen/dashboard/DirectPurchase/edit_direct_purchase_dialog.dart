@@ -363,7 +363,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                         DirectPurchaseFormUtils.buildDropdownField(
                           'Expense Type',
                           _selectedExpenseType,
-                          ['Inventory', 'Office Supplies', 'Equipment', 'Bahan Baku'],
+                          ['Inventory', 'Non-Inventory'],
                           (value) => setState(() => _selectedExpenseType = value!),
                         ),
 
