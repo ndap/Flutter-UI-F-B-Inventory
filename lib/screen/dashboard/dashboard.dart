@@ -3,6 +3,8 @@ import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/task_card.dart';
 import '../../widgets/dashboard/item_list.dart';
 import '../../widgets/dashboard/top_nav_bar.dart';
+import '../../services/direct_purchase_service.dart';
+import '../../models/direct_purchase.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -20,6 +22,10 @@ class _DashboardPageState extends State<DashboardPage>
 
   // Selected category for mobile item list
   String _selectedCategory = 'All Items';
+  
+  // Direct Purchase data
+  List<DirectPurchase> _directPurchases = [];
+  bool _isLoadingDirectPurchases = false;
 
   @override
   void initState() {
@@ -32,6 +38,178 @@ class _DashboardPageState extends State<DashboardPage>
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
     _animationController.forward();
+    _loadDirectPurchases();
+  }
+
+  Future<void> _loadDirectPurchases() async {
+    setState(() {
+      _isLoadingDirectPurchases = true;
+    });
+    
+    try {
+      final directPurchases = await DirectPurchaseService.getDirectPurchases();
+      setState(() {
+        _directPurchases = directPurchases;
+        _isLoadingDirectPurchases = false;
+      });
+    } catch (e) {
+      // If API fails, use sample data for testing
+      setState(() {
+        _directPurchases = _getSampleDirectPurchases();
+        _isLoadingDirectPurchases = false;
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Using sample data - API unavailable: $e'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
+  }
+
+  // Sample data for testing when API is not available
+  List<DirectPurchase> _getSampleDirectPurchases() {
+    return [
+      DirectPurchase(
+        id: 1,
+        userId: '1',
+        purchaseDate: '2024-03-15',
+        supplier: 'PT. Supplier Utama',
+        expenseType: 'Operational',
+        notes: 'Pembelian rutin bulanan',
+        totalAmount: '5000000',
+        status: 'Pending',
+        items: [],
+        createdAt: DateTime.now().subtract(const Duration(days: 2)),
+        updatedAt: DateTime.now().subtract(const Duration(days: 1)),
+        user: {'name': 'Admin User'},
+        no: 'DP-2024-001',
+      ),
+      DirectPurchase(
+        id: 2,
+        userId: '1',
+        purchaseDate: '2024-03-14',
+        supplier: 'CV. Mitra Sejahtera',
+        expenseType: 'Maintenance',
+        notes: 'Pembelian spare part',
+        totalAmount: '2500000',
+        status: 'Approved',
+        items: [],
+        createdAt: DateTime.now().subtract(const Duration(days: 3)),
+        updatedAt: DateTime.now().subtract(const Duration(days: 2)),
+        user: {'name': 'Admin User'},
+        no: 'DP-2024-002',
+      ),
+      DirectPurchase(
+        id: 3,
+        userId: '1',
+        purchaseDate: '2024-03-13',
+        supplier: 'PT. Global Supply',
+        expenseType: 'Inventory',
+        notes: 'Restocking inventory',
+        totalAmount: '7500000',
+        status: 'Rejected',
+        items: [],
+        createdAt: DateTime.now().subtract(const Duration(days: 4)),
+        updatedAt: DateTime.now().subtract(const Duration(days: 3)),
+        user: {'name': 'Admin User'},
+        no: 'DP-2024-003',
+        remarks: 'Budget exceeded',
+      ),
+      DirectPurchase(
+        id: 4,
+        userId: '1',
+        purchaseDate: '2024-03-12',
+        supplier: 'UD. Berkah Jaya',
+        expenseType: 'Office Supplies',
+        notes: 'Pembelian alat tulis kantor',
+        totalAmount: '1200000',
+        status: 'Approved',
+        items: [],
+        createdAt: DateTime.now().subtract(const Duration(days: 5)),
+        updatedAt: DateTime.now().subtract(const Duration(days: 4)),
+        user: {'name': 'Admin User'},
+        no: 'DP-2024-004',
+      ),
+      DirectPurchase(
+        id: 5,
+        userId: '1',
+        purchaseDate: '2024-03-11',
+        supplier: 'PT. Tech Solutions',
+        expenseType: 'IT Equipment',
+        notes: 'Upgrade komputer kantor',
+        totalAmount: '15000000',
+        status: 'Pending',
+        items: [],
+        createdAt: DateTime.now().subtract(const Duration(days: 6)),
+        updatedAt: DateTime.now().subtract(const Duration(days: 5)),
+        user: {'name': 'Admin User'},
+        no: 'DP-2024-005',
+      ),
+    ];
+  }
+
+  // Sample PO data
+  List<Map<String, dynamic>> _getSamplePOData() {
+    return [
+      {
+        'id': 'PO-2024-001',
+        'date': '2024-03-16',
+        'supplier': 'PT. Karya Anugerah',
+        'amount': 'Rp 8,500,000',
+        'status': 'Pending',
+        'type': 'Purchase Order',
+      },
+      {
+        'id': 'PO-2024-002',
+        'date': '2024-03-15',
+        'supplier': 'CV. Maju Bersama',
+        'amount': 'Rp 12,000,000',
+        'status': 'Approved',
+        'type': 'Purchase Order',
+      },
+      {
+        'id': 'PO-2024-003',
+        'date': '2024-03-14',
+        'supplier': 'PT. Sentosa Jaya',
+        'amount': 'Rp 6,750,000',
+        'status': 'Rejected',
+        'type': 'Purchase Order',
+      },
+    ];
+  }
+
+  // Sample Transfer Out data
+  List<Map<String, dynamic>> _getSampleTransferOutData() {
+    return [
+      {
+        'id': 'TO-2024-001',
+        'date': '2024-03-16',
+        'destination': 'HAUS Surabaya',
+        'amount': 'Rp 4,200,000',
+        'status': 'Pending',
+        'type': 'Transfer Out',
+      },
+      {
+        'id': 'TO-2024-002',
+        'date': '2024-03-15',
+        'destination': 'HAUS Bandung',
+        'amount': 'Rp 7,800,000',
+        'status': 'Approved',
+        'type': 'Transfer Out',
+      },
+      {
+        'id': 'TO-2024-003',
+        'date': '2024-03-14',
+        'destination': 'HAUS Medan',
+        'amount': 'Rp 3,500,000',
+        'status': 'In Transit',
+        'type': 'Transfer Out',
+      },
+    ];
   }
 
   @override
@@ -235,14 +413,1057 @@ class _DashboardPageState extends State<DashboardPage>
     if (isMobile) {
       return _buildEnhancedMobileItemList();
     } else {
-      return const ItemListSection();
+      return _buildDesktopItemList();
     }
+  }
+
+  // Desktop item list with all types (DP, PO, Transfer Out)
+  Widget _buildDesktopItemList() {
+    // Combine all data
+    final allItems = <Map<String, dynamic>>[];
+    
+    // Add Direct Purchase data
+    for (final dp in _directPurchases) {
+      allItems.add({
+        'id': dp.no ?? 'DP-${dp.id}',
+        'date': dp.getFormattedPurchaseDate(),
+        'supplier': dp.supplier,
+        'amount': dp.getFormattedTotalAmount(),
+        'status': dp.status,
+        'type': 'Direct Purchase',
+        'icon': Icons.local_mall_outlined,
+        'color': const Color(0xFF8B5CF6),
+      });
+    }
+    
+    // Add PO data
+    allItems.addAll(_getSamplePOData().map((po) => {
+      ...po,
+      'icon': Icons.shopping_cart_outlined,
+      'color': const Color(0xFF3B82F6),
+    }));
+    
+    // Add Transfer Out data
+    allItems.addAll(_getSampleTransferOutData().map((to) => {
+      ...to,
+      'supplier': to['destination'], // Use destination as supplier for consistency
+      'icon': Icons.swap_horiz_outlined,
+      'color': const Color(0xFF10B981),
+    }));
+    
+    // Sort by date (newest first)
+    allItems.sort((a, b) => b['date'].compareTo(a['date']));
+    
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Enhanced Header
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFF8FAFC), Color(0xFFE2E8F0)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE91E63).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.list_alt_rounded,
+                        color: Color(0xFFE91E63),
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Open Item List',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        Text(
+                          '${allItems.length} items pending action',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    if (_isLoadingDirectPurchases)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 16),
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFFE91E63),
+                          ),
+                        ),
+                      ),
+                    ElevatedButton.icon(
+                      onPressed: _loadDirectPurchases,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Refresh'),
+                      style: ElevatedButton.styleFrom(
+                        foregroundColor: const Color(0xFF475569),
+                        backgroundColor: Colors.white,
+                        elevation: 0,
+                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          
+          // Enhanced Table
+          _buildEnhancedOpenItemTable(allItems),
+          
+          // Enhanced Footer
+          if (allItems.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFAFAFA),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                ),
+                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Showing ${allItems.take(10).length} of ${allItems.length} items',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF6B7280),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (allItems.length > 10)
+                    ElevatedButton(
+                      onPressed: () {
+                        // Navigate to full list
+                      },
+                      style: ElevatedButton.styleFrom(
+                        foregroundColor: const Color(0xFFE91E63),
+                        backgroundColor: Colors.white,
+                        elevation: 0,
+                        side: const BorderSide(color: Color(0xFFE91E63)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      child: const Text(
+                        'View All Items',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // Enhanced Open Item Table with tabs like in the image
+  Widget _buildEnhancedOpenItemTable(List<Map<String, dynamic>> items) {
+    return _buildTabularOpenItemList(items);
+  }
+
+  // Build tabular open item list similar to the image
+  Widget _buildTabularOpenItemList(List<Map<String, dynamic>> items) {
+    // Filter PO items for display
+    final poItems = items.where((item) => item['type'] == 'Purchase Order').toList();
+    
+    if (_isLoadingDirectPurchases) {
+      return Container(
+        height: 500,
+        child: const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(color: Color(0xFFE91E63)),
+              SizedBox(height: 16),
+              Text(
+                'Loading items...',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header with title and filter button
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Open Item List',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1F2937),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFD1D5DB)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.tune,
+                        size: 16,
+                        color: Color(0xFF6B7280),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Filter',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF6B7280),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          
+          // Tab buttons
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              children: [
+                _buildTabButton('PO', true),
+                const SizedBox(width: 8),
+                _buildTabButton('Direct Purchase', false),
+                const SizedBox(width: 8),
+                _buildTabButton('Transfer Out', false),
+              ],
+            ),
+          ),
+          
+          const SizedBox(height: 16),
+          
+          // Table Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF9FAFB),
+              border: Border(
+                top: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+                bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  flex: 3,
+                  child: Row(
+                    children: [
+                      Text(
+                        'PO Number',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.unfold_more,
+                        size: 14,
+                        color: Color(0xFF9CA3AF),
+                      ),
+                    ],
+                  ),
+                ),
+                const Expanded(
+                  flex: 2,
+                  child: Row(
+                    children: [
+                      Text(
+                        'Date',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.unfold_more,
+                        size: 14,
+                        color: Color(0xFF9CA3AF),
+                      ),
+                    ],
+                  ),
+                ),
+                const Expanded(
+                  flex: 3,
+                  child: Row(
+                    children: [
+                      Text(
+                        'Supplier',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.unfold_more,
+                        size: 14,
+                        color: Color(0xFF9CA3AF),
+                      ),
+                    ],
+                  ),
+                ),
+                const Expanded(
+                  flex: 2,
+                  child: Row(
+                    children: [
+                      Text(
+                        'Status',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.unfold_more,
+                        size: 14,
+                        color: Color(0xFF9CA3AF),
+                      ),
+                    ],
+                  ),
+                ),
+                const Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Action',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        // Table Rows
+          // Table Rows
+          Container(
+            height: 300,
+            child: ListView.builder(
+              itemCount: poItems.take(4).length,
+              itemBuilder: (context, index) {
+                final item = poItems[index];
+                final isLastItem = index == poItems.take(4).length - 1;
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isLastItem
+                            ? Colors.transparent
+                            : const Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      // PO Number
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          item['id'],
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF374151),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      // Date
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          item['date'],
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                      ),
+                      // Supplier
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          item['supplier'],
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF6B7280),
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      // Status
+                      Expanded(
+                        flex: 2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Text(
+                            'Open',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFFD97706),
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      // Action
+                      Expanded(
+                        flex: 2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE91E63),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'Detail',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          
+          // Pagination footer
+          Container(
+            padding: const EdgeInsets.all(24),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '1 - 10 of 13 Pages',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                Row(
+                  children: [
+                    const Text(
+                      'Page on',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xFFD1D5DB)),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        '1',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(
+                        Icons.chevron_left,
+                        size: 20,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xFFF9FAFB),
+                        foregroundColor: const Color(0xFF6B7280),
+                        padding: const EdgeInsets.all(8),
+                        minimumSize: const Size(32, 32),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xFFF9FAFB),
+                        foregroundColor: const Color(0xFF6B7280),
+                        padding: const EdgeInsets.all(8),
+                        minimumSize: const Size(32, 32),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Build Direct Purchase Table for Desktop (Legacy - keeping for reference)
+  Widget _buildDirectPurchaseTable() {
+    if (_isLoadingDirectPurchases) {
+      return Container(
+        height: 400,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+        ),
+        child: const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(color: Color(0xFFE91E63)),
+              SizedBox(height: 16),
+              Text(
+                'Loading direct purchases...',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_directPurchases.isEmpty) {
+      return Container(
+        height: 400,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.inbox_outlined, size: 48, color: Colors.grey[400]),
+              const SizedBox(height: 16),
+              Text(
+                'No direct purchases found',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Direct purchases will appear here once created',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[500],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Table Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8F9FA),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+              border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+            ),
+            child: const Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'No. Direct Purchase',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Date',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'Supplier',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Total Amount',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Status',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Actions',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Table Rows
+          Container(
+            height: 400,
+            child: ListView.builder(
+              itemCount: _directPurchases.take(10).length,
+              itemBuilder: (context, index) {
+                final dp = _directPurchases[index];
+                final isLastItem = index == _directPurchases.take(10).length - 1;
+
+                Color statusColor;
+                Color statusBgColor;
+                switch (dp.status.toLowerCase()) {
+                  case 'approved':
+                    statusColor = const Color(0xFF16A34A);
+                    statusBgColor = const Color(0xFFF0FDF4);
+                    break;
+                  case 'rejected':
+                    statusColor = const Color(0xFFDC2626);
+                    statusBgColor = const Color(0xFFFEF2F2);
+                    break;
+                  case 'pending':
+                    statusColor = const Color(0xFFD97706);
+                    statusBgColor = const Color(0xFFFEF3C7);
+                    break;
+                  default:
+                    statusColor = const Color(0xFF6B7280);
+                    statusBgColor = const Color(0xFFF3F4F6);
+                }
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isLastItem
+                            ? Colors.transparent
+                            : const Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          dp.no ?? 'DP-${dp.id}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF374151),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          dp.getFormattedPurchaseDate(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          dp.supplier,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF6B7280),
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          dp.getFormattedTotalAmount(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF374151),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBgColor,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(
+                            dp.status,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: statusColor,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () {
+                                // View action
+                              },
+                              icon: const Icon(
+                                Icons.visibility_outlined,
+                                size: 18,
+                              ),
+                              style: IconButton.styleFrom(
+                                backgroundColor: const Color(0xFFF3F4F6),
+                                foregroundColor: const Color(0xFF6B7280),
+                                padding: const EdgeInsets.all(8),
+                                minimumSize: const Size(32, 32),
+                              ),
+                              tooltip: 'View Details',
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              onPressed: () {
+                                // Edit action
+                              },
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                              ),
+                              style: IconButton.styleFrom(
+                                backgroundColor: const Color(0xFFE91E63).withOpacity(0.1),
+                                foregroundColor: const Color(0xFFE91E63),
+                                padding: const EdgeInsets.all(8),
+                                minimumSize: const Size(32, 32),
+                              ),
+                              tooltip: 'Edit',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // Pagination Footer
+          if (_directPurchases.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Showing ${_directPurchases.take(10).length} of ${_directPurchases.length} entries',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                  if (_directPurchases.length > 10)
+                    Row(
+                      children: [
+                        Text(
+                          'Page 1 of ${(_directPurchases.length / 10).ceil()}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        IconButton(
+                          onPressed: null,
+                          icon: const Icon(Icons.chevron_left),
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFFF3F4F6),
+                            foregroundColor: const Color(0xFF9CA3AF),
+                            padding: const EdgeInsets.all(8),
+                            minimumSize: const Size(32, 32),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          onPressed: () {
+                            // Next page action
+                          },
+                          icon: const Icon(Icons.chevron_right),
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFFE91E63),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.all(8),
+                            minimumSize: const Size(32, 32),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   // Enhanced mobile-friendly item list with category filters
   Widget _buildEnhancedMobileItemList() {
-    // Sample data - in a real app, this would come from your data source
-    final items = [
+    return RefreshIndicator(
+      onRefresh: _loadDirectPurchases,
+      color: const Color(0xFFD23F8D),
+      child: _buildMobileItemListContent(),
+    );
+  }
+
+  Widget _buildMobileItemListContent() {
+    // Convert DirectPurchase data to display format
+    final directPurchaseItems = _directPurchases.map((dp) {
+      Color statusColor;
+      IconData statusIcon;
+      
+      switch (dp.status.toLowerCase()) {
+        case 'approved':
+          statusColor = Colors.green;
+          statusIcon = Icons.check_circle;
+          break;
+        case 'rejected':
+          statusColor = Colors.red;
+          statusIcon = Icons.cancel;
+          break;
+        case 'pending':
+          statusColor = Colors.orange;
+          statusIcon = Icons.pending_actions;
+          break;
+        default:
+          statusColor = Colors.blue;
+          statusIcon = Icons.info;
+      }
+      
+      return {
+        'id': dp.no ?? 'DP-${dp.id}',
+        'date': dp.getFormattedPurchaseDate(),
+        'supplier': dp.supplier,
+        'amount': dp.getFormattedTotalAmount(),
+        'status': dp.status,
+        'icon': statusIcon,
+        'color': statusColor,
+        'type': 'Direct Purchase',
+      };
+    }).toList();
+    
+    // Sample data for other types (PO and Transfer Out)
+    final otherItems = [
       {
         'id': 'PO-2024-0125',
         'date': '12/03/2024',
@@ -252,16 +1473,6 @@ class _DashboardPageState extends State<DashboardPage>
         'icon': Icons.pending_actions,
         'color': Colors.orange,
         'type': 'Purchase Order',
-      },
-      {
-        'id': 'DP-2024-0126',
-        'date': '13/03/2024',
-        'supplier': 'PT. Maju Jaya',
-        'amount': 'Rp 3,500,000',
-        'status': 'Approved',
-        'icon': Icons.check_circle,
-        'color': Colors.green,
-        'type': 'Direct Purchase',
       },
       {
         'id': 'TO-2024-0127',
@@ -274,6 +1485,9 @@ class _DashboardPageState extends State<DashboardPage>
         'type': 'Transfer Out',
       },
     ];
+    
+    // Combine all items
+    final items = [...directPurchaseItems, ...otherItems];
 
     // Category filter options
     final categories = [
@@ -283,9 +1497,11 @@ class _DashboardPageState extends State<DashboardPage>
       {'name': 'Transfer Out', 'icon': Icons.swap_horiz_outlined},
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         // Enhanced section header with stats
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
@@ -416,23 +1632,45 @@ class _DashboardPageState extends State<DashboardPage>
           ),
         ),
 
-        // Filter and display items based on selected category
-        ...items
-            .where((item) {
-              if (_selectedCategory == 'All Items') return true;
-              return item['type'] == _selectedCategory;
-            })
-            .toList()
-            .asMap()
-            .entries
-            .map((entry) {
-              final index = entry.key;
-              final item = entry.value;
-              return AnimatedContainer(
-                duration: Duration(milliseconds: 200 + (index * 100)),
-                child: _buildEnhancedItemCard(item),
-              );
-            }),
+        // Show loading indicator or filter and display items
+        if (_isLoadingDirectPurchases)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            alignment: Alignment.center,
+            child: Column(
+              children: [
+                const CircularProgressIndicator(
+                  color: Color(0xFFD23F8D),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Loading direct purchases...',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          // Filter and display items based on selected category
+          ...items
+              .where((item) {
+                if (_selectedCategory == 'All Items') return true;
+                return item['type'] == _selectedCategory;
+              })
+              .toList()
+              .asMap()
+              .entries
+              .map((entry) {
+                final index = entry.key;
+                final item = entry.value;
+                return AnimatedContainer(
+                  duration: Duration(milliseconds: 200 + (index * 100)),
+                  child: _buildEnhancedItemCard(item),
+                );
+              }),
 
         // Show empty state if no items match the filter
         if (items
@@ -517,7 +1755,8 @@ class _DashboardPageState extends State<DashboardPage>
             ),
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1093,7 +2332,7 @@ class _DashboardPageState extends State<DashboardPage>
               const SizedBox(height: 16),
               _buildMobileStatsCard(
                 title: 'Outstanding Direct Purchase',
-                value: '5',
+                value: '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
                 onPressed: _navigateToDirectPurchasePage,
                 isSmall: false,
               ),
@@ -1125,7 +2364,7 @@ class _DashboardPageState extends State<DashboardPage>
                 Expanded(
                   child: _buildMobileStatsCard(
                     title: 'Outstanding Direct Purchase',
-                    value: '5',
+                    value: '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
                     onPressed: _navigateToDirectPurchasePage,
                     isSmall: true,
                   ),
@@ -1276,7 +2515,7 @@ class _DashboardPageState extends State<DashboardPage>
             Expanded(
               child: _buildStatsCardWithAction(
                 title: 'Outstanding Direct Purchase',
-                value: '5',
+                value: '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
                 onPressed: _navigateToDirectPurchasePage,
               ),
             ),
@@ -1363,5 +2602,27 @@ class _DashboardPageState extends State<DashboardPage>
     ).showSnackBar(const SnackBar(content: Text('Navigating to Transfer Out')));
     // In a real app, you would use Navigator to navigate to the Transfer Out page
     // Navigator.push(context, MaterialPageRoute(builder: (context) => TransferOutPage()));
+  }
+
+  // Tab button widget for the open item list
+  Widget _buildTabButton(String title, bool isActive) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: isActive ? const Color(0xFFE91E63) : const Color(0xFFF8F9FA),
+        borderRadius: BorderRadius.circular(8),
+        border: isActive ? null : Border.all(
+          color: const Color(0xFFE5E7EB),
+        ),
+      ),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 14,
+          color: isActive ? Colors.white : const Color(0xFF6B7280),
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
   }
 }

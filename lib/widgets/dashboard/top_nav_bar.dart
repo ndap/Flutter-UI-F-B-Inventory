@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 
-class TopNavBar extends StatelessWidget {
+class TopNavBar extends StatefulWidget {
   final bool isMobile;
   final GlobalKey<ScaffoldState> scaffoldKey;
   final bool showMenuButton;
@@ -10,31 +13,100 @@ class TopNavBar extends StatelessWidget {
   final VoidCallback? onMessageTap;
   final String? userName;
   final String? userInitials;
+  final String? profilePictureUrl;
+  final Map<String, dynamic>? userData;
 
   const TopNavBar({
     super.key,
     required this.isMobile,
     required this.scaffoldKey,
-    this.showMenuButton = false,
+    required this.showMenuButton,
     this.searchController,
     this.searchHint,
     this.onNotificationTap,
     this.onMessageTap,
     this.userName,
     this.userInitials,
+    this.profilePictureUrl,
+    this.userData,
   });
+
+  @override
+  State<TopNavBar> createState() => _TopNavBarState();
+}
+
+class _TopNavBarState extends State<TopNavBar> {
+  Map<String, dynamic>? _globalUserData;
+  String? _globalUserName;
+  String? _globalUserInitials;
+  String? _globalProfilePictureUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserDataFromPrefs();
+  }
+
+  Future<void> _loadUserDataFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userDataString = prefs.getString('user');
+      
+      if (userDataString != null) {
+        final userData = jsonDecode(userDataString);
+        setState(() {
+          _globalUserData = userData;
+          
+          // Extract user name from different possible structures
+          if (userData['user'] != null && userData['user']['name'] != null) {
+            _globalUserName = userData['user']['name'];
+          } else if (userData['name'] != null) {
+            _globalUserName = userData['name'];
+          }
+          
+          // Generate initials
+          if (_globalUserName != null && _globalUserName!.isNotEmpty) {
+            _globalUserInitials = _generateInitials(_globalUserName!);
+          }
+          
+          // Extract profile picture URL
+          if (userData['user'] != null && userData['user']['profile_picture'] != null) {
+            _globalProfilePictureUrl = userData['user']['profile_picture'];
+          } else if (userData['profile_picture'] != null) {
+            _globalProfilePictureUrl = userData['profile_picture'];
+          }
+        });
+      }
+    } catch (e) {
+      print('Error loading user data from SharedPreferences: $e');
+    }
+  }
+
+  String _generateInitials(String name) {
+    final nameParts = name.trim().split(' ');
+    String initials = '';
+    
+    if (nameParts.isNotEmpty) {
+      initials += nameParts[0][0];
+      if (nameParts.length > 1) {
+        initials += nameParts[nameParts.length - 1][0];
+      }
+    }
+    
+    return initials.toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: isMobile ? 72 : 64,
-      padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 24),
+      height: widget.isMobile ? 72 : 64,
+      padding: EdgeInsets.symmetric(horizontal: widget.isMobile ? 20 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
           BoxShadow(
             color: const Color(0x0D000000),
-            blurRadius: isMobile ? 8 : 4,
+            blurRadius: widget.isMobile ? 8 : 4,
             offset: const Offset(0, 2),
           ),
         ],
@@ -42,7 +114,7 @@ class TopNavBar extends StatelessWidget {
       child: Row(
         children: [
           // Enhanced hamburger menu for mobile
-          if (isMobile && showMenuButton)
+          if (widget.isMobile && widget.showMenuButton)
             Container(
               decoration: BoxDecoration(
                 color: const Color(0xFFD23F8D).withOpacity(0.1),
@@ -51,26 +123,26 @@ class TopNavBar extends StatelessWidget {
               child: IconButton(
                 icon: const Icon(Icons.menu_rounded, color: Color(0xFFD23F8D)),
                 onPressed: () {
-                  scaffoldKey.currentState?.openDrawer();
+                  widget.scaffoldKey.currentState?.openDrawer();
                 },
               ),
             ),
 
-          if (showMenuButton) const SizedBox(width: 16),
+          if (widget.showMenuButton) const SizedBox(width: 16),
 
           // Enhanced Search Bar
           Expanded(
             child: Container(
-              height: isMobile ? 48 : 40,
+              height: widget.isMobile ? 48 : 40,
               decoration: BoxDecoration(
-                color: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-                borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
+                color: widget.isMobile ? const Color(0xFFF8FAFC) : Colors.white,
+                borderRadius: BorderRadius.circular(widget.isMobile ? 16 : 20),
                 border: Border.all(
-                  color: isMobile
+                  color: widget.isMobile
                       ? const Color(0xFFE2E8F0)
                       : const Color(0xFFE0E0E0),
                 ),
-                boxShadow: isMobile
+                boxShadow: widget.isMobile
                     ? [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.02),
@@ -81,29 +153,29 @@ class TopNavBar extends StatelessWidget {
                     : null,
               ),
               child: TextField(
-                controller: searchController,
+                controller: widget.searchController,
                 decoration: InputDecoration(
-                  hintText: searchHint ??
-                      (isMobile
+                  hintText: widget.searchHint ??
+                      (widget.isMobile
                           ? 'Search anything...'
                           : 'Search transactions'),
                   hintStyle: TextStyle(
                     color: Colors.grey[400],
-                    fontSize: isMobile ? 16 : 14,
+                    fontSize: widget.isMobile ? 16 : 14,
                   ),
                   prefixIcon: Container(
                     padding: const EdgeInsets.all(12),
                     child: Icon(
                       Icons.search_rounded,
-                      color: isMobile
+                      color: widget.isMobile
                           ? const Color(0xFFD23F8D)
                           : Colors.grey[400],
-                      size: isMobile ? 22 : 20,
+                      size: widget.isMobile ? 22 : 20,
                     ),
                   ),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(
-                    vertical: isMobile ? 14 : 10,
+                    vertical: widget.isMobile ? 14 : 10,
                   ),
                 ),
               ),
@@ -114,7 +186,7 @@ class TopNavBar extends StatelessWidget {
           // Enhanced Notification Icon
           Container(
             decoration: BoxDecoration(
-              color: isMobile ? const Color(0xFFF8FAFC) : Colors.transparent,
+              color: widget.isMobile ? const Color(0xFFF8FAFC) : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Stack(
@@ -122,17 +194,17 @@ class TopNavBar extends StatelessWidget {
                 IconButton(
                   icon: Icon(
                     Icons.notifications_outlined,
-                    size: isMobile ? 26 : 24,
-                    color: isMobile ? const Color(0xFF64748B) : null,
+                    size: widget.isMobile ? 26 : 24,
+                    color: widget.isMobile ? const Color(0xFF64748B) : null,
                   ),
-                  onPressed: onNotificationTap ?? () {},
+                  onPressed: widget.onNotificationTap ?? () {},
                 ),
                 Positioned(
                   right: 8,
                   top: 8,
                   child: Container(
-                    width: isMobile ? 18 : 16,
-                    height: isMobile ? 18 : 16,
+                    width: widget.isMobile ? 18 : 16,
+                    height: widget.isMobile ? 18 : 16,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFFFF6B6B), Color(0xFFEE5A24)],
@@ -151,7 +223,7 @@ class TopNavBar extends StatelessWidget {
                         '1',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: isMobile ? 11 : 10,
+                          fontSize: widget.isMobile ? 11 : 10,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -163,10 +235,10 @@ class TopNavBar extends StatelessWidget {
           ),
 
           // Enhanced Message Icon - Hide on very small screens
-          if (!isMobile || MediaQuery.of(context).size.width > 360)
+          if (!widget.isMobile || MediaQuery.of(context).size.width > 360)
             Container(
               decoration: BoxDecoration(
-                color: isMobile ? const Color(0xFFF8FAFC) : Colors.transparent,
+                color: widget.isMobile ? const Color(0xFFF8FAFC) : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Stack(
@@ -174,17 +246,17 @@ class TopNavBar extends StatelessWidget {
                   IconButton(
                     icon: Icon(
                       Icons.email_outlined,
-                      size: isMobile ? 26 : 24,
-                      color: isMobile ? const Color(0xFF64748B) : null,
+                      size: widget.isMobile ? 26 : 24,
+                      color: widget.isMobile ? const Color(0xFF64748B) : null,
                     ),
-                    onPressed: onMessageTap ?? () {},
+                    onPressed: widget.onMessageTap ?? () {},
                   ),
                   Positioned(
                     right: 8,
                     top: 8,
                     child: Container(
-                      width: isMobile ? 18 : 16,
-                      height: isMobile ? 18 : 16,
+                      width: widget.isMobile ? 18 : 16,
+                      height: widget.isMobile ? 18 : 16,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFF10AC84), Color(0xFF1DD1A1)],
@@ -203,7 +275,7 @@ class TopNavBar extends StatelessWidget {
                           '1',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: isMobile ? 11 : 10,
+                            fontSize: widget.isMobile ? 11 : 10,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -214,10 +286,10 @@ class TopNavBar extends StatelessWidget {
               ),
             ),
 
-          if (isMobile) const SizedBox(width: 8),
+          if (widget.isMobile) const SizedBox(width: 8),
 
           // Enhanced User Profile
-          if (isMobile)
+          if (widget.isMobile)
             Container(
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
@@ -229,43 +301,135 @@ class TopNavBar extends StatelessWidget {
               child: CircleAvatar(
                 radius: 20,
                 backgroundColor: Colors.white,
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: const Color(0xFFD23F8D),
-                  child: Text(
-                    userInitials ?? 'ND',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
+                child: _buildProfileAvatar(18, 16),
               ),
             )
           else
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: const Color(0xFFD23F8D),
-                  child: Text(
-                    userInitials ?? 'ND',
+            // Desktop User Profile
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildProfileAvatar(16, 12),
+                  const SizedBox(width: 12),
+                  Text(
+                    _getRealUserName(),
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: Color(0xFF334155),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  userName ?? 'ndap',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.keyboard_arrow_down,
+                    size: 18,
+                    color: Color(0xFF64748B),
+                  ),
+                ],
+              ),
             ),
         ],
       ),
     );
+  }
+
+  Widget _buildProfileAvatar(double radius, double fontSize) {
+    // Cek apakah ada foto profil dari userData parameter
+    String? profilePicUrl;
+    if (widget.userData != null) {
+      if (widget.userData!['user'] != null && widget.userData!['user']['profile_picture'] != null) {
+        profilePicUrl = widget.userData!['user']['profile_picture'];
+      } else if (widget.userData!['profile_picture'] != null) {
+        profilePicUrl = widget.userData!['profile_picture'];
+      }
+    }
+    
+    // Jika tidak ada userData parameter, gunakan profilePictureUrl parameter
+    profilePicUrl ??= widget.profilePictureUrl;
+    
+    // Jika masih tidak ada, gunakan data global dari SharedPreferences
+    profilePicUrl ??= _globalProfilePictureUrl;
+
+    if (profilePicUrl != null && profilePicUrl.isNotEmpty) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundImage: CachedNetworkImageProvider(profilePicUrl),
+        backgroundColor: const Color(0xFFD23F8D),
+        onBackgroundImageError: (exception, stackTrace) {
+          // Fallback ke initials jika gambar gagal dimuat
+        },
+        child: Container(), // Kosong karena menggunakan backgroundImage
+      );
+    } else {
+      // Fallback ke initials jika tidak ada foto profil
+      return CircleAvatar(
+        radius: radius,
+        backgroundColor: const Color(0xFFD23F8D),
+        child: Text(
+          _getRealUserInitials(),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: fontSize,
+          ),
+        ),
+      );
+    }
+  }
+
+  String _getRealUserName() {
+    // Prioritas pertama: gunakan parameter userName yang dikirim langsung
+    if (widget.userName != null && widget.userName!.isNotEmpty && widget.userName != 'User') {
+      return widget.userName!;
+    }
+    
+    // Prioritas kedua: gunakan userData parameter
+    if (widget.userData != null) {
+      // Cek struktur data user dari userData
+      if (widget.userData!['user'] != null && widget.userData!['user']['name'] != null) {
+        final name = widget.userData!['user']['name'] as String;
+        if (name.isNotEmpty) return name;
+      }
+      // Fallback ke field name langsung
+      if (widget.userData!['name'] != null) {
+        final name = widget.userData!['name'] as String;
+        if (name.isNotEmpty) return name;
+      }
+    }
+    
+    // Prioritas ketiga: gunakan data global dari SharedPreferences
+    if (_globalUserName != null && _globalUserName!.isNotEmpty) {
+      return _globalUserName!;
+    }
+    
+    // Fallback terakhir
+    return 'User';
+  }
+
+  String _getRealUserInitials() {
+    final name = _getRealUserName();
+    if (name == 'User') {
+      // Gunakan parameter userInitials atau global initials sebagai fallback
+      return widget.userInitials ?? _globalUserInitials ?? 'U';
+    }
+    
+    final nameParts = name.trim().split(' ').where((p) => p.isNotEmpty).toList();
+    String initials = '';
+    
+    if (nameParts.isNotEmpty) {
+      initials += nameParts[0][0];
+      if (nameParts.length > 1) {
+        initials += nameParts[nameParts.length - 1][0];
+      }
+    }
+    
+    return initials.isNotEmpty ? initials.toUpperCase() : (widget.userInitials ?? _globalUserInitials ?? 'U');
   }
 }
