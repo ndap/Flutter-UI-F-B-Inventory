@@ -298,66 +298,55 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  // Mobile Layout (Stacked)
+  // Mobile Layout (scrollable with illustration at the bottom)
   Widget _buildMobileLayout() {
-    // Menggunakan Stack agar ilustrasi "tanganBawah.png" selalu berada di
-    // bagian bawah layar. SingleChildScrollView menjadi layer di atasnya.
-    return Stack(
-      children: [
-        // Ilustrasi fixed di bagian bawah
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Image.asset(
-            'assets/tanganBawah.png',
-            height: 150,
-            fit: BoxFit.contain,
-          ),
-        ),
-        // Konten scrollable
-        SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-            child: Column(
-              children: [
-                // Logo
-                Container(
-                  height: 160,
-                  width: 160,
-                  padding: const EdgeInsets.all(16),
-                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
-                ),
-
-                const SizedBox(height: 40),
-
-                // Login Form Container
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(25),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.grey.withOpacity(0.08),
-                        spreadRadius: 5,
-                        blurRadius: 15,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: _buildEnhancedLoginForm(),
-                ),
-
-                const SizedBox(
-                  height: 200,
-                ), // tambahkan ruang agar konten tidak tertutup ilustrasi
-              ],
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        child: Column(
+          children: [
+            // Logo
+            Container(
+              height: 160,
+              width: 160,
+              padding: const EdgeInsets.all(16),
+              child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
             ),
-          ),
+
+            const SizedBox(height: 40),
+
+            // Login Form Container
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.08),
+                    spreadRadius: 5,
+                    blurRadius: 15,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: _buildEnhancedLoginForm(),
+            ),
+
+            const SizedBox(height: 40),
+
+            // Illustration placed at the very bottom and scrolls with the content
+            Image.asset(
+              'assets/tanganBawah.png',
+              height: 150,
+              fit: BoxFit.contain,
+            ),
+
+            const SizedBox(height: 20), // Extra padding at the bottom
+          ],
         ),
-      ],
+      ),
     );
   }
 

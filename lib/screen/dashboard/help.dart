@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../widgets/dashboard/sidebar.dart';
+import '../../widgets/dashboard/top_nav_bar.dart';
+import '../../widgets/dashboard/mobile_drawer.dart';
+import '../../utils/responsive.dart';
 
 class HelpPage extends StatefulWidget {
   const HelpPage({super.key});
@@ -13,116 +16,92 @@ class _HelpPageState extends State<HelpPage> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        bool isDesktop = constraints.maxWidth > 1024;
-        bool isMobile = constraints.maxWidth <= 768;
-        bool showSidebar = isDesktop;
+    final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
 
-        return Scaffold(
-          key: _scaffoldKey,
-          backgroundColor: const Color(0xFFF5F5F5),
-          drawer: !showSidebar ? const Sidebar(currentRoute: '/help') : null,
-          body: SafeArea(
-            child: Row(
-              children: [
-                // Sidebar - only show on desktop
-                if (showSidebar) const Sidebar(currentRoute: '/help'),
-
-                // Main Content
-                Expanded(
-                  child: Column(
-                    children: [
-                      // Top Navigation Bar
-                      _buildTopNavBar(!showSidebar),
-
-                      // Page Content
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.all(isMobile ? 16 : 24),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Page Title
-                              const Text(
-                                'Help & Support',
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF333333),
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-
-                              // Dummy Content
-                              _buildDummyContent(),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : const Color(0xFFF5F5F5),
+      drawer: isMobile || isTablet ? const MobileDrawer() : null,
+      body: Responsive(
+        mobile: _buildMobileLayout(),
+        tablet: _buildTabletLayout(),
+        desktop: _buildDesktopLayout(),
+      ),
     );
   }
 
-  Widget _buildTopNavBar(bool showMenuButton) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withAlpha(25),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 1),
+  Widget _buildMobileLayout() {
+    return Column(
+      children: [
+        TopNavBar(
+          isMobile: true,
+          scaffoldKey: _scaffoldKey,
+          showMenuButton: true,
+        ),
+        Expanded(child: _buildHelpContent(true, false)),
+      ],
+    );
+  }
+
+  Widget _buildTabletLayout() {
+    return Column(
+      children: [
+        TopNavBar(
+          isMobile: false,
+          scaffoldKey: _scaffoldKey,
+          showMenuButton: true,
+        ),
+        Expanded(child: _buildHelpContent(false, true)),
+      ],
+    );
+  }
+
+  Widget _buildDesktopLayout() {
+    return Row(
+      children: [
+        const Sidebar(currentRoute: '/help'),
+        Expanded(
+          child: Column(
+            children: [
+              TopNavBar(
+                isMobile: false,
+                scaffoldKey: _scaffoldKey,
+                showMenuButton: false,
+              ),
+              Expanded(child: _buildHelpContent(false, false)),
+            ],
           ),
-        ],
-      ),
-      child: Row(
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHelpContent(bool isMobile, bool isTablet) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (showMenuButton)
-            IconButton(
-              icon: const Icon(Icons.menu),
-              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-            ),
-          const Expanded(
-            child: Text(
-              'Help & Support Center',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF333333),
-              ),
+          // Page Title
+          Text(
+            'Help & Support',
+            style: TextStyle(
+              fontSize: isMobile ? 24 : 28,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF333333),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
-          ),
-          const SizedBox(width: 8),
-          CircleAvatar(
-            backgroundColor: Colors.pink,
-            radius: 18,
-            child: const Text(
-              'JD',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-          ),
+          const SizedBox(height: 24),
+
+          // Dummy Content
+          _buildDummyContent(),
         ],
       ),
     );
   }
+
+
 
   Widget _buildDummyContent() {
     return Column(
