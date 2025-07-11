@@ -729,6 +729,25 @@ class _DirectPurchaseDetailDialogState
     );
   }
 
+  Widget _buildItemList(List<DirectPurchaseItem> items) {
+  return ListView.builder(
+    shrinkWrap: true,
+    itemCount: items.length,
+    itemBuilder: (context, index) {
+      final item = items[index];
+      return ListTile(
+        title: Text(item.itemName),
+        subtitle: Text('${item.quantity} ${item.unit}'),
+        trailing: Text(NumberFormat.currency(
+          locale: 'id_ID',
+          symbol: 'Rp ',
+          decimalDigits: 0,
+        ).format(double.tryParse(item.unitPrice) ?? 0)),
+      );
+    },
+  );
+}
+
   Widget _buildItemCard(item) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -739,38 +758,66 @@ class _DirectPurchaseDetailDialogState
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            Text(
-              item.itemName,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-                color: Color(0xFF111827),
+            // Unit di pojok kanan atas
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE91E63),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  item.unit ?? '-',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  maxLines: 1,
+                ),
               ),
             ),
-            if (item.description.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                item.description,
-                style: const TextStyle(color: Color(0xFF6B7280)),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Row(
+            // Konten utama
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildChip('Qty: ${item.quantity}'),
-                const SizedBox(width: 8),
-                _buildChip(
-                  'Harga: ${NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ').format(double.tryParse(item.unitPrice) ?? 0)}',
+                const SizedBox(height: 2), // beri jarak agar tidak ketumpuk unit
+                Text(
+                  item.itemName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: Color(0xFF111827),
+                  ),
                 ),
+                if (item.description.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    item.description,
+                    style: const TextStyle(color: Color(0xFF6B7280)),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildChip('Qty: ${item.quantity}'),
+                    const SizedBox(width: 8),
+                    _buildChip(
+                      'Harga: ${NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ').format(double.tryParse(item.unitPrice) ?? 0)}',
+                    ),
+                  ],
+                ),
+                if (item.purchaseProof != null) ...[
+                  const SizedBox(height: 12),
+                  _buildProofButton(item.purchaseProof!),
+                ],
               ],
             ),
-            if (item.purchaseProof != null) ...[
-              const SizedBox(height: 12),
-              _buildProofButton(item.purchaseProof!),
-            ],
           ],
         ),
       ),
@@ -784,7 +831,7 @@ class _DirectPurchaseDetailDialogState
         onPressed: () {
           final url = purchaseProof.startsWith('http')
               ? purchaseProof
-              : 'http://192.168.1.22:8000/storage/$purchaseProof';
+              : 'http://192.168.1.7:8000/storage/$purchaseProof';
           _showImageDialog(url);
         },
         icon: const Icon(Icons.image, size: 18),
