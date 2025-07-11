@@ -7,6 +7,10 @@ import 'package:http/http.dart' as http;
 import '../../api.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../widgets/dashboard/top_nav_bar.dart';
+import '../../widgets/dashboard/sidebar.dart';
+import '../../widgets/dashboard/mobile_drawer.dart';
+import '../../utils/responsive.dart';
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});
@@ -22,6 +26,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   final TextEditingController _phoneController = TextEditingController();
   File? _imageFile;
   final ImagePicker _picker = ImagePicker();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   bool _isLoading = true;
   bool _isSaving = false;
@@ -565,59 +570,98 @@ ImageProvider? _getProfileImage() {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.of(context).size.width < 600;
-    final bool isTablet = MediaQuery.of(context).size.width >= 600 && MediaQuery.of(context).size.width < 1200;
+    final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
 
     return Scaffold(
-      appBar: isMobile
-          ? AppBar(
-              title: const Text('Account & Settings'),
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              elevation: 0,
-            )
-          : null,
-      body: SafeArea(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Container(
-                color: const Color(0xFFF5F5F5),
-                padding: EdgeInsets.all(isMobile ? 16 : 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!isMobile)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 24),
-                        child: Text(
-                          'Account & Settings',
-                          style: TextStyle(
-                            fontSize: isTablet ? 24 : 28,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF333333),
-                          ),
-                        ),
-                      ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildProfileInformationCard(isMobile, isTablet),
-                            const SizedBox(height: 24),
-                            // ...password card, etc...
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      key: _scaffoldKey,
+      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
+      drawer: isMobile || isTablet ? const MobileDrawer() : null,
+      body: Responsive(
+        mobile: _buildMobileLayout(),
+        tablet: _buildTabletLayout(),
+        desktop: _buildDesktopLayout(),
+      ),
+    );
+  }
+
+  Widget _buildMobileLayout() {
+    return Column(
+      children: [
+        TopNavBar(
+          isMobile: true,
+          scaffoldKey: _scaffoldKey,
+          showMenuButton: true,
+        ),
+        Expanded(child: _buildAccountContent(true, false)),
+      ],
+    );
+  }
+
+  Widget _buildTabletLayout() {
+    return Column(
+      children: [
+        TopNavBar(
+          isMobile: false,
+          scaffoldKey: _scaffoldKey,
+          showMenuButton: true,
+        ),
+        Expanded(child: _buildAccountContent(false, true)),
+      ],
+    );
+  }
+
+  Widget _buildDesktopLayout() {
+    return Row(
+      children: [
+        const Sidebar(),
+        Expanded(
+          child: Column(
+            children: [
+              TopNavBar(
+                isMobile: false,
+                scaffoldKey: _scaffoldKey,
+                showMenuButton: false,
+              ),
+              Expanded(child: _buildAccountContent(false, false)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAccountContent(bool isMobile, bool isTablet) {
+    return Container(
+      color: const Color(0xFFF5F5F5),
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Text(
+              'Account & Settings',
+              style: TextStyle(
+                fontSize: isMobile ? 24 : (isTablet ? 24 : 28),
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF333333),
               ),
             ),
-          ],
-        ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildProfileInformationCard(isMobile, isTablet),
+                  const SizedBox(height: 24),
+                  // ...password card, etc...
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
