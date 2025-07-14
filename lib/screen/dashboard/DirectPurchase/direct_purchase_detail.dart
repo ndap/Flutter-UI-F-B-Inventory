@@ -831,7 +831,7 @@ class _DirectPurchaseDetailDialogState
         onPressed: () {
           final url = purchaseProof.startsWith('http')
               ? purchaseProof
-              : 'http://192.168.1.7:8000/storage/$purchaseProof';
+              : 'http://192.168.1.20:8000/storage/$purchaseProof';
           _showImageDialog(url);
         },
         icon: const Icon(Icons.image, size: 18),
