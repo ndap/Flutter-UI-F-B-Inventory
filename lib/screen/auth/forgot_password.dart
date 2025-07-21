@@ -38,9 +38,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       final response = await http.post(
         Uri.parse('$baseUrl/forgot-password'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': _emailController.text,
-        }),
+        body: jsonEncode({'email': _emailController.text}),
       );
 
       setState(() {
@@ -53,7 +51,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         if (mounted) {
           _showCustomAlert(
             title: 'Reset Code Sent',
-            message: data['message'] ?? 'A 4-digit reset code has been sent to your email address. Please check your inbox.',
+            message:
+                data['message'] ??
+                'A 4-digit reset code has been sent to your email address. Please check your inbox.',
             isError: false,
             onOkPressed: () {
               Navigator.of(context).pop(); // Close dialog
@@ -70,7 +70,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         if (mounted) {
           _showCustomAlert(
             title: 'Request Failed',
-            message: data['message'] ?? 'Failed to send reset code. Please check your email address and try again.',
+            message:
+                data['message'] ??
+                'Failed to send reset code. Please check your email address and try again.',
             isError: true,
           );
         }
@@ -79,11 +81,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       setState(() {
         _isLoading = false;
       });
-      
+
       if (mounted) {
         _showCustomAlert(
           title: 'Connection Error',
-          message: 'Unable to connect to the server. Please check your internet connection and try again.',
+          message:
+              'Unable to connect to the server. Please check your internet connection and try again.',
           isError: true,
         );
       }
@@ -192,7 +195,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                             ),
                             elevation: 0,
                           ),
-                          onPressed: onOkPressed ??
+                          onPressed:
+                              onOkPressed ??
                               () {
                                 Navigator.of(context).pop();
                               },
@@ -267,7 +271,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Center(
-              child: SingleChildScrollView(child: _buildEnhancedForgotPasswordForm()),
+              child: SingleChildScrollView(
+                child: _buildEnhancedForgotPasswordForm(),
+              ),
             ),
           ),
         ),
@@ -418,7 +424,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 if (value == null || value.isEmpty) {
                   return 'Please enter your email address';
                 }
-                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                if (!RegExp(
+                  r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                ).hasMatch(value)) {
                   return 'Please enter a valid email address';
                 }
                 return null;

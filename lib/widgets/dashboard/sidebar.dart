@@ -743,46 +743,391 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     final rootContext = context; // Simpan context root di sini
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: const Text('Konfirmasi Logout'),
-          content: const Text('Apakah Anda yakin ingin keluar dari aplikasi?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text('Batal', style: TextStyle(color: Colors.grey[600])),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.of(context).pop();
-                final success = await _logoutUser();
-                if (success && mounted) {
-                  // Gunakan rootContext di sini!
-                  Navigator.of(
-                    rootContext,
-                    rootNavigator: true,
-                  ).pushNamedAndRemoveUntil('/login', (route) => false);
-                } else if (mounted) {
-                  ScaffoldMessenger.of(rootContext).showSnackBar(
-                    const SnackBar(
-                      content: Text('Logout gagal. Silakan coba lagi.'),
-                    ),
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text(
-                'Logout',
-                style: TextStyle(color: Colors.white),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // Determine device type based on screen width
+            final screenWidth = constraints.maxWidth;
+            final isMobile = screenWidth < 600;
+            final isTablet = screenWidth >= 600 && screenWidth < 1024;
+            final isDesktop = screenWidth >= 1024;
+            
+            // Responsive values
+            final dialogWidth = isMobile 
+                ? screenWidth * 0.9 
+                : isTablet 
+                    ? 400.0 
+                    : 450.0;
+            
+            final iconSize = isMobile ? 70.0 : isTablet ? 75.0 : 80.0;
+            final iconInnerSize = isMobile ? 35.0 : isTablet ? 37.0 : 40.0;
+            final titleFontSize = isMobile ? 20.0 : isTablet ? 21.0 : 22.0;
+            final contentFontSize = isMobile ? 14.0 : isTablet ? 15.0 : 16.0;
+            final buttonHeight = isMobile ? 45.0 : isTablet ? 48.0 : 50.0;
+            final buttonFontSize = isMobile ? 14.0 : isTablet ? 15.0 : 16.0;
+            final padding = isMobile ? 20.0 : isTablet ? 22.0 : 24.0;
+            final borderRadius = isMobile ? 16.0 : isTablet ? 18.0 : 20.0;
+            final buttonBorderRadius = isMobile ? 10.0 : isTablet ? 11.0 : 12.0;
+            
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(borderRadius),
               ),
-            ),
-          ],
+              elevation: 16,
+              child: Container(
+                width: dialogWidth,
+                constraints: BoxConstraints(
+                  maxWidth: dialogWidth,
+                  maxHeight: isMobile ? constraints.maxHeight * 0.8 : double.infinity,
+                ),
+                padding: EdgeInsets.all(padding),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(borderRadius),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white,
+                      Colors.grey.shade50,
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: isMobile ? 15 : 20,
+                      offset: Offset(0, isMobile ? 8 : 10),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Icon dengan animasi
+                    Container(
+                      width: iconSize,
+                      height: iconSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.red.shade400,
+                            Colors.red.shade600,
+                          ],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.red.withOpacity(0.3),
+                            blurRadius: isMobile ? 12 : 15,
+                            offset: Offset(0, isMobile ? 4 : 5),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.logout_rounded,
+                        color: Colors.white,
+                        size: iconInnerSize,
+                      ),
+                    ),
+                    SizedBox(height: isMobile ? 20 : isTablet ? 22 : 24),
+                    
+                    // Title
+                    Text(
+                      'Konfirmasi Logout',
+                      style: TextStyle(
+                        fontSize: titleFontSize,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF2D3748),
+                        letterSpacing: 0.5,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: isMobile ? 10 : 12),
+                    
+                    // Content
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 8.0 : 0.0,
+                      ),
+                      child: Text(
+                        'Apakah Anda yakin ingin keluar dari aplikasi?',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: contentFontSize,
+                          color: Colors.grey.shade600,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: isMobile ? 28 : isTablet ? 30 : 32),
+                    
+                    // Action buttons
+                    isMobile
+                        ? Column(
+                            children: [
+                              // Cancel button (full width on mobile)
+                              SizedBox(
+                                width: double.infinity,
+                                height: buttonHeight,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    border: Border.all(
+                                      color: Colors.grey.shade300,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      onTap: () => Navigator.of(context).pop(),
+                                      child: Center(
+                                        child: Text(
+                                          'Batal',
+                                          style: TextStyle(
+                                            fontSize: buttonFontSize,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.grey.shade700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              
+                              // Logout button (full width on mobile)
+                              SizedBox(
+                                width: double.infinity,
+                                height: buttonHeight,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Colors.red.shade500,
+                                        Colors.red.shade600,
+                                      ],
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.red.withOpacity(0.3),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      onTap: () => _handleLogout(rootContext),
+                                      child: Center(
+                                        child: Text(
+                                          'Logout',
+                                          style: TextStyle(
+                                            fontSize: buttonFontSize,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              // Cancel button (side by side on tablet/desktop)
+                              Expanded(
+                                child: Container(
+                                  height: buttonHeight,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    border: Border.all(
+                                      color: Colors.grey.shade300,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      onTap: () => Navigator.of(context).pop(),
+                                      child: Center(
+                                        child: Text(
+                                          'Batal',
+                                          style: TextStyle(
+                                            fontSize: buttonFontSize,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.grey.shade700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: isMobile ? 12 : 16),
+                              
+                              // Logout button
+                              Expanded(
+                                child: Container(
+                                  height: buttonHeight,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Colors.red.shade500,
+                                        Colors.red.shade600,
+                                      ],
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.red.withOpacity(0.3),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      onTap: () => _handleLogout(rootContext),
+                                      child: Center(
+                                        child: Text(
+                                          'Logout',
+                                          style: TextStyle(
+                                            fontSize: buttonFontSize,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
+  }
+  
+  Future<void> _handleLogout(BuildContext rootContext) async {
+    Navigator.of(rootContext).pop();
+    
+    // Show loading indicator
+    showDialog(
+      context: rootContext,
+      barrierDismissible: false,
+      builder: (context) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final isMobile = constraints.maxWidth < 600;
+            final loadingSize = isMobile ? 24.0 : 28.0;
+            final fontSize = isMobile ? 14.0 : 16.0;
+            final padding = isMobile ? 16.0 : 20.0;
+            
+            return Center(
+              child: Container(
+                padding: EdgeInsets.all(padding),
+                margin: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 32 : 0,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: loadingSize,
+                      height: loadingSize,
+                      child: const CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFFD23F8D),
+                        ),
+                        strokeWidth: 3,
+                      ),
+                    ),
+                    SizedBox(height: isMobile ? 12 : 16),
+                    Text(
+                      'Logging out...',
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: fontSize,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    
+    final success = await _logoutUser();
+    
+    // Close loading dialog
+    if (mounted) {
+      Navigator.of(rootContext).pop();
+    }
+    
+    if (success && mounted) {
+      // Gunakan rootContext di sini!
+      Navigator.of(
+        rootContext,
+        rootNavigator: true,
+      ).pushNamedAndRemoveUntil('/login', (route) => false);
+    } else if (mounted) {
+      ScaffoldMessenger.of(rootContext).showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: Colors.white,
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Logout gagal. Silakan coba lagi.',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.red.shade600,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+    }
   }
 
   Future<bool> _logoutUser() async {

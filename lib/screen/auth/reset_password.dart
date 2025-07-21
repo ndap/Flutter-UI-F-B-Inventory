@@ -8,11 +8,11 @@ import '../../api.dart';
 class ResetPasswordPage extends StatefulWidget {
   final String email;
   final String token;
-  
+
   const ResetPasswordPage({
-    super.key, 
-    required this.email, 
-    required this.token
+    super.key,
+    required this.email,
+    required this.token,
   });
 
   @override
@@ -20,11 +20,11 @@ class ResetPasswordPage extends StatefulWidget {
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
-
   final String baseUrl = Api.baseUrl; // Use the base URL from your API config
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
@@ -94,7 +94,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       setState(() {
         _isLoading = false;
       });
-      
+
       if (mounted) {
         _showCustomAlert(
           'Connection Error',
@@ -107,7 +107,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     }
   }
 
-  void _showCustomAlert(String title, String message, IconData icon, Color color, VoidCallback? onOk) {
+  void _showCustomAlert(
+    String title,
+    String message,
+    IconData icon,
+    Color color,
+    VoidCallback? onOk,
+  ) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -126,11 +132,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   color: color.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 48,
-                ),
+                child: Icon(icon, color: color, size: 48),
               ),
               const SizedBox(height: 20),
               Text(
@@ -172,10 +174,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   },
                   child: const Text(
                     'OK',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -237,7 +236,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Center(
-              child: SingleChildScrollView(child: _buildEnhancedResetPasswordForm()),
+              child: SingleChildScrollView(
+                child: _buildEnhancedResetPasswordForm(),
+              ),
             ),
           ),
         ),
@@ -402,7 +403,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 if (value.length < 8) {
                   return 'Password must be at least 8 characters';
                 }
-                if (!RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)').hasMatch(value)) {
+                if (!RegExp(
+                  r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)',
+                ).hasMatch(value)) {
                   return 'Password must contain uppercase, lowercase and number';
                 }
                 return null;
@@ -430,7 +433,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                    _obscureConfirmPassword
+                        ? Icons.visibility_off
+                        : Icons.visibility,
                     color: Colors.grey[600],
                   ),
                   onPressed: () {
@@ -514,9 +519,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       ..onTap = () {
                         Navigator.pushAndRemoveUntil(
                           context,
-                          MaterialPageRoute(
-                            builder: (_) => const LoginPage(),
-                          ),
+                          MaterialPageRoute(builder: (_) => const LoginPage()),
                           (route) => false,
                         );
                       },
