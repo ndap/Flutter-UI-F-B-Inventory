@@ -9,7 +9,7 @@ import '../../api.dart';
 
 class VerifyTokenPage extends StatefulWidget {
   final String email;
-  
+
   const VerifyTokenPage({super.key, required this.email});
 
   @override
@@ -80,7 +80,8 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
         if (mounted) {
           _showCustomAlert(
             title: 'Token Verified',
-            message: 'Your reset code has been verified successfully. You can now create a new password.',
+            message:
+                'Your reset code has been verified successfully. You can now create a new password.',
             isError: false,
             onOkPressed: () {
               Navigator.of(context).pop(); // Close dialog
@@ -102,7 +103,9 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
         if (mounted) {
           _showCustomAlert(
             title: 'Invalid Code',
-            message: data['message'] ?? 'The code you entered is invalid or has expired. Please check and try again.',
+            message:
+                data['message'] ??
+                'The code you entered is invalid or has expired. Please check and try again.',
             isError: true,
           );
         }
@@ -112,11 +115,12 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
       setState(() {
         _isLoading = false;
       });
-      
+
       if (mounted) {
         _showCustomAlert(
           title: 'Connection Error',
-          message: 'Unable to verify the code. Please check your internet connection and try again.',
+          message:
+              'Unable to verify the code. Please check your internet connection and try again.',
           isError: true,
         );
       }
@@ -225,7 +229,8 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                             ),
                             elevation: 0,
                           ),
-                          onPressed: onOkPressed ??
+                          onPressed:
+                              onOkPressed ??
                               () {
                                 Navigator.of(context).pop();
                               },
@@ -300,7 +305,9 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Center(
-              child: SingleChildScrollView(child: _buildEnhancedVerifyTokenForm()),
+              child: SingleChildScrollView(
+                child: _buildEnhancedVerifyTokenForm(),
+              ),
             ),
           ),
         ),
@@ -435,10 +442,10 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 color: _tokenController.text.isEmpty
                     ? Colors.grey.withOpacity(0.1)
                     : _isTokenValid
-                        ? Colors.green.withOpacity(0.5)
-                        : _tokenController.text.isNotEmpty
-                            ? Colors.red.withOpacity(0.5)
-                            : Colors.grey.withOpacity(0.1),
+                    ? Colors.green.withOpacity(0.5)
+                    : _tokenController.text.isNotEmpty
+                    ? Colors.red.withOpacity(0.5)
+                    : Colors.grey.withOpacity(0.1),
                 width: _tokenController.text.isNotEmpty ? 2 : 1,
               ),
               boxShadow: _isTokenValid
@@ -467,70 +474,68 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 letterSpacing: 8,
               ),
               onChanged: (value) {
-                  // Haptic feedback on each digit entry
-                  if (value.isNotEmpty) {
-                    HapticFeedback.lightImpact();
-                  }
-                  
-                  setState(() {
-                    _isTokenValid = value.length == 4 && RegExp(r'^[0-9]+$').hasMatch(value);
+                // Haptic feedback on each digit entry
+                if (value.isNotEmpty) {
+                  HapticFeedback.lightImpact();
+                }
+
+                setState(() {
+                  _isTokenValid =
+                      value.length == 4 && RegExp(r'^[0-9]+$').hasMatch(value);
+                });
+
+                // Haptic feedback when token is complete and valid
+                if (_isTokenValid) {
+                  HapticFeedback.mediumImpact();
+                }
+
+                // Auto-submit when 4 digits are entered and valid
+                if (_isTokenValid && _formKey.currentState!.validate()) {
+                  // Small delay to show the complete input before submitting
+                  Future.delayed(const Duration(milliseconds: 500), () {
+                    if (!_isLoading && _tokenController.text.length == 4) {
+                      _verifyToken();
+                    }
                   });
-                  
-                  // Haptic feedback when token is complete and valid
-                  if (_isTokenValid) {
-                    HapticFeedback.mediumImpact();
-                  }
-                  
-                  // Auto-submit when 4 digits are entered and valid
-                  if (_isTokenValid && _formKey.currentState!.validate()) {
-                    // Small delay to show the complete input before submitting
-                    Future.delayed(const Duration(milliseconds: 500), () {
-                      if (!_isLoading && _tokenController.text.length == 4) {
-                        _verifyToken();
-                      }
-                    });
-                  }
-                },
+                }
+              },
               decoration: InputDecoration(
-                  labelText: '4-Digit Code',
-                  hintText: '0000',
-                  hintStyle: TextStyle(
-                    color: Colors.grey[300],
-                    letterSpacing: 8,
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.security,
-                    color: Color(0xFFD23F8D),
-                  ),
-                  suffixIcon: _tokenController.text.isNotEmpty
-                       ? Row(
-                           mainAxisSize: MainAxisSize.min,
-                           children: [
-                             Icon(
-                               _isTokenValid ? Icons.check_circle : Icons.error,
-                               color: _isTokenValid ? Colors.green : Colors.red,
-                             ),
-                             const SizedBox(width: 8),
-                             GestureDetector(
-                               onTap: _clearToken,
-                               child: Icon(
-                                 Icons.clear,
-                                 color: Colors.grey[600],
-                                 size: 20,
-                               ),
-                             ),
-                             const SizedBox(width: 8),
-                           ],
-                         )
-                       : null,
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 15,
-                  ),
-                  labelStyle: TextStyle(color: Colors.grey[600]),
-                  counterText: '',
+                labelText: '4-Digit Code',
+                hintText: '0000',
+                hintStyle: TextStyle(color: Colors.grey[300], letterSpacing: 8),
+                prefixIcon: const Icon(
+                  Icons.security,
+                  color: Color(0xFFD23F8D),
                 ),
+                suffixIcon: _tokenController.text.isNotEmpty
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _isTokenValid ? Icons.check_circle : Icons.error,
+                            color: _isTokenValid ? Colors.green : Colors.red,
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: _clearToken,
+                            child: Icon(
+                              Icons.clear,
+                              color: Colors.grey[600],
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 15,
+                ),
+                labelStyle: TextStyle(color: Colors.grey[600]),
+                counterText: '',
+              ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Please enter the verification code';
@@ -572,7 +577,9 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         ),
                         SizedBox(width: 10),
