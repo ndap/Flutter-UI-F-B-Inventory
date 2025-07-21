@@ -216,7 +216,7 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  item.unit ?? '-',
+                  item.unit,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,

@@ -36,7 +36,6 @@ class TopNavBar extends StatefulWidget {
 }
 
 class _TopNavBarState extends State<TopNavBar> {
-  Map<String, dynamic>? _globalUserData;
   String? _globalUserName;
   String? _globalUserInitials;
   String? _globalProfilePictureUrl;
@@ -55,7 +54,6 @@ class _TopNavBarState extends State<TopNavBar> {
       if (userDataString != null) {
         final userData = jsonDecode(userDataString);
         setState(() {
-          _globalUserData = userData;
           
           // Extract user name from different possible structures
           if (userData['user'] != null && userData['user']['name'] != null) {

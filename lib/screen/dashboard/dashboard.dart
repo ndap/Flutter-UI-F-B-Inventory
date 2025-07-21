@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/task_card.dart';
-import '../../widgets/dashboard/item_list.dart';
 import '../../widgets/dashboard/top_nav_bar.dart';
 import '../../services/direct_purchase_service.dart';
 import '../../models/direct_purchase.dart';
@@ -23,9 +22,15 @@ class _DashboardPageState extends State<DashboardPage>
   // Selected category for mobile item list
   String _selectedCategory = 'All Items';
   
+  // Selected tab for desktop item list
+  String _selectedDesktopTab = 'Direct Purchase';
+  
   // Direct Purchase data
   List<DirectPurchase> _directPurchases = [];
   bool _isLoadingDirectPurchases = false;
+  
+  // Expanded rows for desktop table
+  Set<String> _expandedRows = <String>{};
 
   @override
   void initState() {
@@ -152,6 +157,38 @@ class _DashboardPageState extends State<DashboardPage>
     ];
   }
 
+  // Sample data for PO items
+  List<Map<String, dynamic>> _getSamplePOItems() {
+    return [
+      {
+        'name': 'Office Supplies',
+        'quantity': 10,
+        'price': 'Rp 500,000',
+      },
+      {
+        'name': 'Computer Equipment',
+        'quantity': 2,
+        'price': 'Rp 4,000,000',
+      },
+    ];
+  }
+
+  // Sample data for Transfer items
+  List<Map<String, dynamic>> _getSampleTransferItems() {
+    return [
+      {
+        'name': 'Inventory Stock A',
+        'quantity': 50,
+        'price': 'Rp 2,500,000',
+      },
+      {
+        'name': 'Inventory Stock B',
+        'quantity': 25,
+        'price': 'Rp 1,700,000',
+      },
+    ];
+  }
+
   // Sample PO data
   List<Map<String, dynamic>> _getSamplePOData() {
     return [
@@ -162,6 +199,9 @@ class _DashboardPageState extends State<DashboardPage>
         'amount': 'Rp 8,500,000',
         'status': 'Pending',
         'type': 'Purchase Order',
+        'notes': 'Urgent order for office supplies',
+        'expenseType': 'Operational',
+        'items': _getSamplePOItems(),
       },
       {
         'id': 'PO-2024-002',
@@ -170,6 +210,9 @@ class _DashboardPageState extends State<DashboardPage>
         'amount': 'Rp 12,000,000',
         'status': 'Approved',
         'type': 'Purchase Order',
+        'notes': 'Regular monthly procurement',
+        'expenseType': 'Maintenance',
+        'items': _getSamplePOItems(),
       },
       {
         'id': 'PO-2024-003',
@@ -178,6 +221,9 @@ class _DashboardPageState extends State<DashboardPage>
         'amount': 'Rp 6,750,000',
         'status': 'Rejected',
         'type': 'Purchase Order',
+        'notes': 'Equipment upgrade project',
+        'expenseType': 'Capital',
+        'items': _getSamplePOItems(),
       },
     ];
   }
@@ -188,26 +234,35 @@ class _DashboardPageState extends State<DashboardPage>
       {
         'id': 'TO-2024-001',
         'date': '2024-03-16',
-        'destination': 'HAUS Surabaya',
+        'supplier': 'HAUS Surabaya',
         'amount': 'Rp 4,200,000',
         'status': 'Pending',
         'type': 'Transfer Out',
+        'notes': 'Monthly stock redistribution',
+        'expenseType': 'Inventory',
+        'items': _getSampleTransferItems(),
       },
       {
         'id': 'TO-2024-002',
         'date': '2024-03-15',
-        'destination': 'HAUS Bandung',
+        'supplier': 'HAUS Bandung',
         'amount': 'Rp 7,800,000',
         'status': 'Approved',
         'type': 'Transfer Out',
+        'notes': 'Emergency stock transfer',
+        'expenseType': 'Operational',
+        'items': _getSampleTransferItems(),
       },
       {
         'id': 'TO-2024-003',
         'date': '2024-03-14',
-        'destination': 'HAUS Medan',
+        'supplier': 'HAUS Medan',
         'amount': 'Rp 3,500,000',
         'status': 'In Transit',
         'type': 'Transfer Out',
+        'notes': 'Quarterly inventory balance',
+        'expenseType': 'Inventory',
+        'items': _getSampleTransferItems(),
       },
     ];
   }
@@ -419,40 +474,46 @@ class _DashboardPageState extends State<DashboardPage>
 
   // Desktop item list with all types (DP, PO, Transfer Out)
   Widget _buildDesktopItemList() {
-    // Combine all data
-    final allItems = <Map<String, dynamic>>[];
+    // Get data based on selected tab
+    List<Map<String, dynamic>> currentItems = [];
     
-    // Add Direct Purchase data
-    for (final dp in _directPurchases) {
-      allItems.add({
-        'id': dp.no ?? 'DP-${dp.id}',
-        'date': dp.getFormattedPurchaseDate(),
-        'supplier': dp.supplier,
-        'amount': dp.getFormattedTotalAmount(),
-        'status': dp.status,
-        'type': 'Direct Purchase',
-        'icon': Icons.local_mall_outlined,
-        'color': const Color(0xFF8B5CF6),
-      });
+    switch (_selectedDesktopTab) {
+      case 'Direct Purchase':
+        currentItems = _directPurchases.map((dp) => {
+          'id': dp.no ?? 'DP-${dp.id}',
+          'date': dp.getFormattedPurchaseDate(),
+          'supplier': dp.supplier,
+          'amount': dp.getFormattedTotalAmount(),
+          'status': dp.status,
+          'type': 'Direct Purchase',
+          'icon': Icons.local_mall_outlined,
+          'color': const Color(0xFF8B5CF6),
+          'notes': dp.notes,
+          'expenseType': dp.expenseType,
+          'items': dp.items,
+        }).toList();
+        break;
+      case 'Purchase Order':
+        currentItems = _getSamplePOData().map((po) => {
+          ...po,
+          'icon': Icons.shopping_cart_outlined,
+          'color': const Color(0xFF3B82F6),
+          'notes': 'Purchase order for operational needs',
+          'expenseType': 'Operational',
+          'items': _getSamplePOItems(),
+        }).toList();
+        break;
+      case 'Transfer Out':
+        currentItems = _getSampleTransferOutData().map((to) => {
+          ...to,
+          'icon': Icons.swap_horiz_outlined,
+          'color': const Color(0xFF10B981),
+        }).toList();
+        break;
     }
     
-    // Add PO data
-    allItems.addAll(_getSamplePOData().map((po) => {
-      ...po,
-      'icon': Icons.shopping_cart_outlined,
-      'color': const Color(0xFF3B82F6),
-    }));
-    
-    // Add Transfer Out data
-    allItems.addAll(_getSampleTransferOutData().map((to) => {
-      ...to,
-      'supplier': to['destination'], // Use destination as supplier for consistency
-      'icon': Icons.swap_horiz_outlined,
-      'color': const Color(0xFF10B981),
-    }));
-    
     // Sort by date (newest first)
-    allItems.sort((a, b) => b['date'].compareTo(a['date']));
+    currentItems.sort((a, b) => b['date'].compareTo(a['date']));
     
     return Container(
       decoration: BoxDecoration(
@@ -505,15 +566,34 @@ class _DashboardPageState extends State<DashboardPage>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Open Item List',
+                          'Open Item Listsssss',
                           style: TextStyle(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF1E293B),
                           ),
                         ),
                         Text(
-                          '${allItems.length} items pending action',
+                          '${currentItems.length} ${_selectedDesktopTab.toLowerCase()} items',
                           style: const TextStyle(
                             fontSize: 14,
                             color: Color(0xFF64748B),
@@ -535,6 +615,8 @@ class _DashboardPageState extends State<DashboardPage>
                             strokeWidth: 2,
                             color: Color(0xFFE91E63),
                           ),
+
+                          
                         ),
                       ),
                     ElevatedButton.icon(
@@ -562,10 +644,10 @@ class _DashboardPageState extends State<DashboardPage>
           ),
           
           // Enhanced Table
-          _buildEnhancedOpenItemTable(allItems),
+          _buildEnhancedOpenItemTable(currentItems),
           
           // Enhanced Footer
-          if (allItems.isNotEmpty)
+          if (currentItems.isNotEmpty)
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
@@ -580,14 +662,14 @@ class _DashboardPageState extends State<DashboardPage>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Showing ${allItems.take(10).length} of ${allItems.length} items',
+                    'Showing ${currentItems.take(10).length} of ${currentItems.length} items',
                     style: const TextStyle(
                       fontSize: 14,
                       color: Color(0xFF6B7280),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  if (allItems.length > 10)
+                  if (currentItems.length > 10)
                     ElevatedButton(
                       onPressed: () {
                         // Navigate to full list
@@ -623,12 +705,9 @@ class _DashboardPageState extends State<DashboardPage>
     return _buildTabularOpenItemList(items);
   }
 
-  // Build tabular open item list similar to the image
+  // Build tabular open item list with expandable rows
   Widget _buildTabularOpenItemList(List<Map<String, dynamic>> items) {
-    // Filter PO items for display
-    final poItems = items.where((item) => item['type'] == 'Purchase Order').toList();
-    
-    if (_isLoadingDirectPurchases) {
+    if (_isLoadingDirectPurchases && _selectedDesktopTab == 'Direct Purchase') {
       return Container(
         height: 500,
         child: const Center(
@@ -714,11 +793,11 @@ class _DashboardPageState extends State<DashboardPage>
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
               children: [
-                _buildTabButton('PO', true),
+                _buildFunctionalTabButton('Direct Purchase'),
                 const SizedBox(width: 8),
-                _buildTabButton('Direct Purchase', false),
+                _buildFunctionalTabButton('Purchase Order'),
                 const SizedBox(width: 8),
-                _buildTabButton('Transfer Out', false),
+                _buildFunctionalTabButton('Transfer Out'),
               ],
             ),
           ),
@@ -738,19 +817,30 @@ class _DashboardPageState extends State<DashboardPage>
             child: Row(
               children: [
                 const Expanded(
+                  flex: 1,
+                  child: Text(
+                    '',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ),
+                Expanded(
                   flex: 3,
                   child: Row(
                     children: [
                       Text(
-                        'PO Number',
-                        style: TextStyle(
+                        _getTableHeaderTitle(),
+                        style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                           color: Color(0xFF374151),
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(
+                      const SizedBox(width: 4),
+                      const Icon(
                         Icons.unfold_more,
                         size: 14,
                         color: Color(0xFF9CA3AF),
@@ -779,20 +869,20 @@ class _DashboardPageState extends State<DashboardPage>
                     ],
                   ),
                 ),
-                const Expanded(
+                Expanded(
                   flex: 3,
                   child: Row(
                     children: [
                       Text(
-                        'Supplier',
-                        style: TextStyle(
+                        _getSupplierHeaderTitle(),
+                        style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                           color: Color(0xFF374151),
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(
+                      const SizedBox(width: 4),
+                      const Icon(
                         Icons.unfold_more,
                         size: 14,
                         color: Color(0xFF9CA3AF),
@@ -836,117 +926,139 @@ class _DashboardPageState extends State<DashboardPage>
             ),
           ),
 
-        // Table Rows
-          // Table Rows
+          // Expandable Table Rows
           Container(
-            height: 300,
+            constraints: const BoxConstraints(maxHeight: 600),
             child: ListView.builder(
-              itemCount: poItems.take(4).length,
+              shrinkWrap: true,
+              itemCount: items.take(10).length,
               itemBuilder: (context, index) {
-                final item = poItems[index];
-                final isLastItem = index == poItems.take(4).length - 1;
+                final item = items[index];
+                final itemId = item['id'] as String? ?? 'unknown_${index}';
+                final isExpanded = _expandedRows.contains(itemId);
+                final isLastItem = index == items.take(10).length - 1;
 
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isLastItem
-                            ? Colors.transparent
-                            : const Color(0xFFE5E7EB),
-                        width: 1,
+                return Column(
+                  children: [
+                    // Main Row
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border(
+                          bottom: BorderSide(
+                            color: (isLastItem && !isExpanded)
+                                ? Colors.transparent
+                                : const Color(0xFFE5E7EB),
+                            width: 1,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          // Expand/Collapse Button
+                          Expanded(
+                            flex: 1,
+                            child: IconButton(
+                              onPressed: () {
+                                setState(() {
+                                  if (isExpanded) {
+                                    _expandedRows.remove(itemId);
+                                  } else {
+                                    _expandedRows.add(itemId);
+                                  }
+                                });
+                              },
+                              icon: Icon(
+                                isExpanded
+                                    ? Icons.keyboard_arrow_down
+                                    : Icons.keyboard_arrow_right,
+                                size: 20,
+                                color: const Color(0xFF6B7280),
+                              ),
+                              style: IconButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(24, 24),
+                              ),
+                            ),
+                          ),
+                          // ID/Number
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              itemId,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF374151),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          // Date
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              item['date'] as String? ?? 'N/A',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF6B7280),
+                              ),
+                            ),
+                          ),
+                          // Supplier/Destination
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              item['supplier'] as String? ?? 'N/A',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF6B7280),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // Status
+                          Expanded(
+                            flex: 2,
+                            child: _buildStatusChip(item['status'] as String? ?? 'Unknown'),
+                          ),
+                          // Action
+                          Expanded(
+                            flex: 2,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                _showItemDetails(item);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFE91E63),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                              child: const Text(
+                                'Detail',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      // PO Number
-                      Expanded(
-                        flex: 3,
-                        child: Text(
-                          item['id'],
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF374151),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      // Date
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          item['date'],
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF6B7280),
-                          ),
-                        ),
-                      ),
-                      // Supplier
-                      Expanded(
-                        flex: 3,
-                        child: Text(
-                          item['supplier'],
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF6B7280),
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      // Status
-                      Expanded(
-                        flex: 2,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Text(
-                            'Open',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFFD97706),
-                              fontWeight: FontWeight.w600,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                      // Action
-                      Expanded(
-                        flex: 2,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE91E63),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'Detail',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    // Expanded Details
+                    if (isExpanded) _buildExpandedDetails(item),
+                  ],
                 );
               },
             ),
@@ -1573,7 +1685,7 @@ class _DashboardPageState extends State<DashboardPage>
                   child: InkWell(
                     onTap: () {
                       setState(() {
-                        _selectedCategory = category['name'] as String;
+                        _selectedCategory = category['name'] as String? ?? 'Unknown';
                       });
                     },
                     borderRadius: BorderRadius.circular(12),
@@ -1613,7 +1725,7 @@ class _DashboardPageState extends State<DashboardPage>
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            category['name'] as String,
+                            category['name'] as String? ?? 'Unknown',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -2604,7 +2716,296 @@ class _DashboardPageState extends State<DashboardPage>
     // Navigator.push(context, MaterialPageRoute(builder: (context) => TransferOutPage()));
   }
 
-  // Tab button widget for the open item list
+  // Helper methods for improved desktop table
+  String _getTableHeaderTitle() {
+    switch (_selectedDesktopTab) {
+      case 'Direct Purchase':
+        return 'DP Number';
+      case 'Purchase Order':
+        return 'PO Number';
+      case 'Transfer Out':
+        return 'TO Number';
+      default:
+        return 'Number';
+    }
+  }
+
+  String _getSupplierHeaderTitle() {
+    switch (_selectedDesktopTab) {
+      case 'Transfer Out':
+        return 'Destination';
+      default:
+        return 'Supplier';
+    }
+  }
+
+  // Functional tab button with state management
+  Widget _buildFunctionalTabButton(String title) {
+    final isActive = _selectedDesktopTab == title;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedDesktopTab = title;
+          _expandedRows.clear(); // Clear expanded rows when switching tabs
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFFE91E63) : const Color(0xFFF8F9FA),
+          borderRadius: BorderRadius.circular(8),
+          border: isActive ? null : Border.all(
+            color: const Color(0xFFE5E7EB),
+          ),
+        ),
+        child: Text(
+          title,
+          style: TextStyle(
+            fontSize: 14,
+            color: isActive ? Colors.white : const Color(0xFF6B7280),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Build status chip with appropriate colors
+  Widget _buildStatusChip(String status) {
+    Color statusColor;
+    Color statusBgColor;
+    
+    switch (status.toLowerCase()) {
+      case 'approved':
+        statusColor = const Color(0xFF16A34A);
+        statusBgColor = const Color(0xFFF0FDF4);
+        break;
+      case 'rejected':
+        statusColor = const Color(0xFFDC2626);
+        statusBgColor = const Color(0xFFFEF2F2);
+        break;
+      case 'pending':
+        statusColor = const Color(0xFFD97706);
+        statusBgColor = const Color(0xFFFEF3C7);
+        break;
+      case 'in transit':
+        statusColor = const Color(0xFF3B82F6);
+        statusBgColor = const Color(0xFFEFF6FF);
+        break;
+      default:
+        statusColor = const Color(0xFF6B7280);
+        statusBgColor = const Color(0xFFF3F4F6);
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: statusBgColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(
+          fontSize: 12,
+          color: statusColor,
+          fontWeight: FontWeight.w600,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  // Build expanded details section
+  Widget _buildExpandedDetails(Map<String, dynamic> item) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        color: Color(0xFFF8F9FA),
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Left Column
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildDetailRow('Type', item['type'] as String? ?? 'N/A'),
+                    const SizedBox(height: 12),
+                    _buildDetailRow('Amount', item['amount'] as String? ?? 'N/A'),
+                    const SizedBox(height: 12),
+                    _buildDetailRow('Expense Type', item['expenseType'] as String? ?? 'N/A'),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 32),
+              // Right Column
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildDetailRow('Notes', item['notes'] as String? ?? 'No notes'),
+                    const SizedBox(height: 12),
+                    _buildDetailRow('Created', item['date'] as String? ?? 'N/A'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if ((item['items'] as List?)?.isNotEmpty == true) ...[
+            const SizedBox(height: 20),
+            const Text(
+              'Items:',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF374151),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: Column(
+                children: (item['items'] as List).take(3).map<Widget>((itemDetail) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            itemDetail['name'] ?? 'Item',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF374151),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            'Qty: ${itemDetail['quantity'] ?? 1}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF6B7280),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            itemDetail['price'] ?? 'N/A',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF374151),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            textAlign: TextAlign.right,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 100,
+          child: Text(
+            '$label:',
+            style: const TextStyle(
+              fontSize: 13,
+              color: Color(0xFF6B7280),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Color(0xFF374151),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Show item details dialog
+  void _showItemDetails(Map<String, dynamic> item) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('${item['type']} Details'),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildDetailRow('ID', item['id'] as String? ?? 'N/A'),
+                const SizedBox(height: 12),
+                _buildDetailRow('Date', item['date'] as String? ?? 'N/A'),
+                const SizedBox(height: 12),
+                _buildDetailRow(_getSupplierHeaderTitle(), item['supplier'] as String? ?? 'N/A'),
+                const SizedBox(height: 12),
+                _buildDetailRow('Amount', item['amount'] as String? ?? 'N/A'),
+                const SizedBox(height: 12),
+                _buildDetailRow('Status', item['status'] as String? ?? 'Unknown'),
+                if (item['notes'] != null) ...[
+                  const SizedBox(height: 12),
+                  _buildDetailRow('Notes', item['notes'] as String? ?? 'No notes'),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                // Add edit functionality here
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+              ),
+              child: const Text('Edit'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Legacy tab button (keeping for compatibility)
   Widget _buildTabButton(String title, bool isActive) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
