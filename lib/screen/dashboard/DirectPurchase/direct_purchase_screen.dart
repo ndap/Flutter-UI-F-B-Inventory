@@ -52,8 +52,11 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       final purchases = await DirectPurchaseService.getDirectPurchases();
 
       // Sort dari yang terbaru
-      purchases.sort((a, b) =>
-          DateTime.parse(b.purchaseDate).compareTo(DateTime.parse(a.purchaseDate)));
+      purchases.sort(
+        (a, b) => DateTime.parse(
+          b.purchaseDate,
+        ).compareTo(DateTime.parse(a.purchaseDate)),
+      );
 
       if (mounted) {
         setState(() {
@@ -137,48 +140,54 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   }
 
   Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: true,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-        ),
-        Expanded(child: _buildMobileContentWithHeader()),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: true,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+          ),
+          Expanded(child: _buildMobileContentWithHeader()),
+        ],
+      ),
     );
   }
 
   Widget _buildTabletLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: false,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-        ),
-        Expanded(child: _buildDirectPurchaseContent(false, true)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: false,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+          ),
+          Expanded(child: _buildDirectPurchaseContent(false, true)),
+        ],
+      ),
     );
   }
 
   Widget _buildDesktopLayout() {
-    return Row(
-      children: [
-        const Sidebar(),
-        Expanded(
-          child: Column(
-            children: [
-              TopNavBar(
-                isMobile: false,
-                scaffoldKey: _scaffoldKey,
-                showMenuButton: false,
-              ),
-              Expanded(child: _buildDirectPurchaseContent(false, false)),
-            ],
+    return SafeArea(
+      child: Row(
+        children: [
+          const Sidebar(),
+          Expanded(
+            child: Column(
+              children: [
+                TopNavBar(
+                  isMobile: false,
+                  scaffoldKey: _scaffoldKey,
+                  showMenuButton: false,
+                ),
+                Expanded(child: _buildDirectPurchaseContent(false, false)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -273,7 +282,9 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                         indicatorColor: Colors.white,
                         indicatorWeight: 3,
                         indicatorPadding: EdgeInsets.zero,
-                        labelPadding: EdgeInsets.symmetric(horizontal: 12), // tab lebih rapat
+                        labelPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                        ), // tab lebih rapat
                         labelStyle: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -285,7 +296,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                                 const Text('Draft'),
                                 const SizedBox(width: 4),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(12),
@@ -308,7 +322,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                                 const Text('Pending'),
                                 const SizedBox(width: 4),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(12),
@@ -331,7 +348,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                                 const Text('Approved'),
                                 const SizedBox(width: 4),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(12),
@@ -354,7 +374,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                                 const Text('Rejected'),
                                 const SizedBox(width: 4),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(12),
@@ -579,132 +602,136 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     );
   }
 
-  
-Widget _buildEnhancedPurchaseCard(DirectPurchase purchase) {
-  return Container(
-    margin: const EdgeInsets.only(bottom: 16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.05),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    ),
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          showDialog(
-            context: context,
-            builder: (context) =>
-                DirectPurchaseDetailDialog(purchaseId: purchase.id!),
-          );
-        },
+  Widget _buildEnhancedPurchaseCard(DirectPurchase purchase) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            color: Color(0xFF1F2937),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          purchase.supplier,
-                          style: const TextStyle(
-                            color: Color(0xFF6B7280),
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                      Text(
-                        purchase.expenseType,
-                        style: const TextStyle(
-                          color: Color(0xFF9CA3AF),
-                          fontSize: 13,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                      ],
-                    ),
-                  ),
-                  _buildModernStatusBadge(purchase.status),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            showDialog(
+              context: context,
+              builder: (context) =>
+                  DirectPurchaseDetailDialog(purchaseId: purchase.id!),
+            );
+          },
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        _buildInfoColumn(
-                          'Date',
-                          DateFormat('dd MMM').format(DateTime.parse(purchase.purchaseDate)),
-                          Icons.calendar_today_rounded,
-                        ),
-                        const SizedBox(width: 20),
-                        _buildInfoColumn(
-                          'Items',
-                          '${purchase.items.length}',
-                          Icons.inventory_2_rounded,
-                        ),
-                        const Spacer(),
-                        _buildInfoColumn(
-                          'Total',
-                          NumberUtils.formatCurrency(purchase.totalAmount),
-                          Icons.payments_rounded,
-                          isAmount: true,
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'DP-${DateTime.now().year}-${purchase.id?.toString().padLeft(4, '0') ?? '0000'}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            purchase.supplier,
+                            style: const TextStyle(
+                              color: Color(0xFF6B7280),
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            purchase.expenseType,
+                            style: const TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 13,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    _buildModernStatusBadge(purchase.status),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          _buildInfoColumn(
+                            'Date',
+                            DateFormat(
+                              'dd MMM',
+                            ).format(DateTime.parse(purchase.purchaseDate)),
+                            Icons.calendar_today_rounded,
+                          ),
+                          const SizedBox(width: 20),
+                          _buildInfoColumn(
+                            'Items',
+                            '${purchase.items.length}',
+                            Icons.inventory_2_rounded,
+                          ),
+                          const Spacer(),
+                          _buildInfoColumn(
+                            'Total',
+                            NumberUtils.formatCurrency(purchase.totalAmount),
+                            Icons.payments_rounded,
+                            isAmount: true,
+                          ),
+                        ],
+                      ),
 
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Tap to view details',
-                    style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Tap to view details',
+                            style: TextStyle(
+                              color: Colors.grey[500],
+                              fontSize: 12,
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16,
+                            color: Colors.grey[400],
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 16,
-                    color: Colors.grey[400],
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
-            ],
       ),
-    ),
-      ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildInfoColumn(
     String label,
