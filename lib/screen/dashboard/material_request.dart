@@ -103,48 +103,54 @@ class _MaterialRequestPageState extends State<MaterialRequestPage>
   }
 
   Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: true,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true, // Add this parameter
-        ),
-        Expanded(child: _buildMaterialRequestContent(true, false)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: true,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true, // Add this parameter
+          ),
+          Expanded(child: _buildMaterialRequestContent(true, false)),
+        ],
+      ),
     );
   }
 
   Widget _buildTabletLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: false,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true, // Add this parameter
-        ),
-        Expanded(child: _buildMaterialRequestContent(false, true)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: false,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true, // Add this parameter
+          ),
+          Expanded(child: _buildMaterialRequestContent(false, true)),
+        ],
+      ),
     );
   }
 
   Widget _buildDesktopLayout() {
-    return Row(
-      children: [
-        const Sidebar(),
-        Expanded(
-          child: Column(
-            children: [
-              TopNavBar(
-                isMobile: false,
-                scaffoldKey: _scaffoldKey,
-                showMenuButton: false, // Desktop doesn't need menu button
-              ),
-              Expanded(child: _buildMaterialRequestContent(false, false)),
-            ],
+    return SafeArea(
+      child: Row(
+        children: [
+          const Sidebar(),
+          Expanded(
+            child: Column(
+              children: [
+                TopNavBar(
+                  isMobile: false,
+                  scaffoldKey: _scaffoldKey,
+                  showMenuButton: false, // Desktop doesn't need menu button
+                ),
+                Expanded(child: _buildMaterialRequestContent(false, false)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

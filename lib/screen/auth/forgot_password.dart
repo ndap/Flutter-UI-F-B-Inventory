@@ -222,6 +222,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears
       body: SafeArea(
         child: isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
       ),

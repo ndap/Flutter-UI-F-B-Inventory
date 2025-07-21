@@ -46,93 +46,94 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   void _showImageSourceActionSheet() {
-  showModalBottomSheet(
-    context: context,
-    builder: (BuildContext context) {
-      return SafeArea(
-        child: Wrap(
-          children: <Widget>[
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
-              onTap: () {
-                _getImage(ImageSource.gallery);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera),
-              title: const Text('Take a Photo'),
-              onTap: () {
-                _getImage(ImageSource.camera);
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-Future<void> _getImage(ImageSource source) async {
-  final pickedFile = await _picker.pickImage(source: source);
-  if (pickedFile != null) {
-    setState(() {
-      _imageFile = File(pickedFile.path);
-    });
-    _uploadProfilePicture();
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Wrap(
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Choose from Gallery'),
+                onTap: () {
+                  _getImage(ImageSource.gallery);
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Take a Photo'),
+                onTap: () {
+                  _getImage(ImageSource.camera);
+                  Navigator.pop(context);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
-}
 
-Future<void> _uploadProfilePicture() async {
-  if (_imageFile == null) return;
+  Future<void> _getImage(ImageSource source) async {
+    final pickedFile = await _picker.pickImage(source: source);
+    if (pickedFile != null) {
+      setState(() {
+        _imageFile = File(pickedFile.path);
+      });
+      _uploadProfilePicture();
+    }
+  }
 
-  setState(() => _isSaving = true);
+  Future<void> _uploadProfilePicture() async {
+    if (_imageFile == null) return;
 
-  try {
-    final result = await _authService.updateProfilePicture(_imageFile!);
-    if (result['success'] == true) {
+    setState(() => _isSaving = true);
+
+    try {
+      final result = await _authService.updateProfilePicture(_imageFile!);
+      if (result['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile picture updated successfully')),
+        );
+        // Refresh user data to get the new profile picture URL
+        await _loadUserData();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message'] ?? 'Failed to update profile picture',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile picture updated successfully')),
+        SnackBar(content: Text('Error updating profile picture: $e')),
       );
-      // Refresh user data to get the new profile picture URL
-      await _loadUserData();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to update profile picture')),
+    } finally {
+      setState(() => _isSaving = false);
+    }
+  }
+
+  ImageProvider? _getProfileImage() {
+    if (_imageFile != null) {
+      return FileImage(_imageFile!);
+    } else if (_userData != null &&
+        _userData!['user'] != null &&
+        _userData!['user']['profile_picture'] != null) {
+      return CachedNetworkImageProvider(
+        _userData!['user']['profile_picture'],
+        // Add a unique key to force refresh
+        cacheKey: 'profile_${DateTime.now().millisecondsSinceEpoch}',
       );
     }
-  } catch (e) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Error updating profile picture: $e')),
-    );
-  } finally {
-    setState(() => _isSaving = false);
+    return null;
   }
-}
-
-ImageProvider? _getProfileImage() {
-  if (_imageFile != null) {
-    return FileImage(_imageFile!);
-  } else if (_userData != null &&
-      _userData!['user'] != null &&
-      _userData!['user']['profile_picture'] != null) {
-    return CachedNetworkImageProvider(
-      _userData!['user']['profile_picture'],
-      // Add a unique key to force refresh
-      cacheKey: 'profile_${DateTime.now().millisecondsSinceEpoch}',
-    );
-  }
-  return null;
-}
 
   Future<void> _loadOptionsAndUser() async {
     setState(() => _isLoading = true);
-    await Future.wait([
-      _fetchOutletOptions(),
-      _fetchPositionOptions(),
-    ]);
+    await Future.wait([_fetchOutletOptions(), _fetchPositionOptions()]);
     await _loadUserData();
     setState(() => _isLoading = false);
   }
@@ -191,18 +192,21 @@ ImageProvider? _getProfileImage() {
           _employeeIdController.text = user['employee_id'] ?? '';
           _emailController.text = user['email'] ?? '';
           _phoneController.text = user['phone'] ?? '';
-          _selectedOutlet = userData['outlet_name'] ?? user['outlet']?['name'] ?? '';
+          _selectedOutlet =
+              userData['outlet_name'] ?? user['outlet']?['name'] ?? '';
           _selectedPosition = user['position'] ?? '';
         });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['message'] ?? 'Gagal mengambil data profile')),
+          SnackBar(
+            content: Text(result['message'] ?? 'Gagal mengambil data profile'),
+          ),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error loading user data: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error loading user data: $e')));
     }
   }
 
@@ -210,17 +214,18 @@ ImageProvider? _getProfileImage() {
     if (_isSaving) return;
     setState(() => _isSaving = true);
 
-    if (_selectedPosition == null || !_positionOptions.contains(_selectedPosition)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Posisi tidak valid')),
-      );
+    if (_selectedPosition == null ||
+        !_positionOptions.contains(_selectedPosition)) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Posisi tidak valid')));
       setState(() => _isSaving = false);
       return;
     }
     if (_selectedOutlet == null || _selectedOutlet!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Outlet tidak ditemukan')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Outlet tidak ditemukan')));
       setState(() => _isSaving = false);
       return;
     }
@@ -245,13 +250,15 @@ ImageProvider? _getProfileImage() {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['message'] ?? 'Failed to update profile')),
+          SnackBar(
+            content: Text(result['message'] ?? 'Failed to update profile'),
+          ),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error updating profile: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error updating profile: $e')));
     } finally {
       setState(() => _isSaving = false);
     }
@@ -267,75 +274,81 @@ ImageProvider? _getProfileImage() {
   }
 
   Widget _buildProfileInformationCard(bool isMobile, bool isTablet) {
-  return Container(
-    padding: EdgeInsets.all(isMobile ? 16 : 24),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(8),
-      boxShadow: [
-        BoxShadow(
-          color: Color.fromRGBO(0, 0, 0, 0.05),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    ),
-    child: _isLoading
-        ? const Center(child: CircularProgressIndicator(color: Color(0xFFC73480)))
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Profile Information',
-                style: TextStyle(
-                  fontSize: isMobile ? 18 : 20,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF333333),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: _showImageSourceActionSheet,
-                    child: CircleAvatar(
-                      radius: isMobile ? 40 : 50,
-                      backgroundColor: const Color(0xFFC73480),
-                      backgroundImage: _getProfileImage(),
-                      child: _getProfileImage() == null
-                          ? Text(
-                              _getInitials(),
-                              style: TextStyle(
-                                fontSize: isMobile ? 24 : 30,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          : null,
-                    ),
+    return Container(
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFFC73480)),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Profile Information',
+                  style: TextStyle(
+                    fontSize: isMobile ? 18 : 20,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF333333),
                   ),
-                  const SizedBox(width: 16),
-                  TextButton.icon(
-                    onPressed: _showImageSourceActionSheet,
-                    icon: const Icon(Icons.edit, size: 16),
-                    label: const Text('Change Picture'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFC73480),
-                      side: const BorderSide(color: Color(0xFFC73480)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: _showImageSourceActionSheet,
+                      child: CircleAvatar(
+                        radius: isMobile ? 40 : 50,
+                        backgroundColor: const Color(0xFFC73480),
+                        backgroundImage: _getProfileImage(),
+                        child: _getProfileImage() == null
+                            ? Text(
+                                _getInitials(),
+                                style: TextStyle(
+                                  fontSize: isMobile ? 24 : 30,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              )
+                            : null,
                       ),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 16),
+                    TextButton.icon(
+                      onPressed: _showImageSourceActionSheet,
+                      icon: const Icon(Icons.edit, size: 16),
+                      label: const Text('Change Picture'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFC73480),
+                        side: const BorderSide(color: Color(0xFFC73480)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 32),
                 if (isMobile)
                   Column(
                     children: [
                       _buildFormField('Full Name', _fullNameController),
                       const SizedBox(height: 16),
-                      _buildFormField('Employee ID', _employeeIdController, enabled: false),
+                      _buildFormField(
+                        'Employee ID',
+                        _employeeIdController,
+                        enabled: false,
+                      ),
                       const SizedBox(height: 16),
                       _buildFormField('Email', _emailController),
                       const SizedBox(height: 16),
@@ -369,7 +382,11 @@ ImageProvider? _getProfileImage() {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildFormField('Employee ID', _employeeIdController, enabled: false),
+                            _buildFormField(
+                              'Employee ID',
+                              _employeeIdController,
+                              enabled: false,
+                            ),
                             const SizedBox(height: 20),
                             _buildFormField('Phone Number', _phoneController),
                             const SizedBox(height: 20),
@@ -381,7 +398,9 @@ ImageProvider? _getProfileImage() {
                   ),
                 const SizedBox(height: 32),
                 Align(
-                  alignment: isMobile ? Alignment.center : Alignment.centerRight,
+                  alignment: isMobile
+                      ? Alignment.center
+                      : Alignment.centerRight,
                   child: SizedBox(
                     width: isMobile ? double.infinity : null,
                     child: ElevatedButton(
@@ -481,10 +500,12 @@ ImageProvider? _getProfileImage() {
           value: _selectedOutlet != '' ? _selectedOutlet : null,
           items: _outletOptions
               .where((outlet) => outlet['name'] != null)
-              .map((outlet) => DropdownMenuItem<String>(
-                    value: outlet['name'] as String,
-                    child: Text(outlet['name'] as String),
-                  ))
+              .map(
+                (outlet) => DropdownMenuItem<String>(
+                  value: outlet['name'] as String,
+                  child: Text(outlet['name'] as String),
+                ),
+              )
               .toList(),
           onChanged: (val) => setState(() => _selectedOutlet = val),
           decoration: InputDecoration(
@@ -526,10 +547,12 @@ ImageProvider? _getProfileImage() {
         DropdownButtonFormField<String>(
           value: _selectedPosition != '' ? _selectedPosition : null,
           items: _positionOptions
-              .map((pos) => DropdownMenuItem(
-                    value: pos,
-                    child: Text(pos[0].toUpperCase() + pos.substring(1)),
-                  ))
+              .map(
+                (pos) => DropdownMenuItem(
+                  value: pos,
+                  child: Text(pos[0].toUpperCase() + pos.substring(1)),
+                ),
+              )
               .toList(),
           onChanged: (val) => setState(() => _selectedPosition = val),
           decoration: InputDecoration(
@@ -559,7 +582,11 @@ ImageProvider? _getProfileImage() {
     if (_userData == null || _fullNameController.text.trim().isEmpty) {
       return 'U';
     }
-    final nameParts = _fullNameController.text.trim().split(' ').where((p) => p.isNotEmpty).toList();
+    final nameParts = _fullNameController.text
+        .trim()
+        .split(' ')
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (nameParts.length > 1) {
       return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
     } else if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
@@ -586,57 +613,69 @@ ImageProvider? _getProfileImage() {
   }
 
   Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: true,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-          userData: _userData,
-          userName: _fullNameController.text.isNotEmpty ? _fullNameController.text : (_userData?['user']?['name'] ?? _userData?['name']),
-          userInitials: _getInitials(),
-        ),
-        Expanded(child: _buildAccountContent(true, false)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: true,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+            userData: _userData,
+            userName: _fullNameController.text.isNotEmpty
+                ? _fullNameController.text
+                : (_userData?['user']?['name'] ?? _userData?['name']),
+            userInitials: _getInitials(),
+          ),
+          Expanded(child: _buildAccountContent(true, false)),
+        ],
+      ),
     );
   }
 
   Widget _buildTabletLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: false,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-          userData: _userData,
-          userName: _fullNameController.text.isNotEmpty ? _fullNameController.text : (_userData?['user']?['name'] ?? _userData?['name']),
-          userInitials: _getInitials(),
-        ),
-        Expanded(child: _buildAccountContent(false, true)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: false,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+            userData: _userData,
+            userName: _fullNameController.text.isNotEmpty
+                ? _fullNameController.text
+                : (_userData?['user']?['name'] ?? _userData?['name']),
+            userInitials: _getInitials(),
+          ),
+          Expanded(child: _buildAccountContent(false, true)),
+        ],
+      ),
     );
   }
 
   Widget _buildDesktopLayout() {
-    return Row(
-      children: [
-        const Sidebar(),
-        Expanded(
-          child: Column(
-            children: [
-              TopNavBar(
-                isMobile: false,
-                scaffoldKey: _scaffoldKey,
-                showMenuButton: false,
-                userData: _userData,
-                userName: _fullNameController.text.isNotEmpty ? _fullNameController.text : (_userData?['user']?['name'] ?? _userData?['name']),
-                userInitials: _getInitials(),
-              ),
-              Expanded(child: _buildAccountContent(false, false)),
-            ],
+    return SafeArea(
+      child: Row(
+        children: [
+          const Sidebar(),
+          Expanded(
+            child: Column(
+              children: [
+                TopNavBar(
+                  isMobile: false,
+                  scaffoldKey: _scaffoldKey,
+                  showMenuButton: false,
+                  userData: _userData,
+                  userName: _fullNameController.text.isNotEmpty
+                      ? _fullNameController.text
+                      : (_userData?['user']?['name'] ?? _userData?['name']),
+                  userInitials: _getInitials(),
+                ),
+                Expanded(child: _buildAccountContent(false, false)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

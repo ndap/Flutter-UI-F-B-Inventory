@@ -71,48 +71,54 @@ class _GRPOScreenState extends State<GRPOScreen>
   }
 
   Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: true,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-        ),
-        Expanded(child: _buildMobileContentWithHeader()),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: true,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+          ),
+          Expanded(child: _buildMobileContentWithHeader()),
+        ],
+      ),
     );
   }
 
   Widget _buildTabletLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: false,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-        ),
-        Expanded(child: _buildGRPOContent(false, true)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: false,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+          ),
+          Expanded(child: _buildGRPOContent(false, true)),
+        ],
+      ),
     );
   }
 
   Widget _buildDesktopLayout() {
-    return Row(
-      children: [
-        const Sidebar(),
-        Expanded(
-          child: Column(
-            children: [
-              TopNavBar(
-                isMobile: false,
-                scaffoldKey: _scaffoldKey,
-                showMenuButton: false,
-              ),
-              Expanded(child: _buildGRPOContent(false, false)),
-            ],
+    return SafeArea(
+      child: Row(
+        children: [
+          const Sidebar(),
+          Expanded(
+            child: Column(
+              children: [
+                TopNavBar(
+                  isMobile: false,
+                  scaffoldKey: _scaffoldKey,
+                  showMenuButton: false,
+                ),
+                Expanded(child: _buildGRPOContent(false, false)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -159,7 +165,9 @@ class _GRPOScreenState extends State<GRPOScreen>
               int receivedCount = 0;
               if (snapshot.hasData) {
                 pendingCount = snapshot.data!
-                    .where((po) => po.status == 'shipping' || po.status == 'pending')
+                    .where(
+                      (po) => po.status == 'shipping' || po.status == 'pending',
+                    )
                     .length;
                 receivedCount = snapshot.data!
                     .where((po) => po.status == 'received')
@@ -188,7 +196,10 @@ class _GRPOScreenState extends State<GRPOScreen>
                       return Center(child: Text('Error: ${snapshot.error}'));
                     }
                     final poList = (snapshot.data ?? [])
-                        .where((po) => po.status == 'shipping' || po.status == 'pending')
+                        .where(
+                          (po) =>
+                              po.status == 'shipping' || po.status == 'pending',
+                        )
                         .toList();
                     if (poList.isEmpty) {
                       return const Center(child: Text('Tidak ada PO Pending.'));
@@ -198,15 +209,21 @@ class _GRPOScreenState extends State<GRPOScreen>
                       itemBuilder: (context, index) {
                         final po = poList[index];
                         return Card(
-                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                           elevation: 2,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
                             onTap: () {
                               showDialog(
                                 context: context,
-                                builder: (context) => GRPODetailDialog(purchaseOrder: po),
+                                builder: (context) =>
+                                    GRPODetailDialog(purchaseOrder: po),
                               );
                             },
                             child: Padding(
@@ -219,7 +236,8 @@ class _GRPOScreenState extends State<GRPOScreen>
                                     children: [
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               po.noPo,
@@ -241,45 +259,62 @@ class _GRPOScreenState extends State<GRPOScreen>
                                         ),
                                       ),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 6,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: () {
                                             switch (po.status.toLowerCase()) {
                                               case 'pending':
                                                 return Colors.orange.shade100;
                                               case 'shipping':
-                                                return const Color(0xFFFEF3C7); // kuning muda
+                                                return const Color(
+                                                  0xFFFEF3C7,
+                                                ); // kuning muda
                                               case 'received':
                                                 return Colors.green.shade100;
                                               default:
                                                 return Colors.grey.shade200;
                                             }
                                           }(),
-                                          borderRadius: BorderRadius.circular(20),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
                                         ),
                                         child: Row(
                                           children: [
                                             Icon(
                                               () {
-                                                switch (po.status.toLowerCase()) {
+                                                switch (po.status
+                                                    .toLowerCase()) {
                                                   case 'pending':
                                                     return Icons.more_horiz;
                                                   case 'shipping':
-                                                    return Icons.pending_rounded;
+                                                    return Icons
+                                                        .pending_rounded;
                                                   case 'received':
-                                                    return Icons.check_circle_outline;
+                                                    return Icons
+                                                        .check_circle_outline;
                                                   default:
                                                     return Icons.help_outline;
                                                 }
                                               }(),
                                               color: () {
-                                                switch (po.status.toLowerCase()) {
+                                                switch (po.status
+                                                    .toLowerCase()) {
                                                   case 'pending':
-                                                    return const Color(0xFFE09100);
+                                                    return const Color(
+                                                      0xFFE09100,
+                                                    );
                                                   case 'shipping':
-                                                    return const Color(0xFFD97706); // kuning tua
+                                                    return const Color(
+                                                      0xFFD97706,
+                                                    ); // kuning tua
                                                   case 'received':
-                                                    return Colors.green.shade800;
+                                                    return Colors
+                                                        .green
+                                                        .shade800;
                                                   default:
                                                     return Colors.grey;
                                                 }
@@ -291,13 +326,20 @@ class _GRPOScreenState extends State<GRPOScreen>
                                               po.status.toUpperCase(),
                                               style: TextStyle(
                                                 color: () {
-                                                  switch (po.status.toLowerCase()) {
+                                                  switch (po.status
+                                                      .toLowerCase()) {
                                                     case 'pending':
-                                                      return Colors.orange.shade800;
+                                                      return Colors
+                                                          .orange
+                                                          .shade800;
                                                     case 'shipping':
-                                                      return const Color(0xFFD97706); // kuning tua
+                                                      return const Color(
+                                                        0xFFD97706,
+                                                      ); // kuning tua
                                                     case 'received':
-                                                      return Colors.green.shade800;
+                                                      return Colors
+                                                          .green
+                                                          .shade800;
                                                     default:
                                                       return Colors.grey;
                                                   }
@@ -314,27 +356,41 @@ class _GRPOScreenState extends State<GRPOScreen>
                                   const SizedBox(height: 16),
                                   // Info Section
                                   Container(
-                                    width: double.infinity, // Pastikan lebar penuh!
+                                    width: double
+                                        .infinity, // Pastikan lebar penuh!
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFF9FAFB),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                      horizontal: 12,
+                                    ),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         // Date
                                         Column(
                                           children: [
-                                            const Icon(Icons.calendar_today, size: 18, color: Color(0xFF6B7280)),
+                                            const Icon(
+                                              Icons.calendar_today,
+                                              size: 18,
+                                              color: Color(0xFF6B7280),
+                                            ),
                                             const SizedBox(height: 4),
                                             Text(
                                               'Date',
-                                              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                color: Color(0xFF6B7280),
+                                              ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              DateFormat('dd MMM').format(DateTime.parse(po.date)),
+                                              DateFormat(
+                                                'dd MMM',
+                                              ).format(DateTime.parse(po.date)),
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 15,
@@ -343,15 +399,24 @@ class _GRPOScreenState extends State<GRPOScreen>
                                             ),
                                           ],
                                         ),
-                                        const SizedBox(width: 60), // Lebar jarak
+                                        const SizedBox(
+                                          width: 60,
+                                        ), // Lebar jarak
                                         // Items
                                         Column(
                                           children: [
-                                            const Icon(Icons.inventory_2, size: 18, color: Color(0xFF6B7280)),
+                                            const Icon(
+                                              Icons.inventory_2,
+                                              size: 18,
+                                              color: Color(0xFF6B7280),
+                                            ),
                                             const SizedBox(height: 4),
                                             Text(
                                               'Items',
-                                              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                color: Color(0xFF6B7280),
+                                              ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
@@ -371,13 +436,16 @@ class _GRPOScreenState extends State<GRPOScreen>
                                   // Tap to view details
                                   Text(
                                     'Tap to view details',
-                                    style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF6B7280),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                          );
+                        );
                       },
                     );
                   },
@@ -396,21 +464,34 @@ class _GRPOScreenState extends State<GRPOScreen>
                         .where((po) => po.status == 'received')
                         .toList();
                     if (poList.isEmpty) {
-                      return const Center(child: Text('Tidak ada PO Received.'));
+                      return const Center(
+                        child: Text('Tidak ada PO Received.'),
+                      );
                     }
                     return ListView.builder(
                       itemCount: poList.length,
                       itemBuilder: (context, index) {
                         final po = poList[index];
                         return Card(
-                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           child: ExpansionTile(
                             title: Text(po.noPo),
                             subtitle: Text('${po.supplier} • ${po.date}'),
-                            trailing: Text(po.status, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            trailing: Text(
+                              po.status,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             children: [
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -419,12 +500,23 @@ class _GRPOScreenState extends State<GRPOScreen>
                                     Text('Supplier: ${po.supplier}'),
                                     Text('Status: ${po.status}'),
                                     const SizedBox(height: 8),
-                                    const Text('Daftar Item:', style: TextStyle(fontWeight: FontWeight.bold)),
-                                    ...po.items.map((item) => ListTile(
-                                      title: Text(item.itemName),
-                                      subtitle: Text('Kode: ${item.itemCode}'),
-                                      trailing: Text('${item.qty} ${item.unit}'),
-                                    )),
+                                    const Text(
+                                      'Daftar Item:',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    ...po.items.map(
+                                      (item) => ListTile(
+                                        title: Text(item.itemName),
+                                        subtitle: Text(
+                                          'Kode: ${item.itemCode}',
+                                        ),
+                                        trailing: Text(
+                                          '${item.qty} ${item.unit}',
+                                        ),
+                                      ),
+                                    ),
                                     const SizedBox(height: 8),
                                     Align(
                                       alignment: Alignment.centerRight,
@@ -432,16 +524,23 @@ class _GRPOScreenState extends State<GRPOScreen>
                                         icon: const Icon(Icons.info_outline),
                                         label: const Text('Detail'),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFFE91E63),
+                                          backgroundColor: const Color(
+                                            0xFFE91E63,
+                                          ),
                                           foregroundColor: Colors.white,
                                           shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         onPressed: () {
                                           showDialog(
                                             context: context,
-                                            builder: (context) => GRPODetailDialog(purchaseOrder: po),
+                                            builder: (context) =>
+                                                GRPODetailDialog(
+                                                  purchaseOrder: po,
+                                                ),
                                           );
                                         },
                                       ),
@@ -667,15 +766,21 @@ class _GRPOScreenState extends State<GRPOScreen>
                         final po = pendingPO[index];
                         return Card(
                           color: Colors.white,
-                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                           elevation: 2,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
                             onTap: () {
                               showDialog(
                                 context: context,
-                                builder: (context) => GRPODetailDialog(purchaseOrder: po),
+                                builder: (context) =>
+                                    GRPODetailDialog(purchaseOrder: po),
                               );
                             },
                             child: Padding(
@@ -688,7 +793,8 @@ class _GRPOScreenState extends State<GRPOScreen>
                                     children: [
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               po.noPo,
@@ -710,45 +816,62 @@ class _GRPOScreenState extends State<GRPOScreen>
                                         ),
                                       ),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 6,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: () {
                                             switch (po.status.toLowerCase()) {
                                               case 'pending':
                                                 return Colors.orange.shade100;
                                               case 'shipping':
-                                                return const Color(0xFFFEF3C7); // kuning muda
+                                                return const Color(
+                                                  0xFFFEF3C7,
+                                                ); // kuning muda
                                               case 'received':
                                                 return Colors.green.shade100;
                                               default:
                                                 return Colors.grey.shade200;
                                             }
                                           }(),
-                                          borderRadius: BorderRadius.circular(20),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
                                         ),
                                         child: Row(
                                           children: [
                                             Icon(
                                               () {
-                                                switch (po.status.toLowerCase()) {
+                                                switch (po.status
+                                                    .toLowerCase()) {
                                                   case 'pending':
                                                     return Icons.more_horiz;
                                                   case 'shipping':
-                                                    return Icons.pending_rounded;
+                                                    return Icons
+                                                        .pending_rounded;
                                                   case 'received':
-                                                    return Icons.check_circle_outline;
+                                                    return Icons
+                                                        .check_circle_outline;
                                                   default:
                                                     return Icons.help_outline;
                                                 }
                                               }(),
                                               color: () {
-                                                switch (po.status.toLowerCase()) {
+                                                switch (po.status
+                                                    .toLowerCase()) {
                                                   case 'pending':
-                                                    return const Color(0xFFE09100);
+                                                    return const Color(
+                                                      0xFFE09100,
+                                                    );
                                                   case 'shipping':
-                                                    return const Color(0xFFD97706); // kuning tua
+                                                    return const Color(
+                                                      0xFFD97706,
+                                                    ); // kuning tua
                                                   case 'received':
-                                                    return Colors.green.shade800;
+                                                    return Colors
+                                                        .green
+                                                        .shade800;
                                                   default:
                                                     return Colors.grey;
                                                 }
@@ -760,13 +883,20 @@ class _GRPOScreenState extends State<GRPOScreen>
                                               po.status.toUpperCase(),
                                               style: TextStyle(
                                                 color: () {
-                                                  switch (po.status.toLowerCase()) {
+                                                  switch (po.status
+                                                      .toLowerCase()) {
                                                     case 'pending':
-                                                      return Colors.orange.shade800;
+                                                      return Colors
+                                                          .orange
+                                                          .shade800;
                                                     case 'shipping':
-                                                      return const Color(0xFFD97706); // kuning tua
+                                                      return const Color(
+                                                        0xFFD97706,
+                                                      ); // kuning tua
                                                     case 'received':
-                                                      return Colors.green.shade800;
+                                                      return Colors
+                                                          .green
+                                                          .shade800;
                                                     default:
                                                       return Colors.grey;
                                                   }
@@ -783,27 +913,41 @@ class _GRPOScreenState extends State<GRPOScreen>
                                   const SizedBox(height: 16),
                                   // Info Section
                                   Container(
-                                    width: double.infinity, // Pastikan lebar penuh!
+                                    width: double
+                                        .infinity, // Pastikan lebar penuh!
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFF9FAFB),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                      horizontal: 12,
+                                    ),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         // Date
                                         Column(
                                           children: [
-                                            const Icon(Icons.calendar_today, size: 18, color: Color(0xFF6B7280)),
+                                            const Icon(
+                                              Icons.calendar_today,
+                                              size: 18,
+                                              color: Color(0xFF6B7280),
+                                            ),
                                             const SizedBox(height: 4),
                                             Text(
                                               'Date',
-                                              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                color: Color(0xFF6B7280),
+                                              ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              DateFormat('dd MMM').format(DateTime.parse(po.date)),
+                                              DateFormat(
+                                                'dd MMM',
+                                              ).format(DateTime.parse(po.date)),
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 15,
@@ -812,15 +956,24 @@ class _GRPOScreenState extends State<GRPOScreen>
                                             ),
                                           ],
                                         ),
-                                        const SizedBox(width: 60), // Lebar jarak
+                                        const SizedBox(
+                                          width: 60,
+                                        ), // Lebar jarak
                                         // Items
                                         Column(
                                           children: [
-                                            const Icon(Icons.inventory_2, size: 18, color: Color(0xFF6B7280)),
+                                            const Icon(
+                                              Icons.inventory_2,
+                                              size: 18,
+                                              color: Color(0xFF6B7280),
+                                            ),
                                             const SizedBox(height: 4),
                                             Text(
                                               'Items',
-                                              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                color: Color(0xFF6B7280),
+                                              ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
@@ -840,13 +993,16 @@ class _GRPOScreenState extends State<GRPOScreen>
                                   // Tap to view details
                                   Text(
                                     'Tap to view details',
-                                    style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF6B7280),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                          );
+                        );
                       },
                     ),
               // Received Tab
@@ -857,14 +1013,25 @@ class _GRPOScreenState extends State<GRPOScreen>
                       itemBuilder: (context, index) {
                         final po = receivedPO[index];
                         return Card(
-                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           child: ExpansionTile(
                             title: Text(po.noPo),
                             subtitle: Text('${po.supplier} • ${po.date}'),
-                            trailing: Text(po.status, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            trailing: Text(
+                              po.status,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             children: [
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -873,12 +1040,23 @@ class _GRPOScreenState extends State<GRPOScreen>
                                     Text('Supplier: ${po.supplier}'),
                                     Text('Status: ${po.status}'),
                                     const SizedBox(height: 8),
-                                    const Text('Daftar Item:', style: TextStyle(fontWeight: FontWeight.bold)),
-                                    ...po.items.map((item) => ListTile(
-                                      title: Text(item.itemName),
-                                      subtitle: Text('Kode: ${item.itemCode}'),
-                                      trailing: Text('${item.qty} ${item.unit}'),
-                                    )),
+                                    const Text(
+                                      'Daftar Item:',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    ...po.items.map(
+                                      (item) => ListTile(
+                                        title: Text(item.itemName),
+                                        subtitle: Text(
+                                          'Kode: ${item.itemCode}',
+                                        ),
+                                        trailing: Text(
+                                          '${item.qty} ${item.unit}',
+                                        ),
+                                      ),
+                                    ),
                                     const SizedBox(height: 8),
                                     Align(
                                       alignment: Alignment.centerRight,
@@ -886,16 +1064,23 @@ class _GRPOScreenState extends State<GRPOScreen>
                                         icon: const Icon(Icons.info_outline),
                                         label: const Text('Detail'),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFFE91E63),
+                                          backgroundColor: const Color(
+                                            0xFFE91E63,
+                                          ),
                                           foregroundColor: Colors.white,
                                           shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                         ),
                                         onPressed: () {
                                           showDialog(
                                             context: context,
-                                            builder: (context) => GRPODetailDialog(purchaseOrder: po),
+                                            builder: (context) =>
+                                                GRPODetailDialog(
+                                                  purchaseOrder: po,
+                                                ),
                                           );
                                         },
                                       ),
@@ -915,4 +1100,3 @@ class _GRPOScreenState extends State<GRPOScreen>
     );
   }
 }
-

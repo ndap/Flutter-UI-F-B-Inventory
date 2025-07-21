@@ -27,7 +27,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   // Tambahkan variabel untuk menyimpan data user
   Map<String, dynamic>? _userData;
-  
 
   @override
   void initState() {
@@ -682,14 +681,16 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                 CircleAvatar(
                   backgroundColor: Theme.of(context).primaryColor,
                   radius: 18,
-                  backgroundImage: _userData != null &&
+                  backgroundImage:
+                      _userData != null &&
                           _userData!['profile_picture'] != null &&
                           (_userData!['profile_picture'] as String).isNotEmpty
                       ? NetworkImage(_userData!['profile_picture'])
                       : null,
-                  child: _userData != null &&
+                  child:
+                      _userData != null &&
                           (_userData!['profile_picture'] == null ||
-                           (_userData!['profile_picture'] as String).isEmpty)
+                              (_userData!['profile_picture'] as String).isEmpty)
                       ? Text(
                           _getInitials(_userData!['name'] ?? ''),
                           style: const TextStyle(
@@ -714,8 +715,13 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                         ),
                       ),
                       Text(
-                        _userData != null ? _userData!['position'] ?? 'Position' : 'Position',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        _userData != null
+                            ? _userData!['position'] ?? 'Position'
+                            : 'Position',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
                       ),
                     ],
                   ),
@@ -755,8 +761,10 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                 final success = await _logoutUser();
                 if (success && mounted) {
                   // Gunakan rootContext di sini!
-                  Navigator.of(rootContext, rootNavigator: true)
-                      .pushNamedAndRemoveUntil('/login', (route) => false);
+                  Navigator.of(
+                    rootContext,
+                    rootNavigator: true,
+                  ).pushNamedAndRemoveUntil('/login', (route) => false);
                 } else if (mounted) {
                   ScaffoldMessenger.of(rootContext).showSnackBar(
                     const SnackBar(
@@ -805,31 +813,35 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   }
 
   Future<void> _loadUserData() async {
-  final prefs = await SharedPreferences.getInstance();
-  final userString = prefs.getString('user');
-  final profilePicture = prefs.getString('profile_picture');
-  final position = prefs.getString('position'); // jika Anda simpan posisi secara terpisah
+    final prefs = await SharedPreferences.getInstance();
+    final userString = prefs.getString('user');
+    final profilePicture = prefs.getString('profile_picture');
+    final position = prefs.getString(
+      'position',
+    ); // jika Anda simpan posisi secara terpisah
 
-  setState(() {
-    if (userString != null) {
-      _userData = json.decode(userString);
+    setState(() {
+      if (userString != null) {
+        _userData = json.decode(userString);
 
-      // Ambil profile_picture dari SharedPreferences jika ada, jika tidak fallback ke user
-      if (profilePicture != null && profilePicture.isNotEmpty) {
-        _userData!['profile_picture'] = profilePicture;
-      } else if (_userData!['profile_picture'] == null && _userData!['user']?['profile_picture'] != null) {
-        _userData!['profile_picture'] = _userData!['user']['profile_picture'];
+        // Ambil profile_picture dari SharedPreferences jika ada, jika tidak fallback ke user
+        if (profilePicture != null && profilePicture.isNotEmpty) {
+          _userData!['profile_picture'] = profilePicture;
+        } else if (_userData!['profile_picture'] == null &&
+            _userData!['user']?['profile_picture'] != null) {
+          _userData!['profile_picture'] = _userData!['user']['profile_picture'];
+        }
+
+        // Ambil posisi dari SharedPreferences jika ada, jika tidak fallback ke user
+        if (position != null && position.isNotEmpty) {
+          _userData!['position'] = position;
+        } else if (_userData!['position'] == null &&
+            _userData!['user']?['position'] != null) {
+          _userData!['position'] = _userData!['user']['position'];
+        }
       }
-
-      // Ambil posisi dari SharedPreferences jika ada, jika tidak fallback ke user
-      if (position != null && position.isNotEmpty) {
-        _userData!['position'] = position;
-      } else if (_userData!['position'] == null && _userData!['user']?['position'] != null) {
-        _userData!['position'] = _userData!['user']['position'];
-      }
-    }
-  });
-}
+    });
+  }
 
   Widget _buildMenuItem({
     required IconData icon,
@@ -868,7 +880,8 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                     title,
                     style: TextStyle(
                       color:
-                          textColor ?? (isActive ? Colors.pink : Colors.black87),
+                          textColor ??
+                          (isActive ? Colors.pink : Colors.black87),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 14,
                     ),
@@ -941,30 +954,34 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   // Helper method untuk mendapatkan inisial dari nama
   String _getInitials(String name) {
-  if (name.isEmpty) return '';
-  
-  List<String> nameParts = name.split(' ').where((part) => part.isNotEmpty).toList();
-  String initials = '';
-  
-  if (nameParts.isNotEmpty) {
-    initials += nameParts[0][0];
-    if (nameParts.length > 1) {
-      initials += nameParts[nameParts.length - 1][0];
-    }
-  }
-  
-  return initials.toUpperCase();
-}
+    if (name.isEmpty) return '';
 
-String _getUserName() {
-  if (_userData == null) return 'User';
-  // Cek struktur data, fallback ke field yang benar
-  if (_userData!['name'] != null && (_userData!['name'] as String).isNotEmpty) {
-    return _userData!['name'];
+    List<String> nameParts = name
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .toList();
+    String initials = '';
+
+    if (nameParts.isNotEmpty) {
+      initials += nameParts[0][0];
+      if (nameParts.length > 1) {
+        initials += nameParts[nameParts.length - 1][0];
+      }
+    }
+
+    return initials.toUpperCase();
   }
-  if (_userData!['user'] != null && _userData!['user']['name'] != null) {
-    return _userData!['user']['name'];
+
+  String _getUserName() {
+    if (_userData == null) return 'User';
+    // Cek struktur data, fallback ke field yang benar
+    if (_userData!['name'] != null &&
+        (_userData!['name'] as String).isNotEmpty) {
+      return _userData!['name'];
+    }
+    if (_userData!['user'] != null && _userData!['user']['name'] != null) {
+      return _userData!['user']['name'];
+    }
+    return 'User';
   }
-  return 'User';
-}
 }

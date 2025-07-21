@@ -62,6 +62,15 @@ class _RegisterPageState extends State<RegisterPage> {
   final _confirmPasswordController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Add listener to password controller to update UI when password changes
+    _passwordController.addListener(() {
+      setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
     _employeeIdController.dispose();
     _fullNameController.dispose();
@@ -72,6 +81,33 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
+  // Helper method to build password requirement indicators
+  Widget _buildPasswordRequirement(String requirement, bool isMet) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Icon(
+            isMet ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 16,
+            color: isMet ? const Color(0xFF4CAF50) : Colors.grey[400],
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              requirement,
+              style: TextStyle(
+                fontSize: 12,
+                color: isMet ? const Color(0xFF4CAF50) : Colors.grey[600],
+                fontWeight: isMet ? FontWeight.w500 : FontWeight.normal,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Check if the screen width is less than 800 pixels (mobile view)
@@ -79,6 +115,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears
       body: SafeArea(
         child: isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
       ),
@@ -434,13 +471,80 @@ class _RegisterPageState extends State<RegisterPage> {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your password';
                     }
-                    if (value.length < 6) {
-                      return 'Password must be at least 6 characters';
+                    if (value.length < 8) {
+                      return 'Password must be at least 8 characters';
                     }
+                    
+                    // Check for uppercase letter
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Password must contain at least one uppercase letter';
+                    }
+                    
+                    // Check for lowercase letter
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Password must contain at least one lowercase letter';
+                    }
+                    
+                    // Check for number
+                    if (!RegExp(r'[0-9]').hasMatch(value)) {
+                      return 'Password must contain at least one number';
+                    }
+                    
+                    // Check for special character
+                    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(value)) {
+                      return 'Password must contain at least one special character';
+                    }
+                    
                     return null;
                   },
                 ),
               ),
+
+              // Password Requirements Indicator
+              if (_passwordController.text.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[50],
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Password Requirements:',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildPasswordRequirement(
+                        'At least 8 characters',
+                        _passwordController.text.length >= 8,
+                      ),
+                      _buildPasswordRequirement(
+                        'Contains uppercase letter (A-Z)',
+                        RegExp(r'[A-Z]').hasMatch(_passwordController.text),
+                      ),
+                      _buildPasswordRequirement(
+                        'Contains lowercase letter (a-z)',
+                        RegExp(r'[a-z]').hasMatch(_passwordController.text),
+                      ),
+                      _buildPasswordRequirement(
+                        'Contains number (0-9)',
+                        RegExp(r'[0-9]').hasMatch(_passwordController.text),
+                      ),
+                      _buildPasswordRequirement(
+                        'Contains special character (!@#\$%^&*)',
+                        RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(_passwordController.text),
+                      ),
+                    ],
+                  ),
+                ),
 
               const SizedBox(height: 20),
 

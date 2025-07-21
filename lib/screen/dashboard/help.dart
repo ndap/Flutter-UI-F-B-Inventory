@@ -21,7 +21,9 @@ class _HelpPageState extends State<HelpPage> {
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : const Color(0xFFF5F5F5),
+      backgroundColor: isMobile
+          ? const Color(0xFFF8FAFC)
+          : const Color(0xFFF5F5F5),
       drawer: isMobile || isTablet ? const MobileDrawer() : null,
       body: Responsive(
         mobile: _buildMobileLayout(),
@@ -32,48 +34,54 @@ class _HelpPageState extends State<HelpPage> {
   }
 
   Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: true,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-        ),
-        Expanded(child: _buildHelpContent(true, false)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: true,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+          ),
+          Expanded(child: _buildHelpContent(true, false)),
+        ],
+      ),
     );
   }
 
   Widget _buildTabletLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: false,
-          scaffoldKey: _scaffoldKey,
-          showMenuButton: true,
-        ),
-        Expanded(child: _buildHelpContent(false, true)),
-      ],
+    return SafeArea(
+      child: Column(
+        children: [
+          TopNavBar(
+            isMobile: false,
+            scaffoldKey: _scaffoldKey,
+            showMenuButton: true,
+          ),
+          Expanded(child: _buildHelpContent(false, true)),
+        ],
+      ),
     );
   }
 
   Widget _buildDesktopLayout() {
-    return Row(
-      children: [
-        const Sidebar(currentRoute: '/help'),
-        Expanded(
-          child: Column(
-            children: [
-              TopNavBar(
-                isMobile: false,
-                scaffoldKey: _scaffoldKey,
-                showMenuButton: false,
-              ),
-              Expanded(child: _buildHelpContent(false, false)),
-            ],
+    return SafeArea(
+      child: Row(
+        children: [
+          const Sidebar(currentRoute: '/help'),
+          Expanded(
+            child: Column(
+              children: [
+                TopNavBar(
+                  isMobile: false,
+                  scaffoldKey: _scaffoldKey,
+                  showMenuButton: false,
+                ),
+                Expanded(child: _buildHelpContent(false, false)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -101,8 +109,6 @@ class _HelpPageState extends State<HelpPage> {
     );
   }
 
-
-
   Widget _buildDummyContent() {
     return Column(
       children: [
@@ -127,11 +133,7 @@ class _HelpPageState extends State<HelpPage> {
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.support_agent,
-                    color: Colors.orange,
-                    size: 24,
-                  ),
+                  Icon(Icons.support_agent, color: Colors.orange, size: 24),
                   const SizedBox(width: 12),
                   const Text(
                     'Selamat Datang di Help Center',
@@ -197,12 +199,32 @@ class _HelpPageState extends State<HelpPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              _buildHelpCategory('📖', 'Panduan Penggunaan', 'Tutorial lengkap menggunakan sistem'),
+              _buildHelpCategory(
+                '📖',
+                'Panduan Penggunaan',
+                'Tutorial lengkap menggunakan sistem',
+              ),
               _buildHelpCategory('❓', 'FAQ', 'Pertanyaan yang sering diajukan'),
-              _buildHelpCategory('🎥', 'Video Tutorial', 'Panduan dalam bentuk video'),
-              _buildHelpCategory('📞', 'Kontak Support', 'Hubungi tim support kami'),
-              _buildHelpCategory('🐛', 'Laporkan Bug', 'Laporkan masalah yang ditemukan'),
-              _buildHelpCategory('💡', 'Saran Fitur', 'Berikan saran untuk fitur baru'),
+              _buildHelpCategory(
+                '🎥',
+                'Video Tutorial',
+                'Panduan dalam bentuk video',
+              ),
+              _buildHelpCategory(
+                '📞',
+                'Kontak Support',
+                'Hubungi tim support kami',
+              ),
+              _buildHelpCategory(
+                '🐛',
+                'Laporkan Bug',
+                'Laporkan masalah yang ditemukan',
+              ),
+              _buildHelpCategory(
+                '💡',
+                'Saran Fitur',
+                'Berikan saran untuk fitur baru',
+              ),
             ],
           ),
         ),
@@ -222,11 +244,7 @@ class _HelpPageState extends State<HelpPage> {
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.contact_support,
-                    color: Colors.blue,
-                    size: 24,
-                  ),
+                  Icon(Icons.contact_support, color: Colors.blue, size: 24),
                   const SizedBox(width: 12),
                   const Text(
                     'Butuh Bantuan Segera?',
@@ -241,10 +259,7 @@ class _HelpPageState extends State<HelpPage> {
               const SizedBox(height: 12),
               const Text(
                 'Hubungi tim support kami:',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF666666),
-                ),
+                style: TextStyle(fontSize: 14, color: Color(0xFF666666)),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -273,10 +288,7 @@ class _HelpPageState extends State<HelpPage> {
       ),
       child: Row(
         children: [
-          Text(
-            icon,
-            style: const TextStyle(fontSize: 24),
-          ),
+          Text(icon, style: const TextStyle(fontSize: 24)),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -301,11 +313,7 @@ class _HelpPageState extends State<HelpPage> {
               ],
             ),
           ),
-          Icon(
-            Icons.arrow_forward_ios,
-            size: 16,
-            color: Colors.grey.shade400,
-          ),
+          Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey.shade400),
         ],
       ),
     );
