@@ -1,405 +1,364 @@
-# 📦 Branding Haus Inventory Management System
+# 📦 HAUS Inventory Management System
 
 <div align="center">
   <img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter">
   <img src="https://img.shields.io/badge/Laravel-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
-  <img src="https://img.shields.io/badge/MySQL-005C84?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL">
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart">
+  <img src="https://img.shields.io/badge/API-REST-green?style=for-the-badge" alt="REST API">
 </div>
 
 <div align="center">
-  <h3>🎯 Modern Inventory Management Solution for Creative Agencies</h3>
-  <p>A comprehensive inventory management system built specifically for Branding Haus, featuring real-time tracking, analytics, and seamless workflow integration.</p>
+  <h3>🎯 Comprehensive Inventory Management Solution</h3>
+  <p>Aplikasi manajemen inventori modern yang dibangun dengan Flutter dan Laravel API, dirancang untuk mengelola stok barang, pembelian, transfer, dan operasi inventori lainnya secara efisien.</p>
 </div>
 
 ---
 
-## 🌟 Features
+## 🌟 Fitur Utama
 
-### 📱 Mobile Application (Flutter)
-- **📊 Real-time Dashboard** - Live inventory metrics and analytics
-- **🔍 Smart Search & Filter** - Advanced search with barcode scanning
-- **📦 Inventory Tracking** - Add, edit, and manage inventory items
-- **📈 Analytics & Reports** - Comprehensive reporting dashboard
-- **🔔 Smart Notifications** - Low stock alerts and system notifications
-- **👥 Multi-user Support** - Role-based access control
-- **🌙 Dark/Light Theme** - Adaptive UI with theme switching
-- **📱 Offline Support** - Works seamlessly without internet connection
+### 🔐 **Autentikasi & Keamanan**
+- Login dan registrasi dengan validasi
+- JWT token authentication
+- Role-based access control
+- Session management dengan SharedPreferences
 
-### 🖥️ Backend API (Laravel)
-- **🚀 RESTful API** - Clean and well-documented API endpoints
-- **🔐 JWT Authentication** - Secure token-based authentication
-- **📊 Advanced Analytics** - Detailed inventory insights and trends
-- **📧 Email Notifications** - Automated alerts and reports
-- **🔄 Real-time Sync** - Instant data synchronization
-- **📋 Audit Logs** - Complete activity tracking
-- **🔧 Admin Panel** - Web-based administration interface
-- **📤 Export Features** - CSV, Excel, and PDF export options
+### 📊 **Dashboard Interaktif**
+- Overview statistik inventori real-time
+- Quick access ke semua modul
+- Responsive design untuk desktop dan mobile
+- Animasi dan transisi yang smooth
 
----
+### 💰 **Direct Purchase Management**
+- Pembuatan purchase order langsung
+- Multi-level approval workflow
+- Tracking status pembelian real-time
+- Detail management supplier dan item
+- Export dan print functionality
 
-## 🏗️ Architecture Overview
+### 📦 **GRPO (Goods Receipt Purchase Order)**
+- Penerimaan barang dari purchase order
+- Validasi quantity dan quality control
+- Automatic inventory update
+- Integration dengan purchase order system
+- Barcode scanning support
 
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│                 │    │                 │    │                 │
-│  Flutter App    │◄──►│  Laravel API    │◄──►│    Database     │
-│  (Mobile UI)    │    │   (Backend)     │    │    (MySQL)      │
-│                 │    │                 │    │                 │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-```
+### 🔄 **Transfer Stock Management**
+- **Transfer In**: Penerimaan barang dari lokasi lain
+- **Transfer Out**: Pengiriman barang ke lokasi lain
+- Real-time tracking dan monitoring
+- Multi-location inventory management
+- Approval workflow untuk transfer
 
-### Tech Stack
-- **Frontend**: Flutter 3.x, Dart
-- **Backend**: Laravel 10.x, PHP 8.x
-- **Database**: MySQL 8.0
-- **Authentication**: JWT (JSON Web Tokens)
-- **Storage**: Local Storage + Cloud Storage
-- **Notifications**: Firebase Cloud Messaging
-- **Containerization**: Docker
+### 📋 **Material Request System**
+- Permintaan material dari berbagai departemen
+- Automated approval workflow
+- Stock availability checking
+- Priority-based request handling
 
----
+### 📊 **Stock Opname**
+- Physical stock counting tools
+- Variance analysis dan reporting
+- Automatic stock adjustment
+- Discrepancy tracking dan resolution
 
-## 📋 Prerequisites
+### 🗑️ **Waste Management**
+- Tracking barang rusak dan expired
+- Waste disposal documentation
+- Cost analysis dan reporting
+- Environmental compliance tracking
 
-Before you begin, ensure you have the following installed:
+### 📈 **Inventory Reports & Analytics**
+- Comprehensive stock level reports
+- Movement history dan trends
+- Financial analysis dan costing
+- Export ke Excel, PDF, dan CSV
+- Custom report builder
 
-- **Flutter**: >= 3.0.0 ([Installation Guide](https://flutter.dev/docs/get-started/install))
-- **PHP**: >= 8.1
-- **Composer**: Latest version
-- **Node.js**: >= 16.x
-- **MySQL**: >= 8.0
-- **Git**: Latest version
+### 🧮 **Material Calculate**
+- Advanced kalkulasi kebutuhan material
+- Cost estimation dan budgeting
+- Planning tools dan forecasting
+- BOM (Bill of Materials) management
 
----
+### 📱 **Inbound MTP (Material Transfer Planning)**
+- Material Transfer Planning system
+- Inbound logistics management
+- Route optimization
+- Delivery scheduling
 
-## 🚀 Quick Start
+### ⚙️ **Account & Settings**
+- User profile management
+- Application preferences
+- Notification settings
+- Theme customization
 
-### 1. Clone the Repository
-```bash
-git clone https://github.com/brandinghaus/inventory-management.git
-cd inventory-management
-```
-
-### 2. Backend Setup (Laravel)
-```bash
-# Navigate to backend directory
-cd backend
-
-# Install PHP dependencies
-composer install
-
-# Copy environment file
-cp .env.example .env
-
-# Generate application key
-php artisan key:generate
-
-# Configure your database in .env file
-# DB_DATABASE=brandinghaus_inventory
-# DB_USERNAME=your_username
-# DB_PASSWORD=your_password
-
-# Run database migrations
-php artisan migrate
-
-# Seed the database with sample data
-php artisan db:seed
-
-# Generate JWT secret
-php artisan jwt:secret
-
-# Start the development server
-php artisan serve
-```
-
-### 3. Frontend Setup (Flutter)
-```bash
-# Navigate to frontend directory
-cd ../frontend
-
-# Install Flutter dependencies
-flutter pub get
-
-# Configure API endpoint in lib/config/api_config.dart
-# const String BASE_URL = 'http://your-api-url/api';
-
-# Run the app
-flutter run
-```
+### ❓ **Help & Support**
+- Comprehensive user documentation
+- Interactive FAQ section
+- In-app support chat
+- Video tutorials
 
 ---
 
-## 🐳 Docker Setup
+## 🛠️ Teknologi yang Digunakan
 
-For a containerized setup:
-
-```bash
-# Clone and navigate to project
-git clone https://github.com/brandinghaus/inventory-management.git
-cd inventory-management
-
-# Build and start containers
-docker-compose up -d
-
-# Run migrations
-docker-compose exec backend php artisan migrate --seed
-
-# Access the application
-# API: http://localhost:8000
-# Frontend: Use flutter run or build APK
+### **Frontend (Flutter)**
+```yaml
+Flutter SDK: ^3.8.1
+Dependencies:
+  - http: ^0.13.5              # API communication
+  - shared_preferences: ^2.0.15 # Local storage
+  - file_picker: ^8.0.0+1      # File handling
+  - image_picker: ^0.8.4+4     # Image handling
+  - cached_network_image: ^3.2.0 # Image caching
+  - intl: ^0.19.0              # Internationalization
+  - cupertino_icons: ^1.0.8    # iOS style icons
 ```
+
+### **Backend**
+- **Laravel API** (http://192.168.1.12:8000)
+- RESTful API architecture
+- JSON data exchange
+- MySQL database
+
+### **Design Patterns**
+- **MVC Architecture**
+- **Service Layer Pattern**
+- **Repository Pattern**
+- **Responsive Design**
+- **State Management**
 
 ---
 
-## 📁 Project Structure
+## 📁 Struktur Project
 
 ```
-inventory-management/
-├── 📱 frontend/                 # Flutter mobile application
-│   ├── lib/
-│   │   ├── config/             # Configuration files
-│   │   ├── models/             # Data models
-│   │   ├── services/           # API services
-│   │   ├── screens/            # UI screens
-│   │   ├── widgets/            # Reusable widgets
-│   │   └── utils/              # Utility functions
-│   ├── assets/                 # Images, fonts, etc.
-│   └── pubspec.yaml           # Flutter dependencies
-│
-├── 🖥️ backend/                  # Laravel API backend
-│   ├── app/
-│   │   ├── Http/Controllers/   # API controllers
-│   │   ├── Models/             # Eloquent models
-│   │   ├── Services/           # Business logic
-│   │   └── Middleware/         # Custom middleware
-│   ├── database/
-│   │   ├── migrations/         # Database migrations
-│   │   └── seeders/            # Data seeders
-│   ├── routes/                 # API routes
-│   └── composer.json          # PHP dependencies
-│
-├── 🐳 docker/                   # Docker configuration
-├── 📚 docs/                     # Documentation
-└── 🔧 scripts/                  # Deployment scripts
+haus/
+├── 📱 lib/
+│   ├── 🔧 api.dart                    # API configuration
+│   ├── 🚀 main.dart                   # Entry point aplikasi
+│   ├── 📋 config/
+│   │   └── routes.dart                # Route definitions
+│   ├── 📊 models/                     # Data models
+│   │   ├── direct_purchase.dart       # Direct purchase model
+│   │   ├── grpo.dart                  # GRPO model
+│   │   └── transfer.dart              # Transfer model
+│   ├── 🖥️ screen/                     # UI Screens
+│   │   ├── auth/                      # Authentication screens
+│   │   │   └── login.dart
+│   │   └── dashboard/                 # Main application screens
+│   │       ├── dashboard.dart         # Main dashboard
+│   │       ├── direct_purchase.dart   # Direct purchase screen
+│   │       ├── grpo.dart             # GRPO screen
+│   │       ├── transfer_stock.dart    # Transfer stock screen
+│   │       ├── material_request.dart  # Material request screen
+│   │       ├── stock_opname.dart     # Stock opname screen
+│   │       ├── waste.dart            # Waste management screen
+│   │       ├── inventory_report.dart # Inventory reports
+│   │       ├── material_calculate.dart # Material calculator
+│   │       ├── inbound_mtp.dart      # Inbound MTP
+│   │       ├── account_and_setting.dart # Settings
+│   │       └── help.dart             # Help & support
+│   ├── 🔧 services/                   # Business logic services
+│   │   ├── auth_service.dart          # Authentication service
+│   │   ├── direct_purchase_service.dart # Direct purchase service
+│   │   └── grpo_service.dart          # GRPO service
+│   ├── 🛠️ utils/                      # Utility functions
+│   │   ├── number_utils.dart          # Number formatting
+│   │   └── responsive.dart            # Responsive utilities
+│   └── 🎨 widgets/                    # Reusable widgets
+│       └── dashboard/                 # Dashboard widgets
+├── 📱 android/                        # Android configuration
+├── 🍎 ios/                           # iOS configuration
+├── 🌐 web/                           # Web configuration
+├── 🖥️ windows/                       # Windows configuration
+├── 🐧 linux/                         # Linux configuration
+├── 🍎 macos/                         # macOS configuration
+└── 📄 pubspec.yaml                   # Dependencies
 ```
 
 ---
 
-## 🔌 API Endpoints
+## 🚀 Instalasi dan Setup
 
-### Authentication
-```http
-POST   /api/auth/login          # User login
-POST   /api/auth/register       # User registration
-POST   /api/auth/logout         # User logout
-GET    /api/auth/me             # Get current user
-```
+### **Prerequisites**
+- Flutter SDK (^3.8.1)
+- Dart SDK
+- Android Studio / VS Code
+- Laravel backend server
+- Git
 
-### Inventory Management
-```http
-GET    /api/inventory           # Get all inventory items
-POST   /api/inventory           # Create new item
-GET    /api/inventory/{id}      # Get specific item
-PUT    /api/inventory/{id}      # Update item
-DELETE /api/inventory/{id}      # Delete item
-GET    /api/inventory/search    # Search items
-```
+### **Langkah Instalasi**
 
-### Analytics & Reports
-```http
-GET    /api/analytics/dashboard # Dashboard data
-GET    /api/reports/inventory   # Inventory reports
-GET    /api/reports/export      # Export data
-```
+1. **Clone Repository**
+   ```bash
+   git clone [repository-url]
+   cd haus
+   ```
 
-For complete API documentation, visit: `http://your-api-url/api/documentation`
+2. **Install Dependencies**
+   ```bash
+   flutter pub get
+   ```
 
----
+3. **Konfigurasi API**
+   
+   Edit file `lib/api.dart`:
+   ```dart
+   class Api {
+     static const String baseUrl = 'http://your-backend-url:8000/api';
+   }
+   ```
 
-## 🧪 Testing
+4. **Setup Backend**
+   
+   Pastikan Laravel backend berjalan dengan endpoint:
+   ```
+   POST /api/register          # User registration
+   POST /api/login             # User authentication
+   GET  /api/direct-purchases  # Get direct purchases
+   POST /api/direct-purchases  # Create direct purchase
+   GET  /api/grpo             # Get GRPO data
+   POST /api/grpo             # Create GRPO
+   GET  /api/transfers        # Get transfers
+   POST /api/transfers        # Create transfer
+   ```
 
-### Backend Testing
-```bash
-cd backend
-
-# Run all tests
-php artisan test
-
-# Run specific test suite
-php artisan test --testsuite=Feature
-
-# Generate coverage report
-php artisan test --coverage
-```
-
-### Frontend Testing
-```bash
-cd frontend
-
-# Run unit tests
-flutter test
-
-# Run integration tests
-flutter test integration_test/
-
-# Generate coverage
-flutter test --coverage
-```
+5. **Run Aplikasi**
+   ```bash
+   # Development mode
+   flutter run
+   
+   # Release mode
+   flutter run --release
+   
+   # Specific platform
+   flutter run -d chrome      # Web
+   flutter run -d windows     # Windows
+   ```
 
 ---
 
-## 📦 Building for Production
+## 📱 Platform Support
 
-### Android APK
-```bash
-cd frontend
-flutter build apk --release
-```
-
-### iOS Build
-```bash
-cd frontend
-flutter build ios --release
-```
-
-### Backend Deployment
-```bash
-cd backend
-
-# Optimize for production
-composer install --optimize-autoloader --no-dev
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-```
+| Platform | Status | Notes |
+|----------|--------|---------|
+| 📱 Android | ✅ Supported | API 21+ |
+| 🍎 iOS | ✅ Supported | iOS 11+ |
+| 🌐 Web | ✅ Supported | Modern browsers |
+| 🖥️ Windows | ✅ Supported | Windows 10+ |
+| 🍎 macOS | ✅ Supported | macOS 10.14+ |
+| 🐧 Linux | ✅ Supported | Ubuntu 18.04+ |
 
 ---
 
-## 🔧 Configuration
+## 🎨 Fitur UI/UX
 
-### Environment Variables
+### **Responsive Design**
+- **Mobile First Approach**
+- **Tablet Optimized Layout**
+- **Desktop Full Experience**
+- **Adaptive Navigation**
+- **Dynamic Sidebar**
 
-#### Backend (.env)
-```env
-APP_NAME="Branding Haus Inventory"
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://your-domain.com
+### **Theme Support**
+- Light theme (default)
+- Dark theme
+- System theme following
+- Custom color schemes
 
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=brandinghaus_inventory
-DB_USERNAME=your_username
-DB_PASSWORD=your_password
+### **Accessibility**
+- Screen reader support
+- High contrast mode
+- Font size adjustment
+- Keyboard navigation
 
-JWT_SECRET=your_jwt_secret
-JWT_TTL=1440
+---
 
-MAIL_MAILER=smtp
-MAIL_HOST=your_smtp_host
-MAIL_PORT=587
-MAIL_USERNAME=your_email
-MAIL_PASSWORD=your_password
-```
+## 🔧 Development
 
-#### Frontend (lib/config/api_config.dart)
+### **Code Structure**
 ```dart
-class ApiConfig {
-  static const String baseUrl = 'https://your-api-domain.com/api';
-  static const String appName = 'Branding Haus Inventory';
-  static const Duration timeout = Duration(seconds: 30);
+// Example service implementation
+class DirectPurchaseService {
+  final String baseUrl = Api.baseUrl;
+  
+  Future<List<DirectPurchase>> getDirectPurchases() async {
+    // Implementation
+  }
+  
+  Future<DirectPurchase> createDirectPurchase(DirectPurchase purchase) async {
+    // Implementation
+  }
 }
 ```
 
----
+### **State Management**
+- StatefulWidget untuk local state
+- Provider pattern untuk global state
+- SharedPreferences untuk persistent data
 
-## 🤝 Contributing
-
-We welcome contributions! Please follow these steps:
-
-1. **Fork the repository**
-2. **Create a feature branch**: `git checkout -b feature/amazing-feature`
-3. **Commit your changes**: `git commit -m 'Add amazing feature'`
-4. **Push to the branch**: `git push origin feature/amazing-feature`
-5. **Open a Pull Request**
-
-### Code Standards
-- Follow [Laravel coding standards](https://laravel.com/docs/contributions#coding-style)
-- Follow [Dart/Flutter style guide](https://dart.dev/guides/language/effective-dart/style)
-- Write comprehensive tests for new features
-- Update documentation for any API changes
+### **API Integration**
+- HTTP package untuk REST API calls
+- JSON serialization/deserialization
+- Error handling dan retry logic
+- Caching untuk offline support
 
 ---
 
-## 📄 License
+## 🤝 Kontribusi
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+1. **Fork Repository**
+2. **Create Feature Branch**
+   ```bash
+   git checkout -b feature/amazing-feature
+   ```
+3. **Commit Changes**
+   ```bash
+   git commit -m 'Add some amazing feature'
+   ```
+4. **Push to Branch**
+   ```bash
+   git push origin feature/amazing-feature
+   ```
+5. **Create Pull Request**
 
----
-
-## 👥 Team
-
-### Development Team
-- **Project Manager**: [Name] - project.manager@brandinghaus.com
-- **Backend Developer**: [Name] - backend.dev@brandinghaus.com  
-- **Mobile Developer**: [Name] - mobile.dev@brandinghaus.com
-- **UI/UX Designer**: [Name] - designer@brandinghaus.com
-
----
-
-## 📞 Support
-
-For support and questions:
-
-- **📧 Email**: support@brandinghaus.com
-- **💬 Slack**: #inventory-support
-- **📱 Phone**: +62-xxx-xxxx-xxxx
-- **🌐 Website**: [brandinghaus.com](https://brandinghaus.com)
+### **Coding Standards**
+- Follow Dart/Flutter style guide
+- Use meaningful variable names
+- Add comments untuk complex logic
+- Write unit tests untuk new features
 
 ---
 
-## 🔄 Changelog
+## 📄 Lisensi
 
-### v2.1.0 (Latest)
-- ✨ Added dark mode support
-- 🔍 Enhanced search functionality
-- 📊 New analytics dashboard
-- 🐛 Fixed inventory sync issues
-- 🔐 Improved security measures
-
-### v2.0.0
-- 🎉 Complete UI/UX redesign
-- 📱 Added offline support
-- 🔔 Push notifications
-- 📈 Advanced reporting features
-
-### v1.0.0
-- 🚀 Initial release
-- 📦 Basic inventory management
-- 👥 User authentication
-- 📊 Simple reporting
+Project ini menggunakan [MIT License](LICENSE).
 
 ---
 
-## 🚀 Roadmap
+## 👥 Tim Pengembang
 
-### Q3 2025
-- [ ] 📱 iOS version release
-- [ ] 🔗 Third-party integrations (Shopify, WooCommerce)
-- [ ] 🤖 AI-powered inventory predictions
-- [ ] 📊 Advanced analytics dashboard
+- **Frontend Developer**: Flutter Development Team
+- **Backend Developer**: Laravel API Team
+- **UI/UX Designer**: Design Team
+- **QA Engineer**: Quality Assurance Team
 
-### Q4 2025
-- [ ] 🌐 Web application
-- [ ] 📦 Multi-warehouse support
-- [ ] 🔄 Automated reordering
-- [ ] 📱 Barcode generation
+---
+
+## 📞 Kontak & Support
+
+- 📧 **Email**: support@haus-inventory.com
+- 🌐 **Website**: [haus-inventory.com](https://haus-inventory.com)
+- 📱 **WhatsApp**: +62 xxx-xxxx-xxxx
+- 💬 **Telegram**: @haus_support
 
 ---
 
 <div align="center">
-  <p>Built with ❤️ by the Branding Haus Team</p>
-  <p>© 2025 Branding Haus. All rights reserved.</p>
+  <h3>🎯 HAUS Inventory Management System</h3>
+  <p><em>Solusi lengkap untuk manajemen inventori modern dan efisien</em></p>
+  
+  <img src="https://img.shields.io/badge/Made%20with-❤️-red?style=for-the-badge" alt="Made with Love">
+  <img src="https://img.shields.io/badge/Flutter-Powered-blue?style=for-the-badge" alt="Flutter Powered">
 </div>
