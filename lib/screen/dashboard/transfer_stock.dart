@@ -33,10 +33,13 @@ class _TransferStock extends State<TransferStock>
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
 
     return Scaffold(
       key: _scaffoldKey,
-      drawer: const MobileDrawer(),
+      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
+      drawer: isMobile || isTablet ? const MobileDrawer() : null,
+
       body: Responsive(
         mobile: _buildMobileLayout(),
         tablet: _buildTabletLayout(),
@@ -54,7 +57,7 @@ class _TransferStock extends State<TransferStock>
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
           ),
-          Expanded(child: _buildTransferStockContent(true, false)),
+          Expanded(child: _buildMobileContentWithHeader()),
         ],
       ),
     );
@@ -104,6 +107,121 @@ class _TransferStock extends State<TransferStock>
     );
   }
 
+
+
+  Widget _buildMobileContentWithHeader() {
+    return NestedScrollView(
+      headerSliverBuilder: (context, _) {
+        return [
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFFD23F8D),
+                    Color(0xFFE91E63),
+                    Color(0xFFF06292),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFE91E63).withOpacity(0.2),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "Transfer Stock",
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: IconButton(
+                          onPressed: () {},
+                          icon: const Icon(
+                            Icons.search_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      labelColor: Colors.white,
+                      unselectedLabelColor: Colors.white70,
+                      indicatorColor: Colors.white,
+                      indicatorWeight: 3,
+                      indicatorPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                      ),
+                      labelStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      tabs: const [
+                        Tab(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.arrow_upward, size: 16),
+                              SizedBox(width: 8),
+                              Text('Transfer Out'),
+                            ],
+                          ),
+                        ),
+                        Tab(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.arrow_downward, size: 16),
+                              SizedBox(width: 8),
+                              Text('Transfer In'),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ];
+      },
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          const TransferOutScreen(),
+          const TransferInScreen(),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTransferStockContent(bool isMobile, bool isTablet) {
     return Container(
       width: double.infinity,
@@ -123,7 +241,6 @@ class _TransferStock extends State<TransferStock>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
           Padding(
             padding: const EdgeInsets.only(bottom: 24),
             child: Text(
@@ -135,91 +252,6 @@ class _TransferStock extends State<TransferStock>
               ),
             ),
           ),
-
-          // Header with Search and Actions
-          Container(
-            padding: EdgeInsets.all(isMobile ? 12 : 24),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-              ),
-            ),
-            child: Column(
-              children: [
-                if (isMobile) ...[
-                  // Mobile: Stack vertically
-                  Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8F9FA),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                    ),
-                    child: TextField(
-                      decoration: const InputDecoration(
-                        hintText: 'Search transfers...',
-                        hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                        prefixIcon: Icon(
-                          Icons.search,
-                          color: Color(0xFF9CA3AF),
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 15),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(child: _buildFilterButton()),
-                      const SizedBox(width: 16),
-                      Expanded(flex: 2, child: _buildExportButton(isMobile)),
-                    ],
-                  ),
-                ] else ...[
-                  // Desktop & Tablet: Single row
-                  Row(
-                    children: [
-                      // Search Field
-                      Expanded(
-                        child: Container(
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8F9FA),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
-                          ),
-                          child: TextField(
-                            decoration: const InputDecoration(
-                              hintText: 'Search transfers...',
-                              hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                              prefixIcon: Icon(
-                                Icons.search,
-                                color: Color(0xFF9CA3AF),
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                vertical: 15,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-
-                      // Filter Button
-                      _buildFilterButton(),
-                      const SizedBox(width: 16),
-
-                      // Export Button
-                      _buildExportButton(isMobile),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-
           // Tabs
           Container(
             padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
@@ -274,45 +306,5 @@ class _TransferStock extends State<TransferStock>
     );
   }
 
-  Widget _buildFilterButton() {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.tune, color: Color(0xFF6B7280), size: 20),
-          SizedBox(width: 8),
-          Text(
-            'Filter',
-            style: TextStyle(
-              color: Color(0xFF6B7280),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildExportButton(bool isMobile) {
-    return ElevatedButton.icon(
-      onPressed: () {
-        // TODO: Implement export functionality
-      },
-      icon: const Icon(Icons.download, size: 20),
-      label: Text(isMobile ? 'Export' : 'Export Data'),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFE91E63),
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        elevation: 0,
-      ),
-    );
-  }
 }
