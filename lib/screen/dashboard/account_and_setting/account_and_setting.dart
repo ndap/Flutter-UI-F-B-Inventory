@@ -1,16 +1,16 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../services/auth_service.dart';
+import '../../../services/auth_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../../api.dart';
+import '../../../api.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../widgets/dashboard/top_nav_bar.dart';
-import '../../widgets/dashboard/sidebar.dart';
-import '../../widgets/dashboard/mobile_drawer.dart';
-import '../../utils/responsive.dart';
+import '../../../widgets/dashboard/top_nav_bar.dart';
+import '../../../widgets/dashboard/sidebar.dart';
+import '../../../widgets/dashboard/mobile_drawer.dart';
+import '../../../utils/responsive.dart';
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'material_request/index.dart';
+import './index.dart';
 
 class MaterialRequestPage extends StatelessWidget {
   const MaterialRequestPage({super.key});
