@@ -1,0 +1,18 @@
+// Export all waste module components
+export 'waste_screen.dart';
+export 'waste_utils.dart';
+export 'add_waste_dialog.dart';
+export 'waste_form_utils.dart';
+
+import 'package:flutter/material.dart';
+import 'waste_screen.dart';
+
+/// Main waste module widget that delegates to WasteScreen
+class Waste extends StatelessWidget {
+  const Waste({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const WasteScreen();
+  }
+}

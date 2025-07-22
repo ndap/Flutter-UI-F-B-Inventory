@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../widgets/dashboard/sidebar.dart';
+import '../../../widgets/dashboard/sidebar.dart';
 
-class InboundMTP extends StatefulWidget {
-  const InboundMTP({super.key});
+class InventoryReportPage extends StatefulWidget {
+  const InventoryReportPage({super.key});
 
   @override
-  State<InboundMTP> createState() => _InboundMTPPageState();
+  State<InventoryReportPage> createState() => _InventoryReportPageState();
 }
 
-class _InboundMTPPageState extends State<InboundMTP> {
+class _InventoryReportPageState extends State<InventoryReportPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
@@ -22,21 +22,26 @@ class _InboundMTPPageState extends State<InboundMTP> {
           key: _scaffoldKey,
           backgroundColor: const Color(0xFFF5F5F5),
           drawer: !showSidebar
-              ? const Sidebar(currentRoute: '/inbound_mtp')
+              ? const Sidebar(currentRoute: '/inventory_report')
               : null,
           body: SafeArea(
             child: Row(
               children: [
-                if (showSidebar) const Sidebar(currentRoute: '/inbound_mtp'),
+                if (showSidebar)
+                  const Sidebar(currentRoute: '/inventory_report'),
                 Expanded(
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: const [
-                        Icon(Icons.move_to_inbox, size: 64, color: Colors.grey),
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 64,
+                          color: Colors.grey,
+                        ),
                         SizedBox(height: 16),
                         Text(
-                          'Inbound MTP Page',
+                          'Inventory Report Page',
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,

@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'screen/dashboard/dashboard.dart';
-import 'screen/dashboard/account_and_setting.dart';
-import 'screen/dashboard/material_request.dart';
-import 'screen/dashboard/grpo.dart';
-import 'screen/dashboard/direct_purchase.dart';
-import 'screen/dashboard/stock_opname.dart';
-import 'screen/dashboard/transfer_stock.dart';
-import 'screen/dashboard/waste.dart';
-import 'screen/dashboard/inventory_report.dart'; // Make sure this file exists
 import 'screen/auth/login.dart';
-import 'screen/dashboard/inbound_mtp.dart';
-import 'screen/dashboard/material_calculate.dart';
-import 'screen/dashboard/help.dart';
+import 'screen/dashboard/dashboard.dart';
+import 'screen/dashboard/account_and_setting/index.dart';
+import 'screen/dashboard/material_request/material_request.dart';
+import 'screen/dashboard/GRPO/grpo.dart';
+import 'screen/dashboard/stock_opname/stock_opname.dart';
+import 'screen/dashboard/transfer_stock/transfer_stock.dart';
+import 'screen/dashboard/waste/waste.dart';
+import 'screen/dashboard/inventory_report/index.dart';
+import 'screen/dashboard/inbound_mtp/index.dart';
+import 'screen/dashboard/material_calculate/index.dart';
+import 'screen/dashboard/help/index.dart';
+import 'screen/dashboard/DirectPurchase/direct_purchase.dart';
+
 
 void main() {
   runApp(const MyApp());

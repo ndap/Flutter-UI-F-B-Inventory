@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../widgets/dashboard/sidebar.dart';
-import '../../widgets/dashboard/mobile_drawer.dart';
-import '../../widgets/dashboard/top_nav_bar.dart';
-import '../../utils/responsive.dart';
-import 'transfer_stock/transfer_out/transfer_out_screen.dart';
-import 'transfer_stock/transfer_in/transfer_in_screen.dart';
+import '../../../widgets/dashboard/sidebar.dart';
+import '../../../widgets/dashboard/mobile_drawer.dart';
+import '../../../widgets/dashboard/top_nav_bar.dart';
+import '../../../utils/responsive.dart';
+import 'transfer_out/transfer_out_screen.dart';
+import 'transfer_in/transfer_in_screen.dart';
 
 class TransferStock extends StatefulWidget {
   const TransferStock({super.key});
@@ -106,8 +106,6 @@ class _TransferStock extends State<TransferStock>
       ),
     );
   }
-
-
 
   Widget _buildMobileContentWithHeader() {
     return NestedScrollView(
@@ -214,10 +212,7 @@ class _TransferStock extends State<TransferStock>
       },
       body: TabBarView(
         controller: _tabController,
-        children: [
-          const TransferOutScreen(),
-          const TransferInScreen(),
-        ],
+        children: [const TransferOutScreen(), const TransferInScreen()],
       ),
     );
   }
@@ -295,16 +290,11 @@ class _TransferStock extends State<TransferStock>
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: [
-                const TransferOutScreen(),
-                const TransferInScreen(),
-              ],
+              children: [const TransferOutScreen(), const TransferInScreen()],
             ),
           ),
         ],
       ),
     );
   }
-
-
 }

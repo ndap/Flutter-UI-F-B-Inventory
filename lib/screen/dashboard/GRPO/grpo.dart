@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../dashboard/GRPO/index.dart';
+import './index.dart';
 
 class GRPO extends StatelessWidget {
   const GRPO({super.key});

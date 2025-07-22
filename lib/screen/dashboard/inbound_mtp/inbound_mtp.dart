@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../widgets/dashboard/sidebar.dart';
+import '../../../widgets/dashboard/sidebar.dart';
 
-class InventoryReportPage extends StatefulWidget {
-  const InventoryReportPage({super.key});
+class InboundMTP extends StatefulWidget {
+  const InboundMTP({super.key});
 
   @override
-  State<InventoryReportPage> createState() => _InventoryReportPageState();
+  State<InboundMTP> createState() => _InboundMTPPageState();
 }
 
-class _InventoryReportPageState extends State<InventoryReportPage> {
+class _InboundMTPPageState extends State<InboundMTP> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
@@ -22,26 +22,21 @@ class _InventoryReportPageState extends State<InventoryReportPage> {
           key: _scaffoldKey,
           backgroundColor: const Color(0xFFF5F5F5),
           drawer: !showSidebar
-              ? const Sidebar(currentRoute: '/inventory_report')
+              ? const Sidebar(currentRoute: '/inbound_mtp')
               : null,
           body: SafeArea(
             child: Row(
               children: [
-                if (showSidebar)
-                  const Sidebar(currentRoute: '/inventory_report'),
+                if (showSidebar) const Sidebar(currentRoute: '/inbound_mtp'),
                 Expanded(
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: const [
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 64,
-                          color: Colors.grey,
-                        ),
+                        Icon(Icons.move_to_inbox, size: 64, color: Colors.grey),
                         SizedBox(height: 16),
                         Text(
-                          'Inventory Report Page',
+                          'Inbound MTP Page',
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../dashboard/DirectPurchase/index.dart';
+import './index.dart';
 
 class DirectPurchase extends StatelessWidget {
   const DirectPurchase({super.key});
