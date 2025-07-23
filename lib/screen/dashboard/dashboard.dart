@@ -308,13 +308,17 @@ class _DashboardPageState extends State<DashboardPage>
 
                       // Dashboard Content
                       Expanded(
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.all(isMobile ? 20 : 24),
-                          child: FadeTransition(
-                            opacity: _fadeAnimation,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+                        child: RefreshIndicator(
+                          onRefresh: _loadDirectPurchases,
+                          color: const Color(0xFFD23F8D),
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.all(isMobile ? 20 : 24),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: FadeTransition(
+                              opacity: _fadeAnimation,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                 // Dashboard Title with enhanced mobile styling
                                 isMobile
                                     ? _buildMobileDashboardHeader()
@@ -365,6 +369,7 @@ class _DashboardPageState extends State<DashboardPage>
                             ),
                           ),
                         ),
+                      ),
                       ),
                     ],
                   ),
@@ -1531,11 +1536,7 @@ class _DashboardPageState extends State<DashboardPage>
 
   // Enhanced mobile-friendly item list with category filters
   Widget _buildEnhancedMobileItemList() {
-    return RefreshIndicator(
-      onRefresh: _loadDirectPurchases,
-      color: const Color(0xFFD23F8D),
-      child: _buildMobileItemListContent(),
-    );
+    return _buildMobileItemListContent();
   }
 
   Widget _buildMobileItemListContent() {
@@ -1609,11 +1610,9 @@ class _DashboardPageState extends State<DashboardPage>
       {'name': 'Transfer Out', 'icon': Icons.swap_horiz_outlined},
     ];
 
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         // Enhanced section header with stats
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
@@ -1868,33 +1867,32 @@ class _DashboardPageState extends State<DashboardPage>
           ),
         ),
         ],
-      ),
-    );
+      );
   }
 
   // Enhanced individual item card for mobile view
   Widget _buildEnhancedItemCard(Map<String, dynamic> item) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
-        border: Border.all(color: Colors.grey.withOpacity(0.1), width: 1),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {},
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _showItemDetails(item),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1905,24 +1903,24 @@ class _DashboardPageState extends State<DashboardPage>
                       child: Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               color: const Color(0xFFD23F8D).withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Icon(
-                              Icons.receipt_long,
-                              color: Color(0xFFD23F8D),
-                              size: 16,
+                            child: Icon(
+                              item['icon'] as IconData,
+                              color: const Color(0xFFD23F8D),
+                              size: 14,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               item['id'],
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                                fontSize: 15,
                                 color: Color(0xFF1E293B),
                               ),
                             ),
@@ -1932,94 +1930,75 @@ class _DashboardPageState extends State<DashboardPage>
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+                        horizontal: 10,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: (item['color'] as Color).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: (item['color'] as Color).withOpacity(0.3),
-                          width: 1,
-                        ),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            item['icon'] as IconData,
-                            color: item['color'] as Color,
-                            size: 14,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            item['status'],
-                            style: TextStyle(
-                              color: item['color'] as Color,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        item['status'],
+                        style: TextStyle(
+                          color: item['color'] as Color,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
                 // Info rows with enhanced styling
                 _buildEnhancedInfoRow(
-                  Icons.calendar_today,
+                  Icons.calendar_today_outlined,
                   'Date',
                   item['date'],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 _buildEnhancedInfoRow(
-                  Icons.business,
+                  Icons.business_outlined,
                   'Supplier',
                   item['supplier'],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 _buildEnhancedInfoRow(
-                  Icons.attach_money,
+                  Icons.payments_outlined,
                   'Amount',
                   item['amount'],
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
                 // Enhanced Details button
                 Container(
-                  height: 44,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFFE2E8F0),
-                      width: 1,
-                    ),
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {},
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _showItemDetails(item),
                       child: const Center(
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
                               Icons.visibility_outlined,
-                              size: 18,
+                              size: 16,
                               color: Color(0xFF64748B),
                             ),
-                            SizedBox(width: 8),
+                            SizedBox(width: 6),
                             Text(
                               'View Details',
                               style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
                                 color: Color(0xFF64748B),
                               ),
                             ),
@@ -2041,15 +2020,15 @@ class _DashboardPageState extends State<DashboardPage>
   Widget _buildEnhancedInfoRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: const Color(0xFF64748B)),
+        Icon(icon, size: 14, color: const Color(0xFF64748B)),
         const SizedBox(width: 8),
         SizedBox(
-          width: 80,
+          width: 70,
           child: Text(
             label,
             style: const TextStyle(
               color: Color(0xFF64748B),
-              fontSize: 14,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -2058,7 +2037,7 @@ class _DashboardPageState extends State<DashboardPage>
           child: Text(
             value,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Color(0xFF1E293B),
             ),
