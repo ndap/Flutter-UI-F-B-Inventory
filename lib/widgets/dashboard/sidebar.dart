@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../../../api.dart'; // Pastikan path ini sesuai dengan lokasi Api.baseUrl Anda
+import '../../services/auth_service.dart';
 import 'dart:convert';
 
 class Sidebar extends StatefulWidget {
@@ -419,17 +420,17 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                   child: const Icon(Icons.store, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Toko',
                         style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                       Text(
-                        'HAUS Jakarta',
-                        style: TextStyle(
+                        _getOutletName(),
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
                         ),
@@ -1158,34 +1159,83 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   }
 
   Future<void> _loadUserData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userString = prefs.getString('user');
-    final profilePicture = prefs.getString('profile_picture');
-    final position = prefs.getString(
-      'position',
-    ); // jika Anda simpan posisi secara terpisah
+    try {
+      // Coba ambil data terbaru dari API
+      final authService = AuthService();
+      final result = await authService.getUser();
+      
+      if (result['success'] == true && result['data'] != null) {
+        setState(() {
+          _userData = result['data'];
+        });
+      } else {
+        // Fallback ke data dari SharedPreferences jika API gagal
+        final prefs = await SharedPreferences.getInstance();
+        final userString = prefs.getString('user');
+        final profilePicture = prefs.getString('profile_picture');
+        final position = prefs.getString('position');
 
-    setState(() {
-      if (userString != null) {
-        _userData = json.decode(userString);
+        setState(() {
+          if (userString != null) {
+            _userData = json.decode(userString);
 
-        // Ambil profile_picture dari SharedPreferences jika ada, jika tidak fallback ke user
-        if (profilePicture != null && profilePicture.isNotEmpty) {
-          _userData!['profile_picture'] = profilePicture;
-        } else if (_userData!['profile_picture'] == null &&
-            _userData!['user']?['profile_picture'] != null) {
-          _userData!['profile_picture'] = _userData!['user']['profile_picture'];
-        }
+            // Ambil profile_picture dari SharedPreferences jika ada, jika tidak fallback ke user
+            if (profilePicture != null && profilePicture.isNotEmpty) {
+              _userData!['profile_picture'] = profilePicture;
+            } else if (_userData!['profile_picture'] == null &&
+                _userData!['user']?['profile_picture'] != null) {
+              _userData!['profile_picture'] = _userData!['user']['profile_picture'];
+            }
 
-        // Ambil posisi dari SharedPreferences jika ada, jika tidak fallback ke user
-        if (position != null && position.isNotEmpty) {
-          _userData!['position'] = position;
-        } else if (_userData!['position'] == null &&
-            _userData!['user']?['position'] != null) {
-          _userData!['position'] = _userData!['user']['position'];
-        }
+            // Ambil posisi dari SharedPreferences jika ada, jika tidak fallback ke user
+            if (position != null && position.isNotEmpty) {
+              _userData!['position'] = position;
+            } else if (_userData!['position'] == null &&
+                _userData!['user']?['position'] != null) {
+              _userData!['position'] = _userData!['user']['position'];
+            }
+          }
+        });
       }
-    });
+    } catch (e) {
+      print('Error loading user data: $e');
+      // Fallback ke data dari SharedPreferences jika terjadi error
+      final prefs = await SharedPreferences.getInstance();
+      final userString = prefs.getString('user');
+      
+      if (userString != null) {
+        setState(() {
+          _userData = json.decode(userString);
+        });
+      }
+    }
+  }
+
+  String _getOutletName() {
+    String outletName = '';
+    
+    if (_userData != null) {
+      // Cek outlet_name dari response API
+      if (_userData!['outlet_name'] != null && _userData!['outlet_name'].toString().isNotEmpty) {
+        outletName = _userData!['outlet_name'];
+      }
+      // Cek dari nested user object
+      else if (_userData!['user'] != null && _userData!['user']['outlet'] != null && _userData!['user']['outlet']['name'] != null) {
+        outletName = _userData!['user']['outlet']['name'];
+      }
+      // Cek dari outlet object langsung
+      else if (_userData!['outlet'] != null && _userData!['outlet']['name'] != null) {
+        outletName = _userData!['outlet']['name'];
+      }
+    }
+    
+    // Jika ada nama outlet, format sebagai "HAUS [outlet_name]"
+    if (outletName.isNotEmpty) {
+      return 'HAUS $outletName';
+    }
+    
+    // Fallback ke default
+    return 'HAUS';
   }
 
   Widget _buildMenuItem({
