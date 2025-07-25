@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'material_request_form_utils.dart';
+import '../../../services/material_request_service.dart';
+import '../../../services/item_service.dart';
 
 class AddMaterialRequestDialog extends StatefulWidget {
   const AddMaterialRequestDialog({super.key});
@@ -17,12 +19,18 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
 
   final List<Map<String, dynamic>> _items = [
     {
-      'itemCode': 'B-V002',
-      'itemName': 'Bubuk Coklat',
-      'qty': '20',
-      'unit': 'PCS',
+      'itemCode': '',
+      'itemName': '',
+      'qty': '',
+      'unit': '',
     },
   ];
+
+  List<Map<String, dynamic>> _availableItems = [];
+  bool _isLoading = false;
+  bool _isSubmitting = false;
+  bool _isDraftSubmitting = false;
+  final _formKey = GlobalKey<FormState>();
 
   @override
   void initState() {
@@ -30,6 +38,37 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
     // Set default dates
     _requestDateController.text = '15/03/2024';
     _dueDateController.text = '20/03/2025';
+    _loadItems();
+  }
+
+  Future<void> _loadItems() async {
+    setState(() {
+      _isLoading = true;
+    });
+    
+    try {
+      final items = await ItemService.getItems();
+      print('Loaded ${items.length} items from API');
+      if (items.isNotEmpty) {
+        print('Sample item: ${items.first}');
+      }
+      setState(() {
+        _availableItems = items;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error loading items: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -54,6 +93,158 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
     }
   }
 
+  bool _validateForm() {
+    if (!_formKey.currentState!.validate()) {
+      return false;
+    }
+
+    // Validate request reason
+    if (_requestReasonController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Request reason is required'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return false;
+    }
+
+    // Validate items
+    for (int i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      if (item['itemCode'].toString().isEmpty ||
+          item['qty'].toString().isEmpty ||
+          double.tryParse(item['qty'].toString()) == null ||
+          double.parse(item['qty'].toString()) <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Please fill all fields for item ${i + 1} with valid quantity'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  Future<void> _submitForm() async {
+    if (!_validateForm()) {
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      // Prepare items data
+      final List<Map<String, dynamic>> itemsData = _items.map((item) {
+        return {
+          'item_code': item['itemCode'],
+          'item_qty': int.parse(item['qty'].toString()),
+        };
+      }).toList();
+
+      // Prepare request data
+      final requestData = {
+        'due_date': _dueDateController.text,
+        'request_reason': _requestReasonController.text.trim(),
+        'items': itemsData,
+      };
+
+      print('DEBUG: Sending request data: $requestData');
+      print('DEBUG: Items data: $itemsData');
+
+      await MaterialRequestService.createMaterialRequest(requestData);
+
+      if (mounted) {
+        Navigator.of(context).pop(true); // Return true to indicate success
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Material request created successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error creating material request: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _submitDraftForm() async {
+    if (!_validateForm()) {
+      return;
+    }
+
+    setState(() {
+      _isDraftSubmitting = true;
+    });
+
+    try {
+      // Prepare items data
+      final List<Map<String, dynamic>> itemsData = _items.map((item) {
+        return {
+          'item_code': item['itemCode'],
+          'item_qty': int.parse(item['qty'].toString()),
+        };
+      }).toList();
+
+      // Prepare request data
+      final requestData = {
+        'due_date': _dueDateController.text,
+        'request_reason': _requestReasonController.text.trim(),
+        'items': itemsData,
+      };
+
+      print('DEBUG: Sending draft request data: $requestData');
+      print('DEBUG: Items data: $itemsData');
+
+      await MaterialRequestService.createMaterialRequestDraft(requestData);
+
+      if (mounted) {
+        Navigator.of(context).pop(true); // Return true to indicate success
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Material request saved as draft successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error saving material request as draft: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDraftSubmitting = false;
+        });
+      }
+    }
+  }
+
+
+
   @override
   Widget build(BuildContext context) {
     final bool isMobile = MediaQuery.of(context).size.width < 768;
@@ -77,67 +268,82 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            MaterialRequestFormUtils.buildDialogHeader(
-              context,
-              'Add New Material Request',
-            ),
-
-            // Content
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+        child: _isLoading
+            ? const Center(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Date Fields Row
-                    MaterialRequestFormUtils.buildDateFields(
-                      isMobile,
-                      _requestDateController,
-                      _dueDateController,
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Loading items...'),
+                  ],
+                ),
+              )
+            : Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Header
+                    MaterialRequestFormUtils.buildDialogHeader(
                       context,
+                      'Add New Material Request',
                     ),
 
-                    const SizedBox(height: 24),
+                    // Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Date Fields Row
+                            MaterialRequestFormUtils.buildDateFields(
+                              isMobile,
+                              _requestDateController,
+                              _dueDateController,
+                              context,
+                            ),
 
-                    // Items Section
-                    MaterialRequestFormUtils.buildItemsSection(
-                      isMobile,
-                      _items,
-                      _addItem,
-                      _removeItem,
-                      setState,
+                            const SizedBox(height: 24),
+
+                            // Items Section
+                            MaterialRequestFormUtils.buildItemsSection(
+                              isMobile,
+                              _items,
+                              _addItem,
+                              _removeItem,
+                              setState,
+                              availableItems: _availableItems,
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Request Reason
+                            MaterialRequestFormUtils.buildRequestReasonField(
+                              _requestReasonController,
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Info Message
+                            MaterialRequestFormUtils.buildInfoMessage(isMobile),
+                          ],
+                        ),
+                      ),
                     ),
 
-                    const SizedBox(height: 24),
-
-                    // Request Reason
-                    MaterialRequestFormUtils.buildRequestReasonField(
-                      _requestReasonController,
+                    // Footer
+                    MaterialRequestFormUtils.buildDialogFooter(
+                      context,
+                      _submitForm,
+                      isSubmitting: _isSubmitting,
+                      onDraftPressed: _submitDraftForm,
+                      isDraftSubmitting: _isDraftSubmitting,
                     ),
-
-                    const SizedBox(height: 24),
-
-                    // Info Message
-                    MaterialRequestFormUtils.buildInfoMessage(isMobile),
                   ],
                 ),
               ),
-            ),
-
-            // Footer
-            MaterialRequestFormUtils.buildDialogFooter(
-              context,
-              () {
-                // Handle create material request
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../models/material_request.dart';
+import 'package:intl/intl.dart';
+import 'material_request_detail_dialog.dart';
 
 class MaterialRequestUtils {
   static Widget buildHeader(
@@ -6,13 +9,12 @@ class MaterialRequestUtils {
     bool isMobile,
     TextEditingController searchController,
     VoidCallback onAddPressed,
+    VoidCallback onRefreshPressed,
   ) {
     return Container(
       padding: EdgeInsets.all(isMobile ? 12 : 24),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
       ),
       child: Column(
         children: [
@@ -30,10 +32,7 @@ class MaterialRequestUtils {
                 decoration: const InputDecoration(
                   hintText: 'Search',
                   hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    color: Color(0xFF9CA3AF),
-                  ),
+                  prefixIcon: Icon(Icons.search, color: Color(0xFF9CA3AF)),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(vertical: 15),
                 ),
@@ -42,9 +41,14 @@ class MaterialRequestUtils {
             const SizedBox(height: 16),
             Row(
               children: [
+                Expanded(child: _buildRefreshButton(onRefreshPressed)),
+                const SizedBox(width: 8),
                 Expanded(child: _buildFilterButton()),
-                const SizedBox(width: 16),
-                Expanded(flex: 2, child: _buildAddButton(isMobile, onAddPressed)),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: _buildAddButton(isMobile, onAddPressed),
+                ),
               ],
             ),
           ] else ...[
@@ -70,13 +74,15 @@ class MaterialRequestUtils {
                           color: Color(0xFF9CA3AF),
                         ),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: 15,
-                        ),
+                        contentPadding: EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(width: 16),
+
+                // Refresh Button
+                _buildRefreshButton(onRefreshPressed),
                 const SizedBox(width: 16),
 
                 // Filter Button
@@ -89,6 +95,30 @@ class MaterialRequestUtils {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  static Widget _buildRefreshButton(VoidCallback onPressed) {
+    return Container(
+      height: 48,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF10B981),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          elevation: 0,
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.refresh, size: 20),
+            SizedBox(width: 8),
+            Text('Refresh', style: TextStyle(fontWeight: FontWeight.w500)),
+          ],
+        ),
       ),
     );
   }
@@ -134,9 +164,10 @@ class MaterialRequestUtils {
   }
 
   static Widget buildRequestTable(
-    List<Map<String, dynamic>> requests,
+    List<MaterialRequest> requests,
     bool isMobile,
     bool isTablet,
+    BuildContext context,
   ) {
     if (requests.isEmpty) {
       return Center(
@@ -162,7 +193,8 @@ class MaterialRequestUtils {
       return ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         itemCount: requests.length,
-        itemBuilder: (context, index) => _buildMobileRequestCard(requests[index]),
+        itemBuilder: (context, index) =>
+            _buildMobileRequestCard(context, requests[index]),
       );
     } else {
       return SingleChildScrollView(
@@ -202,7 +234,7 @@ class MaterialRequestUtils {
               // Table Rows
               ...requests.asMap().entries.map((entry) {
                 int index = entry.key;
-                Map<String, dynamic> request = entry.value;
+                MaterialRequest request = entry.value;
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -220,13 +252,18 @@ class MaterialRequestUtils {
                   ),
                   child: Row(
                     children: [
-                      _buildDataCell(request['no'], flex: 2),
-                      _buildDataCell(request['tanggal'], flex: 2),
-                      _buildDataCell(request['outlet'], flex: 2),
-                      _buildDataCell(request['qty'], flex: 1),
-                      _buildDataCell(request['dueDate'], flex: 2),
-                      _buildStatusCell(request['status'], flex: 2),
-                      _buildActionCell(flex: 1),
+                      _buildDataCell(
+                        request.requestNumber.isNotEmpty
+                            ? request.requestNumber
+                            : 'MR-${request.id.toString().padLeft(3, '0')}',
+                        flex: 2,
+                      ),
+                      _buildDataCell(_formatDate(request.requestDate), flex: 2),
+                      _buildDataCell(request.outletName ?? 'No Outlet', flex: 2),
+                      _buildDataCell(request.items.length.toString(), flex: 1),
+                      _buildDataCell(_formatDate(request.dueDate), flex: 2),
+                      _buildStatusCell(request.status, flex: 2),
+                      _buildActionCell(context, request, flex: 1),
                     ],
                   ),
                 );
@@ -292,11 +329,20 @@ class MaterialRequestUtils {
     );
   }
 
-  static Widget _buildActionCell({int flex = 1}) {
+  static Widget _buildActionCell(
+    BuildContext context,
+    MaterialRequest request, {
+    int flex = 1,
+  }) {
     return Expanded(
       flex: flex,
       child: ElevatedButton(
-        onPressed: () {},
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (context) => MaterialRequestDetailDialog(request: request),
+          );
+        },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFE91E63),
           foregroundColor: Colors.white,
@@ -309,7 +355,10 @@ class MaterialRequestUtils {
     );
   }
 
-  static Widget _buildMobileRequestCard(Map<String, dynamic> request) {
+  static Widget _buildMobileRequestCard(
+    BuildContext context,
+    MaterialRequest request,
+  ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
@@ -317,71 +366,98 @@ class MaterialRequestUtils {
         borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: Color(0xFFE5E7EB)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Text(
-                  request['no'],
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Color(0xFF374151),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: request['status'] == 'Approved'
-                        ? const Color(0xFFF0FDF4)
-                        : const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    request['status'],
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: request['status'] == 'Approved Accounting'
-                          ? const Color(0xFF16A34A)
-                          : const Color(0xFFD97706),
-                      fontWeight: FontWeight.w500,
+      child: InkWell(
+        onTap: () {
+          showDialog(
+            context: context,
+            builder: (context) => MaterialRequestDetailDialog(request: request),
+          );
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text(
+                    request.requestNumber.isNotEmpty
+                        ? request.requestNumber
+                        : 'MR-${request.id.toString().padLeft(3, '0')}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: Color(0xFF374151),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _buildInfoRow('Outlet/Store', request['outlet']),
-            _buildInfoRow('Tanggal', request['tanggal']),
-            _buildInfoRow('Qty', request['qty']),
-            _buildInfoRow('Due Date', request['dueDate']),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE91E63),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: request.status == 'approved'
+                          ? const Color(0xFFF0FDF4)
+                          : const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      _getStatusDisplayText(request.status),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: request.status == 'approved'
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFD97706),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-                  elevation: 0,
-                ),
-                child: const Text('Detail'),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              _buildInfoRow('Outlet/Store', request.outletName ?? 'No Outlet'),
+              _buildInfoRow('Request By', request.requestBy),
+              _buildInfoRow('Tanggal', _formatDate(request.requestDate)),
+              _buildInfoRow('Items', request.items.length.toString()),
+              _buildInfoRow('Due Date', _formatDate(request.dueDate)),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFFE91E63).withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.visibility_outlined,
+                      color: Color(0xFFE91E63),
+                      size: 18,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Tap to view details',
+                      style: TextStyle(
+                        color: Color(0xFFE91E63),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -422,19 +498,14 @@ class MaterialRequestUtils {
     return Container(
       padding: EdgeInsets.all(isMobile ? 12 : 24),
       decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
       ),
       child: isMobile
           ? Column(
               children: [
                 const Text(
                   '1 - 10 of 13 Pages',
-                  style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -451,10 +522,7 @@ class MaterialRequestUtils {
               children: [
                 const Text(
                   '1 - 10 of 13 Pages',
-                  style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -482,9 +550,7 @@ class MaterialRequestUtils {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(
-                          color: const Color(0xFFE5E7EB),
-                        ),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
@@ -499,9 +565,7 @@ class MaterialRequestUtils {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(
-                          color: const Color(0xFFE5E7EB),
-                        ),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
@@ -530,5 +594,31 @@ class MaterialRequestUtils {
         child: Icon(icon, size: 16, color: const Color(0xFF6B7280)),
       ),
     );
+  }
+
+  // Helper function to format date
+  static String _formatDate(String dateString) {
+    try {
+      final date = DateTime.parse(dateString);
+      return DateFormat('dd/MM/yyyy').format(date);
+    } catch (e) {
+      return dateString;
+    }
+  }
+
+  // Helper function to get status display text
+  static String _getStatusDisplayText(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return 'Pending';
+      case 'approved':
+        return 'Approved';
+      case 'rejected':
+        return 'Rejected';
+      case 'draft':
+        return 'Draft';
+      default:
+        return status;
+    }
   }
 }
