@@ -83,6 +83,8 @@ class MaterialRequestFormUtils {
           controller: controller,
           readOnly: true,
           decoration: InputDecoration(
+            hintText: label == 'Request Date' ? 'Select request date' : 'Select due date',
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
             suffixIcon: const Icon(
               Icons.calendar_today,
               size: 20,
@@ -114,7 +116,7 @@ class MaterialRequestFormUtils {
             );
             if (pickedDate != null) {
               controller.text =
-                  '${pickedDate.day.toString().padLeft(2, '0')}/${pickedDate.month.toString().padLeft(2, '0')}/${pickedDate.year}';
+                  '${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}';
             }
           },
         ),
@@ -127,8 +129,9 @@ class MaterialRequestFormUtils {
     List<Map<String, dynamic>> items,
     VoidCallback addItem,
     Function(int) removeItem,
-    Function(VoidCallback) setState,
-  ) {
+    Function(VoidCallback) setState, {
+    List<Map<String, dynamic>>? availableItems,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -199,7 +202,7 @@ class MaterialRequestFormUtils {
         ...items.asMap().entries.map((entry) {
           int index = entry.key;
           Map<String, dynamic> item = entry.value;
-          return _buildItemRow(index, item, isMobile, removeItem, setState);
+          return _buildItemRow(index, item, isMobile, removeItem, setState, availableItems: availableItems);
         }),
 
         const SizedBox(height: 16),
@@ -222,8 +225,23 @@ class MaterialRequestFormUtils {
     Map<String, dynamic> item,
     bool isMobile,
     Function(int) removeItem,
-    Function(VoidCallback) setState,
-  ) {
+    Function(VoidCallback) setState, {
+    List<Map<String, dynamic>>? availableItems,
+  }) {
+    final List<String> itemCodes = availableItems?.where((e) => e['code'] != null)
+        .map((e) => e['code'].toString()).toList() ?? [];
+    final List<String> itemNames = availableItems?.where((e) => e['name'] != null)
+        .map((e) => e['name'].toString()).toList() ?? [];
+    final List<String> units = ['PCS', 'KG', 'LITER', 'GRAM', 'ML'];
+    
+    // Add units from available items if they exist
+    if (availableItems != null) {
+      for (var item in availableItems) {
+        if (item['unit'] != null && !units.contains(item['unit'].toString())) {
+          units.add(item['unit'].toString());
+        }
+      }
+    }
     if (isMobile) {
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
@@ -240,12 +258,29 @@ class MaterialRequestFormUtils {
                   child: _buildDropdownField(
                     'Item Code',
                     item['itemCode'],
-                    ['B-V002', 'B-V003', 'B-V004'],
+                    itemCodes,
                     (value) {
                       setState(() {
                         item['itemCode'] = value;
+                        // Auto-fill item name when code is selected
+                        if (availableItems != null) {
+                          try {
+                            final selectedItem = availableItems.firstWhere(
+                              (e) => e['code'] != null && e['code'].toString() == value,
+                              orElse: () => <String, dynamic>{},
+                            );
+                            if (selectedItem.isNotEmpty) {
+                              item['itemName'] = selectedItem['name']?.toString() ?? '';
+                              item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                            }
+                          } catch (e) {
+                            print('Error in auto-fill item name: $e');
+                          }
+                        }
                       });
                     },
+                    isRequired: true,
+                    hintText: 'Select item code',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -266,12 +301,29 @@ class MaterialRequestFormUtils {
             _buildDropdownField(
               'Item Name',
               item['itemName'],
-              ['Bubuk Coklat', 'Bubuk Vanilla', 'Bubuk Strawberry'],
+              itemNames,
               (value) {
                 setState(() {
                   item['itemName'] = value;
+                  // Auto-fill item code when name is selected
+                  if (availableItems != null) {
+                    try {
+                      final selectedItem = availableItems.firstWhere(
+                        (e) => e['name'] != null && e['name'].toString() == value,
+                        orElse: () => <String, dynamic>{},
+                      );
+                      if (selectedItem.isNotEmpty) {
+                        item['itemCode'] = selectedItem['code']?.toString() ?? '';
+                        item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                      }
+                    } catch (e) {
+                      print('Error in auto-fill item code: $e');
+                    }
+                  }
                 });
               },
+              isRequired: true,
+              hintText: 'Select item name',
             ),
             const SizedBox(height: 12),
             Row(
@@ -281,19 +333,21 @@ class MaterialRequestFormUtils {
                     setState(() {
                       item['qty'] = value;
                     });
-                  }),
+                  }, isRequired: true, isNumeric: true, hintText: 'Enter quantity'),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _buildDropdownField(
                     'Unit',
                     item['unit'],
-                    ['PCS', 'KG', 'LITER'],
+                    units,
                     (value) {
                       setState(() {
                         item['unit'] = value;
                       });
                     },
+                    isRequired: true,
+                    hintText: 'Select unit',
                   ),
                 ),
               ],
@@ -316,12 +370,29 @@ class MaterialRequestFormUtils {
               child: _buildDropdownField(
                 '',
                 item['itemCode'],
-                ['B-V002', 'B-V003', 'B-V004'],
+                itemCodes,
                 (value) {
                   setState(() {
                     item['itemCode'] = value;
+                    // Auto-fill item name when code is selected
+                    if (availableItems != null) {
+                      try {
+                        final selectedItem = availableItems.firstWhere(
+                          (e) => e['code'] != null && e['code'].toString() == value,
+                          orElse: () => <String, dynamic>{},
+                        );
+                        if (selectedItem.isNotEmpty) {
+                          item['itemName'] = selectedItem['name']?.toString() ?? '';
+                          item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                        }
+                      } catch (e) {
+                        print('Error in auto-fill item name: $e');
+                      }
+                    }
                   });
                 },
+                isRequired: true,
+                hintText: 'Item code',
               ),
             ),
             const SizedBox(width: 8),
@@ -330,12 +401,29 @@ class MaterialRequestFormUtils {
               child: _buildDropdownField(
                 '',
                 item['itemName'],
-                ['Bubuk Coklat', 'Bubuk Vanilla', 'Bubuk Strawberry'],
+                itemNames,
                 (value) {
                   setState(() {
                     item['itemName'] = value;
+                    // Auto-fill item code when name is selected
+                    if (availableItems != null) {
+                      try {
+                        final selectedItem = availableItems.firstWhere(
+                          (e) => e['name'] != null && e['name'].toString() == value,
+                          orElse: () => <String, dynamic>{},
+                        );
+                        if (selectedItem.isNotEmpty) {
+                          item['itemCode'] = selectedItem['code']?.toString() ?? '';
+                          item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                        }
+                      } catch (e) {
+                        print('Error in auto-fill item code: $e');
+                      }
+                    }
                   });
                 },
+                isRequired: true,
+                hintText: 'Item name',
               ),
             ),
             const SizedBox(width: 8),
@@ -345,7 +433,7 @@ class MaterialRequestFormUtils {
                 setState(() {
                   item['qty'] = value;
                 });
-              }),
+              }, isRequired: true, isNumeric: true, hintText: 'Enter quantity'),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -353,12 +441,14 @@ class MaterialRequestFormUtils {
               child: _buildDropdownField(
                 '',
                 item['unit'],
-                ['PCS', 'KG', 'LITER'],
+                units,
                 (value) {
                   setState(() {
                     item['unit'] = value;
                   });
                 },
+                isRequired: true,
+                hintText: 'Unit',
               ),
             ),
             const SizedBox(width: 8),
@@ -393,8 +483,10 @@ class MaterialRequestFormUtils {
     String label,
     String value,
     List<String> options,
-    Function(String) onChanged,
-  ) {
+    Function(String) onChanged, {
+    bool isRequired = false,
+    String? hintText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -410,8 +502,10 @@ class MaterialRequestFormUtils {
           const SizedBox(height: 6),
         ],
         DropdownButtonFormField<String>(
-          value: value.isEmpty ? null : value,
+          value: value.isEmpty || !options.contains(value) ? null : value,
           decoration: InputDecoration(
+            hintText: hintText ?? (label.isEmpty ? 'Select option' : 'Select ${label.toLowerCase()}'),
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -429,6 +523,14 @@ class MaterialRequestFormUtils {
               vertical: 12,
             ),
           ),
+          validator: isRequired
+              ? (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'This field is required';
+                  }
+                  return null;
+                }
+              : null,
           items: options.map((String option) {
             return DropdownMenuItem<String>(value: option, child: Text(option));
           }).toList(),
@@ -445,8 +547,11 @@ class MaterialRequestFormUtils {
   static Widget _buildTextField(
     String label,
     String value,
-    Function(String) onChanged,
-  ) {
+    Function(String) onChanged, {
+    bool isRequired = false,
+    bool isNumeric = false,
+    String? hintText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -461,8 +566,9 @@ class MaterialRequestFormUtils {
           ),
           const SizedBox(height: 6),
         ],
-        TextField(
-          controller: TextEditingController(text: value),
+        TextFormField(
+          initialValue: value,
+          keyboardType: isNumeric ? TextInputType.number : TextInputType.text,
           decoration: InputDecoration(
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -481,6 +587,21 @@ class MaterialRequestFormUtils {
               vertical: 12,
             ),
           ),
+          validator: (value) {
+            if (isRequired && (value == null || value.trim().isEmpty)) {
+              return 'This field is required';
+            }
+            if (isNumeric && value != null && value.isNotEmpty) {
+              final number = double.tryParse(value);
+              if (number == null) {
+                return 'Please enter a valid number';
+              }
+              if (number <= 0) {
+                return 'Please enter a positive number';
+              }
+            }
+            return null;
+          },
           onChanged: onChanged,
         ),
       ],
@@ -502,7 +623,7 @@ class MaterialRequestFormUtils {
           ),
         ),
         const SizedBox(height: 8),
-        TextField(
+        TextFormField(
           controller: requestReasonController,
           maxLines: 4,
           decoration: InputDecoration(
@@ -565,8 +686,11 @@ class MaterialRequestFormUtils {
 
   static Widget buildDialogFooter(
     BuildContext context,
-    VoidCallback onCreatePressed,
-  ) {
+    VoidCallback onCreatePressed, {
+    bool isSubmitting = false,
+    VoidCallback? onDraftPressed,
+    bool isDraftSubmitting = false,
+  }) {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
@@ -583,8 +707,35 @@ class MaterialRequestFormUtils {
             ),
           ),
           const SizedBox(width: 12),
+          if (onDraftPressed != null) ...[
+            ElevatedButton(
+              onPressed: (isSubmitting || isDraftSubmitting) ? null : onDraftPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF6B7280),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: isDraftSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Text('Save as Draft'),
+            ),
+            const SizedBox(width: 12),
+          ],
           ElevatedButton(
-            onPressed: onCreatePressed,
+            onPressed: (isSubmitting || isDraftSubmitting) ? null : onCreatePressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE91E63),
               foregroundColor: Colors.white,
@@ -596,7 +747,16 @@ class MaterialRequestFormUtils {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: const Text('Create'),
+            child: isSubmitting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Text('Create'),
           ),
         ],
       ),

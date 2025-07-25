@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../utils/responsive.dart';
 import 'add_material_request_dialog.dart';
 import 'material_request_utils.dart';
+import 'material_request_detail_dialog.dart';
+import '../../../models/material_request.dart';
+import '../../../services/material_request_service.dart';
 
 class MaterialRequestScreen extends StatefulWidget {
   const MaterialRequestScreen({super.key});
@@ -20,64 +24,63 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
   final TextEditingController _topSearchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Sample data for pending requests
-  late List<Map<String, dynamic>> _pendingRequests;
-
-  // Sample data for approved requests
-  late List<Map<String, dynamic>> _approvedRequests;
+  // Data for material requests
+  List<MaterialRequest> _pendingRequests = [];
+  List<MaterialRequest> _approvedRequests = [];
+  List<MaterialRequest> _rejectedRequests = [];
+  List<MaterialRequest> _draftRequests = [];
+  List<MaterialRequest> _allRequests = [];
+  bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
+    _loadMaterialRequests();
+  }
 
-    // Sample data for pending requests
-    _pendingRequests = [
-      {
-        'no': 'MR-001',
-        'tanggal': '01/05/2023',
-        'outlet': 'HAUS Jakarta',
-        'qty': '10',
-        'dueDate': '05/05/2023',
-        'status': 'Pending',
-      },
-      {
-        'no': 'MR-002',
-        'tanggal': '02/05/2023',
-        'outlet': 'HAUS Bandung',
-        'qty': '15',
-        'dueDate': '06/05/2023',
-        'status': 'Pending',
-      },
-      {
-        'no': 'MR-003',
-        'tanggal': '03/05/2023',
-        'outlet': 'HAUS Surabaya',
-        'qty': '8',
-        'dueDate': '07/05/2023',
-        'status': 'Pending',
-      },
-    ];
+  Future<void> _loadMaterialRequests() async {
+    try {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
 
-    // Sample data for approved requests
-    _approvedRequests = [
-      {
-        'no': 'MR-004',
-        'tanggal': '28/04/2023',
-        'outlet': 'HAUS Jakarta',
-        'qty': '12',
-        'dueDate': '02/05/2023',
-        'status': 'Approved Accounting',
-      },
-      {
-        'no': 'MR-005',
-        'tanggal': '29/04/2023',
-        'outlet': 'HAUS Bandung',
-        'qty': '7',
-        'dueDate': '03/05/2023',
-        'status': 'Approved Accounting',
-      },
-    ];
+      // Load all material requests
+      final allRequests = await MaterialRequestService.getMaterialRequests();
+
+      // Separate requests by status
+      final pendingRequests = allRequests
+          .where((request) => request.status == 'pending')
+          .toList();
+
+      final approvedRequests = allRequests
+          .where((request) => request.status == 'approved')
+          .toList();
+
+      final rejectedRequests = allRequests
+          .where((request) => request.status == 'rejected')
+          .toList();
+
+      final draftRequests = allRequests
+          .where((request) => request.status == 'draft')
+          .toList();
+
+      setState(() {
+        _pendingRequests = pendingRequests;
+        _approvedRequests = approvedRequests;
+        _rejectedRequests = rejectedRequests;
+        _draftRequests = draftRequests;
+        _allRequests = allRequests;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -198,20 +201,38 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                           ),
                         ),
                       ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconButton(
-                          onPressed: () {
-                            // TODO: Implement search functionality
-                          },
-                          icon: const Icon(
-                            Icons.search_rounded,
-                            color: Colors.white,
+                      Row(
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: IconButton(
+                              onPressed: _loadMaterialRequests,
+                              icon: const Icon(
+                                Icons.refresh_rounded,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: IconButton(
+                              onPressed: () {
+                                // TODO: Implement search functionality
+                              },
+                              icon: const Icon(
+                                Icons.search_rounded,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -224,75 +245,159 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                       color: Colors.white.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: TabBar(
-                      controller: _tabController,
-                      labelColor: Colors.white,
-                      unselectedLabelColor: Colors.white70,
-                      indicatorColor: Colors.white,
-                      indicatorWeight: 3,
-                      indicatorPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                      ),
-                      labelStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      tabs: [
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('Pending'),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  _pendingRequests.length.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFE91E63),
-                                    fontWeight: FontWeight.bold,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TabBar(
+                        isScrollable: true,
+                        controller: _tabController,
+                        labelColor: Colors.white,
+                        unselectedLabelColor: Colors.white70,
+                        indicatorColor: Colors.white,
+                        indicatorWeight: 3,
+                        indicatorPadding: EdgeInsets.zero,
+                        labelPadding: EdgeInsets.symmetric(horizontal: 12),
+                        labelStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        tabs: [
+                          Tab(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('Pending'),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _pendingRequests.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('Approved'),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  _approvedRequests.length.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFE91E63),
-                                    fontWeight: FontWeight.bold,
+                          Tab(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('Approved'),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _approvedRequests.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          Tab(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('Rejected'),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _rejectedRequests.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Tab(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('Draft'),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _draftRequests.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Tab(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('All'),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    _allRequests.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFE91E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -313,6 +418,21 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
           _approvedRequests.isEmpty
               ? _buildEmptyState('No approved requests')
               : _buildMaterialRequestsList(_approvedRequests),
+
+          // Rejected Requests Tab
+          _rejectedRequests.isEmpty
+              ? _buildEmptyState('No rejected requests')
+              : _buildMaterialRequestsList(_rejectedRequests),
+
+          // Draft Requests Tab
+          _draftRequests.isEmpty
+              ? _buildEmptyState('No draft requests')
+              : _buildMaterialRequestsList(_draftRequests),
+
+          // All Requests Tab
+          _allRequests.isEmpty
+              ? _buildEmptyState('No requests found')
+              : _buildMaterialRequestsList(_allRequests),
         ],
       ),
     );
@@ -359,6 +479,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
               context: context,
               builder: (context) => const AddMaterialRequestDialog(),
             ),
+            _loadMaterialRequests,
           ),
 
           // Tabs
@@ -375,37 +496,237 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
               unselectedLabelColor: const Color(0xFF6B7280),
               indicatorColor: const Color(0xFFE91E63),
               indicatorWeight: 3,
-              tabs: const [
-                Tab(text: 'Pending'),
-                Tab(text: 'Approved'),
+              tabs: [
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Pending'),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE91E63),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _pendingRequests.length.toString(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Approved'),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE91E63),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _approvedRequests.length.toString(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Rejected'),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE91E63),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _rejectedRequests.length.toString(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Draft'),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE91E63),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _draftRequests.length.toString(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('All'),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE91E63),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _allRequests.length.toString(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
 
           // Tab Content
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                // Pending Requests Tab
-                _pendingRequests.isEmpty
-                    ? const Center(child: Text('No pending requests'))
-                    : MaterialRequestUtils.buildRequestTable(
-                        _pendingRequests,
-                        isMobile,
-                        isTablet,
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Color(0xFFE91E63),
                       ),
+                    ),
+                  )
+                : _errorMessage != null
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Error: $_errorMessage',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.red,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: _loadMaterialRequests,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  )
+                : TabBarView(
+                    controller: _tabController,
+                    children: [
+                      // Pending Requests Tab
+                      _pendingRequests.isEmpty
+                          ? const Center(child: Text('No pending requests'))
+                          : MaterialRequestUtils.buildRequestTable(
+                              _pendingRequests,
+                              isMobile,
+                              isTablet,
+                              context,
+                            ),
 
-                // Approved Requests Tab
-                _approvedRequests.isEmpty
-                    ? const Center(child: Text('No approved requests'))
-                    : MaterialRequestUtils.buildRequestTable(
-                        _approvedRequests,
-                        isMobile,
-                        isTablet,
-                      ),
-              ],
-            ),
+                      // Approved Requests Tab
+                      _approvedRequests.isEmpty
+                          ? const Center(child: Text('No approved requests'))
+                          : MaterialRequestUtils.buildRequestTable(
+                              _approvedRequests,
+                              isMobile,
+                              isTablet,
+                              context,
+                            ),
+
+                      // Rejected Requests Tab
+                      _rejectedRequests.isEmpty
+                          ? const Center(child: Text('No rejected requests'))
+                          : MaterialRequestUtils.buildRequestTable(
+                              _rejectedRequests,
+                              isMobile,
+                              isTablet,
+                              context,
+                            ),
+
+                      // Draft Requests Tab
+                      _draftRequests.isEmpty
+                          ? const Center(child: Text('No draft requests'))
+                          : MaterialRequestUtils.buildRequestTable(
+                              _draftRequests,
+                              isMobile,
+                              isTablet,
+                              context,
+                            ),
+
+                      // All Requests Tab
+                      _allRequests.isEmpty
+                          ? const Center(child: Text('No requests found'))
+                          : MaterialRequestUtils.buildRequestTable(
+                              _allRequests,
+                              isMobile,
+                              isTablet,
+                              context,
+                            ),
+                    ],
+                  ),
           ),
 
           // Pagination
@@ -486,10 +807,17 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
               borderRadius: BorderRadius.circular(12),
             ),
             child: ElevatedButton.icon(
-              onPressed: () => showDialog(
-                context: context,
-                builder: (context) => const AddMaterialRequestDialog(),
-              ),
+              onPressed: () async {
+                final result = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => const AddMaterialRequestDialog(),
+                );
+
+                // Refresh the list if a new request was created
+                if (result == true) {
+                  _loadMaterialRequests();
+                }
+              },
               icon: const Icon(Icons.add_rounded, color: Colors.white),
               label: const Text('Add New Request'),
               style: ElevatedButton.styleFrom(
@@ -511,7 +839,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
     );
   }
 
-  Widget _buildMaterialRequestsList(List<Map<String, dynamic>> requests) {
+  Widget _buildMaterialRequestsList(List<MaterialRequest> requests) {
     return ListView.builder(
       padding: const EdgeInsets.all(20),
       itemCount: requests.length,
@@ -520,7 +848,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
     );
   }
 
-  Widget _buildMaterialRequestCard(Map<String, dynamic> request) {
+  Widget _buildMaterialRequestCard(MaterialRequest request) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -538,7 +866,11 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
         color: Colors.transparent,
         child: InkWell(
           onTap: () {
-            // TODO: Navigate to detail page
+            showDialog(
+              context: context,
+              builder: (context) =>
+                  MaterialRequestDetailDialog(request: request),
+            );
           },
           borderRadius: BorderRadius.circular(16),
           child: Padding(
@@ -554,7 +886,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            request['no'],
+                            'MR-${request.id.toString().padLeft(3, '0')}',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
@@ -563,7 +895,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            request['outlet'],
+                            request.outletName ?? request.requestBy,
                             style: const TextStyle(
                               fontSize: 15,
                               color: Color(0xFF6B7280),
@@ -572,7 +904,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                         ],
                       ),
                     ),
-                    _buildStatusBadge(request['status']),
+                    _buildStatusBadge(request.status),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -607,7 +939,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            request['tanggal'],
+                            _formatDate(request.requestDate),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
@@ -635,7 +967,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            request['qty'],
+                            request.items.length.toString(),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
@@ -663,7 +995,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            request['dueDate'],
+                            _formatDate(request.dueDate),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
@@ -731,5 +1063,14 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
         ],
       ),
     );
+  }
+
+  String _formatDate(String dateString) {
+    try {
+      final date = DateTime.parse(dateString);
+      return DateFormat('dd/MM/yyyy').format(date);
+    } catch (e) {
+      return dateString;
+    }
   }
 }
