@@ -11,7 +11,7 @@ class DirectPurchaseService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('token');
-      
+
       final response = await http.get(
         Uri.parse('${Api.baseUrl}/direct-purchases'),
         headers: {
@@ -19,11 +19,11 @@ class DirectPurchaseService {
           'Content-Type': 'application/json',
         },
       );
-      
+
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = json.decode(response.body);
         final List<dynamic> data = responseData['data'];
-        
+
         return data.map((item) => DirectPurchase.fromJson(item)).toList();
       } else {
         throw Exception('Failed to load direct purchases');
@@ -49,9 +49,7 @@ class DirectPurchaseService {
         Uri.parse('${Api.baseUrl}/direct-purchases'),
       );
 
-      request.headers.addAll({
-        'Authorization': 'Bearer $token',
-      });
+      request.headers.addAll({'Authorization': 'Bearer $token'});
 
       request.fields['purchase_date'] = purchaseDate;
       request.fields['supplier'] = supplier;
@@ -64,7 +62,8 @@ class DirectPurchaseService {
         request.fields['items[$i][item_name]'] = items[i]['itemName'];
         request.fields['items[$i][description]'] = items[i]['description'];
         request.fields['items[$i][quantity]'] = items[i]['quantity'];
-        request.fields['items[$i][unit]'] = items[i]['unit'] ?? ''; // <-- pastikan ini ada!
+        request.fields['items[$i][unit]'] =
+            items[i]['unit'] ?? ''; // <-- pastikan ini ada!
         request.fields['items[$i][unit_price]'] = items[i]['unitPrice'];
         request.fields['items[$i][total]'] = items[i]['total'];
 
@@ -73,19 +72,23 @@ class DirectPurchaseService {
         if (file != null) {
           if (kIsWeb) {
             if (file.bytes != null) {
-              request.files.add(http.MultipartFile.fromBytes(
-                'items[$i][purchase_proof]',
-                file.bytes!,
-                filename: file.name,
-              ));
+              request.files.add(
+                http.MultipartFile.fromBytes(
+                  'items[$i][purchase_proof]',
+                  file.bytes!,
+                  filename: file.name,
+                ),
+              );
             }
           } else {
             if (file.path != null) {
-              request.files.add(await http.MultipartFile.fromPath(
-                'items[$i][purchase_proof]',
-                file.path!,
-                filename: file.name,
-              ));
+              request.files.add(
+                await http.MultipartFile.fromPath(
+                  'items[$i][purchase_proof]',
+                  file.path!,
+                  filename: file.name,
+                ),
+              );
             }
           }
         }
@@ -99,10 +102,89 @@ class DirectPurchaseService {
         // Jika backend tidak ada field 'success', ganti jadi:
         return responseData.containsKey('data');
       } else {
-        throw Exception('Failed to add direct purchase. Status code: ${response.statusCode}, Response: ${response.body}');
+        throw Exception(
+          'Failed to add direct purchase. Status code: ${response.statusCode}, Response: ${response.body}',
+        );
       }
     } catch (e) {
       throw Exception('Error adding direct purchase: $e');
+    }
+  }
+
+  static Future<bool> addDirectPurchaseAsDraft({
+    required String purchaseDate,
+    required String supplier,
+    required String expenseType,
+    String? notes,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('${Api.baseUrl}/direct-purchases'),
+      );
+
+      request.headers.addAll({'Authorization': 'Bearer $token'});
+
+      request.fields['purchase_date'] = purchaseDate;
+      request.fields['supplier'] = supplier;
+      request.fields['expense_type'] = expenseType;
+      request.fields['status'] = 'draft'; // Set status as draft
+      if (notes != null && notes.isNotEmpty) {
+        request.fields['notes'] = notes;
+      }
+
+      for (int i = 0; i < items.length; i++) {
+        request.fields['items[$i][item_name]'] = items[i]['itemName'];
+        request.fields['items[$i][description]'] = items[i]['description'];
+        request.fields['items[$i][quantity]'] = items[i]['quantity'];
+        request.fields['items[$i][unit]'] = items[i]['unit'] ?? '';
+        request.fields['items[$i][unit_price]'] = items[i]['unitPrice'];
+        request.fields['items[$i][total]'] = items[i]['total'];
+
+        // Tambahkan file per item jika ada
+        final file = items[i]['file'];
+        if (file != null) {
+          if (kIsWeb) {
+            if (file.bytes != null) {
+              request.files.add(
+                http.MultipartFile.fromBytes(
+                  'items[$i][purchase_proof]',
+                  file.bytes!,
+                  filename: file.name,
+                ),
+              );
+            }
+          } else {
+            if (file.path != null) {
+              request.files.add(
+                await http.MultipartFile.fromPath(
+                  'items[$i][purchase_proof]',
+                  file.path!,
+                  filename: file.name,
+                ),
+              );
+            }
+          }
+        }
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        final Map<String, dynamic> responseData = json.decode(response.body);
+        return responseData.containsKey('data');
+      } else {
+        throw Exception(
+          'Failed to add direct purchase as draft. Status code: ${response.statusCode}, Response: ${response.body}',
+        );
+      }
+    } catch (e) {
+      throw Exception('Error adding direct purchase as draft: $e');
     }
   }
 
@@ -155,10 +237,7 @@ class DirectPurchaseService {
       final Map<String, dynamic> responseData = json.decode(response.body);
       return responseData;
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error: $e',
-      };
+      return {'success': false, 'message': 'Error: $e'};
     }
   }
 
@@ -199,18 +278,13 @@ class DirectPurchaseService {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({
-          'remarks': remarks,
-        }),
+        body: jsonEncode({'remarks': remarks}),
       );
 
       final Map<String, dynamic> responseData = json.decode(response.body);
       return responseData;
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error: $e',
-      };
+      return {'success': false, 'message': 'Error: $e'};
     }
   }
 
@@ -231,9 +305,7 @@ class DirectPurchaseService {
         Uri.parse('${Api.baseUrl}/direct-purchases/$id?_method=PUT'),
       );
 
-      request.headers.addAll({
-        'Authorization': 'Bearer $token',
-      });
+      request.headers.addAll({'Authorization': 'Bearer $token'});
 
       request.fields['purchase_date'] = purchaseDate;
       request.fields['supplier'] = supplier;
@@ -250,26 +322,31 @@ class DirectPurchaseService {
         request.fields['items[$i][item_name]'] = item['item_name'];
         request.fields['items[$i][description]'] = item['description'];
         request.fields['items[$i][quantity]'] = item['quantity'];
-        request.fields['items[$i][unit]'] = item['unit'] ?? ''; // <-- pastikan ini ada!
+        request.fields['items[$i][unit]'] =
+            item['unit'] ?? ''; // <-- pastikan ini ada!
         request.fields['items[$i][unit_price]'] = item['unit_price'];
         request.fields['items[$i][total]'] = item['total'];
         final file = item['file'];
         if (file != null) {
           if (kIsWeb) {
             if (file.bytes != null) {
-              request.files.add(http.MultipartFile.fromBytes(
-                'items[$i][purchase_proof]',
-                file.bytes!,
-                filename: file.name,
-              ));
+              request.files.add(
+                http.MultipartFile.fromBytes(
+                  'items[$i][purchase_proof]',
+                  file.bytes!,
+                  filename: file.name,
+                ),
+              );
             }
           } else {
             if (file.path != null) {
-              request.files.add(await http.MultipartFile.fromPath(
-                'items[$i][purchase_proof]',
-                file.path!,
-                filename: file.name,
-              ));
+              request.files.add(
+                await http.MultipartFile.fromPath(
+                  'items[$i][purchase_proof]',
+                  file.path!,
+                  filename: file.name,
+                ),
+              );
             }
           }
         }
@@ -284,10 +361,7 @@ class DirectPurchaseService {
       final Map<String, dynamic> responseData = json.decode(response.body);
       return responseData;
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error: $e',
-      };
+      return {'success': false, 'message': 'Error: $e'};
     }
   }
 

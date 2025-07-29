@@ -237,8 +237,12 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         // Expense Type
                         DropdownButtonFormField<String>(
                           value: _selectedExpenseType,
-                          decoration: InputDecoration(labelText: 'Expense Type'),
-                          items: ['Inventory', 'Non-Inventory'].map((String value) {
+                          decoration: InputDecoration(
+                            labelText: 'Expense Type',
+                          ),
+                          items: ['Inventory', 'Non-Inventory'].map((
+                            String value,
+                          ) {
                             return DropdownMenuItem<String>(
                               value: value,
                               child: Text(value.capitalize()),
@@ -940,6 +944,30 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
             child: const Text('Cancel'),
           ),
           const SizedBox(width: 16),
+          OutlinedButton(
+            onPressed: _isSubmitting ? null : _submitAsDraft,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF6B7280),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              side: const BorderSide(color: Color(0xFF6B7280)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: _isSubmitting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Color(0xFF6B7280),
+                      ),
+                    ),
+                  )
+                : const Text('Save as Draft'),
+          ),
+          const SizedBox(width: 16),
           ElevatedButton(
             onPressed: _isSubmitting ? null : _submitForm,
             style: ElevatedButton.styleFrom(
@@ -1054,6 +1082,96 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           );
         } else {
           _showErrorSnackBar('Failed to add direct purchase');
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+        _showErrorSnackBar('Error: ${e.toString()}');
+      }
+    }
+  }
+
+  Future<void> _submitAsDraft() async {
+    // Validate basic required fields for draft
+    if (_purchaseDateController.text.isEmpty) {
+      _showErrorSnackBar('Please select a purchase date');
+      return;
+    }
+
+    if (_supplierController.text.isEmpty) {
+      _showErrorSnackBar('Please enter a supplier name');
+      return;
+    }
+
+    if (_items.isEmpty) {
+      _showErrorSnackBar('Please add at least one item');
+      return;
+    }
+
+    // For draft, we require at least item name
+    for (var item in _items) {
+      if (item['itemName'].text.isEmpty) {
+        _showErrorSnackBar('Please enter a name for all items');
+        return;
+      }
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      // Prepare items data
+      List<Map<String, dynamic>> itemsData = _items.map((item) {
+        final quantity = item['qty'].text.isNotEmpty ? item['qty'].text : '0';
+        final unitPrice = item['price'].text.isNotEmpty
+            ? item['price'].text
+            : '0';
+
+        // Calculate total
+        final double qtyValue = double.tryParse(quantity) ?? 0;
+        final double priceValue = double.tryParse(unitPrice) ?? 0;
+        final double totalValue = qtyValue * priceValue;
+
+        return {
+          'itemName': item['itemName'].text,
+          'description': item['description'].text,
+          'quantity': quantity,
+          'unitPrice': unitPrice,
+          'total': totalValue.toString(),
+          'unit': item['unit'],
+          'file': item['file'],
+        };
+      }).toList();
+
+      // Submit form as draft
+      final result = await DirectPurchaseService.addDirectPurchaseAsDraft(
+        purchaseDate: _purchaseDateController.text,
+        supplier: _supplierController.text,
+        expenseType: _selectedExpenseType,
+        notes: _notesController.text,
+        items: itemsData,
+      );
+
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+
+        if (result) {
+          // Close dialog and refresh the parent screen
+          Navigator.of(context).pop(true);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Direct purchase saved as draft successfully'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        } else {
+          _showErrorSnackBar('Failed to save direct purchase as draft');
         }
       }
     } catch (e) {

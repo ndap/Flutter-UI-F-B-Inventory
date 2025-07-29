@@ -2,11 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/material_request.dart';
 import '../../../utils/responsive.dart';
+import '../../../services/material_request_service.dart';
+import 'edit_material_request_dialog.dart';
 
-class MaterialRequestDetailDialog extends StatelessWidget {
+class MaterialRequestDetailDialog extends StatefulWidget {
   final MaterialRequest request;
 
   const MaterialRequestDetailDialog({super.key, required this.request});
+
+  @override
+  State<MaterialRequestDetailDialog> createState() => _MaterialRequestDetailDialogState();
+}
+
+class _MaterialRequestDetailDialogState extends State<MaterialRequestDetailDialog> {
+  late MaterialRequest _request;
+  bool _isUpdatingStatus = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _request = widget.request;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +58,49 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Button Edit untuk status draft
+                    if (_request.status.toLowerCase() == 'draft')
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.edit, size: 18),
+                          label: const Text('Edit'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          onPressed: _isUpdatingStatus ? null : _showEditDialog,
+                        ),
+                      ),
+
+                    // Button Revision untuk status pending
+                    if (_request.status.toLowerCase() == 'pending')
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.edit, size: 18),
+                          label: const Text('Revision'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          onPressed: _isUpdatingStatus ? null : _handleRevision,
+                        ),
+                      ),
+
                     _buildRequestInfo(isMobile),
                     const SizedBox(height: 24),
                     _buildItemsList(isMobile),
-                    if (request.requestReason != null &&
-                        request.requestReason!.isNotEmpty) ...[
+                    if (_request.requestReason != null &&
+                        _request.requestReason!.isNotEmpty) ...[
                       const SizedBox(height: 24),
                       _buildRequestReason(isMobile),
                     ],
@@ -61,6 +115,182 @@ class MaterialRequestDetailDialog extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // Fungsi untuk menampilkan dialog edit
+  Future<void> _showEditDialog() async {
+    final result = await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => EditMaterialRequestDialog(
+        materialRequest: _request,
+      ),
+    );
+    if (result == true) {
+      // Refresh data dan tutup dialog
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  // Fungsi untuk handle revision
+  Future<void> _handleRevision() async {
+    final remarks = await _showRemarksDialog(required: true);
+    if (remarks == null || remarks.trim().isEmpty) {
+      _showErrorMessage('Catatan wajib diisi untuk revisi.');
+      return;
+    }
+
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
+    try {
+      final result = await MaterialRequestService.revision(
+        id: _request.id,
+        remarks: remarks,
+      );
+
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+      }
+
+      if (result['success'] == true) {
+        if (mounted) {
+          _showSuccessMessage('Material request berhasil di-revisi');
+          Navigator.of(context).pop(true); // Tutup dialog, trigger refresh
+        }
+      } else {
+        _showErrorMessage(result['message'] ?? 'Failed to move to revision');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+        _showErrorMessage('Error: ${e.toString()}');
+      }
+    }
+  }
+
+  // Dialog untuk input catatan revision
+  Future<String?> _showRemarksDialog({bool required = false}) async {
+    return showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController();
+        final formKey = GlobalKey<FormState>();
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text(
+            'Tambahkan Catatan',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: 'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE91E63)),
+                ),
+              ),
+              maxLines: 3,
+              validator: required
+                  ? (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Catatan wajib diisi';
+                      }
+                      return null;
+                    }
+                  : null,
+            ),
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, null),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF6B7280),
+                side: const BorderSide(color: Color(0xFFE5E7EB)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (!required || formKey.currentState?.validate() == true) {
+                  Navigator.pop(context, controller.text);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Submit'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showSuccessMessage(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_outline, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(child: Text(message)),
+            ],
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      );
+    }
+  }
+
+  void _showErrorMessage(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(child: Text(message)),
+            ],
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      );
+    }
   }
 
   Widget _buildHeader(BuildContext context, bool isMobile) {
@@ -106,9 +336,9 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  request.requestNumber.isNotEmpty
-                      ? request.requestNumber
-                      : 'MR-${request.id.toString().padLeft(3, '0')}',
+                  _request.requestNumber.isNotEmpty
+                      ? _request.requestNumber
+                      : 'MR-${_request.id.toString().padLeft(3, '0')}',
                   style: TextStyle(
                     fontSize: isMobile ? 14 : 16,
                     color: Colors.white.withOpacity(0.9),
@@ -179,18 +409,18 @@ class MaterialRequestDetailDialog extends StatelessWidget {
               children: [
                 _buildInfoItem(
                   'Request Number',
-                  request.requestNumber.isNotEmpty
-                      ? request.requestNumber
-                      : 'MR-${request.id.toString().padLeft(3, '0')}',
+                  _request.requestNumber.isNotEmpty
+                      ? _request.requestNumber
+                      : 'MR-${_request.id.toString().padLeft(3, '0')}',
                 ),
                 _buildInfoItem(
                   'Request Date',
-                  _formatDate(request.requestDate),
+                  _formatDate(_request.requestDate),
                 ),
-                _buildInfoItem('Due Date', _formatDate(request.dueDate)),
-                _buildInfoItem('Requested By', request.requestBy),
-                if (request.outletName != null)
-                  _buildInfoItem('Outlet/Store', request.outletName!),
+                _buildInfoItem('Due Date', _formatDate(_request.dueDate)),
+                _buildInfoItem('Requested By', _request.requestBy),
+                if (_request.outletName != null)
+                  _buildInfoItem('Outlet/Store', _request.outletName!),
                 _buildInfoItem('Status', '', isStatus: true),
               ],
             )
@@ -202,16 +432,16 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     Expanded(
                       child: _buildInfoItem(
                         'Request Number',
-                        request.requestNumber.isNotEmpty
-                            ? request.requestNumber
-                            : 'MR-${request.id.toString().padLeft(3, '0')}',
+                        _request.requestNumber.isNotEmpty
+                            ? _request.requestNumber
+                            : 'MR-${_request.id.toString().padLeft(3, '0')}',
                       ),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
                       child: _buildInfoItem(
                         'Request Date',
-                        _formatDate(request.requestDate),
+                        _formatDate(_request.requestDate),
                       ),
                     ),
                   ],
@@ -222,12 +452,12 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     Expanded(
                       child: _buildInfoItem(
                         'Due Date',
-                        _formatDate(request.dueDate),
+                        _formatDate(_request.dueDate),
                       ),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
-                      child: _buildInfoItem('Requested By', request.requestBy),
+                      child: _buildInfoItem('Requested By', _request.requestBy),
                     ),
                   ],
                 ),
@@ -235,8 +465,8 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: request.outletName != null
-                          ? _buildInfoItem('Outlet/Store', request.outletName!)
+                      child: _request.outletName != null
+                          ? _buildInfoItem('Outlet/Store', _request.outletName!)
                           : const SizedBox(),
                     ),
                     const SizedBox(width: 24),
@@ -269,7 +499,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           if (isStatus)
-            _buildStatusBadge(request.status)
+            _buildStatusBadge(_request.status)
           else
             Text(
               value,
@@ -371,7 +601,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Requested Items (${request.items.length})',
+                  'Requested Items (${_request.items.length})',
                   style: TextStyle(
                     fontSize: isMobile ? 16 : 18,
                     fontWeight: FontWeight.bold,
@@ -382,7 +612,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
             ),
           ),
           if (isMobile)
-            ...request.items.asMap().entries.map((entry) {
+            ..._request.items.asMap().entries.map((entry) {
               int index = entry.key;
               MaterialRequestItem item = entry.value;
               return Container(
@@ -390,7 +620,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: index == request.items.length - 1
+                      color: index == _request.items.length - 1
                           ? Colors.transparent
                           : const Color(0xFFE2E8F0),
                       width: 1,
@@ -514,7 +744,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     ],
                   ),
                 ),
-                ...request.items.asMap().entries.map((entry) {
+                ..._request.items.asMap().entries.map((entry) {
                   int index = entry.key;
                   MaterialRequestItem item = entry.value;
                   return Container(
@@ -525,7 +755,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: index == request.items.length - 1
+                          color: index == _request.items.length - 1
                               ? Colors.transparent
                               : const Color(0xFFE2E8F0),
                           width: 1,
@@ -642,7 +872,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            request.requestReason!,
+            _request.requestReason!,
             style: const TextStyle(
               fontSize: 14,
               color: Color(0xFF92400E),
@@ -655,14 +885,14 @@ class MaterialRequestDetailDialog extends StatelessWidget {
   }
 
   Widget _buildApprovalInfo(bool isMobile) {
-    if (request.approvedBy == null && request.rejectedBy == null) {
+    if (_request.approvedBy == null && _request.rejectedBy == null) {
       return const SizedBox();
     }
 
-    final bool isApproved = request.approvedBy != null;
+    final bool isApproved = _request.approvedBy != null;
     final String approverName = isApproved
-        ? request.approvedBy!
-        : request.rejectedBy!;
+        ? _request.approvedBy!
+        : _request.rejectedBy!;
 
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 20),
