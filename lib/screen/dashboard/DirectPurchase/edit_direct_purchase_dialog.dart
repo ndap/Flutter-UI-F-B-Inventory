@@ -10,7 +10,8 @@ class EditDirectPurchaseDialog extends StatefulWidget {
   const EditDirectPurchaseDialog({super.key, required this.directPurchase});
 
   @override
-  State<EditDirectPurchaseDialog> createState() => _EditDirectPurchaseDialogState();
+  State<EditDirectPurchaseDialog> createState() =>
+      _EditDirectPurchaseDialogState();
 }
 
 class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
@@ -26,9 +27,15 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
   @override
   void initState() {
     super.initState();
-    _purchaseDateController = TextEditingController(text: widget.directPurchase.purchaseDate);
-    _supplierController = TextEditingController(text: widget.directPurchase.supplier);
-    _notesController = TextEditingController(text: widget.directPurchase.notes ?? '');
+    _purchaseDateController = TextEditingController(
+      text: widget.directPurchase.purchaseDate,
+    );
+    _supplierController = TextEditingController(
+      text: widget.directPurchase.supplier,
+    );
+    _notesController = TextEditingController(
+      text: widget.directPurchase.notes ?? '',
+    );
     _selectedExpenseType = widget.directPurchase.expenseType;
     _items = widget.directPurchase.items.map((item) {
       return {
@@ -190,13 +197,17 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
           Navigator.of(context).pop(true);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Direct purchase updated and submitted for approval'),
+              content: Text(
+                'Direct purchase updated and submitted for approval',
+              ),
               backgroundColor: Colors.green,
             ),
           );
         }
       } else {
-        _showErrorSnackBar(result['message'] ?? 'Failed to update direct purchase');
+        _showErrorSnackBar(
+          result['message'] ?? 'Failed to update direct purchase',
+        );
       }
     } catch (e) {
       setState(() {
@@ -314,12 +325,18 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                             onTap: () async {
                               DateTime? picked = await showDatePicker(
                                 context: context,
-                                initialDate: DateTime.tryParse(_purchaseDateController.text) ?? DateTime.now(),
+                                initialDate:
+                                    DateTime.tryParse(
+                                      _purchaseDateController.text,
+                                    ) ??
+                                    DateTime.now(),
                                 firstDate: DateTime(2020),
                                 lastDate: DateTime(2100),
                               );
                               if (picked != null) {
-                                _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+                                _purchaseDateController.text = DateFormat(
+                                  'yyyy-MM-dd',
+                                ).format(picked);
                                 setState(() {});
                               }
                             },
@@ -341,12 +358,18 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                                   onTap: () async {
                                     DateTime? picked = await showDatePicker(
                                       context: context,
-                                      initialDate: DateTime.tryParse(_purchaseDateController.text) ?? DateTime.now(),
+                                      initialDate:
+                                          DateTime.tryParse(
+                                            _purchaseDateController.text,
+                                          ) ??
+                                          DateTime.now(),
                                       firstDate: DateTime(2020),
                                       lastDate: DateTime(2100),
                                     );
                                     if (picked != null) {
-                                      _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+                                      _purchaseDateController.text = DateFormat(
+                                        'yyyy-MM-dd',
+                                      ).format(picked);
                                       setState(() {});
                                     }
                                   },
@@ -380,8 +403,11 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                             const SizedBox(height: 8),
                             DropdownButtonFormField<String>(
                               value: _selectedExpenseType,
-                              decoration: DirectPurchaseFormUtils.getInputDecoration(),
-                              items: ['Inventory', 'Non-Inventory'].map((String value) {
+                              decoration:
+                                  DirectPurchaseFormUtils.getInputDecoration(),
+                              items: ['Inventory', 'Non-Inventory'].map((
+                                String value,
+                              ) {
                                 return DropdownMenuItem<String>(
                                   value: value,
                                   child: Text(value),
@@ -462,11 +488,16 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     OutlinedButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF6B7280),
                         side: const BorderSide(color: Color(0xFFE5E7EB)),
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -479,7 +510,10 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFE91E63),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -490,7 +524,9 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
                               ),
                             )
                           : const Text('Save & Submit'),
@@ -728,7 +764,9 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                                         ? 'File sudah diupload'
                                         : 'Upload file (JPG, PNG, PDF)'),
                                 style: TextStyle(
-                                  color: item['fileName'] != null || item['purchaseProof'] != null
+                                  color:
+                                      item['fileName'] != null ||
+                                          item['purchaseProof'] != null
                                       ? const Color(0xFF111827)
                                       : const Color(0xFF9CA3AF),
                                   fontSize: 14,
@@ -988,7 +1026,9 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                                 ? 'File sudah diupload'
                                 : 'Upload file (JPG, PNG, PDF)'),
                         style: TextStyle(
-                          color: item['fileName'] != null || item['purchaseProof'] != null
+                          color:
+                              item['fileName'] != null ||
+                                  item['purchaseProof'] != null
                               ? const Color(0xFF111827)
                               : const Color(0xFF9CA3AF),
                           fontSize: 14,
