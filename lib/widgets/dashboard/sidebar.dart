@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:http/http.dart' as http;
-import '../../../api.dart'; // Pastikan path ini sesuai dengan lokasi Api.baseUrl Anda
-import '../../services/auth_service.dart';
 import 'dart:convert';
+import '../../../services/auth_service.dart';
 
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
@@ -753,24 +751,60 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
             final isMobile = screenWidth < 600;
             final isTablet = screenWidth >= 600 && screenWidth < 1024;
             final isDesktop = screenWidth >= 1024;
-            
+
             // Responsive values
-            final dialogWidth = isMobile 
-                ? screenWidth * 0.9 
-                : isTablet 
-                    ? 400.0 
-                    : 450.0;
-            
-            final iconSize = isMobile ? 70.0 : isTablet ? 75.0 : 80.0;
-            final iconInnerSize = isMobile ? 35.0 : isTablet ? 37.0 : 40.0;
-            final titleFontSize = isMobile ? 20.0 : isTablet ? 21.0 : 22.0;
-            final contentFontSize = isMobile ? 14.0 : isTablet ? 15.0 : 16.0;
-            final buttonHeight = isMobile ? 45.0 : isTablet ? 48.0 : 50.0;
-            final buttonFontSize = isMobile ? 14.0 : isTablet ? 15.0 : 16.0;
-            final padding = isMobile ? 20.0 : isTablet ? 22.0 : 24.0;
-            final borderRadius = isMobile ? 16.0 : isTablet ? 18.0 : 20.0;
-            final buttonBorderRadius = isMobile ? 10.0 : isTablet ? 11.0 : 12.0;
-            
+            final dialogWidth = isMobile
+                ? screenWidth * 0.9
+                : isTablet
+                ? 400.0
+                : 450.0;
+
+            final iconSize = isMobile
+                ? 70.0
+                : isTablet
+                ? 75.0
+                : 80.0;
+            final iconInnerSize = isMobile
+                ? 35.0
+                : isTablet
+                ? 37.0
+                : 40.0;
+            final titleFontSize = isMobile
+                ? 20.0
+                : isTablet
+                ? 21.0
+                : 22.0;
+            final contentFontSize = isMobile
+                ? 14.0
+                : isTablet
+                ? 15.0
+                : 16.0;
+            final buttonHeight = isMobile
+                ? 45.0
+                : isTablet
+                ? 48.0
+                : 50.0;
+            final buttonFontSize = isMobile
+                ? 14.0
+                : isTablet
+                ? 15.0
+                : 16.0;
+            final padding = isMobile
+                ? 20.0
+                : isTablet
+                ? 22.0
+                : 24.0;
+            final borderRadius = isMobile
+                ? 16.0
+                : isTablet
+                ? 18.0
+                : 20.0;
+            final buttonBorderRadius = isMobile
+                ? 10.0
+                : isTablet
+                ? 11.0
+                : 12.0;
+
             return Dialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(borderRadius),
@@ -780,7 +814,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                 width: dialogWidth,
                 constraints: BoxConstraints(
                   maxWidth: dialogWidth,
-                  maxHeight: isMobile ? constraints.maxHeight * 0.8 : double.infinity,
+                  maxHeight: isMobile
+                      ? constraints.maxHeight * 0.8
+                      : double.infinity,
                 ),
                 padding: EdgeInsets.all(padding),
                 decoration: BoxDecoration(
@@ -788,10 +824,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white,
-                      Colors.grey.shade50,
-                    ],
+                    colors: [Colors.white, Colors.grey.shade50],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -811,10 +844,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
-                          colors: [
-                            Colors.red.shade400,
-                            Colors.red.shade600,
-                          ],
+                          colors: [Colors.red.shade400, Colors.red.shade600],
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -830,8 +860,14 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                         size: iconInnerSize,
                       ),
                     ),
-                    SizedBox(height: isMobile ? 20 : isTablet ? 22 : 24),
-                    
+                    SizedBox(
+                      height: isMobile
+                          ? 20
+                          : isTablet
+                          ? 22
+                          : 24,
+                    ),
+
                     // Title
                     Text(
                       'Konfirmasi Logout',
@@ -844,7 +880,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       textAlign: TextAlign.center,
                     ),
                     SizedBox(height: isMobile ? 10 : 12),
-                    
+
                     // Content
                     Padding(
                       padding: EdgeInsets.symmetric(
@@ -860,8 +896,14 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                         ),
                       ),
                     ),
-                    SizedBox(height: isMobile ? 28 : isTablet ? 30 : 32),
-                    
+                    SizedBox(
+                      height: isMobile
+                          ? 28
+                          : isTablet
+                          ? 30
+                          : 32,
+                    ),
+
                     // Action buttons
                     isMobile
                         ? Column(
@@ -872,7 +914,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 height: buttonHeight,
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    borderRadius: BorderRadius.circular(
+                                      buttonBorderRadius,
+                                    ),
                                     border: Border.all(
                                       color: Colors.grey.shade300,
                                       width: 1.5,
@@ -881,7 +925,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                   child: Material(
                                     color: Colors.transparent,
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      borderRadius: BorderRadius.circular(
+                                        buttonBorderRadius,
+                                      ),
                                       onTap: () => Navigator.of(context).pop(),
                                       child: Center(
                                         child: Text(
@@ -898,14 +944,16 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              
+
                               // Logout button (full width on mobile)
                               SizedBox(
                                 width: double.infinity,
                                 height: buttonHeight,
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    borderRadius: BorderRadius.circular(
+                                      buttonBorderRadius,
+                                    ),
                                     gradient: LinearGradient(
                                       colors: [
                                         Colors.red.shade500,
@@ -923,7 +971,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                   child: Material(
                                     color: Colors.transparent,
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      borderRadius: BorderRadius.circular(
+                                        buttonBorderRadius,
+                                      ),
                                       onTap: () => _handleLogout(rootContext),
                                       child: Center(
                                         child: Text(
@@ -948,7 +998,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 child: Container(
                                   height: buttonHeight,
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    borderRadius: BorderRadius.circular(
+                                      buttonBorderRadius,
+                                    ),
                                     border: Border.all(
                                       color: Colors.grey.shade300,
                                       width: 1.5,
@@ -957,7 +1009,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                   child: Material(
                                     color: Colors.transparent,
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      borderRadius: BorderRadius.circular(
+                                        buttonBorderRadius,
+                                      ),
                                       onTap: () => Navigator.of(context).pop(),
                                       child: Center(
                                         child: Text(
@@ -974,13 +1028,15 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                 ),
                               ),
                               SizedBox(width: isMobile ? 12 : 16),
-                              
+
                               // Logout button
                               Expanded(
                                 child: Container(
                                   height: buttonHeight,
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                    borderRadius: BorderRadius.circular(
+                                      buttonBorderRadius,
+                                    ),
                                     gradient: LinearGradient(
                                       colors: [
                                         Colors.red.shade500,
@@ -998,7 +1054,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                                   child: Material(
                                     color: Colors.transparent,
                                     child: InkWell(
-                                      borderRadius: BorderRadius.circular(buttonBorderRadius),
+                                      borderRadius: BorderRadius.circular(
+                                        buttonBorderRadius,
+                                      ),
                                       onTap: () => _handleLogout(rootContext),
                                       child: Center(
                                         child: Text(
@@ -1025,10 +1083,10 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       },
     );
   }
-  
+
   Future<void> _handleLogout(BuildContext rootContext) async {
     Navigator.of(rootContext).pop();
-    
+
     // Show loading indicator
     showDialog(
       context: rootContext,
@@ -1040,13 +1098,11 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
             final loadingSize = isMobile ? 24.0 : 28.0;
             final fontSize = isMobile ? 14.0 : 16.0;
             final padding = isMobile ? 16.0 : 20.0;
-            
+
             return Center(
               child: Container(
                 padding: EdgeInsets.all(padding),
-                margin: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 32 : 0,
-                ),
+                margin: EdgeInsets.symmetric(horizontal: isMobile ? 32 : 0),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -1088,14 +1144,14 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         );
       },
     );
-    
+
     final success = await _logoutUser();
-    
+
     // Close loading dialog
     if (mounted) {
       Navigator.of(rootContext).pop();
     }
-    
+
     if (success && mounted) {
       // Gunakan rootContext di sini!
       Navigator.of(
@@ -1107,10 +1163,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         SnackBar(
           content: const Row(
             children: [
-              Icon(
-                Icons.error_outline,
-                color: Colors.white,
-              ),
+              Icon(Icons.error_outline, color: Colors.white),
               SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -1133,22 +1186,10 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   Future<bool> _logoutUser() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
-      if (token == null) return false;
+      final authService = AuthService();
+      final result = await authService.logout();
 
-      final response = await http.post(
-        Uri.parse('${Api.baseUrl}/logout'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      final data = json.decode(response.body);
-      if (response.statusCode == 200 && data['success'] == true) {
-        await prefs.remove('token');
-        await prefs.remove('user');
+      if (result['success'] == true) {
         return true;
       } else {
         return false;
@@ -1163,7 +1204,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       // Coba ambil data terbaru dari API
       final authService = AuthService();
       final result = await authService.getUser();
-      
+
       if (result['success'] == true && result['data'] != null) {
         setState(() {
           _userData = result['data'];
@@ -1184,7 +1225,8 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               _userData!['profile_picture'] = profilePicture;
             } else if (_userData!['profile_picture'] == null &&
                 _userData!['user']?['profile_picture'] != null) {
-              _userData!['profile_picture'] = _userData!['user']['profile_picture'];
+              _userData!['profile_picture'] =
+                  _userData!['user']['profile_picture'];
             }
 
             // Ambil posisi dari SharedPreferences jika ada, jika tidak fallback ke user
@@ -1202,7 +1244,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       // Fallback ke data dari SharedPreferences jika terjadi error
       final prefs = await SharedPreferences.getInstance();
       final userString = prefs.getString('user');
-      
+
       if (userString != null) {
         setState(() {
           _userData = json.decode(userString);
@@ -1212,29 +1254,12 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   }
 
   String _getOutletName() {
-    String outletName = '';
-    
-    if (_userData != null) {
-      // Cek outlet_name dari response API
-      if (_userData!['outlet_name'] != null && _userData!['outlet_name'].toString().isNotEmpty) {
-        outletName = _userData!['outlet_name'];
-      }
-      // Cek dari nested user object
-      else if (_userData!['user'] != null && _userData!['user']['outlet'] != null && _userData!['user']['outlet']['name'] != null) {
-        outletName = _userData!['user']['outlet']['name'];
-      }
-      // Cek dari outlet object langsung
-      else if (_userData!['outlet'] != null && _userData!['outlet']['name'] != null) {
-        outletName = _userData!['outlet']['name'];
-      }
-    }
-    
-    // Jika ada nama outlet, format sebagai "HAUS [outlet_name]"
+    String outletName = 'Wanaherang';
+
     if (outletName.isNotEmpty) {
       return 'HAUS $outletName';
     }
     
-    // Fallback ke default
     return 'HAUS';
   }
 

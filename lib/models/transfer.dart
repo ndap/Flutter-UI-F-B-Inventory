@@ -1,80 +1,123 @@
 class Transfer {
-  final String no;
-  final String date;
-  final String destination;
-  final int qty;
+  final int id;
+  final String transferNumber;
+  final String transferDate;
+  final String fromOutlet;
+  final String toOutlet;
   final String status;
+  final int totalItems;
+  final String totalAmount;
+  final String notes;
+  final String createdBy;
+  final String? approvedBy;
+  final String createdAt;
+  final String updatedAt;
+  final List<TransferItem> items;
 
   Transfer({
-    required this.no,
-    required this.date,
-    required this.destination,
-    required this.qty,
+    required this.id,
+    required this.transferNumber,
+    required this.transferDate,
+    required this.fromOutlet,
+    required this.toOutlet,
     required this.status,
+    required this.totalItems,
+    required this.totalAmount,
+    required this.notes,
+    required this.createdBy,
+    this.approvedBy,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.items,
   });
-  
-  // Factory constructor to create a Transfer from JSON
+
   factory Transfer.fromJson(Map<String, dynamic> json) {
     return Transfer(
-      no: json['no'] as String,
-      date: json['date'] as String,
-      destination: json['destination'] as String,
-      qty: json['qty'] as int,
-      status: json['status'] as String,
+      id: json['id'] ?? 0,
+      transferNumber: json['transfer_number'] ?? '',
+      transferDate: json['transfer_date'] ?? '',
+      fromOutlet: json['from_outlet'] ?? '',
+      toOutlet: json['to_outlet'] ?? '',
+      status: json['status'] ?? '',
+      totalItems: json['total_items'] ?? 0,
+      totalAmount: json['total_amount'] ?? '0',
+      notes: json['notes'] ?? '',
+      createdBy: json['created_by'] ?? '',
+      approvedBy: json['approved_by'],
+      createdAt: json['created_at'] ?? '',
+      updatedAt: json['updated_at'] ?? '',
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map((item) => TransferItem.fromJson(item))
+              .toList() ??
+          [],
     );
   }
-  
-  // Convert a Transfer instance to JSON
+
   Map<String, dynamic> toJson() {
     return {
-      'no': no,
-      'date': date,
-      'destination': destination,
-      'qty': qty,
+      'id': id,
+      'transfer_number': transferNumber,
+      'transfer_date': transferDate,
+      'from_outlet': fromOutlet,
+      'to_outlet': toOutlet,
       'status': status,
+      'total_items': totalItems,
+      'total_amount': totalAmount,
+      'notes': notes,
+      'created_by': createdBy,
+      'approved_by': approvedBy,
+      'created_at': createdAt,
+      'updated_at': updatedAt,
+      'items': items.map((item) => item.toJson()).toList(),
     };
   }
-  
-  // Create a copy of this Transfer with the given fields replaced with new values
-  Transfer copyWith({
-    String? no,
-    String? date,
-    String? destination,
-    int? qty,
-    String? status,
-  }) {
-    return Transfer(
-      no: no ?? this.no,
-      date: date ?? this.date,
-      destination: destination ?? this.destination,
-      qty: qty ?? this.qty,
-      status: status ?? this.status,
+}
+
+class TransferItem {
+  final int id;
+  final int transferId;
+  final String itemCode;
+  final String itemName;
+  final int quantity;
+  final String unit;
+  final String unitPrice;
+  final String total;
+
+  TransferItem({
+    required this.id,
+    required this.transferId,
+    required this.itemCode,
+    required this.itemName,
+    required this.quantity,
+    required this.unit,
+    required this.unitPrice,
+    required this.total,
+  });
+
+  factory TransferItem.fromJson(Map<String, dynamic> json) {
+    return TransferItem(
+      id: json['id'] ?? 0,
+      transferId: json['transfer_id'] ?? 0,
+      itemCode: json['item_code'] ?? '',
+      itemName: json['item_name'] ?? '',
+      quantity: json['quantity'] ?? 0,
+      unit: json['unit'] ?? '',
+      unitPrice: json['unit_price'] ?? '0',
+      total: json['total'] ?? '0',
     );
   }
-  
-  @override
-  String toString() {
-    return 'Transfer{no: $no, date: $date, destination: $destination, qty: $qty, status: $status}';
-  }
-  
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    
-    return other is Transfer &&
-        other.no == no &&
-        other.date == date &&
-        other.destination == destination &&
-        other.qty == qty &&
-        other.status == status;
-  }
-  
-  @override
-  int get hashCode {
-    return no.hashCode ^
-        date.hashCode ^
-        destination.hashCode ^
-        qty.hashCode ^
-        status.hashCode;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'transfer_id': transferId,
+      'item_code': itemCode,
+      'item_name': itemName,
+      'quantity': quantity,
+      'unit': unit,
+      'unit_price': unitPrice,
+      'total': total,
+    };
   }
 }

@@ -1,147 +1,266 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../api.dart';
 import '../models/material_request.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class MaterialRequestService {
   // Get all material requests
   static Future<List<MaterialRequest>> getMaterialRequests({
     String? status,
   }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      String url = '${Api.baseUrl}/material-requests';
-      if (status != null && status.isNotEmpty) {
-        url += '?status=$status';
-      }
+    // Generate dummy data
+    final dummyData = [
+      {
+        'id': 1,
+        'request_number': 'MR-2024-001',
+        'request_date': '2024-01-15',
+        'due_date': '2024-01-25',
+        'request_reason': 'Stok habis untuk item tertentu',
+        'request_by': 'John Doe',
+        'status': 'pending',
+        'approved_by': null,
+        'rejected_by': null,
+        'created_at': '2024-01-15T10:00:00Z',
+        'updated_at': '2024-01-15T10:00:00Z',
+        'items': [
+          {
+            'id': 1,
+            'material_request_id': 1,
+            'item_id': 1,
+            'item_code': 'ITM001',
+            'item_name': 'Kertas A4',
+            'item_qty': 10,
+            'unit': 'Rim',
+            'created_at': '2024-01-15T10:00:00Z',
+            'updated_at': '2024-01-15T10:00:00Z',
+          },
+          {
+            'id': 2,
+            'material_request_id': 1,
+            'item_id': 2,
+            'item_code': 'ITM002',
+            'item_name': 'Tinta Printer',
+            'item_qty': 5,
+            'unit': 'Botol',
+            'created_at': '2024-01-15T10:00:00Z',
+            'updated_at': '2024-01-15T10:00:00Z',
+          },
+        ],
+        'outlet_id': 1,
+        'outlet_name': 'Outlet Jakarta',
+      },
+      {
+        'id': 2,
+        'request_number': 'MR-2024-002',
+        'request_date': '2024-01-16',
+        'due_date': '2024-01-26',
+        'request_reason': 'Persiapan event besar',
+        'request_by': 'Jane Smith',
+        'status': 'approved',
+        'approved_by': 'Manager A',
+        'rejected_by': null,
+        'created_at': '2024-01-16T09:00:00Z',
+        'updated_at': '2024-01-16T14:00:00Z',
+        'items': [
+          {
+            'id': 3,
+            'material_request_id': 2,
+            'item_id': 3,
+            'item_code': 'ITM003',
+            'item_name': 'Banner Spanduk',
+            'item_qty': 2,
+            'unit': 'Pcs',
+            'created_at': '2024-01-16T09:00:00Z',
+            'updated_at': '2024-01-16T09:00:00Z',
+          },
+        ],
+        'outlet_id': 2,
+        'outlet_name': 'Outlet Bandung',
+      },
+      {
+        'id': 3,
+        'request_number': 'MR-2024-003',
+        'request_date': '2024-01-17',
+        'due_date': '2024-01-27',
+        'request_reason': 'Maintenance rutin',
+        'request_by': 'Bob Wilson',
+        'status': 'draft',
+        'approved_by': null,
+        'rejected_by': null,
+        'created_at': '2024-01-17T11:00:00Z',
+        'updated_at': '2024-01-17T11:00:00Z',
+        'items': [
+          {
+            'id': 4,
+            'material_request_id': 3,
+            'item_id': 4,
+            'item_code': 'ITM004',
+            'item_name': 'Obeng Set',
+            'item_qty': 1,
+            'unit': 'Set',
+            'created_at': '2024-01-17T11:00:00Z',
+            'updated_at': '2024-01-17T11:00:00Z',
+          },
+        ],
+        'outlet_id': 3,
+        'outlet_name': 'Outlet Surabaya',
+      },
+    ];
 
-      final response = await http.get(
-        Uri.parse(url),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        final List<dynamic> data = responseData['data'];
-
-        return data.map((item) => MaterialRequest.fromJson(item)).toList();
-      } else {
-        throw Exception('Failed to load material requests');
-      }
-    } catch (e) {
-      throw Exception('Error fetching material requests: $e');
+    // Filter by status if provided
+    List<Map<String, dynamic>> filteredData = dummyData;
+    if (status != null && status.isNotEmpty) {
+      filteredData = dummyData
+          .where((item) => item['status'] == status)
+          .toList();
     }
+
+    return filteredData.map((item) => MaterialRequest.fromJson(item)).toList();
   }
 
   // Get single material request by ID
   static Future<MaterialRequest> getMaterialRequest(int id) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
 
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/material-requests/$id'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
+    // Find dummy data by ID
+    final dummyData = {
+      'id': id,
+      'request_number': 'MR-2024-00$id',
+      'request_date': '2024-01-15',
+      'due_date': '2024-01-25',
+      'request_reason': 'Stok habis untuk item tertentu',
+      'request_by': 'John Doe',
+      'status': 'pending',
+      'approved_by': null,
+      'rejected_by': null,
+      'created_at': '2024-01-15T10:00:00Z',
+      'updated_at': '2024-01-15T10:00:00Z',
+      'items': [
+        {
+          'id': 1,
+          'material_request_id': id,
+          'item_id': 1,
+          'item_code': 'ITM001',
+          'item_name': 'Kertas A4',
+          'item_qty': 10,
+          'unit': 'Rim',
+          'created_at': '2024-01-15T10:00:00Z',
+          'updated_at': '2024-01-15T10:00:00Z',
         },
-      );
+        {
+          'id': 2,
+          'material_request_id': id,
+          'item_id': 2,
+          'item_code': 'ITM002',
+          'item_name': 'Tinta Printer',
+          'item_qty': 5,
+          'unit': 'Botol',
+          'created_at': '2024-01-15T10:00:00Z',
+          'updated_at': '2024-01-15T10:00:00Z',
+        },
+      ],
+      'outlet_id': 1,
+      'outlet_name': 'Outlet Jakarta',
+    };
 
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        return MaterialRequest.fromJson(responseData['data']);
-      } else {
-        throw Exception('Failed to load material request');
-      }
-    } catch (e) {
-      throw Exception('Error fetching material request: $e');
-    }
+    return MaterialRequest.fromJson(dummyData);
   }
 
   // Create new material request
   static Future<MaterialRequest> createMaterialRequest(
     Map<String, dynamic> requestData,
   ) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1500));
 
-      print('DEBUG: Token: $token');
-      print('DEBUG: Request URL: ${Api.baseUrl}/material-requests');
-      print('DEBUG: Request body: ${json.encode(requestData)}');
+    // Generate new ID
+    final newId = DateTime.now().millisecondsSinceEpoch;
 
-      final response = await http.post(
-        Uri.parse('${Api.baseUrl}/material-requests'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: json.encode(requestData),
-      );
+    // Create dummy response
+    final dummyData = {
+      'id': newId,
+      'request_number':
+          'MR-2024-${newId.toString().substring(newId.toString().length - 3)}',
+      'request_date': DateTime.now().toIso8601String().split('T')[0],
+      'due_date': requestData['due_date'],
+      'request_reason': requestData['request_reason'],
+      'request_by': 'John Doe',
+      'status': 'pending',
+      'approved_by': null,
+      'rejected_by': null,
+      'created_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+      'items': (requestData['items'] as List<dynamic>)
+          .map(
+            (item) => {
+              'id':
+                  DateTime.now().millisecondsSinceEpoch +
+                  (requestData['items'] as List).indexOf(item),
+              'material_request_id': newId,
+              'item_id': item['item_id'] ?? 1,
+              'item_code': item['item_code'] ?? 'ITM001',
+              'item_name': item['item_name'],
+              'item_qty': item['item_qty'],
+              'unit': item['unit'],
+              'created_at': DateTime.now().toIso8601String(),
+              'updated_at': DateTime.now().toIso8601String(),
+            },
+          )
+          .toList(),
+      'outlet_id': 1,
+      'outlet_name': 'Outlet Jakarta',
+    };
 
-      print('DEBUG: Response status: ${response.statusCode}');
-      print('DEBUG: Response body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        return MaterialRequest.fromJson(responseData['data']);
-      } else {
-        final Map<String, dynamic> errorData = json.decode(response.body);
-        print('DEBUG: Error data: $errorData');
-        throw Exception(
-          'Failed to create material request: ${errorData['message'] ?? errorData['errors'] ?? 'Unknown error'}',
-        );
-      }
-    } catch (e) {
-      print('DEBUG: Exception caught: $e');
-      throw Exception('Error creating material request: $e');
-    }
+    return MaterialRequest.fromJson(dummyData);
   }
 
   // Create new material request as draft
   static Future<MaterialRequest> createMaterialRequestDraft(
     Map<String, dynamic> requestData,
   ) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1200));
 
-      print('DEBUG: Token: $token');
-      print('DEBUG: Request URL: ${Api.baseUrl}/material-requests/draft');
-      print('DEBUG: Request body: ${json.encode(requestData)}');
+    // Generate new ID
+    final newId = DateTime.now().millisecondsSinceEpoch;
 
-      final response = await http.post(
-        Uri.parse('${Api.baseUrl}/material-requests/draft'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: json.encode(requestData),
-      );
+    // Create dummy response
+    final dummyData = {
+      'id': newId,
+      'request_number':
+          'MR-2024-${newId.toString().substring(newId.toString().length - 3)}',
+      'request_date': DateTime.now().toIso8601String().split('T')[0],
+      'due_date': requestData['due_date'],
+      'request_reason': requestData['request_reason'],
+      'request_by': 'John Doe',
+      'status': 'draft',
+      'approved_by': null,
+      'rejected_by': null,
+      'created_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+      'items': (requestData['items'] as List<dynamic>)
+          .map(
+            (item) => {
+              'id':
+                  DateTime.now().millisecondsSinceEpoch +
+                  (requestData['items'] as List).indexOf(item),
+              'material_request_id': newId,
+              'item_id': item['item_id'] ?? 1,
+              'item_code': item['item_code'] ?? 'ITM001',
+              'item_name': item['item_name'],
+              'item_qty': item['item_qty'],
+              'unit': item['unit'],
+              'created_at': DateTime.now().toIso8601String(),
+              'updated_at': DateTime.now().toIso8601String(),
+            },
+          )
+          .toList(),
+      'outlet_id': 1,
+      'outlet_name': 'Outlet Jakarta',
+    };
 
-      print('DEBUG: Response status: ${response.statusCode}');
-      print('DEBUG: Response body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        return MaterialRequest.fromJson(responseData['data']);
-      } else {
-        final Map<String, dynamic> errorData = json.decode(response.body);
-        print('DEBUG: Error data: $errorData');
-        throw Exception(
-          'Failed to create material request draft: ${errorData['message'] ?? errorData['errors'] ?? 'Unknown error'}',
-        );
-      }
-    } catch (e) {
-      print('DEBUG: Exception caught: $e');
-      throw Exception('Error creating material request draft: $e');
-    }
+    return MaterialRequest.fromJson(dummyData);
   }
 
   // Update material request status
@@ -149,31 +268,40 @@ class MaterialRequestService {
     required int id,
     required String status,
   }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      final response = await http.patch(
-        Uri.parse('${Api.baseUrl}/material-requests/$id/status'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
+    // Create dummy response
+    final dummyData = {
+      'id': id,
+      'request_number': 'MR-2024-00$id',
+      'request_date': '2024-01-15',
+      'due_date': '2024-01-25',
+      'request_reason': 'Stok habis untuk item tertentu',
+      'request_by': 'John Doe',
+      'status': status,
+      'approved_by': status == 'approved' ? 'Manager A' : null,
+      'rejected_by': status == 'rejected' ? 'Manager B' : null,
+      'created_at': '2024-01-15T10:00:00Z',
+      'updated_at': DateTime.now().toIso8601String(),
+      'items': [
+        {
+          'id': 1,
+          'material_request_id': id,
+          'item_id': 1,
+          'item_code': 'ITM001',
+          'item_name': 'Kertas A4',
+          'item_qty': 10,
+          'unit': 'Rim',
+          'created_at': '2024-01-15T10:00:00Z',
+          'updated_at': '2024-01-15T10:00:00Z',
         },
-        body: json.encode({'status': status}),
-      );
+      ],
+      'outlet_id': 1,
+      'outlet_name': 'Outlet Jakarta',
+    };
 
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        return MaterialRequest.fromJson(responseData['data']);
-      } else {
-        final Map<String, dynamic> errorData = json.decode(response.body);
-        throw Exception(
-          'Failed to update status: ${errorData['message'] ?? 'Unknown error'}',
-        );
-      }
-    } catch (e) {
-      throw Exception('Error updating status: $e');
-    }
+    return MaterialRequest.fromJson(dummyData);
   }
 
   // Update material request (and change status to pending)
@@ -183,79 +311,51 @@ class MaterialRequestService {
     required String requestReason,
     required List<Map<String, dynamic>> items,
   }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1500));
 
-      print('DEBUG: Token: $token');
-      print('DEBUG: Request URL: ${Api.baseUrl}/material-requests/$id');
-      print(
-        'DEBUG: Request body: ${json.encode({
-          'due_date': dueDate,
-          'request_reason': requestReason,
-          'items': items,
-          'status': 'pending', // Set status to pending when saving edit
-        })}',
-      );
+    // Create dummy response
+    final dummyData = {
+      'id': id,
+      'request_number': 'MR-2024-00$id',
+      'request_date': '2024-01-15',
+      'due_date': dueDate,
+      'request_reason': requestReason,
+      'request_by': 'John Doe',
+      'status': 'pending',
+      'approved_by': null,
+      'rejected_by': null,
+      'created_at': '2024-01-15T10:00:00Z',
+      'updated_at': DateTime.now().toIso8601String(),
+      'items': items
+          .map(
+            (item) => {
+              'id': DateTime.now().millisecondsSinceEpoch + items.indexOf(item),
+              'material_request_id': id,
+              'item_id': item['item_id'] ?? 1,
+              'item_code': item['item_code'] ?? 'ITM001',
+              'item_name': item['item_name'],
+              'item_qty': item['item_qty'],
+              'unit': item['unit'],
+              'created_at': DateTime.now().toIso8601String(),
+              'updated_at': DateTime.now().toIso8601String(),
+            },
+          )
+          .toList(),
+      'outlet_id': 1,
+      'outlet_name': 'Outlet Jakarta',
+    };
 
-      final response = await http.put(
-        Uri.parse('${Api.baseUrl}/material-requests/$id'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: json.encode({
-          'due_date': dueDate,
-          'request_reason': requestReason,
-          'items': items,
-          'status': 'pending', // Set status to pending when saving edit
-        }),
-      );
-
-      print('DEBUG: Response status: ${response.statusCode}');
-      print('DEBUG: Response body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        return MaterialRequest.fromJson(responseData['data']);
-      } else {
-        final Map<String, dynamic> errorData = json.decode(response.body);
-        print('DEBUG: Error data: $errorData');
-        throw Exception(
-          'Failed to update material request: ${errorData['message'] ?? errorData['errors'] ?? 'Unknown error'}',
-        );
-      }
-    } catch (e) {
-      print('DEBUG: Exception caught: $e');
-      throw Exception('Error updating material request: $e');
-    }
+    return MaterialRequest.fromJson(dummyData);
   }
 
   // Delete material request
   static Future<bool> deleteMaterialRequest(int id) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
 
-      final response = await http.delete(
-        Uri.parse('${Api.baseUrl}/material-requests/$id'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        final Map<String, dynamic> errorData = json.decode(response.body);
-        throw Exception(
-          'Failed to delete material request: ${errorData['message'] ?? 'Unknown error'}',
-        );
-      }
-    } catch (e) {
-      throw Exception('Error deleting material request: $e');
-    }
+    // Always return true for dummy
+    return true;
   }
 
   // Revision material request (move from pending back to draft)
@@ -263,51 +363,13 @@ class MaterialRequestService {
     required int id,
     required String remarks,
   }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      print('DEBUG: Token: $token');
-      print(
-        'DEBUG: Request URL: ${Api.baseUrl}/material-requests/$id/revision',
-      );
-      print('DEBUG: Request body: ${json.encode({'remarks': remarks})}');
-
-      final response = await http.post(
-        Uri.parse('${Api.baseUrl}/material-requests/$id/revision'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: json.encode({'remarks': remarks}),
-      );
-
-      print('DEBUG: Response status: ${response.statusCode}');
-      print('DEBUG: Response body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = json.decode(response.body);
-        return {
-          'success': true,
-          'message':
-              responseData['message'] ??
-              'Material request moved to revision successfully',
-          'data': responseData['data'],
-        };
-      } else {
-        final Map<String, dynamic> errorData = json.decode(response.body);
-        print('DEBUG: Error data: $errorData');
-        return {
-          'success': false,
-          'message':
-              errorData['message'] ??
-              errorData['errors'] ??
-              'Failed to move to revision',
-        };
-      }
-    } catch (e) {
-      print('DEBUG: Exception caught: $e');
-      return {'success': false, 'message': 'Error processing revision: $e'};
-    }
+    return {
+      'success': true,
+      'message': 'Material request moved to revision successfully',
+      'data': {'id': id, 'status': 'draft', 'remarks': remarks},
+    };
   }
 }

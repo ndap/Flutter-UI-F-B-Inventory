@@ -13,6 +13,7 @@ analyzer:
     deprecated_member_use: ignore
     unused_local_variable: ignore
     unused_element: ignore
+    equal_keys_in_map: ignore
 include: package:flutter_lints/flutter.yaml
 
 linter:

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'forgot_password.dart';
 import 'reset_password.dart';
-import '../../api.dart';
+import '../../services/auth_service.dart';
 
 class VerifyTokenPage extends StatefulWidget {
   final String email;
@@ -17,11 +15,11 @@ class VerifyTokenPage extends StatefulWidget {
 }
 
 class _VerifyTokenPageState extends State<VerifyTokenPage> {
-  final String baseUrl = Api.baseUrl;
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _tokenController = TextEditingController();
   bool _isLoading = false;
   bool _isTokenValid = false;
+  final AuthService _authService = AuthService();
 
   @override
   void dispose() {
@@ -59,22 +57,16 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
     });
 
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/verify-token'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': widget.email,
-          'token': _tokenController.text,
-        }),
+      final result = await _authService.verifyToken(
+        email: widget.email,
+        token: _tokenController.text,
       );
 
       setState(() {
         _isLoading = false;
       });
 
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200 && data['success'] == true) {
+      if (result['success'] == true) {
         // Success haptic feedback
         HapticFeedback.heavyImpact();
         if (mounted) {
@@ -104,7 +96,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
           _showCustomAlert(
             title: 'Invalid Code',
             message:
-                data['message'] ??
+                result['message'] ??
                 'The code you entered is invalid or has expired. Please check and try again.',
             isError: true,
           );

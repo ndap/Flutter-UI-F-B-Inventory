@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'login.dart';
-import '../../api.dart';
+import '../../services/auth_service.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   final String email;
@@ -20,14 +18,14 @@ class ResetPasswordPage extends StatefulWidget {
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
-  final String baseUrl = Api.baseUrl; // Use the base URL from your API config
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
+  bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  bool _isLoading = false;
+  final AuthService _authService = AuthService();
 
   @override
   void dispose() {
@@ -46,24 +44,18 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     });
 
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/reset-password'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': widget.email,
-          'token': widget.token,
-          'password': _passwordController.text,
-          'password_confirmation': _confirmPasswordController.text,
-        }),
+      final result = await _authService.resetPassword(
+        email: widget.email,
+        token: widget.token,
+        password: _passwordController.text,
+        passwordConfirmation: _confirmPasswordController.text,
       );
 
       setState(() {
         _isLoading = false;
       });
 
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200 && data['success'] == true) {
+      if (result['success'] == true) {
         if (mounted) {
           _showCustomAlert(
             'Success',
@@ -83,7 +75,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         if (mounted) {
           _showCustomAlert(
             'Reset Failed',
-            data['message'] ?? 'Failed to reset password. Please try again.',
+            result['message'] ?? 'Failed to reset password. Please try again.',
             Icons.error,
             Colors.red,
             null,

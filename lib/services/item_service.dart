@@ -1,31 +1,118 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../api.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class ItemService {
   // Get all items
   static Future<List<Map<String, dynamic>>> getItems() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
-      
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/items'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-      
-      if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        return data.cast<Map<String, dynamic>>();
-      } else {
-        throw Exception('Failed to load items');
-      }
-    } catch (e) {
-      throw Exception('Error fetching items: $e');
-    }
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    // Generate dummy data
+    final dummyData = [
+      {
+        'id': 1,
+        'item_code': 'ITM001',
+        'item_name': 'Kertas A4',
+        'description': 'Kertas A4 80gsm',
+        'category': 'Office Supplies',
+        'unit': 'Rim',
+        'stock': 50,
+        'min_stock': 10,
+        'price': 150000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+      {
+        'id': 2,
+        'item_code': 'ITM002',
+        'item_name': 'Tinta Printer',
+        'description': 'Tinta printer warna',
+        'category': 'Office Supplies',
+        'unit': 'Botol',
+        'stock': 25,
+        'min_stock': 5,
+        'price': 200000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+      {
+        'id': 3,
+        'item_code': 'ITM003',
+        'item_name': 'Banner Spanduk',
+        'description': 'Banner spanduk 3x6 meter',
+        'category': 'Marketing',
+        'unit': 'Pcs',
+        'stock': 10,
+        'min_stock': 2,
+        'price': 1000000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+      {
+        'id': 4,
+        'item_code': 'ITM004',
+        'item_name': 'Obeng Set',
+        'description': 'Set obeng lengkap',
+        'category': 'Tools',
+        'unit': 'Set',
+        'stock': 8,
+        'min_stock': 2,
+        'price': 750000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+      {
+        'id': 5,
+        'item_code': 'ITM005',
+        'item_name': 'Stapler',
+        'description': 'Stapler besar',
+        'category': 'Office Supplies',
+        'unit': 'Pcs',
+        'stock': 15,
+        'min_stock': 3,
+        'price': 50000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+      {
+        'id': 6,
+        'item_code': 'ITM006',
+        'item_name': 'Kalkulator',
+        'description': 'Kalkulator scientific',
+        'category': 'Electronics',
+        'unit': 'Pcs',
+        'stock': 12,
+        'min_stock': 2,
+        'price': 150000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+      {
+        'id': 7,
+        'item_code': 'ITM007',
+        'item_name': 'Pulpen',
+        'description': 'Pulpen hitam',
+        'category': 'Office Supplies',
+        'unit': 'Box',
+        'stock': 30,
+        'min_stock': 5,
+        'price': 25000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+      {
+        'id': 8,
+        'item_code': 'ITM008',
+        'item_name': 'Kertas HVS',
+        'description': 'Kertas HVS 70gsm',
+        'category': 'Office Supplies',
+        'unit': 'Rim',
+        'stock': 40,
+        'min_stock': 8,
+        'price': 120000,
+        'created_at': '2024-01-01T00:00:00Z',
+        'updated_at': '2024-01-01T00:00:00Z',
+      },
+    ];
+
+    return dummyData;
   }
 }

@@ -1,13 +1,12 @@
 import 'dart:io';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import '../api.dart';
 
 class AuthService {
-  // Base URL for your API
-  final String baseUrl = Api.baseUrl; // Add /api to match your API structure
-  
+  // Base URL for your API (dummy - no actual API calls)
+  final String baseUrl =
+      'https://dummy-api.example.com/api'; // Dummy URL - no actual API calls
+
   Future<Map<String, dynamic>> register({
     required String employeeId,
     required String name,
@@ -16,72 +15,48 @@ class AuthService {
     required String password,
     required String passwordConfirmation,
   }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/register'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'employee_id': employeeId,
-          'name': name,
-          'email': email,
-          'phone': phone,
-          'password': password,
-          'password_confirmation': passwordConfirmation,
-        }),
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      final responseData = jsonDecode(response.body);
-      
-      // Debug print untuk melihat respons dari server
-      print('Register Response: ${response.body}');
-      
-      if (response.statusCode == 201 || response.statusCode == 200) {
-        if (responseData['success'] == true) {
-          // Simpan token jika diperlukan
-          if (responseData['data'] != null && responseData['data']['token'] != null) {
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('auth_token', responseData['data']['token']);
-          }
-          
-          return {
-            'success': true,
-            'message': responseData['message'] ?? 'Registration successful',
-            'data': responseData['data']
-          };
-        }
-      }
-      
-      // Jika ada error validasi
-      if (response.statusCode == 422 && responseData['errors'] != null) {
-        String errorMessage = '';
-        
-        // Mengumpulkan semua pesan error
-        responseData['errors'].forEach((key, value) {
-          if (value is List && value.isNotEmpty) {
-            errorMessage += value.join(', ') + '\n';
-          }
-        });
-        
-        return {
-          'success': false,
-          'message': errorMessage.isNotEmpty ? errorMessage : responseData['message'] ?? 'Registration failed',
-        };
-      }
-      
+    // Dummy validation
+    if (password != passwordConfirmation) {
       return {
         'success': false,
-        'message': responseData['message'] ?? 'Registration failed',
-      };
-    } catch (e) {
-      print('Register Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
+        'message': 'Password confirmation does not match',
       };
     }
+
+    if (password.length < 6) {
+      return {
+        'success': false,
+        'message': 'Password must be at least 6 characters',
+      };
+    }
+
+    // Dummy successful registration
+    final dummyUser = {
+      'id': 1,
+      'employee_id': employeeId,
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'position': 'user_outlet',
+      'outlet_name': 'Outlet Dummy',
+      'profile_picture': null,
+    };
+
+    final dummyToken = 'dummy_token_${DateTime.now().millisecondsSinceEpoch}';
+
+    // Save to SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', dummyToken);
+    await prefs.setString('user', jsonEncode(dummyUser));
+
+    return {
+      'success': true,
+      'message': 'Registration successful',
+      'data': {'token': dummyToken, 'user': dummyUser},
+    };
   }
 
   Future<Map<String, dynamic>> login({
@@ -89,197 +64,90 @@ class AuthService {
     required String password,
     bool rememberMe = false,
   }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/login'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'login': login, // Changed from email to login
-          'password': password,
-          'remember_me': rememberMe,
-        }),
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      final responseData = jsonDecode(response.body);
-      
-      // Debug print untuk melihat respons dari server
-      print('Login Response: ${response.body}');
-      
-      if (response.statusCode == 200) {
-        if (responseData['success'] == true) {
-          // Simpan token untuk autentikasi
-          if (responseData['data'] != null && responseData['data']['token'] != null) {
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('auth_token', responseData['data']['token']);
-            
-            // Also save user data if available
-            if (responseData['data']['user'] != null) {
-              await prefs.setString('user', jsonEncode(responseData['data']['user']));
-            }
-          }
-          
-          return {
-            'success': true,
-            'message': responseData['message'] ?? 'Login successful',
-            'data': responseData['data']
-          };
-        }
-      }
-      
-      return {
-        'success': false,
-        'message': responseData['message'] ?? 'Login failed',
-      };
-    } catch (e) {
-      print('Login Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
-      };
+    // Dummy login validation
+    if (login.isEmpty || password.isEmpty) {
+      return {'success': false, 'message': 'Login and password are required'};
     }
+
+    // Dummy successful login
+    final dummyUser = {
+      'id': 1,
+      'employee_id': 'EMP001',
+      'name': 'John Doe',
+      'email': login.contains('@') ? login : '$login@example.com',
+      'phone': '+6281234567890',
+      'position': 'user_outlet',
+      'outlet_name': 'Outlet Dummy',
+      'profile_picture': null,
+    };
+
+    final dummyToken = 'dummy_token_${DateTime.now().millisecondsSinceEpoch}';
+
+    // Save to SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', dummyToken);
+    await prefs.setString('user', jsonEncode(dummyUser));
+
+    return {
+      'success': true,
+      'message': 'Login successful',
+      'data': {'token': dummyToken, 'user': dummyUser},
+    };
   }
 
   Future<Map<String, dynamic>> logout() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-      
-      if (token == null) {
-        return {
-          'success': false,
-          'message': 'No active session found',
-        };
-      }
-      
-      final response = await http.post(
-        Uri.parse('$baseUrl/logout'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
 
-      // Hapus token dan user data dari penyimpanan lokal
-      await prefs.remove('auth_token');
-      await prefs.remove('user');
-      
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Logout successful',
-        };
-      }
-      
-      return {
-        'success': true, // Tetap return success karena token sudah dihapus dari lokal
-        'message': 'Logged out successfully',
-      };
-    } catch (e) {
-      print('Logout Error: $e');
-      // Hapus token dari penyimpanan lokal meskipun terjadi error
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('auth_token');
-      await prefs.remove('user');
-      
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
-      };
-    }
+    // Remove from SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    await prefs.remove('user');
+
+    return {'success': true, 'message': 'Logout successful'};
   }
 
   // Method untuk mendapatkan data user
   Future<Map<String, dynamic>> getUser() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-      
-      if (token == null) {
-        return {
-          'success': false,
-          'message': 'No active session found',
-        };
-      }
-      
-      final response = await http.get(
-        Uri.parse('$baseUrl/user'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
 
-      // Debug print untuk melihat respons dari server
-      print('Get User Response: ${response.body}');
-      
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        if (responseData['success'] == true) {
-          // Update stored user data
-          if (responseData['data'] != null) {
-            await prefs.setString('user', jsonEncode(responseData['data']));
-          }
-          
-          return {
-            'success': true,
-            'message': responseData['message'] ?? 'User data retrieved successfully',
-            'data': responseData['data']
-          };
-        }
-      }
-      
-      // Jika token tidak valid atau expired
-      if (response.statusCode == 401) {
-        await prefs.remove('auth_token');
-        await prefs.remove('user');
-        return {
-          'success': false,
-          'message': 'Session expired. Please login again.',
-        };
-      }
-      
+    final prefs = await SharedPreferences.getInstance();
+    final userJson = prefs.getString('user');
+
+    if (userJson != null) {
+      final user = jsonDecode(userJson);
       return {
-        'success': false,
-        'message': 'Failed to get user data',
-      };
-    } catch (e) {
-      print('Get User Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
+        'success': true,
+        'message': 'User data retrieved successfully',
+        'data': user,
       };
     }
+
+    return {'success': false, 'message': 'No user data found'};
   }
-  
+
   // Check if user is logged in
   Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
     return token != null;
   }
-  
+
   // Get current user
   Future<Map<String, dynamic>?> getCurrentUser() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString('user');
-      
-      if (userJson == null) {
-        // If no user data in SharedPreferences, try to fetch from API
-        final result = await getUser();
-        if (result['success'] == true && result['data'] != null) {
-          return result['data'];
-        }
-        return null;
+
+      if (userJson != null) {
+        return jsonDecode(userJson);
       }
-      
-      return jsonDecode(userJson);
+
+      return null;
     } catch (e) {
       print('Get Current User Error: $e');
       return null;
@@ -288,79 +156,21 @@ class AuthService {
 
   // Method untuk forgot password
   Future<Map<String, dynamic>> forgotPassword({required String email}) async {
-    try {
-      // Debug print to see what's being sent
-      print('Sending forgot password request for email: $email');
-      
-      final response = await http.post(
-        Uri.parse('$baseUrl/forgot-password'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'email': email,
-        }),
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      // Debug print to see the response
-      print('Forgot Password Response Status: ${response.statusCode}');
-      print('Forgot Password Response Body: ${response.body}');
-      
-      // Check if response body is empty
-      if (response.body.isEmpty) {
-        return {
-          'success': false,
-          'message': 'Server returned empty response',
-        };
-      }
-
-      // Try to parse the response
-      Map<String, dynamic> responseData;
-      try {
-        responseData = jsonDecode(response.body);
-      } catch (e) {
-        print('JSON Parse Error: $e');
-        return {
-          'success': false,
-          'message': 'Invalid response format',
-        };
-      }
-      
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Reset password link sent to your email',
-        };
-      }
-      
-      // Handle validation errors
-      if (response.statusCode == 422 && responseData['errors'] != null) {
-        String errorMessage = '';
-        
-        responseData['errors'].forEach((key, value) {
-          if (value is List && value.isNotEmpty) {
-            errorMessage += value.join(', ') + '\n';
-          }
-        });
-        
-        return {
-          'success': false,
-          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to send reset link',
-        };
-      }
-      
+    // Dummy validation
+    if (!email.contains('@')) {
       return {
         'success': false,
-        'message': responseData['message'] ?? 'Failed to send reset link',
-      };
-    } catch (e) {
-      print('Forgot Password Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
+        'message': 'Please enter a valid email address',
       };
     }
+
+    return {
+      'success': true,
+      'message': 'Reset password link sent to your email',
+    };
   }
 
   // Method untuk verify token
@@ -368,47 +178,19 @@ class AuthService {
     required String email,
     required String token,
   }) async {
-    try {
-      // Debug print to see what's being sent
-      print('Verifying token for email: $email with token: $token');
-      
-      final response = await http.post(
-        Uri.parse('$baseUrl/verify-token'),
-        headers: {
-          'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'email': email,
-          'token': token,
-        }),
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      // Debug print to see the response
-      print('Verify Token Response Status: ${response.statusCode}');
-      print('Verify Token Response Body: ${response.body}');
-      
-      final responseData = jsonDecode(response.body);
-      
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Token verified successfully',
-          'data': responseData['data']
-        };
-      }
-      
-      return {
-        'success': false,
-        'message': responseData['message'] ?? 'Invalid or expired token',
-      };
-    } catch (e) {
-      print('Verify Token Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
-      };
+    // Dummy validation
+    if (token.length < 6) {
+      return {'success': false, 'message': 'Invalid or expired token'};
     }
+
+    return {
+      'success': true,
+      'message': 'Token verified successfully',
+      'data': {'email': email, 'token': token},
+    };
   }
 
   // Method untuk reset password
@@ -418,61 +200,25 @@ class AuthService {
     required String password,
     required String passwordConfirmation,
   }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/reset-password'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'email': email,
-          'token': token,
-          'password': password,
-          'password_confirmation': passwordConfirmation,
-        }),
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      // Debug print to see the response
-      print('Reset Password Response Status: ${response.statusCode}');
-      print('Reset Password Response Body: ${response.body}');
-      
-      final responseData = jsonDecode(response.body);
-      
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Password has been reset successfully',
-        };
-      }
-      
-      // Handle validation errors
-      if (response.statusCode == 422 && responseData['errors'] != null) {
-        String errorMessage = '';
-        
-        responseData['errors'].forEach((key, value) {
-          if (value is List && value.isNotEmpty) {
-            errorMessage += value.join(', ') + '\n';
-          }
-        });
-        
-        return {
-          'success': false,
-          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to reset password',
-        };
-      }
-      
+    // Dummy validation
+    if (password != passwordConfirmation) {
       return {
         'success': false,
-        'message': responseData['message'] ?? 'Failed to reset password',
-      };
-    } catch (e) {
-      print('Reset Password Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
+        'message': 'Password confirmation does not match',
       };
     }
+
+    if (password.length < 6) {
+      return {
+        'success': false,
+        'message': 'Password must be at least 6 characters',
+      };
+    }
+
+    return {'success': true, 'message': 'Password has been reset successfully'};
   }
 
   // Method untuk update profile
@@ -483,46 +229,43 @@ class AuthService {
     required String position,
     required String outletName,
   }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
     final allowedPositions = [
       'user_outlet',
       'administrator',
       'superadmin',
       'accounting',
       'area manager',
-      'supply change management'
+      'supply change management',
     ];
+
     if (!allowedPositions.contains(position.toLowerCase())) {
       return {'success': false, 'message': 'Posisi tidak valid'};
     }
+
     if (outletName.isEmpty) {
       return {'success': false, 'message': 'Outlet tidak ditemukan'};
     }
 
+    // Dummy successful update
+    final updatedUser = {
+      'id': 1,
+      'employee_id': 'EMP001',
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'position': position,
+      'outlet_name': outletName,
+      'profile_picture': null,
+    };
+
+    // Save to SharedPreferences
     final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-    if (token == null) {
-      return {'success': false, 'message': 'Token not found'};
-    }
-    final response = await http.post(
-      Uri.parse('$baseUrl/update-profile'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-      body: json.encode({
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'position': position,
-        'outlet_name': outletName,
-      }),
-    );
-    final data = json.decode(response.body);
-    if (response.statusCode == 200 && data['success'] == true) {
-      await prefs.setString('user', json.encode(data['data']));
-      return {'success': true, 'data': data['data']};
-    }
-    return {'success': false, 'message': data['message'] ?? 'Failed to update profile'};
+    await prefs.setString('user', jsonEncode(updatedUser));
+
+    return {'success': true, 'data': updatedUser};
   }
 
   // Method untuk change password
@@ -531,131 +274,67 @@ class AuthService {
     required String password,
     required String passwordConfirmation,
   }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-      
-      if (token == null) {
-        return {
-          'success': false,
-          'message': 'No active session found',
-        };
-      }
-      
-      final response = await http.post(
-        Uri.parse('$baseUrl/change-password'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({
-          'current_password': currentPassword,
-          'password': password,
-          'password_confirmation': passwordConfirmation,
-        }),
-      );
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
 
-      // Debug print to see the response
-      print('Change Password Response Status: ${response.statusCode}');
-      print('Change Password Response Body: ${response.body}');
-      
-      final responseData = jsonDecode(response.body);
-      
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Password changed successfully',
-        };
-      }
-      
-      // Handle validation errors
-      if (response.statusCode == 422 && responseData['errors'] != null) {
-        String errorMessage = '';
-        
-        responseData['errors'].forEach((key, value) {
-          if (value is List && value.isNotEmpty) {
-            errorMessage += value.join(', ') + '\n';
-          }
-        });
-        
-        return {
-          'success': false,
-          'message': errorMessage.isNotEmpty ? errorMessage.trim() : responseData['message'] ?? 'Failed to change password',
-        };
-      }
-      
+    // Dummy validation
+    if (currentPassword != 'password123') {
+      return {'success': false, 'message': 'Current password is incorrect'};
+    }
+
+    if (password != passwordConfirmation) {
       return {
         'success': false,
-        'message': responseData['message'] ?? 'Failed to change password',
-      };
-    } catch (e) {
-      print('Change Password Error: $e');
-      return {
-        'success': false,
-        'message': 'Connection error: $e',
+        'message': 'Password confirmation does not match',
       };
     }
+
+    if (password.length < 6) {
+      return {
+        'success': false,
+        'message': 'Password must be at least 6 characters',
+      };
+    }
+
+    return {'success': true, 'message': 'Password changed successfully'};
   }
 
   // Method untuk update profile picture
   Future<Map<String, dynamic>> updateProfilePicture(File imageFile) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token'); // Menggunakan 'auth_token' sesuai dengan kode lainnya
-      if (token == null) {
-        return {'success': false, 'message': 'Token not found'};
-      }
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 2000));
 
-      var uri = Uri.parse('$baseUrl/update-profile-picture'); // Menggunakan baseUrl yang sama
-      var request = http.MultipartRequest('POST', uri);
-      
-      request.headers['Authorization'] = 'Bearer $token';
-      request.headers['Accept'] = 'application/json';
-      
-      request.files.add(await http.MultipartFile.fromPath('profile_picture', imageFile.path));
+    // Dummy successful update
+    final updatedUser = {
+      'id': 1,
+      'employee_id': 'EMP001',
+      'name': 'John Doe',
+      'email': 'john@example.com',
+      'phone': '+6281234567890',
+      'position': 'user_outlet',
+      'outlet_name': 'Outlet Dummy',
+      'profile_picture': 'dummy_profile_picture.jpg',
+    };
 
-      var streamedResponse = await request.send();
-      var response = await http.Response.fromStream(streamedResponse);
+    // Save to SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user', jsonEncode(updatedUser));
 
-      print('Update Profile Picture Response Status: ${response.statusCode}');
-      print('Update Profile Picture Response Body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        var data = json.decode(response.body);
-        if (data['success'] == true) {
-          return {'success': true, 'data': data['data']};
-        }
-      } else if (response.statusCode == 401) {
-        return {'success': false, 'message': 'Unauthenticated. Please login again.'};
-      }
-      
-      return {'success': false, 'message': 'Failed to update profile picture: ${response.body}'};
-    } catch (e) {
-      print('Error updating profile picture: $e');
-      return {'success': false, 'message': 'Error: $e'};
-    }
+    return {'success': true, 'data': updatedUser};
   }
 
   Future<Map<String, dynamic>> getProfile() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-    if (token == null) {
-      return {'success': false, 'message': 'Token not found'};
-    }
-    final response = await http.get(
-      Uri.parse('$baseUrl/profile'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
-    final data = json.decode(response.body);
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
 
-    if (response.statusCode == 200 && data['success'] == true && data['data'] != null) {
-      await prefs.setString('user', json.encode(data['data']));
-      return {'success': true, 'data': data['data']};
+    final prefs = await SharedPreferences.getInstance();
+    final userJson = prefs.getString('user');
+
+    if (userJson != null) {
+      final user = jsonDecode(userJson);
+      return {'success': true, 'data': user};
     }
-    return {'success': false, 'message': data['message'] ?? 'Failed to get profile'};
+
+    return {'success': false, 'message': 'No profile data found'};
   }
 }

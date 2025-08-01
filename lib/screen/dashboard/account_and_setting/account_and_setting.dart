@@ -1,10 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/auth_service.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../../../api.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
@@ -139,45 +135,36 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Future<void> _fetchOutletOptions() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/outlet-options'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-      final data = json.decode(response.body);
-      if (response.statusCode == 200 && data['success'] == true) {
-        setState(() {
-          _outletOptions = (data['data'] as List)
-              .map((e) => e as Map<String, dynamic>)
-              .toList();
-        });
-      }
-    } catch (_) {}
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    // Dummy outlet options
+    setState(() {
+      _outletOptions = [
+        {'id': 1, 'name': 'Outlet Jakarta'},
+        {'id': 2, 'name': 'Outlet Bandung'},
+        {'id': 3, 'name': 'Outlet Surabaya'},
+        {'id': 4, 'name': 'Outlet Medan'},
+        {'id': 5, 'name': 'Outlet Makassar'},
+      ];
+    });
   }
 
   Future<void> _fetchPositionOptions() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/position-options'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-      final data = json.decode(response.body);
-      if (response.statusCode == 200 && data['success'] == true) {
-        setState(() {
-          _positionOptions = List<String>.from(data['data']);
-        });
-      }
-    } catch (_) {}
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    // Dummy position options
+    setState(() {
+      _positionOptions = [
+        'user_outlet',
+        'administrator',
+        'superadmin',
+        'accounting',
+        'area manager',
+        'supply change management',
+      ];
+    });
   }
 
   Future<void> _loadUserData() async {

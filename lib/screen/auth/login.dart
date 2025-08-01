@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
-import './register.dart';
 import 'package:flutter/gestures.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/auth_service.dart';
+import '../dashboard/dashboard.dart';
+import './register.dart';
 import './forgot_password.dart';
-import '../../api.dart';
-// Import your dashboard
-import '../../screen/dashboard/dashboard.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -17,13 +13,12 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final String baseUrl = Api.baseUrl; // Use the base URL from your API config
-
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  bool _obscurePassword = true;
-  bool _rememberMe = false;
   bool _isLoading = false;
+  bool _rememberMe = false;
+  bool _obscurePassword = true;
+  final AuthService _authService = AuthService();
 
   @override
   void dispose() {
@@ -48,28 +43,17 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'login': _usernameController.text,
-          'password': _passwordController.text,
-          'remember_me': _rememberMe,
-        }),
+      final result = await _authService.login(
+        login: _usernameController.text,
+        password: _passwordController.text,
+        rememberMe: _rememberMe,
       );
 
       setState(() {
         _isLoading = false;
       });
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-
-        // Save token and user data to SharedPreferences
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('token', data['data']['token']);
-        await prefs.setString('user', jsonEncode(data['data']['user']));
-
+      if (result['success'] == true) {
         // Show success message
         if (mounted) {
           _showCustomAlert(
@@ -91,6 +75,7 @@ class _LoginPageState extends State<LoginPage> {
           _showCustomAlert(
             title: 'Login Gagal',
             message:
+                result['message'] ??
                 'EmployeeID/NoTelp/Email atau password Anda salah.\nSilakan periksa kembali data yang Anda masukkan.',
             isError: true,
           );

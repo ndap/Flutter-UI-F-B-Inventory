@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'verify_token.dart';
 import 'login.dart';
-import '../../api.dart';
+
+import '../../services/auth_service.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -14,10 +13,9 @@ class ForgotPasswordPage extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
-  final String baseUrl = Api.baseUrl;
-  final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   bool _isLoading = false;
+  final AuthService _authService = AuthService();
 
   @override
   void dispose() {
@@ -25,8 +23,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  Future<void> _requestResetToken() async {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _requestResetCode() async {
+    if (_emailController.text.isEmpty) {
+      _showCustomAlert(
+        title: 'Input Tidak Lengkap',
+        message: 'Mohon masukkan alamat email Anda.',
+        isError: true,
+      );
       return;
     }
 
@@ -35,24 +38,20 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     });
 
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/forgot-password'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': _emailController.text}),
+      final result = await _authService.forgotPassword(
+        email: _emailController.text,
       );
 
       setState(() {
         _isLoading = false;
       });
 
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200 && data['success'] == true) {
+      if (result['success'] == true) {
         if (mounted) {
           _showCustomAlert(
             title: 'Reset Code Sent',
             message:
-                data['message'] ??
+                result['message'] ??
                 'A 4-digit reset code has been sent to your email address. Please check your inbox.',
             isError: false,
             onOkPressed: () {
@@ -71,7 +70,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           _showCustomAlert(
             title: 'Request Failed',
             message:
-                data['message'] ??
+                result['message'] ??
                 'Failed to send reset code. Please check your email address and try again.',
             isError: true,
           );
@@ -353,7 +352,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   Widget _buildEnhancedForgotPasswordForm() {
     return Form(
-      key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -450,7 +448,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 elevation: 2,
                 shadowColor: const Color(0xFFD23F8D).withOpacity(0.5),
               ),
-              onPressed: _isLoading ? null : _requestResetToken,
+              onPressed: _isLoading ? null : _requestResetCode,
               child: _isLoading
                   ? const SizedBox(
                       height: 24,
