@@ -226,15 +226,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFFD23F8D),
-                    Color(0xFFE91E63),
-                    Color(0xFFF06292),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: const Color(0xFFE91E63),
                 boxShadow: [
                   BoxShadow(
                     color: const Color(0xFFE91E63).withOpacity(0.2),
@@ -381,11 +373,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
   Widget _buildFloatingActionButton() {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFD23F8D), Color(0xFFE91E63)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFFE91E63),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -440,9 +428,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
           const SizedBox(height: 32),
           Container(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFD23F8D), Color(0xFFE91E63)],
-              ),
+              color: const Color(0xFFE91E63),
               borderRadius: BorderRadius.circular(12),
             ),
             child: ElevatedButton.icon(

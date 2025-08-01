@@ -194,13 +194,19 @@ class _WasteScreenState extends State<WasteScreen>
                 _pendingRequests.isEmpty
                     ? const Center(child: Text('No pending requests'))
                     : WasteUtils.buildRequestTable(
-                        _pendingRequests, isMobile, isTablet),
+                        _pendingRequests,
+                        isMobile,
+                        isTablet,
+                      ),
 
                 // Approved Requests Tab
                 _approvedRequests.isEmpty
                     ? const Center(child: Text('No approved requests'))
                     : WasteUtils.buildRequestTable(
-                        _approvedRequests, isMobile, isTablet),
+                        _approvedRequests,
+                        isMobile,
+                        isTablet,
+                      ),
               ],
             ),
           ),
@@ -218,17 +224,7 @@ class _WasteScreenState extends State<WasteScreen>
         return [
           SliverToBoxAdapter(
             child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFD23F8D),
-                    Color(0xFFE91E63),
-                    Color(0xFFF06292),
-                  ],
-                ),
-              ),
+              decoration: const BoxDecoration(color: Color(0xFFE91E63)),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -267,48 +263,48 @@ class _WasteScreenState extends State<WasteScreen>
                       ),
                       const SizedBox(height: 20),
                       // TabBar
-                       Container(
-                         decoration: BoxDecoration(
-                           color: Colors.white.withOpacity(0.15),
-                           borderRadius: BorderRadius.circular(16),
-                         ),
-                         child: TabBar(
-                           controller: _tabController,
-                           labelColor: Colors.white,
-                           unselectedLabelColor: Colors.white70,
-                           indicatorColor: Colors.white,
-                           indicatorWeight: 3,
-                           indicatorPadding: const EdgeInsets.symmetric(
-                             horizontal: 20,
-                           ),
-                           labelStyle: const TextStyle(
-                             fontSize: 14,
-                             fontWeight: FontWeight.w600,
-                           ),
-                           tabs: const [
-                             Tab(
-                               child: Row(
-                                 mainAxisAlignment: MainAxisAlignment.center,
-                                 children: [
-                                   Icon(Icons.pending_actions, size: 16),
-                                   SizedBox(width: 8),
-                                   Text('Pending'),
-                                 ],
-                               ),
-                             ),
-                             Tab(
-                               child: Row(
-                                 mainAxisAlignment: MainAxisAlignment.center,
-                                 children: [
-                                   Icon(Icons.check_circle, size: 16),
-                                   SizedBox(width: 8),
-                                   Text('Approved'),
-                                 ],
-                               ),
-                             ),
-                           ],
-                         ),
-                       ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: TabBar(
+                          controller: _tabController,
+                          labelColor: Colors.white,
+                          unselectedLabelColor: Colors.white70,
+                          indicatorColor: Colors.white,
+                          indicatorWeight: 3,
+                          indicatorPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                          ),
+                          labelStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          tabs: const [
+                            Tab(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.pending_actions, size: 16),
+                                  SizedBox(width: 8),
+                                  Text('Pending'),
+                                ],
+                              ),
+                            ),
+                            Tab(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.check_circle, size: 16),
+                                  SizedBox(width: 8),
+                                  Text('Approved'),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 20),
                     ],
                   ),
@@ -346,15 +342,7 @@ class _WasteScreenState extends State<WasteScreen>
   Widget _buildFloatingActionButton() {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFD23F8D),
-            Color(0xFFE91E63),
-            Color(0xFFF06292),
-          ],
-        ),
+        color: const Color(0xFFE91E63),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -368,11 +356,7 @@ class _WasteScreenState extends State<WasteScreen>
         onPressed: () => _showAddWasteDialog(context),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        child: const Icon(
-          Icons.add,
-          color: Colors.white,
-          size: 28,
-        ),
+        child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),
     );
   }
@@ -384,11 +368,7 @@ class _WasteScreenState extends State<WasteScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.delete_outline,
-              size: 80,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.delete_outline, size: 80, color: Colors.grey[400]),
             const SizedBox(height: 24),
             Text(
               'No ${type} waste requests',
@@ -401,24 +381,13 @@ class _WasteScreenState extends State<WasteScreen>
             const SizedBox(height: 12),
             Text(
               'Start by adding a new waste request',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey[500],
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey[500]),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
             Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFD23F8D),
-                    Color(0xFFE91E63),
-                    Color(0xFFF06292),
-                  ],
-                ),
+                color: const Color(0xFFE91E63),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: ElevatedButton.icon(
@@ -622,11 +591,7 @@ class _WasteScreenState extends State<WasteScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14,
-            color: textColor,
-          ),
+          Icon(icon, size: 14, color: textColor),
           const SizedBox(width: 6),
           Text(
             status,

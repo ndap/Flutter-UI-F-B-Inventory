@@ -1254,12 +1254,33 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
   }
 
   String _getOutletName() {
-    String outletName = 'Wanaherang';
+    String outletName = '';
 
+    if (_userData != null) {
+      // Cek outlet_name dari response API
+      if (_userData!['outlet_name'] != null &&
+          _userData!['outlet_name'].toString().isNotEmpty) {
+        outletName = _userData!['outlet_name'];
+      }
+      // Cek dari nested user object
+      else if (_userData!['user'] != null &&
+          _userData!['user']['outlet'] != null &&
+          _userData!['user']['outlet']['name'] != null) {
+        outletName = _userData!['user']['outlet']['name'];
+      }
+      // Cek dari outlet object langsung
+      else if (_userData!['outlet'] != null &&
+          _userData!['outlet']['name'] != null) {
+        outletName = _userData!['outlet']['name'];
+      }
+    }
+
+    // Jika ada nama outlet, format sebagai "HAUS [outlet_name]"
     if (outletName.isNotEmpty) {
       return 'HAUS $outletName';
     }
-    
+
+    // Fallback ke default
     return 'HAUS';
   }
 

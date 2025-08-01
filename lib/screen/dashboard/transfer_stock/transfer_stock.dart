@@ -115,15 +115,7 @@ class _TransferStock extends State<TransferStock>
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFFD23F8D),
-                    Color(0xFFE91E63),
-                    Color(0xFFF06292),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: const Color(0xFFE91E63),
                 boxShadow: [
                   BoxShadow(
                     color: const Color(0xFFE91E63).withOpacity(0.2),

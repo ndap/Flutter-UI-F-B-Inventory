@@ -312,7 +312,7 @@ class AuthService {
       'email': 'john@example.com',
       'phone': '+6281234567890',
       'position': 'user_outlet',
-      'outlet_name': 'Outlet Dummy',
+      'outlet_name': 'Mono',
       'profile_picture': 'dummy_profile_picture.jpg',
     };
 

@@ -210,10 +210,7 @@ class TransferOutUtils {
             offset: const Offset(0, 2),
           ),
         ],
-        border: Border.all(
-          color: const Color(0xFFF1F5F9),
-          width: 1,
-        ),
+        border: Border.all(color: const Color(0xFFF1F5F9), width: 1),
       ),
       child: Material(
         color: Colors.transparent,
@@ -228,14 +225,7 @@ class TransferOutUtils {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      const Color(0xFFE91E63).withOpacity(0.05),
-                      const Color(0xFFE91E63).withOpacity(0.02),
-                    ],
-                  ),
+                  color: const Color(0xFFE91E63).withOpacity(0.05),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(16),
                     topRight: Radius.circular(16),
@@ -253,7 +243,9 @@ class TransferOutUtils {
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE91E63).withOpacity(0.1),
+                                  color: const Color(
+                                    0xFFE91E63,
+                                  ).withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Icon(
@@ -354,10 +346,7 @@ class TransferOutUtils {
                             ],
                           ),
                           const SizedBox(height: 16),
-                          Container(
-                            height: 1,
-                            color: const Color(0xFFE2E8F0),
-                          ),
+                          Container(height: 1, color: const Color(0xFFE2E8F0)),
                           const SizedBox(height: 16),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -383,7 +372,9 @@ class TransferOutUtils {
                               Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE91E63).withOpacity(0.1),
+                                  color: const Color(
+                                    0xFFE91E63,
+                                  ).withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: const Icon(
@@ -537,7 +528,7 @@ class TransferOutUtils {
     if (isMobile) {
       return const SizedBox.shrink();
     }
-    
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
@@ -564,10 +555,7 @@ class TransferOutUtils {
                   color: const Color(0xFFE91E63),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
-                  '1',
-                  style: TextStyle(color: Colors.white),
-                ),
+                child: const Text('1', style: TextStyle(color: Colors.white)),
               ),
               const SizedBox(width: 8),
               Container(

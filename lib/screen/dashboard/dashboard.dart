@@ -21,14 +21,14 @@ class _DashboardPageState extends State<DashboardPage>
 
   // Selected category for mobile item list
   String _selectedCategory = 'All Items';
-  
+
   // Selected tab for desktop item list
   String _selectedDesktopTab = 'Direct Purchase';
-  
+
   // Direct Purchase data
   List<DirectPurchase> _directPurchases = [];
   bool _isLoadingDirectPurchases = false;
-  
+
   // Expanded rows for desktop table
   Set<String> _expandedRows = <String>{};
 
@@ -50,7 +50,7 @@ class _DashboardPageState extends State<DashboardPage>
     setState(() {
       _isLoadingDirectPurchases = true;
     });
-    
+
     try {
       final directPurchases = await DirectPurchaseService.getDirectPurchases();
       setState(() {
@@ -63,7 +63,7 @@ class _DashboardPageState extends State<DashboardPage>
         _directPurchases = _getSampleDirectPurchases();
         _isLoadingDirectPurchases = false;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -160,32 +160,16 @@ class _DashboardPageState extends State<DashboardPage>
   // Sample data for PO items
   List<Map<String, dynamic>> _getSamplePOItems() {
     return [
-      {
-        'name': 'Office Supplies',
-        'quantity': 10,
-        'price': 'Rp 500,000',
-      },
-      {
-        'name': 'Computer Equipment',
-        'quantity': 2,
-        'price': 'Rp 4,000,000',
-      },
+      {'name': 'Office Supplies', 'quantity': 10, 'price': 'Rp 500,000'},
+      {'name': 'Computer Equipment', 'quantity': 2, 'price': 'Rp 4,000,000'},
     ];
   }
 
   // Sample data for Transfer items
   List<Map<String, dynamic>> _getSampleTransferItems() {
     return [
-      {
-        'name': 'Inventory Stock A',
-        'quantity': 50,
-        'price': 'Rp 2,500,000',
-      },
-      {
-        'name': 'Inventory Stock B',
-        'quantity': 25,
-        'price': 'Rp 1,700,000',
-      },
+      {'name': 'Inventory Stock A', 'quantity': 50, 'price': 'Rp 2,500,000'},
+      {'name': 'Inventory Stock B', 'quantity': 25, 'price': 'Rp 1,700,000'},
     ];
   }
 
@@ -285,7 +269,7 @@ class _DashboardPageState extends State<DashboardPage>
         return Scaffold(
           key: _scaffoldKey,
           backgroundColor: isMobile
-              ? const Color(0xFFF8FAFC)
+              ? const Color(0xFFF5F5F5)
               : const Color(0xFFF5F5F5),
           drawer: !showSidebar ? const Sidebar() : null,
           body: SafeArea(
@@ -310,7 +294,7 @@ class _DashboardPageState extends State<DashboardPage>
                       Expanded(
                         child: RefreshIndicator(
                           onRefresh: _loadDirectPurchases,
-                          color: const Color(0xFFD23F8D),
+                          color: const Color(0xFFE91E63),
                           child: SingleChildScrollView(
                             padding: EdgeInsets.all(isMobile ? 20 : 24),
                             physics: const AlwaysScrollableScrollPhysics(),
@@ -319,57 +303,57 @@ class _DashboardPageState extends State<DashboardPage>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                // Dashboard Title with enhanced mobile styling
-                                isMobile
-                                    ? _buildMobileDashboardHeader()
-                                    : const Text(
-                                        'Dashboard',
-                                        style: TextStyle(
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF333333),
+                                  // Dashboard Title with enhanced mobile styling
+                                  isMobile
+                                      ? _buildMobileDashboardHeader()
+                                      : const Text(
+                                          'Dashboard',
+                                          style: TextStyle(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF333333),
+                                          ),
                                         ),
-                                      ),
-                                SizedBox(height: isMobile ? 32 : 24),
+                                  SizedBox(height: isMobile ? 32 : 24),
 
-                                // For mobile, stack the sections vertically
-                                if (isMobile) ...[
-                                  _buildEnhancedStatsCardsMobile(),
-                                  const SizedBox(height: 32),
-                                  _buildEnhancedTasksSection(),
-                                  const SizedBox(height: 32),
-                                ] else ...[
-                                  // For tablet and desktop, use side-by-side layout
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      // Tasks Section (wider)
-                                      Expanded(
-                                        flex:
-                                            3, // Takes 3/5 of the available width
-                                        child: _buildTasksSection(),
-                                      ),
-                                      const SizedBox(width: 24),
+                                  // For mobile, stack the sections vertically
+                                  if (isMobile) ...[
+                                    _buildEnhancedStatsCardsMobile(),
+                                    const SizedBox(height: 32),
+                                    _buildEnhancedTasksSection(),
+                                    const SizedBox(height: 32),
+                                  ] else ...[
+                                    // For tablet and desktop, use side-by-side layout
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        // Tasks Section (wider)
+                                        Expanded(
+                                          flex:
+                                              3, // Takes 3/5 of the available width
+                                          child: _buildTasksSection(),
+                                        ),
+                                        const SizedBox(width: 24),
 
-                                      // Stats Cards (vertical layout)
-                                      Expanded(
-                                        flex:
-                                            2, // Takes 2/5 of the available width
-                                        child: _buildStatsCardsVertical(),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 32),
+                                        // Stats Cards (vertical layout)
+                                        Expanded(
+                                          flex:
+                                              2, // Takes 2/5 of the available width
+                                          child: _buildStatsCardsVertical(),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 32),
+                                  ],
+
+                                  // Open Item List - Use responsive version
+                                  _buildResponsiveItemList(isMobile),
                                 ],
-
-                                // Open Item List - Use responsive version
-                                _buildResponsiveItemList(isMobile),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       ),
                     ],
                   ),
@@ -387,15 +371,11 @@ class _DashboardPageState extends State<DashboardPage>
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFD23F8D), Color(0xFFE91E63), Color(0xFFF06292)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFFE91E63),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFD23F8D).withOpacity(0.3),
+            color: const Color(0xFFE91E63).withOpacity(0.3),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -481,45 +461,57 @@ class _DashboardPageState extends State<DashboardPage>
   Widget _buildDesktopItemList() {
     // Get data based on selected tab
     List<Map<String, dynamic>> currentItems = [];
-    
+
     switch (_selectedDesktopTab) {
       case 'Direct Purchase':
-        currentItems = _directPurchases.map((dp) => {
-          'id': dp.no ?? 'DP-${dp.id}',
-          'date': dp.getFormattedPurchaseDate(),
-          'supplier': dp.supplier,
-          'amount': dp.getFormattedTotalAmount(),
-          'status': dp.status,
-          'type': 'Direct Purchase',
-          'icon': Icons.local_mall_outlined,
-          'color': const Color(0xFF8B5CF6),
-          'notes': dp.notes,
-          'expenseType': dp.expenseType,
-          'items': dp.items,
-        }).toList();
+        currentItems = _directPurchases
+            .map(
+              (dp) => {
+                'id': dp.no ?? 'DP-${dp.id}',
+                'date': dp.getFormattedPurchaseDate(),
+                'supplier': dp.supplier,
+                'amount': dp.getFormattedTotalAmount(),
+                'status': dp.status,
+                'type': 'Direct Purchase',
+                'icon': Icons.local_mall_outlined,
+                'color': const Color(0xFF8B5CF6),
+                'notes': dp.notes,
+                'expenseType': dp.expenseType,
+                'items': dp.items,
+              },
+            )
+            .toList();
         break;
       case 'Purchase Order':
-        currentItems = _getSamplePOData().map((po) => {
-          ...po,
-          'icon': Icons.shopping_cart_outlined,
-          'color': const Color(0xFF3B82F6),
-          'notes': 'Purchase order for operational needs',
-          'expenseType': 'Operational',
-          'items': _getSamplePOItems(),
-        }).toList();
+        currentItems = _getSamplePOData()
+            .map(
+              (po) => {
+                ...po,
+                'icon': Icons.shopping_cart_outlined,
+                'color': const Color(0xFF3B82F6),
+                'notes': 'Purchase order for operational needs',
+                'expenseType': 'Operational',
+                'items': _getSamplePOItems(),
+              },
+            )
+            .toList();
         break;
       case 'Transfer Out':
-        currentItems = _getSampleTransferOutData().map((to) => {
-          ...to,
-          'icon': Icons.swap_horiz_outlined,
-          'color': const Color(0xFF10B981),
-        }).toList();
+        currentItems = _getSampleTransferOutData()
+            .map(
+              (to) => {
+                ...to,
+                'icon': Icons.swap_horiz_outlined,
+                'color': const Color(0xFF10B981),
+              },
+            )
+            .toList();
         break;
     }
-    
+
     // Sort by date (newest first)
     currentItems.sort((a, b) => b['date'].compareTo(a['date']));
-    
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -573,25 +565,6 @@ class _DashboardPageState extends State<DashboardPage>
                         const Text(
                           'Open Item Listsssss',
                           style: TextStyle(
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF1E293B),
@@ -620,8 +593,6 @@ class _DashboardPageState extends State<DashboardPage>
                             strokeWidth: 2,
                             color: Color(0xFFE91E63),
                           ),
-
-                          
                         ),
                       ),
                     ElevatedButton.icon(
@@ -647,10 +618,10 @@ class _DashboardPageState extends State<DashboardPage>
               ],
             ),
           ),
-          
+
           // Enhanced Table
           _buildEnhancedOpenItemTable(currentItems),
-          
+
           // Enhanced Footer
           if (currentItems.isNotEmpty)
             Container(
@@ -723,10 +694,7 @@ class _DashboardPageState extends State<DashboardPage>
               SizedBox(height: 16),
               Text(
                 'Loading items...',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF6B7280),
-                ),
+                style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
               ),
             ],
           ),
@@ -764,7 +732,10 @@ class _DashboardPageState extends State<DashboardPage>
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     border: Border.all(color: const Color(0xFFD1D5DB)),
                     borderRadius: BorderRadius.circular(8),
@@ -772,11 +743,7 @@ class _DashboardPageState extends State<DashboardPage>
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.tune,
-                        size: 16,
-                        color: Color(0xFF6B7280),
-                      ),
+                      Icon(Icons.tune, size: 16, color: Color(0xFF6B7280)),
                       SizedBox(width: 6),
                       Text(
                         'Filter',
@@ -792,7 +759,7 @@ class _DashboardPageState extends State<DashboardPage>
               ],
             ),
           ),
-          
+
           // Tab buttons
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -806,9 +773,9 @@ class _DashboardPageState extends State<DashboardPage>
               ],
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Table Header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -1028,7 +995,9 @@ class _DashboardPageState extends State<DashboardPage>
                           // Status
                           Expanded(
                             flex: 2,
-                            child: _buildStatusChip(item['status'] as String? ?? 'Unknown'),
+                            child: _buildStatusChip(
+                              item['status'] as String? ?? 'Unknown',
+                            ),
                           ),
                           // Action
                           Expanded(
@@ -1068,7 +1037,7 @@ class _DashboardPageState extends State<DashboardPage>
               },
             ),
           ),
-          
+
           // Pagination footer
           Container(
             padding: const EdgeInsets.all(24),
@@ -1077,19 +1046,13 @@ class _DashboardPageState extends State<DashboardPage>
               children: [
                 Text(
                   '1 - 10 of 13 Pages',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
                 Row(
                   children: [
                     const Text(
                       'Page on',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF6B7280),
-                      ),
+                      style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
                     ),
                     const SizedBox(width: 8),
                     Container(
@@ -1112,10 +1075,7 @@ class _DashboardPageState extends State<DashboardPage>
                     const SizedBox(width: 8),
                     IconButton(
                       onPressed: () {},
-                      icon: const Icon(
-                        Icons.chevron_left,
-                        size: 20,
-                      ),
+                      icon: const Icon(Icons.chevron_left, size: 20),
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFFF9FAFB),
                         foregroundColor: const Color(0xFF6B7280),
@@ -1126,10 +1086,7 @@ class _DashboardPageState extends State<DashboardPage>
                     const SizedBox(width: 4),
                     IconButton(
                       onPressed: () {},
-                      icon: const Icon(
-                        Icons.chevron_right,
-                        size: 20,
-                      ),
+                      icon: const Icon(Icons.chevron_right, size: 20),
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFFF9FAFB),
                         foregroundColor: const Color(0xFF6B7280),
@@ -1165,10 +1122,7 @@ class _DashboardPageState extends State<DashboardPage>
               SizedBox(height: 16),
               Text(
                 'Loading direct purchases...',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF6B7280),
-                ),
+                style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
               ),
             ],
           ),
@@ -1201,10 +1155,7 @@ class _DashboardPageState extends State<DashboardPage>
               const SizedBox(height: 8),
               Text(
                 'Direct purchases will appear here once created',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[500],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[500]),
               ),
             ],
           ),
@@ -1317,7 +1268,8 @@ class _DashboardPageState extends State<DashboardPage>
               itemCount: _directPurchases.take(10).length,
               itemBuilder: (context, index) {
                 final dp = _directPurchases[index];
-                final isLastItem = index == _directPurchases.take(10).length - 1;
+                final isLastItem =
+                    index == _directPurchases.take(10).length - 1;
 
                 Color statusColor;
                 Color statusBgColor;
@@ -1447,12 +1399,11 @@ class _DashboardPageState extends State<DashboardPage>
                               onPressed: () {
                                 // Edit action
                               },
-                              icon: const Icon(
-                                Icons.edit_outlined,
-                                size: 18,
-                              ),
+                              icon: const Icon(Icons.edit_outlined, size: 18),
                               style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFFE91E63).withOpacity(0.1),
+                                backgroundColor: const Color(
+                                  0xFFE91E63,
+                                ).withOpacity(0.1),
                                 foregroundColor: const Color(0xFFE91E63),
                                 padding: const EdgeInsets.all(8),
                                 minimumSize: const Size(32, 32),
@@ -1544,7 +1495,7 @@ class _DashboardPageState extends State<DashboardPage>
     final directPurchaseItems = _directPurchases.map((dp) {
       Color statusColor;
       IconData statusIcon;
-      
+
       switch (dp.status.toLowerCase()) {
         case 'approved':
           statusColor = Colors.green;
@@ -1562,7 +1513,7 @@ class _DashboardPageState extends State<DashboardPage>
           statusColor = Colors.blue;
           statusIcon = Icons.info;
       }
-      
+
       return {
         'id': dp.no ?? 'DP-${dp.id}',
         'date': dp.getFormattedPurchaseDate(),
@@ -1574,7 +1525,7 @@ class _DashboardPageState extends State<DashboardPage>
         'type': 'Direct Purchase',
       };
     }).toList();
-    
+
     // Sample data for other types (PO and Transfer Out)
     final otherItems = [
       {
@@ -1598,7 +1549,7 @@ class _DashboardPageState extends State<DashboardPage>
         'type': 'Transfer Out',
       },
     ];
-    
+
     // Combine all items
     final items = [...directPurchaseItems, ...otherItems];
 
@@ -1621,12 +1572,12 @@ class _DashboardPageState extends State<DashboardPage>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD23F8D).withOpacity(0.1),
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
                   Icons.list_alt_rounded,
-                  color: Color(0xFFD23F8D),
+                  color: Color(0xFFE91E63),
                   size: 20,
                 ),
               ),
@@ -1647,13 +1598,13 @@ class _DashboardPageState extends State<DashboardPage>
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD23F8D).withOpacity(0.1),
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '${items.where((item) => _selectedCategory == 'All Items' || item['type'] == _selectedCategory).length} items',
                   style: const TextStyle(
-                    color: Color(0xFFD23F8D),
+                    color: Color(0xFFE91E63),
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -1684,7 +1635,8 @@ class _DashboardPageState extends State<DashboardPage>
                   child: InkWell(
                     onTap: () {
                       setState(() {
-                        _selectedCategory = category['name'] as String? ?? 'Unknown';
+                        _selectedCategory =
+                            category['name'] as String? ?? 'Unknown';
                       });
                     },
                     borderRadius: BorderRadius.circular(12),
@@ -1692,12 +1644,12 @@ class _DashboardPageState extends State<DashboardPage>
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFF1E293B)
+                            ? const Color(0xFFE91E63)
                             : Colors.white,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected
-                              ? const Color(0xFF1E293B)
+                              ? const Color(0xFFE91E63)
                               : const Color(0xFFE2E8F0),
                           width: 1,
                         ),
@@ -1705,7 +1657,7 @@ class _DashboardPageState extends State<DashboardPage>
                             ? [
                                 BoxShadow(
                                   color: const Color(
-                                    0xFF1E293B,
+                                    0xFFE91E63,
                                   ).withOpacity(0.08),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
@@ -1750,16 +1702,11 @@ class _DashboardPageState extends State<DashboardPage>
             alignment: Alignment.center,
             child: Column(
               children: [
-                const CircularProgressIndicator(
-                  color: Color(0xFFD23F8D),
-                ),
+                const CircularProgressIndicator(color: Color(0xFFE91E63)),
                 const SizedBox(height: 16),
                 Text(
                   'Loading direct purchases...',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
             ),
@@ -1823,13 +1770,13 @@ class _DashboardPageState extends State<DashboardPage>
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                const Color(0xFFD23F8D).withOpacity(0.1),
                 const Color(0xFFE91E63).withOpacity(0.1),
+                const Color(0xFFD23F8D).withOpacity(0.1),
               ],
             ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: const Color(0xFFD23F8D).withOpacity(0.3),
+              color: const Color(0xFFE91E63).withOpacity(0.3),
               width: 1,
             ),
           ),
@@ -1843,14 +1790,14 @@ class _DashboardPageState extends State<DashboardPage>
                 children: [
                   Icon(
                     Icons.visibility_outlined,
-                    color: Color(0xFFD23F8D),
+                    color: Color(0xFFE91E63),
                     size: 20,
                   ),
                   SizedBox(width: 8),
                   Text(
                     'View All Items',
                     style: TextStyle(
-                      color: Color(0xFFD23F8D),
+                      color: Color(0xFFE91E63),
                       fontWeight: FontWeight.w600,
                       fontSize: 16,
                     ),
@@ -1858,7 +1805,7 @@ class _DashboardPageState extends State<DashboardPage>
                   SizedBox(width: 8),
                   Icon(
                     Icons.arrow_forward_ios,
-                    color: Color(0xFFD23F8D),
+                    color: Color(0xFFE91E63),
                     size: 16,
                   ),
                 ],
@@ -1866,8 +1813,8 @@ class _DashboardPageState extends State<DashboardPage>
             ),
           ),
         ),
-        ],
-      );
+      ],
+    );
   }
 
   // Enhanced individual item card for mobile view
@@ -1905,12 +1852,12 @@ class _DashboardPageState extends State<DashboardPage>
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFD23F8D).withOpacity(0.1),
+                              color: const Color(0xFFE91E63).withOpacity(0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Icon(
                               item['icon'] as IconData,
-                              color: const Color(0xFFD23F8D),
+                              color: const Color(0xFFE91E63),
                               size: 14,
                             ),
                           ),
@@ -2047,8 +1994,6 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-
-
   // Enhanced tasks section for mobile with modern design
   Widget _buildEnhancedTasksSection() {
     final tasks = [
@@ -2095,12 +2040,12 @@ class _DashboardPageState extends State<DashboardPage>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD23F8D).withOpacity(0.1),
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
                   Icons.task_alt_rounded,
-                  color: Color(0xFFD23F8D),
+                  color: Color(0xFFE91E63),
                   size: 20,
                 ),
               ),
@@ -2121,13 +2066,13 @@ class _DashboardPageState extends State<DashboardPage>
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD23F8D).withOpacity(0.1),
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '${tasks.length} tasks',
                   style: const TextStyle(
-                    color: Color(0xFFD23F8D),
+                    color: Color(0xFFE91E63),
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -2156,7 +2101,7 @@ class _DashboardPageState extends State<DashboardPage>
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: const Color(0xFFD23F8D).withOpacity(0.3),
+              color: const Color(0xFFE91E63).withOpacity(0.3),
               width: 1,
             ),
             boxShadow: [
@@ -2177,14 +2122,14 @@ class _DashboardPageState extends State<DashboardPage>
                 children: [
                   Icon(
                     Icons.list_alt_outlined,
-                    color: Color(0xFFD23F8D),
+                    color: Color(0xFFE91E63),
                     size: 20,
                   ),
                   SizedBox(width: 8),
                   Text(
                     'View All Tasks',
                     style: TextStyle(
-                      color: Color(0xFFD23F8D),
+                      color: Color(0xFFE91E63),
                       fontWeight: FontWeight.w600,
                       fontSize: 16,
                     ),
@@ -2192,7 +2137,7 @@ class _DashboardPageState extends State<DashboardPage>
                   SizedBox(width: 8),
                   Icon(
                     Icons.arrow_forward_ios,
-                    color: Color(0xFFD23F8D),
+                    color: Color(0xFFE91E63),
                     size: 16,
                   ),
                 ],
@@ -2423,7 +2368,8 @@ class _DashboardPageState extends State<DashboardPage>
               const SizedBox(height: 16),
               _buildMobileStatsCard(
                 title: 'Outstanding Direct Purchase',
-                value: '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
+                value:
+                    '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
                 onPressed: _navigateToDirectPurchasePage,
                 isSmall: false,
               ),
@@ -2455,7 +2401,8 @@ class _DashboardPageState extends State<DashboardPage>
                 Expanded(
                   child: _buildMobileStatsCard(
                     title: 'Outstanding Direct Purchase',
-                    value: '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
+                    value:
+                        '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
                     onPressed: _navigateToDirectPurchasePage,
                     isSmall: true,
                   ),
@@ -2488,13 +2435,13 @@ class _DashboardPageState extends State<DashboardPage>
 
     if (title.contains('PO')) {
       cardIcon = Icons.shopping_cart_outlined;
-      accentColor = const Color(0xFF475569);
+      accentColor = const Color(0xFFE91E63);
     } else if (title.contains('Direct Purchase')) {
       cardIcon = Icons.local_mall_outlined;
-      accentColor = const Color(0xFF475569);
+      accentColor = const Color(0xFFE91E63);
     } else {
       cardIcon = Icons.swap_horiz_outlined;
-      accentColor = const Color(0xFF475569);
+      accentColor = const Color(0xFFE91E63);
     }
 
     return Container(
@@ -2540,7 +2487,7 @@ class _DashboardPageState extends State<DashboardPage>
                         style: TextStyle(
                           fontSize: isSmall ? 24 : 32,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF1E293B),
+                          color: Colors.black,
                         ),
                       ),
                       SizedBox(height: isSmall ? 8 : 10),
@@ -2551,7 +2498,7 @@ class _DashboardPageState extends State<DashboardPage>
                             style: TextStyle(
                               fontSize: isSmall ? 12 : 13,
                               fontWeight: FontWeight.w500,
-                              color: accentColor,
+                              color: Colors.black,
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -2568,7 +2515,7 @@ class _DashboardPageState extends State<DashboardPage>
                 Container(
                   padding: EdgeInsets.all(isSmall ? 10 : 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -2606,7 +2553,8 @@ class _DashboardPageState extends State<DashboardPage>
             Expanded(
               child: _buildStatsCardWithAction(
                 title: 'Outstanding Direct Purchase',
-                value: '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
+                value:
+                    '${_directPurchases.where((dp) => dp.status.toLowerCase() == 'pending').length}',
                 onPressed: _navigateToDirectPurchasePage,
               ),
             ),
@@ -2733,9 +2681,7 @@ class _DashboardPageState extends State<DashboardPage>
         decoration: BoxDecoration(
           color: isActive ? const Color(0xFFE91E63) : const Color(0xFFF8F9FA),
           borderRadius: BorderRadius.circular(8),
-          border: isActive ? null : Border.all(
-            color: const Color(0xFFE5E7EB),
-          ),
+          border: isActive ? null : Border.all(color: const Color(0xFFE5E7EB)),
         ),
         child: Text(
           title,
@@ -2753,7 +2699,7 @@ class _DashboardPageState extends State<DashboardPage>
   Widget _buildStatusChip(String status) {
     Color statusColor;
     Color statusBgColor;
-    
+
     switch (status.toLowerCase()) {
       case 'approved':
         statusColor = const Color(0xFF16A34A);
@@ -2777,10 +2723,7 @@ class _DashboardPageState extends State<DashboardPage>
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: statusBgColor,
         borderRadius: BorderRadius.circular(16),
@@ -2803,9 +2746,7 @@ class _DashboardPageState extends State<DashboardPage>
       padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         color: Color(0xFFF8F9FA),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2820,9 +2761,15 @@ class _DashboardPageState extends State<DashboardPage>
                   children: [
                     _buildDetailRow('Type', item['type'] as String? ?? 'N/A'),
                     const SizedBox(height: 12),
-                    _buildDetailRow('Amount', item['amount'] as String? ?? 'N/A'),
+                    _buildDetailRow(
+                      'Amount',
+                      item['amount'] as String? ?? 'N/A',
+                    ),
                     const SizedBox(height: 12),
-                    _buildDetailRow('Expense Type', item['expenseType'] as String? ?? 'N/A'),
+                    _buildDetailRow(
+                      'Expense Type',
+                      item['expenseType'] as String? ?? 'N/A',
+                    ),
                   ],
                 ),
               ),
@@ -2832,9 +2779,15 @@ class _DashboardPageState extends State<DashboardPage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildDetailRow('Notes', item['notes'] as String? ?? 'No notes'),
+                    _buildDetailRow(
+                      'Notes',
+                      item['notes'] as String? ?? 'No notes',
+                    ),
                     const SizedBox(height: 12),
-                    _buildDetailRow('Created', item['date'] as String? ?? 'N/A'),
+                    _buildDetailRow(
+                      'Created',
+                      item['date'] as String? ?? 'N/A',
+                    ),
                   ],
                 ),
               ),
@@ -2859,7 +2812,9 @@ class _DashboardPageState extends State<DashboardPage>
                 border: Border.all(color: const Color(0xFFE5E7EB)),
               ),
               child: Column(
-                children: (item['items'] as List).take(3).map<Widget>((itemDetail) {
+                children: (item['items'] as List).take(3).map<Widget>((
+                  itemDetail,
+                ) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
@@ -2924,10 +2879,7 @@ class _DashboardPageState extends State<DashboardPage>
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFF374151),
-            ),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
           ),
         ),
       ],
@@ -2951,14 +2903,23 @@ class _DashboardPageState extends State<DashboardPage>
                 const SizedBox(height: 12),
                 _buildDetailRow('Date', item['date'] as String? ?? 'N/A'),
                 const SizedBox(height: 12),
-                _buildDetailRow(_getSupplierHeaderTitle(), item['supplier'] as String? ?? 'N/A'),
+                _buildDetailRow(
+                  _getSupplierHeaderTitle(),
+                  item['supplier'] as String? ?? 'N/A',
+                ),
                 const SizedBox(height: 12),
                 _buildDetailRow('Amount', item['amount'] as String? ?? 'N/A'),
                 const SizedBox(height: 12),
-                _buildDetailRow('Status', item['status'] as String? ?? 'Unknown'),
+                _buildDetailRow(
+                  'Status',
+                  item['status'] as String? ?? 'Unknown',
+                ),
                 if (item['notes'] != null) ...[
                   const SizedBox(height: 12),
-                  _buildDetailRow('Notes', item['notes'] as String? ?? 'No notes'),
+                  _buildDetailRow(
+                    'Notes',
+                    item['notes'] as String? ?? 'No notes',
+                  ),
                 ],
               ],
             ),
@@ -2991,9 +2952,7 @@ class _DashboardPageState extends State<DashboardPage>
       decoration: BoxDecoration(
         color: isActive ? const Color(0xFFE91E63) : const Color(0xFFF8F9FA),
         borderRadius: BorderRadius.circular(8),
-        border: isActive ? null : Border.all(
-          color: const Color(0xFFE5E7EB),
-        ),
+        border: isActive ? null : Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Text(
         title,

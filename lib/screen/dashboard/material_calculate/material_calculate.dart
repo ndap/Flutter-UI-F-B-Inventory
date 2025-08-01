@@ -220,11 +220,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
     return Container(
       padding: EdgeInsets.all(isMobile ? 20 : 24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFD23F8D), Color(0xFFE91E63), Color(0xFFF06292)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFFE91E63),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -325,7 +321,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           Row(
             children: [
               // Item Code
-              Expanded(
+              Flexible(
                 child: _buildSimpleFormField(
                   label: 'Item Code',
                   child: _buildSimpleDropdown(
@@ -347,7 +343,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               const SizedBox(width: 16),
 
               // Item Name
-              Expanded(
+              Flexible(
                 child: _buildSimpleFormField(
                   label: 'Item Name',
                   child: _buildSimpleDropdown(
@@ -369,7 +365,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               const SizedBox(width: 16),
 
               // Qty
-              Expanded(
+              Flexible(
                 child: _buildSimpleFormField(
                   label: 'Qty',
                   child: _buildSimpleTextField(_qtyController),
@@ -378,7 +374,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               const SizedBox(width: 16),
 
               // UoM
-              Expanded(
+              Flexible(
                 child: _buildSimpleFormField(
                   label: 'UoM',
                   child: _buildSimpleDropdown(
@@ -639,6 +635,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   }) {
     return Container(
       height: 48,
+      constraints: const BoxConstraints(minWidth: 120),
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFFD1D5DB)),
         borderRadius: BorderRadius.circular(8),
@@ -650,10 +647,18 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         ),
         items: items.map((String item) {
-          return DropdownMenuItem<String>(value: item, child: Text(item));
+          return DropdownMenuItem<String>(
+            value: item,
+            child: Text(
+              item,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14),
+            ),
+          );
         }).toList(),
         onChanged: onChanged,
         style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
+        isExpanded: true,
       ),
     );
   }
@@ -661,6 +666,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   Widget _buildSimpleTextField(TextEditingController controller) {
     return Container(
       height: 48,
+      constraints: const BoxConstraints(minWidth: 100),
       child: TextField(
         controller: controller,
         decoration: InputDecoration(
@@ -735,7 +741,12 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           SizedBox(height: isMobile ? 20 : 24),
 
           // Form fields
-          if (isMobile) _buildMobileForm() else _buildDesktopForm(),
+          if (isMobile)
+            _buildMobileForm()
+          else if (isTablet)
+            _buildTabletForm()
+          else
+            _buildDesktopForm(),
 
           SizedBox(height: isMobile ? 20 : 24),
 
@@ -744,11 +755,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
             alignment: Alignment.centerRight,
             child: Container(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFD23F8D), Color(0xFFE91E63)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: const Color(0xFFE91E63),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
@@ -838,48 +845,150 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(height: 20),
 
-        // Qty and UoM
-        Row(
+        // Qty and UoM - Fixed layout to prevent overflow
+        Column(
           children: [
-            Expanded(
-              flex: 2,
-              child: _buildFormField(
-                label: 'Qty',
-                child: _buildTextField(_qtyController),
-              ),
+            // Qty field
+            _buildFormField(
+              label: 'Qty',
+              child: _buildTextField(_qtyController),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _buildFormField(
-                label: 'UoM',
-                child: _buildDropdown(
-                  value: selectedUoM,
-                  items: uomOptions,
-                  onChanged: (value) {
-                    setState(() {
-                      selectedUoM = value;
-                    });
-                  },
+            const SizedBox(height: 20),
+
+            // UoM and Delete button in a row
+            Row(
+              children: [
+                Expanded(
+                  child: _buildFormField(
+                    label: 'UoM',
+                    child: _buildDropdown(
+                      value: selectedUoM,
+                      items: uomOptions,
+                      onChanged: (value) {
+                        setState(() {
+                          selectedUoM = value;
+                        });
+                      },
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 16),
+                // Delete button aligned with form fields
+                Container(
+                  margin: const EdgeInsets.only(top: 24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: IconButton(
+                    onPressed: _deleteItem,
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: Color(0xFFEF4444),
+                    ),
+                    tooltip: 'Reset Form',
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 16),
-            Container(
-              margin: const EdgeInsets.only(top: 24),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFECACA)),
-              ),
-              child: IconButton(
-                onPressed: _deleteItem,
-                icon: const Icon(
-                  Icons.delete_outline,
-                  size: 20,
-                  color: Color(0xFFEF4444),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabletForm() {
+    return Column(
+      children: [
+        // Item Code
+        _buildFormField(
+          label: 'Item Code',
+          child: _buildDropdown(
+            value: selectedItemCode,
+            items: itemCodes.map((item) => item['code']!).toList(),
+            onChanged: (value) {
+              setState(() {
+                selectedItemCode = value;
+                final selectedItem = itemCodes.firstWhere(
+                  (item) => item['code'] == value,
+                  orElse: () => itemCodes.first,
+                );
+                selectedItemName = selectedItem['name'];
+              });
+            },
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Item Name
+        _buildFormField(
+          label: 'Item Name',
+          child: _buildDropdown(
+            value: selectedItemName,
+            items: itemCodes.map((item) => item['name']!).toList(),
+            onChanged: (value) {
+              setState(() {
+                selectedItemName = value;
+                final selectedItem = itemCodes.firstWhere(
+                  (item) => item['name'] == value,
+                  orElse: () => itemCodes.first,
+                );
+                selectedItemCode = selectedItem['code'];
+              });
+            },
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Qty and UoM - Fixed layout to prevent overflow
+        Column(
+          children: [
+            // Qty field
+            _buildFormField(
+              label: 'Qty',
+              child: _buildTextField(_qtyController),
+            ),
+            const SizedBox(height: 20),
+
+            // UoM and Delete button in a row
+            Row(
+              children: [
+                Expanded(
+                  child: _buildFormField(
+                    label: 'UoM',
+                    child: _buildDropdown(
+                      value: selectedUoM,
+                      items: uomOptions,
+                      onChanged: (value) {
+                        setState(() {
+                          selectedUoM = value;
+                        });
+                      },
+                    ),
+                  ),
                 ),
-                tooltip: 'Reset Form',
-              ),
+                const SizedBox(width: 16),
+                // Delete button aligned with form fields
+                Container(
+                  margin: const EdgeInsets.only(top: 24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: IconButton(
+                    onPressed: _deleteItem,
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: Color(0xFFEF4444),
+                    ),
+                    tooltip: 'Reset Form',
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -891,7 +1000,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
     return Row(
       children: [
         // Item Code
-        Expanded(
+        Flexible(
           child: _buildFormField(
             label: 'Item Code',
             child: _buildDropdown(
@@ -913,7 +1022,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         const SizedBox(width: 20),
 
         // Item Name
-        Expanded(
+        Flexible(
           child: _buildFormField(
             label: 'Item Name',
             child: _buildDropdown(
@@ -935,7 +1044,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         const SizedBox(width: 20),
 
         // Qty
-        Expanded(
+        Flexible(
           child: _buildFormField(
             label: 'Qty',
             child: _buildTextField(_qtyController),
@@ -944,7 +1053,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         const SizedBox(width: 20),
 
         // UoM
-        Expanded(
+        Flexible(
           child: _buildFormField(
             label: 'UoM',
             child: _buildDropdown(
@@ -1009,6 +1118,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   }) {
     return Container(
       height: 48,
+      constraints: const BoxConstraints(minWidth: 120),
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFFD1D5DB)),
         borderRadius: BorderRadius.circular(12),
@@ -1021,7 +1131,14 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
         items: items.map((String item) {
-          return DropdownMenuItem<String>(value: item, child: Text(item));
+          return DropdownMenuItem<String>(
+            value: item,
+            child: Text(
+              item,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14),
+            ),
+          );
         }).toList(),
         onChanged: onChanged,
         style: const TextStyle(
@@ -1031,6 +1148,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         dropdownColor: Colors.white,
         icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF6B7280)),
+        isExpanded: true,
       ),
     );
   }
@@ -1038,6 +1156,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   Widget _buildTextField(TextEditingController controller) {
     return Container(
       height: 48,
+      constraints: const BoxConstraints(minWidth: 100),
       child: TextField(
         controller: controller,
         decoration: InputDecoration(
@@ -1171,11 +1290,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               ),
               Container(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF059669), Color(0xFF10B981)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: const Color(0xFFE91E63),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(

@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '../../../services/auth_service.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
@@ -24,12 +22,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   final ImagePicker _picker = ImagePicker();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  bool _isLoading = true;
   bool _isSaving = false;
   Map<String, dynamic>? _userData;
-  final AuthService _authService = AuthService();
 
-  // Dropdown data from API
+  // Dummy data untuk dropdown
   List<Map<String, dynamic>> _outletOptions = [];
   List<String> _positionOptions = [];
   String? _selectedOutlet;
@@ -38,7 +34,38 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   @override
   void initState() {
     super.initState();
-    _loadOptionsAndUser();
+    _loadDummyData();
+  }
+
+  void _loadDummyData() {
+    // Set dummy data untuk outlet
+    _outletOptions = [
+      {'id': 1, 'name': 'Outlet Jakarta'},
+      {'id': 2, 'name': 'Outlet Bandung'},
+      {'id': 3, 'name': 'Outlet Surabaya'},
+      {'id': 4, 'name': 'Outlet Medan'},
+      {'id': 5, 'name': 'Outlet Makassar'},
+    ];
+
+    // Set dummy data untuk position
+    _positionOptions = [
+      'user_outlet',
+      'administrator',
+      'superadmin',
+      'accounting',
+      'area manager',
+      'supply change management',
+    ];
+
+    // Set dummy user data
+    _fullNameController.text = 'John Doe';
+    _employeeIdController.text = 'EMP001';
+    _emailController.text = 'john.doe@example.com';
+    _phoneController.text = '+62 812-3456-7890';
+    _selectedOutlet = 'Outlet Jakarta';
+    _selectedPosition = 'user_outlet';
+
+    setState(() {});
   }
 
   void _showImageSourceActionSheet() {
@@ -86,169 +113,35 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
     setState(() => _isSaving = true);
 
-    try {
-      final result = await _authService.updateProfilePicture(_imageFile!);
-      if (result['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile picture updated successfully')),
-        );
-        // Refresh user data to get the new profile picture URL
-        await _loadUserData();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] ?? 'Failed to update profile picture',
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error updating profile picture: $e')),
-      );
-    } finally {
-      setState(() => _isSaving = false);
-    }
+    // Simulate API delay
+    await Future.delayed(const Duration(seconds: 1));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Profile picture updated successfully')),
+    );
+
+    setState(() => _isSaving = false);
   }
 
   ImageProvider? _getProfileImage() {
     if (_imageFile != null) {
       return FileImage(_imageFile!);
-    } else if (_userData != null &&
-        _userData!['user'] != null &&
-        _userData!['user']['profile_picture'] != null) {
-      return CachedNetworkImageProvider(
-        _userData!['user']['profile_picture'],
-        // Add a unique key to force refresh
-        cacheKey: 'profile_${DateTime.now().millisecondsSinceEpoch}',
-      );
     }
     return null;
-  }
-
-  Future<void> _loadOptionsAndUser() async {
-    setState(() => _isLoading = true);
-    await Future.wait([_fetchOutletOptions(), _fetchPositionOptions()]);
-    await _loadUserData();
-    setState(() => _isLoading = false);
-  }
-
-  Future<void> _fetchOutletOptions() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    // Dummy outlet options
-    setState(() {
-      _outletOptions = [
-        {'id': 1, 'name': 'Outlet Jakarta'},
-        {'id': 2, 'name': 'Outlet Bandung'},
-        {'id': 3, 'name': 'Outlet Surabaya'},
-        {'id': 4, 'name': 'Outlet Medan'},
-        {'id': 5, 'name': 'Outlet Makassar'},
-      ];
-    });
-  }
-
-  Future<void> _fetchPositionOptions() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    // Dummy position options
-    setState(() {
-      _positionOptions = [
-        'user_outlet',
-        'administrator',
-        'superadmin',
-        'accounting',
-        'area manager',
-        'supply change management',
-      ];
-    });
-  }
-
-  Future<void> _loadUserData() async {
-    try {
-      final result = await _authService.getProfile();
-      if (result['success'] == true && result['data'] != null) {
-        final userData = result['data'];
-        final user = userData['user'] ?? {};
-        setState(() {
-          _userData = userData;
-          _fullNameController.text = user['name'] ?? '';
-          _employeeIdController.text = user['employee_id'] ?? '';
-          _emailController.text = user['email'] ?? '';
-          _phoneController.text = user['phone'] ?? '';
-          _selectedOutlet =
-              userData['outlet_name'] ?? user['outlet']?['name'] ?? '';
-          _selectedPosition = user['position'] ?? '';
-        });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['message'] ?? 'Gagal mengambil data profile'),
-          ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error loading user data: $e')));
-    }
   }
 
   Future<void> _updateProfile() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
 
-    if (_selectedPosition == null ||
-        !_positionOptions.contains(_selectedPosition)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Posisi tidak valid')));
-      setState(() => _isSaving = false);
-      return;
-    }
-    if (_selectedOutlet == null || _selectedOutlet!.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Outlet tidak ditemukan')));
-      setState(() => _isSaving = false);
-      return;
-    }
+    // Simulate API delay
+    await Future.delayed(const Duration(seconds: 1));
 
-    try {
-      final result = await _authService.updateProfile(
-        name: _fullNameController.text.trim(),
-        email: _emailController.text.trim(),
-        phone: _phoneController.text.trim(),
-        position: _selectedPosition!,
-        outletName: _selectedOutlet!,
-      );
-      if (result['success'] == true) {
-        // Upload profile picture if it has been changed
-        if (_imageFile != null) {
-          await _uploadProfilePicture();
-        }
-        // Refresh user data
-        await _loadUserData();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile updated successfully')),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['message'] ?? 'Failed to update profile'),
-          ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error updating profile: $e')));
-    } finally {
-      setState(() => _isSaving = false);
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Profile updated successfully')),
+    );
+
+    setState(() => _isSaving = false);
   }
 
   @override
@@ -274,150 +167,144 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           ),
         ],
       ),
-      child: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFC73480)),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Profile Information',
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 20,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF333333),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Profile Information',
+            style: TextStyle(
+              fontSize: isMobile ? 18 : 20,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF333333),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              GestureDetector(
+                onTap: _showImageSourceActionSheet,
+                child: CircleAvatar(
+                  radius: isMobile ? 40 : 50,
+                  backgroundColor: const Color(0xFFC73480),
+                  backgroundImage: _getProfileImage(),
+                  child: _getProfileImage() == null
+                      ? Text(
+                          _getInitials(),
+                          style: TextStyle(
+                            fontSize: isMobile ? 24 : 30,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 16),
+              TextButton.icon(
+                onPressed: _showImageSourceActionSheet,
+                icon: const Icon(Icons.edit, size: 16),
+                label: const Text('Change Picture'),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFC73480),
+                  side: const BorderSide(color: Color(0xFFC73480)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: _showImageSourceActionSheet,
-                      child: CircleAvatar(
-                        radius: isMobile ? 40 : 50,
-                        backgroundColor: const Color(0xFFC73480),
-                        backgroundImage: _getProfileImage(),
-                        child: _getProfileImage() == null
-                            ? Text(
-                                _getInitials(),
-                                style: TextStyle(
-                                  fontSize: isMobile ? 24 : 30,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    TextButton.icon(
-                      onPressed: _showImageSourceActionSheet,
-                      icon: const Icon(Icons.edit, size: 16),
-                      label: const Text('Change Picture'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFC73480),
-                        side: const BorderSide(color: Color(0xFFC73480)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                  ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          if (isMobile)
+            Column(
+              children: [
+                _buildFormField('Full Name', _fullNameController),
+                const SizedBox(height: 16),
+                _buildFormField(
+                  'Employee ID',
+                  _employeeIdController,
+                  enabled: false,
                 ),
-                const SizedBox(height: 32),
-                if (isMobile)
-                  Column(
+                const SizedBox(height: 16),
+                _buildFormField('Email', _emailController),
+                const SizedBox(height: 16),
+                _buildFormField('Phone Number', _phoneController),
+                const SizedBox(height: 16),
+                _buildDropdownFieldOutlet(),
+                const SizedBox(height: 16),
+                _buildDropdownFieldPosition(),
+              ],
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Left Column
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildFormField('Full Name', _fullNameController),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
+                      _buildFormField('Email', _emailController),
+                      const SizedBox(height: 20),
+                      _buildDropdownFieldOutlet(),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 24),
+                // Right Column
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       _buildFormField(
                         'Employee ID',
                         _employeeIdController,
                         enabled: false,
                       ),
-                      const SizedBox(height: 16),
-                      _buildFormField('Email', _emailController),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       _buildFormField('Phone Number', _phoneController),
-                      const SizedBox(height: 16),
-                      _buildDropdownFieldOutlet(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       _buildDropdownFieldPosition(),
                     ],
-                  )
-                else
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Left Column
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildFormField('Full Name', _fullNameController),
-                            const SizedBox(height: 20),
-                            _buildFormField('Email', _emailController),
-                            const SizedBox(height: 20),
-                            _buildDropdownFieldOutlet(),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 24),
-                      // Right Column
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildFormField(
-                              'Employee ID',
-                              _employeeIdController,
-                              enabled: false,
-                            ),
-                            const SizedBox(height: 20),
-                            _buildFormField('Phone Number', _phoneController),
-                            const SizedBox(height: 20),
-                            _buildDropdownFieldPosition(),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                const SizedBox(height: 32),
-                Align(
-                  alignment: isMobile
-                      ? Alignment.center
-                      : Alignment.centerRight,
-                  child: SizedBox(
-                    width: isMobile ? double.infinity : null,
-                    child: ElevatedButton(
-                      onPressed: _isSaving ? null : _updateProfile,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFC73480),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: _isSaving
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text('Save Changes'),
-                    ),
                   ),
                 ),
               ],
             ),
+          const SizedBox(height: 32),
+          Align(
+            alignment: isMobile ? Alignment.center : Alignment.centerRight,
+            child: SizedBox(
+              width: isMobile ? double.infinity : null,
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _updateProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFC73480),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: _isSaving
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text('Save Changes'),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -566,7 +453,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   String _getInitials() {
-    if (_userData == null || _fullNameController.text.trim().isEmpty) {
+    if (_fullNameController.text.trim().isEmpty) {
       return 'U';
     }
     final nameParts = _fullNameController.text
@@ -610,7 +497,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             userData: _userData,
             userName: _fullNameController.text.isNotEmpty
                 ? _fullNameController.text
-                : (_userData?['user']?['name'] ?? _userData?['name']),
+                : 'John Doe',
             userInitials: _getInitials(),
           ),
           Expanded(child: _buildAccountContent(true, false)),
@@ -630,7 +517,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             userData: _userData,
             userName: _fullNameController.text.isNotEmpty
                 ? _fullNameController.text
-                : (_userData?['user']?['name'] ?? _userData?['name']),
+                : 'John Doe',
             userInitials: _getInitials(),
           ),
           Expanded(child: _buildAccountContent(false, true)),
@@ -654,7 +541,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                   userData: _userData,
                   userName: _fullNameController.text.isNotEmpty
                       ? _fullNameController.text
-                      : (_userData?['user']?['name'] ?? _userData?['name']),
+                      : 'John Doe',
                   userInitials: _getInitials(),
                 ),
                 Expanded(child: _buildAccountContent(false, false)),
