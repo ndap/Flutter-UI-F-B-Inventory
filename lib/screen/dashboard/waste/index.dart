@@ -1,8 +1,10 @@
 // Export all waste module components
+export 'waste.dart';
 export 'waste_screen.dart';
 export 'waste_utils.dart';
-export 'add_waste_dialog.dart';
 export 'waste_form_utils.dart';
+export 'add_waste_dialog.dart';
+export 'waste_detail.dart';
 
 import 'package:flutter/material.dart';
 import 'waste_screen.dart';

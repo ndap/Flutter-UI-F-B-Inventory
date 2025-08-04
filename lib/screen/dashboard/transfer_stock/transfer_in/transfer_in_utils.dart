@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'add_transfer_in_dialog.dart';
+import 'transfer_in_detail.dart';
 
 class TransferInUtils {
   static void showAddTransferInDialog(BuildContext context) {
@@ -14,6 +15,7 @@ class TransferInUtils {
   }
 
   static Widget buildRequestTable(
+    BuildContext context,
     List<Map<String, dynamic>> requests,
     bool isMobile,
     bool isTablet,
@@ -50,7 +52,7 @@ class TransferInUtils {
               child: _buildMobilePagination(),
             );
           }
-          return _buildMobileRequestCard(requests[index]);
+          return _buildMobileRequestCard(context, requests[index]);
         },
       );
     } else {
@@ -113,7 +115,7 @@ class TransferInUtils {
                       _buildDataCell(request['outlet'], flex: 2),
                       _buildDataCell(request['qty'].toString(), flex: 1),
                       _buildStatusCell(request['status'], flex: 2),
-                      _buildActionCell(flex: 1),
+                      _buildActionCell(context, flex: 1),
                     ],
                   ),
                 );
@@ -175,11 +177,11 @@ class TransferInUtils {
     );
   }
 
-  static Widget _buildActionCell({int flex = 1}) {
+  static Widget _buildActionCell(BuildContext context, {int flex = 1}) {
     return Expanded(
       flex: flex,
       child: ElevatedButton(
-        onPressed: () {},
+        onPressed: () => _showTransferInDetailDialog(context),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFE91E63),
           foregroundColor: Colors.white,
@@ -192,7 +194,20 @@ class TransferInUtils {
     );
   }
 
-  static Widget _buildMobileRequestCard(Map<String, dynamic> request) {
+  static void _showTransferInDetailDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const TransferInDetailDialog(
+        transferId: 1, // Placeholder ID
+      ),
+    );
+  }
+
+  static Widget _buildMobileRequestCard(
+    BuildContext context,
+    Map<String, dynamic> request,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -215,9 +230,7 @@ class TransferInUtils {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () {
-            // Handle tap to view details
-          },
+          onTap: () => _showTransferInDetailDialog(context),
           borderRadius: BorderRadius.circular(16),
           child: Column(
             children: [

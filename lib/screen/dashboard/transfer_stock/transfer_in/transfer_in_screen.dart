@@ -192,6 +192,7 @@ class _TransferInScreenState extends State<TransferInScreen> {
             child: _transferInRequests.isEmpty
                 ? const Center(child: Text('No transfer in requests'))
                 : TransferInUtils.buildRequestTable(
+                    context,
                     _transferInRequests,
                     isMobile,
                     isTablet,

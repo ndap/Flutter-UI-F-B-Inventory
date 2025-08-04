@@ -5,6 +5,7 @@ import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../utils/responsive.dart';
 import 'waste_utils.dart';
 import 'add_waste_dialog.dart';
+import 'waste_detail.dart';
 
 class WasteScreen extends StatefulWidget {
   const WasteScreen({super.key});
@@ -34,43 +35,40 @@ class _WasteScreenState extends State<WasteScreen>
     // Sample data for pending requests
     _pendingRequests = [
       {
-        'no': 'WST-001',
-        'date': '01/05/2023',
-        'outlet': 'HAUS Jakarta',
-        'qty': '10',
+        'no': 'WS-2024-001',
+        'date': '15/01/2024',
+        'outlet': 'Outlet Jakarta',
+        'qty': '3',
         'status': 'Pending',
+        'id': 1,
       },
       {
-        'no': 'WST-002',
-        'date': '02/05/2023',
-        'outlet': 'HAUS Bandung',
-        'qty': '15',
-        'status': 'Pending',
-      },
-      {
-        'no': 'WST-003',
-        'date': '03/05/2023',
-        'outlet': 'HAUS Surabaya',
-        'qty': '8',
-        'status': 'Pending',
+        'no': 'WS-2024-003',
+        'date': '17/01/2024',
+        'outlet': 'Outlet Surabaya',
+        'qty': '1',
+        'status': 'Draft',
+        'id': 3,
       },
     ];
 
     // Sample data for approved requests
     _approvedRequests = [
       {
-        'no': 'WST-004',
-        'date': '28/04/2023',
-        'outlet': 'HAUS Jakarta',
-        'qty': '12',
+        'no': 'WS-2024-002',
+        'date': '16/01/2024',
+        'outlet': 'Outlet Bandung',
+        'qty': '2',
         'status': 'Approved',
+        'id': 2,
       },
       {
-        'no': 'WST-005',
-        'date': '29/04/2023',
-        'outlet': 'HAUS Bandung',
-        'qty': '7',
-        'status': 'Approved',
+        'no': 'WS-2024-004',
+        'date': '18/01/2024',
+        'outlet': 'Outlet Medan',
+        'qty': '2',
+        'status': 'Rejected',
+        'id': 4,
       },
     ];
   }
@@ -437,7 +435,10 @@ class _WasteScreenState extends State<WasteScreen>
       ),
       child: InkWell(
         onTap: () {
-          // Handle card tap
+          showDialog(
+            context: context,
+            builder: (context) => WasteDetailDialog(wasteId: request['id']),
+          );
         },
         borderRadius: BorderRadius.circular(16),
         child: Padding(
@@ -571,10 +572,20 @@ class _WasteScreenState extends State<WasteScreen>
         textColor = const Color(0xFFD97706);
         icon = Icons.pending;
         break;
+      case 'draft':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        icon = Icons.edit_outlined;
+        break;
       case 'approved':
         backgroundColor = const Color(0xFFD1FAE5);
         textColor = const Color(0xFF059669);
         icon = Icons.check_circle;
+        break;
+      case 'rejected':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFFDC2626);
+        icon = Icons.cancel_outlined;
         break;
       default:
         backgroundColor = const Color(0xFFF3F4F6);

@@ -107,9 +107,259 @@ class WasteService {
           },
         ],
       },
+      {
+        'id': 4,
+        'waste_number': 'WS-2024-004',
+        'waste_date': '2024-01-18',
+        'outlet_name': 'Outlet Medan',
+        'status': 'rejected',
+        'total_items': 2,
+        'total_amount': '450000',
+        'waste_type': 'damaged',
+        'notes': 'Waste ditolak karena alasan tidak valid',
+        'created_by': 'Alice Johnson',
+        'approved_by': null,
+        'created_at': '2024-01-18T08:00:00Z',
+        'updated_at': '2024-01-18T08:00:00Z',
+        'items': [
+          {
+            'id': 5,
+            'waste_id': 4,
+            'item_code': 'ITM005',
+            'item_name': 'Stapler',
+            'quantity': 3,
+            'unit': 'Pcs',
+            'unit_price': '50000',
+            'total': '150000',
+            'reason': 'Stapler rusak',
+            'disposal_method': 'recycle',
+          },
+          {
+            'id': 6,
+            'waste_id': 4,
+            'item_code': 'ITM006',
+            'item_name': 'Kalkulator',
+            'quantity': 2,
+            'unit': 'Pcs',
+            'unit_price': '150000',
+            'total': '300000',
+            'reason': 'Kalkulator tidak berfungsi',
+            'disposal_method': 'hazardous_waste',
+          },
+        ],
+      },
     ];
 
     return dummyData.map((item) => Waste.fromJson(item)).toList();
+  }
+
+  // Get waste detail by ID
+  static Future<Waste> getWasteDetail(int id) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    // Find waste by ID from dummy data
+    final dummyData = [
+      {
+        'id': 1,
+        'waste_number': 'WS-2024-001',
+        'waste_date': '2024-01-15',
+        'outlet_name': 'Outlet Jakarta',
+        'status': 'pending',
+        'total_items': 3,
+        'total_amount': '500000',
+        'waste_type': 'damaged',
+        'notes': 'Barang rusak karena handling',
+        'created_by': 'John Doe',
+        'approved_by': null,
+        'created_at': '2024-01-15T10:00:00Z',
+        'updated_at': '2024-01-15T10:00:00Z',
+        'items': [
+          {
+            'id': 1,
+            'waste_id': 1,
+            'item_code': 'ITM001',
+            'item_name': 'Kertas A4',
+            'quantity': 2,
+            'unit': 'Rim',
+            'unit_price': '150000',
+            'total': '300000',
+            'reason': 'Basah karena kebocoran',
+            'disposal_method': 'recycle',
+          },
+          {
+            'id': 2,
+            'waste_id': 1,
+            'item_code': 'ITM002',
+            'item_name': 'Tinta Printer',
+            'quantity': 1,
+            'unit': 'Botol',
+            'unit_price': '200000',
+            'total': '200000',
+            'reason': 'Tinta mengering',
+            'disposal_method': 'hazardous_waste',
+          },
+        ],
+      },
+      {
+        'id': 2,
+        'waste_number': 'WS-2024-002',
+        'waste_date': '2024-01-16',
+        'outlet_name': 'Outlet Bandung',
+        'status': 'approved',
+        'total_items': 2,
+        'total_amount': '300000',
+        'waste_type': 'expired',
+        'notes': 'Barang expired',
+        'created_by': 'Jane Smith',
+        'approved_by': 'Manager A',
+        'created_at': '2024-01-16T09:00:00Z',
+        'updated_at': '2024-01-16T14:00:00Z',
+        'items': [
+          {
+            'id': 3,
+            'waste_id': 2,
+            'item_code': 'ITM003',
+            'item_name': 'Banner Spanduk',
+            'quantity': 1,
+            'unit': 'Pcs',
+            'unit_price': '300000',
+            'total': '300000',
+            'reason': 'Sudah expired',
+            'disposal_method': 'landfill',
+          },
+        ],
+      },
+      {
+        'id': 3,
+        'waste_number': 'WS-2024-003',
+        'waste_date': '2024-01-17',
+        'outlet_name': 'Outlet Surabaya',
+        'status': 'draft',
+        'total_items': 1,
+        'total_amount': '75000',
+        'waste_type': 'damaged',
+        'notes': 'Barang rusak saat transport',
+        'created_by': 'Bob Wilson',
+        'approved_by': null,
+        'created_at': '2024-01-17T11:00:00Z',
+        'updated_at': '2024-01-17T11:00:00Z',
+        'items': [
+          {
+            'id': 4,
+            'waste_id': 3,
+            'item_code': 'ITM004',
+            'item_name': 'Obeng Set',
+            'quantity': 1,
+            'unit': 'Set',
+            'unit_price': '75000',
+            'total': '75000',
+            'reason': 'Obeng patah',
+            'disposal_method': 'recycle',
+          },
+        ],
+      },
+      {
+        'id': 4,
+        'waste_number': 'WS-2024-004',
+        'waste_date': '2024-01-18',
+        'outlet_name': 'Outlet Medan',
+        'status': 'rejected',
+        'total_items': 2,
+        'total_amount': '450000',
+        'waste_type': 'damaged',
+        'notes': 'Waste ditolak karena alasan tidak valid',
+        'created_by': 'Alice Johnson',
+        'approved_by': null,
+        'created_at': '2024-01-18T08:00:00Z',
+        'updated_at': '2024-01-18T08:00:00Z',
+        'items': [
+          {
+            'id': 5,
+            'waste_id': 4,
+            'item_code': 'ITM005',
+            'item_name': 'Stapler',
+            'quantity': 3,
+            'unit': 'Pcs',
+            'unit_price': '50000',
+            'total': '150000',
+            'reason': 'Stapler rusak',
+            'disposal_method': 'recycle',
+          },
+          {
+            'id': 6,
+            'waste_id': 4,
+            'item_code': 'ITM006',
+            'item_name': 'Kalkulator',
+            'quantity': 2,
+            'unit': 'Pcs',
+            'unit_price': '150000',
+            'total': '300000',
+            'reason': 'Kalkulator tidak berfungsi',
+            'disposal_method': 'hazardous_waste',
+          },
+        ],
+      },
+    ];
+
+    final wasteData = dummyData.firstWhere(
+      (waste) => waste['id'] == id,
+      orElse: () => throw Exception('Waste not found'),
+    );
+
+    return Waste.fromJson(wasteData);
+  }
+
+  // Update waste status
+  static Future<Map<String, dynamic>> updateStatus({
+    required int id,
+    required String status,
+    String? remarks,
+  }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    // Simulate successful update
+    return {
+      'success': true,
+      'message': 'Status updated successfully',
+      'data': {
+        'id': id,
+        'status': status,
+        'updated_at': DateTime.now().toIso8601String(),
+        'remarks': remarks,
+      },
+    };
+  }
+
+  // Revision waste
+  static Future<Map<String, dynamic>> revision({
+    required int id,
+    required String remarks,
+  }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    // Simulate successful revision
+    return {
+      'success': true,
+      'message': 'Waste moved to revision successfully',
+      'data': {
+        'id': id,
+        'status': 'draft',
+        'remarks': remarks,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+    };
+  }
+
+  // Force delete waste
+  static Future<Map<String, dynamic>> forceDelete(int id) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    // Simulate successful deletion
+    return {'success': true, 'message': 'Waste deleted permanently'};
   }
 
   // Create new waste

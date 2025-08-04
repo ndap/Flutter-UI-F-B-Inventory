@@ -72,6 +72,40 @@ class Transfer {
       'items': items.map((item) => item.toJson()).toList(),
     };
   }
+
+  Transfer copyWith({
+    int? id,
+    String? transferNumber,
+    String? transferDate,
+    String? fromOutlet,
+    String? toOutlet,
+    String? status,
+    int? totalItems,
+    String? totalAmount,
+    String? notes,
+    String? createdBy,
+    String? approvedBy,
+    String? createdAt,
+    String? updatedAt,
+    List<TransferItem>? items,
+  }) {
+    return Transfer(
+      id: id ?? this.id,
+      transferNumber: transferNumber ?? this.transferNumber,
+      transferDate: transferDate ?? this.transferDate,
+      fromOutlet: fromOutlet ?? this.fromOutlet,
+      toOutlet: toOutlet ?? this.toOutlet,
+      status: status ?? this.status,
+      totalItems: totalItems ?? this.totalItems,
+      totalAmount: totalAmount ?? this.totalAmount,
+      notes: notes ?? this.notes,
+      createdBy: createdBy ?? this.createdBy,
+      approvedBy: approvedBy ?? this.approvedBy,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      items: items ?? this.items,
+    );
+  }
 }
 
 class TransferItem {

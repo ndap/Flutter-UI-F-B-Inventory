@@ -215,249 +215,18 @@ class _GRPOScreenState extends State<GRPOScreen>
                     if (poList.isEmpty) {
                       return const Center(child: Text('Tidak ada PO Pending.'));
                     }
+
+                    // Desktop table view
+                    if (!isMobile && !isTablet) {
+                      return _buildDesktopTable(poList);
+                    }
+
+                    // Mobile/Tablet card view
                     return ListView.builder(
+                      padding: const EdgeInsets.all(20),
                       itemCount: poList.length,
-                      itemBuilder: (context, index) {
-                        final po = poList[index];
-                        return Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          elevation: 2,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (context) =>
-                                    GRPODetailDialog(purchaseOrder: po),
-                              );
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Header PO
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              po.noPo,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 18,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              po.supplier,
-                                              style: const TextStyle(
-                                                fontSize: 15,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: () {
-                                            switch (po.status.toLowerCase()) {
-                                              case 'pending':
-                                                return Colors.orange.shade100;
-                                              case 'shipping':
-                                                return const Color(
-                                                  0xFFFEF3C7,
-                                                ); // kuning muda
-                                              case 'received':
-                                                return Colors.green.shade100;
-                                              default:
-                                                return Colors.grey.shade200;
-                                            }
-                                          }(),
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              () {
-                                                switch (po.status
-                                                    .toLowerCase()) {
-                                                  case 'pending':
-                                                    return Icons.more_horiz;
-                                                  case 'shipping':
-                                                    return Icons
-                                                        .pending_rounded;
-                                                  case 'received':
-                                                    return Icons
-                                                        .check_circle_outline;
-                                                  default:
-                                                    return Icons.help_outline;
-                                                }
-                                              }(),
-                                              color: () {
-                                                switch (po.status
-                                                    .toLowerCase()) {
-                                                  case 'pending':
-                                                    return const Color(
-                                                      0xFFE09100,
-                                                    );
-                                                  case 'shipping':
-                                                    return const Color(
-                                                      0xFFD97706,
-                                                    ); // kuning tua
-                                                  case 'received':
-                                                    return Colors
-                                                        .green
-                                                        .shade800;
-                                                  default:
-                                                    return Colors.grey;
-                                                }
-                                              }(),
-                                              size: 18,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              po.status.toUpperCase(),
-                                              style: TextStyle(
-                                                color: () {
-                                                  switch (po.status
-                                                      .toLowerCase()) {
-                                                    case 'pending':
-                                                      return Colors
-                                                          .orange
-                                                          .shade800;
-                                                    case 'shipping':
-                                                      return const Color(
-                                                        0xFFD97706,
-                                                      ); // kuning tua
-                                                    case 'received':
-                                                      return Colors
-                                                          .green
-                                                          .shade800;
-                                                    default:
-                                                      return Colors.grey;
-                                                  }
-                                                }(),
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  // Info Section
-                                  Container(
-                                    width: double
-                                        .infinity, // Pastikan lebar penuh!
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF9FAFB),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
-                                      horizontal: 12,
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        // Date
-                                        Column(
-                                          children: [
-                                            const Icon(
-                                              Icons.calendar_today,
-                                              size: 18,
-                                              color: Color(0xFF6B7280),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Date',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              DateFormat(
-                                                'dd MMM',
-                                              ).format(DateTime.parse(po.date)),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(
-                                          width: 60,
-                                        ), // Lebar jarak
-                                        // Items
-                                        Column(
-                                          children: [
-                                            const Icon(
-                                              Icons.inventory_2,
-                                              size: 18,
-                                              color: Color(0xFF6B7280),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Items',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '${po.items.length}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  // Tap to view details
-                                  Text(
-                                    'Tap to view details',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFF6B7280),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                      itemBuilder: (context, index) =>
+                          _buildEnhancedPurchaseOrderCard(poList[index]),
                     );
                   },
                 ),
@@ -490,249 +259,18 @@ class _GRPOScreenState extends State<GRPOScreen>
                         child: Text('Tidak ada PO Received.'),
                       );
                     }
+
+                    // Desktop table view
+                    if (!isMobile && !isTablet) {
+                      return _buildDesktopTable(poList);
+                    }
+
+                    // Mobile/Tablet card view
                     return ListView.builder(
+                      padding: const EdgeInsets.all(20),
                       itemCount: poList.length,
-                      itemBuilder: (context, index) {
-                        final po = poList[index];
-                        return Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          elevation: 2,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (context) =>
-                                    GRPODetailDialog(purchaseOrder: po),
-                              );
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Header PO
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              po.noPo,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 18,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              po.supplier,
-                                              style: const TextStyle(
-                                                fontSize: 15,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: () {
-                                            switch (po.status.toLowerCase()) {
-                                              case 'pending':
-                                                return Colors.orange.shade100;
-                                              case 'shipping':
-                                                return const Color(
-                                                  0xFFFEF3C7,
-                                                ); // kuning muda
-                                              case 'received':
-                                                return Colors.green.shade100;
-                                              default:
-                                                return Colors.grey.shade200;
-                                            }
-                                          }(),
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              () {
-                                                switch (po.status
-                                                    .toLowerCase()) {
-                                                  case 'pending':
-                                                    return Icons.more_horiz;
-                                                  case 'shipping':
-                                                    return Icons
-                                                        .pending_rounded;
-                                                  case 'received':
-                                                    return Icons
-                                                        .check_circle_outline;
-                                                  default:
-                                                    return Icons.help_outline;
-                                                }
-                                              }(),
-                                              color: () {
-                                                switch (po.status
-                                                    .toLowerCase()) {
-                                                  case 'pending':
-                                                    return const Color(
-                                                      0xFFE09100,
-                                                    );
-                                                  case 'shipping':
-                                                    return const Color(
-                                                      0xFFD97706,
-                                                    ); // kuning tua
-                                                  case 'received':
-                                                    return Colors
-                                                        .green
-                                                        .shade800;
-                                                  default:
-                                                    return Colors.grey;
-                                                }
-                                              }(),
-                                              size: 18,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              po.status.toUpperCase(),
-                                              style: TextStyle(
-                                                color: () {
-                                                  switch (po.status
-                                                      .toLowerCase()) {
-                                                    case 'pending':
-                                                      return Colors
-                                                          .orange
-                                                          .shade800;
-                                                    case 'shipping':
-                                                      return const Color(
-                                                        0xFFD97706,
-                                                      ); // kuning tua
-                                                    case 'received':
-                                                      return Colors
-                                                          .green
-                                                          .shade800;
-                                                    default:
-                                                      return Colors.grey;
-                                                  }
-                                                }(),
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  // Info Section
-                                  Container(
-                                    width: double
-                                        .infinity, // Pastikan lebar penuh!
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF9FAFB),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
-                                      horizontal: 12,
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        // Date
-                                        Column(
-                                          children: [
-                                            const Icon(
-                                              Icons.calendar_today,
-                                              size: 18,
-                                              color: Color(0xFF6B7280),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Date',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              DateFormat(
-                                                'dd MMM',
-                                              ).format(DateTime.parse(po.date)),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(
-                                          width: 60,
-                                        ), // Lebar jarak
-                                        // Items
-                                        Column(
-                                          children: [
-                                            const Icon(
-                                              Icons.inventory_2,
-                                              size: 18,
-                                              color: Color(0xFF6B7280),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Items',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '${po.items.length}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 40),
-                                  // Tap to view details
-                                  Text(
-                                    'Tap to view details',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFF6B7280),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                      itemBuilder: (context, index) =>
+                          _buildEnhancedPurchaseOrderCard(poList[index]),
                     );
                   },
                 ),
@@ -930,342 +468,466 @@ class _GRPOScreenState extends State<GRPOScreen>
               pendingPO.isEmpty
                   ? const Center(child: Text('Tidak ada PO Pending.'))
                   : ListView.builder(
+                      padding: const EdgeInsets.all(20),
                       itemCount: pendingPO.length,
-                      itemBuilder: (context, index) {
-                        final po = pendingPO[index];
-                        return Card(
-                          color: Colors.white,
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          elevation: 2,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (context) =>
-                                    GRPODetailDialog(purchaseOrder: po),
-                              );
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Header PO
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              po.noPo,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 18,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              po.supplier,
-                                              style: const TextStyle(
-                                                fontSize: 15,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: () {
-                                            switch (po.status.toLowerCase()) {
-                                              case 'pending':
-                                                return Colors.orange.shade100;
-                                              case 'shipping':
-                                                return const Color(
-                                                  0xFFFEF3C7,
-                                                ); // kuning muda
-                                              case 'received':
-                                                return Colors.green.shade100;
-                                              default:
-                                                return Colors.grey.shade200;
-                                            }
-                                          }(),
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              () {
-                                                switch (po.status
-                                                    .toLowerCase()) {
-                                                  case 'pending':
-                                                    return Icons.more_horiz;
-                                                  case 'shipping':
-                                                    return Icons
-                                                        .pending_rounded;
-                                                  case 'received':
-                                                    return Icons
-                                                        .check_circle_outline;
-                                                  default:
-                                                    return Icons.help_outline;
-                                                }
-                                              }(),
-                                              color: () {
-                                                switch (po.status
-                                                    .toLowerCase()) {
-                                                  case 'pending':
-                                                    return const Color(
-                                                      0xFFE09100,
-                                                    );
-                                                  case 'shipping':
-                                                    return const Color(
-                                                      0xFFD97706,
-                                                    ); // kuning tua
-                                                  case 'received':
-                                                    return Colors
-                                                        .green
-                                                        .shade800;
-                                                  default:
-                                                    return Colors.grey;
-                                                }
-                                              }(),
-                                              size: 18,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              po.status.toUpperCase(),
-                                              style: TextStyle(
-                                                color: () {
-                                                  switch (po.status
-                                                      .toLowerCase()) {
-                                                    case 'pending':
-                                                      return Colors
-                                                          .orange
-                                                          .shade800;
-                                                    case 'shipping':
-                                                      return const Color(
-                                                        0xFFD97706,
-                                                      ); // kuning tua
-                                                    case 'received':
-                                                      return Colors
-                                                          .green
-                                                          .shade800;
-                                                    default:
-                                                      return Colors.grey;
-                                                  }
-                                                }(),
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  // Info Section
-                                  Container(
-                                    width: double
-                                        .infinity, // Pastikan lebar penuh!
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF9FAFB),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
-                                      horizontal: 12,
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        // Date
-                                        Column(
-                                          children: [
-                                            const Icon(
-                                              Icons.calendar_today,
-                                              size: 18,
-                                              color: Color(0xFF6B7280),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Date',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              DateFormat(
-                                                'dd MMM',
-                                              ).format(DateTime.parse(po.date)),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(
-                                          width: 60,
-                                        ), // Lebar jarak
-                                        // Items
-                                        Column(
-                                          children: [
-                                            const Icon(
-                                              Icons.inventory_2,
-                                              size: 18,
-                                              color: Color(0xFF6B7280),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Items',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '${po.items.length}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: Color(0xFF111827),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  // Tap to view details
-                                  Text(
-                                    'Tap to view details',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFF6B7280),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                      itemBuilder: (context, index) =>
+                          _buildEnhancedPurchaseOrderCard(pendingPO[index]),
                     ),
               // Received Tab
               receivedPO.isEmpty
                   ? const Center(child: Text('Tidak ada PO Received.'))
                   : ListView.builder(
+                      padding: const EdgeInsets.all(20),
                       itemCount: receivedPO.length,
-                      itemBuilder: (context, index) {
-                        final po = receivedPO[index];
-                        return Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          child: ExpansionTile(
-                            title: Text(po.noPo),
-                            subtitle: Text('${po.supplier} • ${po.date}'),
-                            trailing: Text(
-                              po.status,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Nomor PO: ${po.noPo}'),
-                                    Text('Tanggal PO: ${po.date}'),
-                                    Text('Supplier: ${po.supplier}'),
-                                    Text('Status: ${po.status}'),
-                                    const SizedBox(height: 8),
-                                    const Text(
-                                      'Daftar Item:',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    ...po.items.map(
-                                      (item) => ListTile(
-                                        title: Text(item.itemName),
-                                        subtitle: Text(
-                                          'Kode: ${item.itemCode}',
-                                        ),
-                                        trailing: Text(
-                                          '${item.qty} ${item.unit}',
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: ElevatedButton.icon(
-                                        icon: const Icon(Icons.info_outline),
-                                        label: const Text('Detail'),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(
-                                            0xFFE91E63,
-                                          ),
-                                          foregroundColor: Colors.white,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (context) =>
-                                                GRPODetailDialog(
-                                                  purchaseOrder: po,
-                                                ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                      itemBuilder: (context, index) =>
+                          _buildEnhancedPurchaseOrderCard(receivedPO[index]),
                     ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildEnhancedPurchaseOrderCard(PurchaseOrder po) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            showDialog(
+              context: context,
+              builder: (context) => GRPODetailDialog(purchaseOrder: po),
+            );
+          },
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            po.noPo,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            po.supplier,
+                            style: const TextStyle(
+                              color: Color(0xFF6B7280),
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Purchase Order',
+                            style: const TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 13,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _buildModernStatusBadge(po.status),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _buildInfoColumn(
+                            'Date',
+                            DateFormat(
+                              'dd MMM',
+                            ).format(DateTime.parse(po.date)),
+                            Icons.calendar_today_rounded,
+                          ),
+                          const SizedBox(width: 20),
+                          _buildInfoColumn(
+                            'Items',
+                            '${po.items.length}',
+                            Icons.inventory_2_rounded,
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Tap to view details',
+                            style: TextStyle(
+                              color: Colors.grey[500],
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16,
+                            color: Colors.grey[400],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoColumn(
+    String label,
+    String value,
+    IconData icon, {
+    bool isAmount = false,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, size: 20, color: const Color(0xFF6B7280)),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: isAmount ? 14 : 16,
+            fontWeight: FontWeight.w600,
+            color: isAmount ? const Color(0xFF059669) : const Color(0xFF1F2937),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModernStatusBadge(String status) {
+    Color backgroundColor;
+    Color textColor;
+    IconData icon;
+
+    switch (status.toLowerCase()) {
+      case 'pending':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        icon = Icons.pending_rounded;
+        break;
+      case 'shipping':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        icon = Icons.local_shipping_rounded;
+        break;
+      case 'received':
+        backgroundColor = const Color(0xFFDCFCE7);
+        textColor = const Color(0xFF059669);
+        icon = Icons.check_circle_rounded;
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF6B7280);
+        icon = Icons.info_rounded;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: textColor),
+          const SizedBox(width: 6),
+          Text(
+            status.toUpperCase(),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopTable(List<PurchaseOrder> poList) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        children: [
+          // Table Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8F9FA),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+              border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: _buildTableHeaderCell('Purchase Order'),
+                ),
+                Expanded(flex: 3, child: _buildTableHeaderCell('Supplier')),
+                Expanded(flex: 2, child: _buildTableHeaderCell('Date')),
+                Expanded(flex: 1, child: _buildTableHeaderCell('Items')),
+                Expanded(flex: 2, child: _buildTableHeaderCell('Status')),
+                Expanded(flex: 1, child: _buildTableHeaderCell('Action')),
+              ],
+            ),
+          ),
+
+          // Table Rows
+          Expanded(
+            child: ListView.builder(
+              itemCount: poList.length,
+              itemBuilder: (context, index) {
+                final po = poList[index];
+                final isLastItem = index == poList.length - 1;
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isLastItem
+                            ? Colors.transparent
+                            : const Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(flex: 2, child: _buildDataCell(po.noPo)),
+                      Expanded(flex: 3, child: _buildDataCell(po.supplier)),
+                      Expanded(
+                        flex: 2,
+                        child: _buildDataCell(
+                          DateFormat(
+                            'dd MMM yyyy',
+                          ).format(DateTime.parse(po.date)),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 1,
+                        child: _buildDataCell('${po.items.length}'),
+                      ),
+                      Expanded(flex: 2, child: _buildStatusCell(po.status)),
+                      Expanded(
+                        flex: 1,
+                        child: _buildActionCell(() {
+                          showDialog(
+                            context: context,
+                            builder: (context) =>
+                                GRPODetailDialog(purchaseOrder: po),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // Pagination
+          _buildPaginationFooter(poList.length),
+        ],
+      ),
+    );
+  }
+
+  // Table helper functions
+  static Widget _buildTableHeaderCell(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+        color: Color(0xFF374151),
+      ),
+    );
+  }
+
+  Widget _buildDataCell(String text) {
+    return Text(
+      text,
+      style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+    );
+  }
+
+  Widget _buildStatusCell(String status) {
+    Color backgroundColor;
+    Color textColor;
+
+    switch (status.toLowerCase()) {
+      case 'pending':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        break;
+      case 'shipping':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        break;
+      case 'received':
+        backgroundColor = const Color(0xFFF0FDF4);
+        textColor = const Color(0xFF16A34A);
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF6B7280);
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(
+          fontSize: 12,
+          color: textColor,
+          fontWeight: FontWeight.w500,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  Widget _buildActionCell(VoidCallback? onPressed) {
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFFE91E63),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        elevation: 0,
+      ),
+      child: const Text('Detail', style: TextStyle(fontSize: 12)),
+    );
+  }
+
+  Widget _buildPaginationFooter(int totalItems) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(12),
+          bottomRight: Radius.circular(12),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            '1 - $totalItems of $totalItems Pages',
+            style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+          ),
+          Row(
+            children: [
+              const Text(
+                'The page on',
+                style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  '1',
+                  style: TextStyle(fontSize: 14, color: Color(0xFF374151)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildPaginationButton(Icons.chevron_left),
+              const SizedBox(width: 8),
+              _buildPaginationButton(Icons.chevron_right),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaginationButton(IconData icon) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: IconButton(
+        icon: Icon(icon, size: 16),
+        onPressed: () {},
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(),
+        color: const Color(0xFF6B7280),
+      ),
     );
   }
 }

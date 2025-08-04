@@ -297,11 +297,7 @@ class _MaterialRequestDetailDialogState extends State<MaterialRequestDetailDialo
     return Container(
       padding: EdgeInsets.all(isMobile ? 20 : 32),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFD23F8D), Color(0xFFE91E63), Color(0xFFF06292)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFFE91E63),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(isMobile ? 16 : 20),
           topRight: Radius.circular(isMobile ? 16 : 20),

@@ -12,7 +12,7 @@ class StockOpnameService {
         'id': 1,
         'opname_number': 'SO-2024-001',
         'opname_date': '2024-01-15',
-        'outlet_name': 'Outlet Jakarta',
+        'outlet_name': 'HAUS Senopati',
         'status': 'pending',
         'total_items': 25,
         'total_variance': 5,
@@ -68,7 +68,7 @@ class StockOpnameService {
         'id': 2,
         'opname_number': 'SO-2024-002',
         'opname_date': '2024-01-16',
-        'outlet_name': 'Outlet Bandung',
+        'outlet_name': 'HAUS Kemang',
         'status': 'approved',
         'total_items': 30,
         'total_variance': 3,
@@ -124,7 +124,7 @@ class StockOpnameService {
         'id': 3,
         'opname_number': 'SO-2024-003',
         'opname_date': '2024-01-17',
-        'outlet_name': 'Outlet Surabaya',
+        'outlet_name': 'HAUS Tangerang',
         'status': 'draft',
         'total_items': 20,
         'total_variance': 0,
@@ -160,6 +160,49 @@ class StockOpnameService {
             'variance_amount': '0',
             'unit': 'Rim',
             'notes': 'Stok sesuai sistem',
+          },
+        ],
+      },
+      {
+        'id': 4,
+        'opname_number': 'SO-2024-004',
+        'opname_date': '2024-01-18',
+        'outlet_name': 'HAUS Senopati',
+        'status': 'rejected',
+        'total_items': 15,
+        'total_variance': 2,
+        'total_variance_amount': '100000',
+        'notes': 'Stock opname ditolak karena data tidak valid',
+        'created_by': 'Alice Johnson',
+        'approved_by': null,
+        'created_at': '2024-01-18T08:00:00Z',
+        'updated_at': '2024-01-18T08:00:00Z',
+        'items': [
+          {
+            'id': 9,
+            'stock_opname_id': 4,
+            'item_code': 'ITM008',
+            'item_name': 'Pensil',
+            'system_qty': 100,
+            'actual_qty': 98,
+            'variance_qty': -2,
+            'unit_price': '5000',
+            'variance_amount': '-10000',
+            'unit': 'Pcs',
+            'notes': '2 pcs hilang',
+          },
+          {
+            'id': 10,
+            'stock_opname_id': 4,
+            'item_code': 'ITM009',
+            'item_name': 'Penghapus',
+            'system_qty': 50,
+            'actual_qty': 52,
+            'variance_qty': 2,
+            'unit_price': '3000',
+            'variance_amount': '6000',
+            'unit': 'Pcs',
+            'notes': 'Ada 2 pcs tambahan',
           },
         ],
       },
@@ -300,5 +343,69 @@ class StockOpnameService {
     ];
 
     return dummyItems;
+  }
+
+  // Get stock opname detail by ID
+  static Future<StockOpname> getStockOpnameDetail(int id) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    // Find the stock opname by ID from dummy data
+    final allOpnames = await getStockOpnames();
+    final opname = allOpnames.firstWhere(
+      (opname) => opname.id == id,
+      orElse: () => throw Exception('Stock opname not found'),
+    );
+
+    return opname;
+  }
+
+  // Update status
+  static Future<Map<String, dynamic>> updateStatus({
+    required int id,
+    required String status,
+    String? remarks,
+  }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    return {
+      'success': true,
+      'message': 'Status updated successfully',
+      'data': {
+        'id': id,
+        'status': status,
+        'remarks': remarks,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+    };
+  }
+
+  // Revision
+  static Future<Map<String, dynamic>> revision({
+    required int id,
+    required String remarks,
+  }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    return {
+      'success': true,
+      'message': 'Moved to revision successfully',
+      'data': {
+        'id': id,
+        'status': 'draft',
+        'remarks': remarks,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+    };
+  }
+
+  // Force delete
+  static Future<Map<String, dynamic>> forceDelete(int id) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    return {'success': true, 'message': 'Stock opname deleted permanently'};
   }
 }

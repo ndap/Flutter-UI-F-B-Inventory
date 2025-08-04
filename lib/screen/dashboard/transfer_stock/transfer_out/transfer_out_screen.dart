@@ -19,7 +19,7 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
   @override
   void initState() {
     super.initState();
-    
+
     // Sample data for transfer out
     _transferOutRequests = [
       {
@@ -105,7 +105,8 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                       ],
                     ),
                     ElevatedButton.icon(
-                      onPressed: () => TransferOutUtils.showAddTransferOutDialog(context),
+                      onPressed: () =>
+                          TransferOutUtils.showAddTransferOutDialog(context),
                       icon: const Icon(Icons.add, size: 20),
                       label: Text(isMobile ? 'Add' : 'Add Transfer Out'),
                       style: ElevatedButton.styleFrom(
@@ -164,13 +165,18 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             value: 'All Status',
-                            items: ['All Status', 'Pending', 'Shipping', 'Completed']
-                                .map((String value) {
-                              return DropdownMenuItem<String>(
-                                value: value,
-                                child: Text(value),
-                              );
-                            }).toList(),
+                            items:
+                                [
+                                  'All Status',
+                                  'Pending',
+                                  'Shipping',
+                                  'Completed',
+                                ].map((String value) {
+                                  return DropdownMenuItem<String>(
+                                    value: value,
+                                    child: Text(value),
+                                  );
+                                }).toList(),
                             onChanged: (String? newValue) {
                               // Handle filter change
                             },
@@ -192,7 +198,12 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
           Expanded(
             child: _transferOutRequests.isEmpty
                 ? const Center(child: Text('No transfer out requests'))
-                : TransferOutUtils.buildRequestTable(_transferOutRequests, isMobile, isTablet),
+                : TransferOutUtils.buildRequestTable(
+                    context,
+                    _transferOutRequests,
+                    isMobile,
+                    isTablet,
+                  ),
           ),
 
           // Pagination

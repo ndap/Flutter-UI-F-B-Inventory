@@ -5,6 +5,7 @@ import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../utils/responsive.dart';
 import 'add_stock_opname_dialog.dart';
 import 'stock_opname_utils.dart';
+import 'stock_opname_detail.dart';
 
 class StockOpnameScreen extends StatefulWidget {
   const StockOpnameScreen({super.key});
@@ -34,43 +35,36 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
     // Sample data for pending requests
     _pendingRequests = [
       {
-        'docNum': 'SO-2024-0125',
-        'date': '15/03/2024',
+        'docNum': 'SO-2024-001',
+        'date': '15/01/2024',
         'outlet': 'HAUS Senopati',
-        'qty': 75,
+        'qty': 25,
         'status': 'Pending',
       },
       {
-        'docNum': 'SO-2024-0126',
-        'date': '16/03/2024',
-        'outlet': 'HAUS Kemang',
-        'qty': 50,
-        'status': 'Pending',
-      },
-      {
-        'docNum': 'SO-2024-0127',
-        'date': '17/03/2024',
+        'docNum': 'SO-2024-003',
+        'date': '17/01/2024',
         'outlet': 'HAUS Tangerang',
-        'qty': 120,
-        'status': 'Pending',
+        'qty': 20,
+        'status': 'Draft',
       },
     ];
 
     // Sample data for approved requests
     _approvedRequests = [
       {
-        'docNum': 'SO-2024-0123',
-        'date': '12/03/2024',
-        'outlet': 'HAUS Senopati',
-        'qty': 85,
+        'docNum': 'SO-2024-002',
+        'date': '16/01/2024',
+        'outlet': 'HAUS Kemang',
+        'qty': 30,
         'status': 'Completed',
       },
       {
-        'docNum': 'SO-2024-0124',
-        'date': '13/03/2024',
-        'outlet': 'HAUS Kemang',
-        'qty': 65,
-        'status': 'Completed',
+        'docNum': 'SO-2024-004',
+        'date': '18/01/2024',
+        'outlet': 'HAUS Senopati',
+        'qty': 15,
+        'status': 'Rejected',
       },
     ];
   }
@@ -480,7 +474,34 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
         color: Colors.transparent,
         child: InkWell(
           onTap: () {
-            // TODO: Navigate to detail page
+            // Extract ID from docNum and map to service data
+            final docNum = request['docNum'];
+            int id;
+
+            // Map docNum to actual ID in service
+            switch (docNum) {
+              case 'SO-2024-001':
+                id = 1; // pending
+                break;
+              case 'SO-2024-002':
+                id = 2; // approved
+                break;
+              case 'SO-2024-003':
+                id = 3; // draft
+                break;
+              case 'SO-2024-004':
+                id = 4; // rejected
+                break;
+              default:
+                // Fallback: try to extract from docNum
+                final idMatch = RegExp(r'SO-\d{4}-(\d+)').firstMatch(docNum);
+                id = int.tryParse(idMatch?.group(1) ?? '1') ?? 1;
+            }
+
+            showDialog(
+              context: context,
+              builder: (context) => StockOpnameDetailDialog(opnameId: id),
+            );
           },
           borderRadius: BorderRadius.circular(16),
           child: Padding(
@@ -616,6 +637,16 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
         backgroundColor = Colors.green.shade100;
         textColor = Colors.green.shade800;
         icon = Icons.check_circle_outline;
+        break;
+      case 'draft':
+        backgroundColor = Colors.blue.shade100;
+        textColor = Colors.blue.shade800;
+        icon = Icons.pending_actions_outlined;
+        break;
+      case 'rejected':
+        backgroundColor = Colors.red.shade100;
+        textColor = Colors.red.shade800;
+        icon = Icons.cancel_outlined;
         break;
       default:
         backgroundColor = Colors.grey.shade200;
