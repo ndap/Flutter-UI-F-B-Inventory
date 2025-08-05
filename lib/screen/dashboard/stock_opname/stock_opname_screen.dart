@@ -191,6 +191,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                         _pendingRequests,
                         isMobile,
                         isTablet,
+                        onDetailPressed: _showDetailDialog,
                       ),
 
                 // Approved Requests Tab
@@ -200,6 +201,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                         _approvedRequests,
                         isMobile,
                         isTablet,
+                        onDetailPressed: _showDetailDialog,
                       ),
               ],
             ),
@@ -674,6 +676,15 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
           ),
         ],
       ),
+    );
+  }
+
+  void _showDetailDialog(int opnameId) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StockOpnameDetailDialog(opnameId: opnameId);
+      },
     );
   }
 

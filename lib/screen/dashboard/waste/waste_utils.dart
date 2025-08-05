@@ -25,9 +25,7 @@ class WasteUtils {
     return Container(
       padding: EdgeInsets.all(isMobile ? 8 : 24),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
       ),
       child: Column(
         children: [
@@ -45,10 +43,7 @@ class WasteUtils {
                 decoration: const InputDecoration(
                   hintText: 'Search',
                   hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    color: Color(0xFF9CA3AF),
-                  ),
+                  prefixIcon: Icon(Icons.search, color: Color(0xFF9CA3AF)),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(vertical: 15),
                 ),
@@ -59,7 +54,10 @@ class WasteUtils {
               children: [
                 Expanded(child: _buildFilterButton()),
                 const SizedBox(width: 16),
-                Expanded(flex: 2, child: _buildAddButton(isMobile, onAddPressed)),
+                Expanded(
+                  flex: 2,
+                  child: _buildAddButton(isMobile, onAddPressed),
+                ),
               ],
             ),
           ] else ...[
@@ -85,9 +83,7 @@ class WasteUtils {
                           color: Color(0xFF9CA3AF),
                         ),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: 15,
-                        ),
+                        contentPadding: EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
                   ),
@@ -155,9 +151,7 @@ class WasteUtils {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
       ),
       child: TabBar(
         controller: tabController,
@@ -177,8 +171,9 @@ class WasteUtils {
   static Widget buildRequestTable(
     List<Map<String, dynamic>> requests,
     bool isMobile,
-    bool isTablet,
-  ) {
+    bool isTablet, {
+    Function(int)? onDetailPressed,
+  }) {
     if (requests.isEmpty) {
       return Center(
         child: Column(
@@ -203,7 +198,8 @@ class WasteUtils {
       return ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         itemCount: requests.length,
-        itemBuilder: (context, index) => _buildMobileRequestCard(requests[index]),
+        itemBuilder: (context, index) =>
+            _buildMobileRequestCard(requests[index], onDetailPressed),
       );
     } else {
       return SingleChildScrollView(
@@ -265,7 +261,11 @@ class WasteUtils {
                       _buildDataCell(request['outlet'], flex: 2),
                       _buildDataCell(request['qty'], flex: 1),
                       _buildStatusCell(request['status'], flex: 2),
-                      _buildActionCell(flex: 1),
+                      _buildActionCell(
+                        flex: 1,
+                        onDetailPressed: onDetailPressed,
+                        request: request,
+                      ),
                     ],
                   ),
                 );
@@ -278,7 +278,10 @@ class WasteUtils {
   }
 
   // Build mobile request card
-  static Widget _buildMobileRequestCard(Map<String, dynamic> request) {
+  static Widget _buildMobileRequestCard(
+    Map<String, dynamic> request,
+    Function(int)? onDetailPressed,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -341,7 +344,15 @@ class WasteUtils {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                if (onDetailPressed != null) {
+                  // Extract ID from docNum (assuming format like 'WS-2024-001')
+                  final docNum = request['no'] as String;
+                  final idMatch = RegExp(r'WS-\d{4}-(\d+)').firstMatch(docNum);
+                  final id = idMatch != null ? int.parse(idMatch.group(1)!) : 1;
+                  onDetailPressed(id);
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE91E63),
                 foregroundColor: Colors.white,
@@ -351,7 +362,7 @@ class WasteUtils {
                 ),
                 elevation: 0,
               ),
-              child: const Text('View', style: TextStyle(fontSize: 12)),
+              child: const Text('Detail', style: TextStyle(fontSize: 12)),
             ),
           ),
         ],
@@ -417,11 +428,24 @@ class WasteUtils {
   }
 
   // Build action cell
-  static Widget _buildActionCell({int flex = 1}) {
+  static Widget _buildActionCell({
+    int flex = 1,
+    Function(int)? onDetailPressed,
+    Map<String, dynamic>? request,
+  }) {
     return Expanded(
       flex: flex,
       child: ElevatedButton(
-        onPressed: () {},
+        onPressed: () {
+          if (onDetailPressed != null && request != null) {
+            // Extract ID from docNum (assuming format like 'WS-2024-001')
+            final docNum = request['no'] as String;
+            // Extract ID from docNum, assuming format like 'WS-2024-001' -> extract 001
+            final idMatch = RegExp(r'WS-\d{4}-(\d+)').firstMatch(docNum);
+            final id = idMatch != null ? int.parse(idMatch.group(1)!) : 1;
+            onDetailPressed(id);
+          }
+        },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFE91E63),
           foregroundColor: Colors.white,
@@ -429,7 +453,7 @@ class WasteUtils {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           elevation: 0,
         ),
-        child: const Text('View', style: TextStyle(fontSize: 12)),
+        child: const Text('Detail', style: TextStyle(fontSize: 12)),
       ),
     );
   }
@@ -439,19 +463,14 @@ class WasteUtils {
     return Container(
       padding: EdgeInsets.all(isMobile ? 8 : 24),
       decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
       ),
       child: isMobile
           ? Column(
               children: [
                 const Text(
                   '1 - 10 of 13 Pages',
-                  style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -468,10 +487,7 @@ class WasteUtils {
               children: [
                 const Text(
                   '1 - 10 of 13 Pages',
-                  style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -499,9 +515,7 @@ class WasteUtils {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(
-                          color: const Color(0xFFE5E7EB),
-                        ),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
@@ -516,9 +530,7 @@ class WasteUtils {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(
-                          color: const Color(0xFFE5E7EB),
-                        ),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
@@ -544,11 +556,7 @@ class WasteUtils {
         border: Border.all(color: const Color(0xFFE5E7EB)),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Icon(
-        icon,
-        size: 16,
-        color: const Color(0xFF6B7280),
-      ),
+      child: Icon(icon, size: 16, color: const Color(0xFF6B7280)),
     );
   }
 }

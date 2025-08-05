@@ -24,7 +24,6 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Set system UI overlay style for status bar
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -82,8 +81,6 @@ class MyApp extends StatelessWidget {
           style: TextButton.styleFrom(foregroundColor: Colors.pink),
         ),
       ),
-      // Changed from DashboardPage to RegisterPage for testing
-      // Define named routes for better navigation
       initialRoute: '/login',
       routes: {
         '/dashboard': (context) => const DashboardPage(),
@@ -98,10 +95,8 @@ class MyApp extends StatelessWidget {
         '/material_calculate': (context) => const MaterialCalculatePage(),
         '/inventory_report': (context) => const InventoryReportPage(),
         '/help': (context) => const HelpPage(),
-        // Add other routes as needed
       },
       onGenerateRoute: (settings) {
-        // Handle routes that aren't defined above
         return MaterialPageRoute(
           builder: (context) => const LoginPage(),
           settings: const RouteSettings(name: '/login'),

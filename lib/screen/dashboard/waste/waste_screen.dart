@@ -195,6 +195,7 @@ class _WasteScreenState extends State<WasteScreen>
                         _pendingRequests,
                         isMobile,
                         isTablet,
+                        onDetailPressed: _showDetailDialog,
                       ),
 
                 // Approved Requests Tab
@@ -204,6 +205,7 @@ class _WasteScreenState extends State<WasteScreen>
                         _approvedRequests,
                         isMobile,
                         isTablet,
+                        onDetailPressed: _showDetailDialog,
                       ),
               ],
             ),
@@ -614,6 +616,15 @@ class _WasteScreenState extends State<WasteScreen>
           ),
         ],
       ),
+    );
+  }
+
+  void _showDetailDialog(int wasteId) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return WasteDetailDialog(wasteId: wasteId);
+      },
     );
   }
 

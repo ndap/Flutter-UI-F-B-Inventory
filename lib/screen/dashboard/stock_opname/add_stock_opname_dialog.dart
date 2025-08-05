@@ -21,7 +21,7 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
   final TextEditingController _outletStoreController = TextEditingController();
 
   // Items list
-  List<Map<String, dynamic>> _items = [];
+  final List<Map<String, dynamic>> _items = [];
 
   @override
   void initState() {

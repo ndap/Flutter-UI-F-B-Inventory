@@ -149,8 +149,9 @@ class StockOpnameUtils {
   static Widget buildRequestTable(
     List<Map<String, dynamic>> requests,
     bool isMobile,
-    bool isTablet,
-  ) {
+    bool isTablet, {
+    Function(int)? onDetailPressed,
+  }) {
     if (requests.isEmpty) {
       return Center(
         child: Column(
@@ -176,7 +177,7 @@ class StockOpnameUtils {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         itemCount: requests.length,
         itemBuilder: (context, index) =>
-            _buildMobileRequestCard(requests[index]),
+            _buildMobileRequestCard(requests[index], onDetailPressed),
       );
     } else {
       return SingleChildScrollView(
@@ -194,7 +195,12 @@ class StockOpnameUtils {
               ...requests.asMap().entries.map((entry) {
                 int index = entry.key;
                 Map<String, dynamic> request = entry.value;
-                return _buildTableRow(request, index, requests.length);
+                return _buildTableRow(
+                  request,
+                  index,
+                  requests.length,
+                  onDetailPressed,
+                );
               }),
             ],
           ),
@@ -204,7 +210,10 @@ class StockOpnameUtils {
   }
 
   // Build mobile request card
-  static Widget _buildMobileRequestCard(Map<String, dynamic> request) {
+  static Widget _buildMobileRequestCard(
+    Map<String, dynamic> request,
+    Function(int)? onDetailPressed,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -238,7 +247,15 @@ class StockOpnameUtils {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                if (onDetailPressed != null) {
+                  // Extract ID from docNum (assuming format like 'SO-2024-001')
+                  final docNum = request['docNum'] as String;
+                  final idMatch = RegExp(r'SO-\d{4}-(\d+)').firstMatch(docNum);
+                  final id = idMatch != null ? int.parse(idMatch.group(1)!) : 1;
+                  onDetailPressed(id);
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE91E63),
                 foregroundColor: Colors.white,
@@ -313,6 +330,7 @@ class StockOpnameUtils {
     Map<String, dynamic> request,
     int index,
     int totalLength,
+    Function(int)? onDetailPressed,
   ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -333,7 +351,11 @@ class StockOpnameUtils {
           _buildDataCell(request['outlet'], flex: 2),
           _buildDataCell(request['qty'].toString(), flex: 1),
           _buildStatusCell(request['status'], flex: 2),
-          _buildActionCell(flex: 1),
+          _buildActionCell(
+            flex: 1,
+            onDetailPressed: onDetailPressed,
+            request: request,
+          ),
         ],
       ),
     );
@@ -402,11 +424,24 @@ class StockOpnameUtils {
   }
 
   // Build action cell
-  static Widget _buildActionCell({int flex = 1}) {
+  static Widget _buildActionCell({
+    int flex = 1,
+    Function(int)? onDetailPressed,
+    Map<String, dynamic>? request,
+  }) {
     return Expanded(
       flex: flex,
       child: ElevatedButton(
-        onPressed: () {},
+        onPressed: () {
+          if (onDetailPressed != null && request != null) {
+            // Extract ID from docNum (assuming format like 'SO-2024-001')
+            final docNum = request['docNum'] as String;
+            // Extract ID from docNum, assuming format like 'SO-2024-001' -> extract 001
+            final idMatch = RegExp(r'SO-\d{4}-(\d+)').firstMatch(docNum);
+            final id = idMatch != null ? int.parse(idMatch.group(1)!) : 1;
+            onDetailPressed(id);
+          }
+        },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFE91E63),
           foregroundColor: Colors.white,
@@ -415,7 +450,7 @@ class StockOpnameUtils {
           elevation: 0,
           minimumSize: const Size(60, 32),
         ),
-        child: const Text('View', style: TextStyle(fontSize: 12)),
+        child: const Text('Detail', style: TextStyle(fontSize: 12)),
       ),
     );
   }

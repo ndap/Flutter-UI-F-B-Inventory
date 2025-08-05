@@ -20,8 +20,6 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
   StockOpname? _detail;
   bool _loading = true;
   String? _error;
-  String _currentUserPosition = '';
-  bool _isUpdatingStatus = false;
 
   @override
   void initState() {
@@ -37,7 +35,6 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
       final userData = json.decode(userString);
       final user = userData['user'] ?? userData;
       setState(() {
-        _currentUserPosition = (user['position'] ?? '').toLowerCase();
       });
     }
   }
@@ -353,8 +350,8 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
                   'Total Variance Amount',
                   NumberUtils.formatCurrency(_detail!.totalVarianceAmount),
                 ),
-                if (_detail!.notes != null && _detail!.notes!.isNotEmpty)
-                  _buildInfoItem('Catatan', _detail!.notes!),
+                if (_detail!.notes.isNotEmpty)
+                  _buildInfoItem('Catatan', _detail!.notes),
               ],
             )
           else
@@ -414,9 +411,9 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
                   'Total Variance Amount',
                   NumberUtils.formatCurrency(_detail!.totalVarianceAmount),
                 ),
-                if (_detail!.notes != null && _detail!.notes!.isNotEmpty) ...[
+                if (_detail!.notes.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  _buildInfoItem('Catatan', _detail!.notes!),
+                  _buildInfoItem('Catatan', _detail!.notes),
                 ],
               ],
             ),
@@ -616,7 +613,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  item.unit ?? '-',
+                  item.unit,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -702,7 +699,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
               ),
             ],
           ),
-          if (item.notes != null && item.notes!.isNotEmpty) ...[
+          if (item.notes.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -722,7 +719,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      item.notes!,
+                      item.notes,
                       style: const TextStyle(
                         color: Color(0xFF92400E),
                         fontSize: 14,

@@ -681,8 +681,8 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   'Total Amount',
                   NumberUtils.formatCurrency(_detail!.totalAmount),
                 ),
-                if (_detail!.notes != null && _detail!.notes!.isNotEmpty)
-                  _buildInfoItem('Catatan', _detail!.notes!),
+                if (_detail!.notes.isNotEmpty)
+                  _buildInfoItem('Catatan', _detail!.notes),
               ],
             )
           else
@@ -731,9 +731,9 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                     ),
                   ],
                 ),
-                if (_detail!.notes != null && _detail!.notes!.isNotEmpty) ...[
+                if (_detail!.notes.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  _buildInfoItem('Catatan', _detail!.notes!),
+                  _buildInfoItem('Catatan', _detail!.notes),
                 ],
               ],
             ),
@@ -921,7 +921,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  item.unit ?? '-',
+                  item.unit,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
