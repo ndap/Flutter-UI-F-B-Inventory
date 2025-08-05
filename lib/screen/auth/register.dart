@@ -58,8 +58,96 @@ class _RegisterPageState extends State<RegisterPage> {
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _storeLocationController = TextEditingController();
+  final _areaController = TextEditingController();
+  final _positionController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+
+  // State untuk mengontrol enabled/disabled field
+  bool _isStoreLocationEnabled = true;
+  bool _isAreaEnabled = true;
+
+  // Method untuk mengupdate state field enabled/disabled berdasarkan position
+  void _updateFieldStatesByPosition() {
+    setState(() {
+      if (_selectedPosition == 'User Outlet') {
+        // User Outlet: Disable Area, Enable Store Location
+        _isAreaEnabled = false;
+        _isStoreLocationEnabled = true;
+        // Clear area selection jika ada
+        if (_selectedArea != null) {
+          _selectedArea = null;
+          _areaController.clear();
+        }
+      } else if (_selectedPosition == 'Area Manager') {
+        // Area Manager: Disable Store Location, Enable Area
+        _isStoreLocationEnabled = false;
+        _isAreaEnabled = true;
+        // Clear store location selection jika ada
+        if (_selectedStoreLocation != null) {
+          _selectedStoreLocation = null;
+          _storeLocationController.clear();
+        }
+      } else {
+        // Position kosong: Enable keduanya
+        _isStoreLocationEnabled = true;
+        _isAreaEnabled = true;
+      }
+    });
+  }
+
+  // Data untuk dropdown Store Location
+  final List<String> _storeLocationOptions = [
+    '', // Empty option
+    'Jakarta Pusat',
+    'Jakarta Utara',
+    'Jakarta Barat',
+    'Jakarta Selatan',
+    'Jakarta Timur',
+    'Bandung',
+    'Surabaya',
+    'Semarang',
+    'Yogyakarta',
+    'Malang',
+    'Medan',
+    'Palembang',
+    'Makassar',
+    'Manado',
+    'Balikpapan',
+  ];
+
+  // Data untuk dropdown Area
+  final List<String> _areaOptions = [
+    '', // Empty option
+    'Jakarta',
+    'Jawa Barat',
+    'Jawa Tengah',
+    'Jawa Timur',
+    'Yogyakarta',
+    'Sumatera Utara',
+    'Sumatera Selatan',
+    'Sulawesi Selatan',
+    'Sulawesi Utara',
+    'Kalimantan Timur',
+    'Bali',
+    'Nusa Tenggara Barat',
+    'Nusa Tenggara Timur',
+    'Papua',
+    'Maluku',
+  ];
+
+  // Data untuk dropdown Position
+  final List<String> _positionOptions = [
+    '', // Empty option
+    'User Outlet',
+    'Area Manager',
+  ];
+
+  // Selected values untuk dropdown
+  String? _selectedStoreLocation;
+  String? _selectedArea;
+  String? _selectedPosition;
 
   @override
   void initState() {
@@ -68,6 +156,10 @@ class _RegisterPageState extends State<RegisterPage> {
     _passwordController.addListener(() {
       setState(() {});
     });
+
+    // Add listeners untuk store location dan area
+    _storeLocationController.addListener(_updateFieldStates);
+    _areaController.addListener(_updateFieldStates);
   }
 
   @override
@@ -76,9 +168,48 @@ class _RegisterPageState extends State<RegisterPage> {
     _fullNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _storeLocationController.dispose();
+    _areaController.dispose();
+    _positionController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  // Method untuk mengupdate state field enabled/disabled (mutual exclusive)
+  void _updateFieldStates() {
+    setState(() {
+      // Hanya jalankan mutual exclusive logic jika position belum dipilih
+      if (_selectedPosition == null || _selectedPosition!.isEmpty) {
+        // Jika store location terisi, disable area
+        if (_storeLocationController.text.isNotEmpty) {
+          _isAreaEnabled = false;
+          _isStoreLocationEnabled = true;
+          // Clear area field jika store location terisi
+          if (_areaController.text.isNotEmpty) {
+            _areaController.clear();
+          }
+        }
+        // Jika area terisi, disable store location
+        else if (_areaController.text.isNotEmpty) {
+          _isStoreLocationEnabled = false;
+          _isAreaEnabled = true;
+          // Clear store location field jika area terisi
+          if (_storeLocationController.text.isNotEmpty) {
+            _storeLocationController.clear();
+          }
+        }
+        // Jika keduanya kosong, enable keduanya
+        else {
+          _isStoreLocationEnabled = true;
+          _isAreaEnabled = true;
+        }
+      }
+      // Jika position sudah dipilih, gunakan logika berdasarkan position
+      else {
+        _updateFieldStatesByPosition();
+      }
+    });
   }
 
   // Helper method to build password requirement indicators
@@ -105,6 +236,102 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         ],
       ),
+    );
+  }
+
+  // Method to show success dialog
+  void _showSuccessDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: Colors.white,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Success Icon
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF4CAF50).withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_circle,
+                    size: 50,
+                    color: Color(0xFF4CAF50),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Title
+                const Text(
+                  'Pendaftaran Berhasil!',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFD23F8D),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+
+                // Message
+                const Text(
+                  'Pendaftaran akun Anda telah berhasil dan saat ini sedang menunggu persetujuan. Proses verifikasi akan dilakukan dalam waktu maksimal 1x24 jam',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 32),
+
+                // OK Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD23F8D),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      elevation: 0,
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pop(); // Close dialog
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (_) => LoginPage()),
+                      );
+                    },
+                    child: const Text(
+                      'OK',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -292,146 +519,397 @@ class _RegisterPageState extends State<RegisterPage> {
           key: _formKey,
           child: Column(
             children: [
-              // Employee ID Field
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                ),
-                child: TextFormField(
-                  controller: _employeeIdController,
-                  decoration: InputDecoration(
-                    labelText: 'Employee ID',
-                    prefixIcon: const Icon(
-                      Icons.badge_outlined,
-                      color: Color(0xFFD23F8D),
+              // Row 1: Employee ID dan Full Name
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      ),
+                      child: TextFormField(
+                        controller: _employeeIdController,
+                        decoration: InputDecoration(
+                          labelText: 'Employee ID',
+                          prefixIcon: const Icon(
+                            Icons.badge_outlined,
+                            color: Color(0xFFD23F8D),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(color: Colors.grey[600]),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your Employee ID';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 15,
-                    ),
-                    labelStyle: TextStyle(color: Colors.grey[600]),
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your Employee ID';
-                    }
-                    return null;
-                  },
-                ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      ),
+                      child: TextFormField(
+                        controller: _fullNameController,
+                        decoration: InputDecoration(
+                          labelText: 'Full Name',
+                          prefixIcon: const Icon(
+                            Icons.person_outline,
+                            color: Color(0xFFD23F8D),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(color: Colors.grey[600]),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your full name';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 20),
 
-              // Full Name Field
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                ),
-                child: TextFormField(
-                  controller: _fullNameController,
-                  decoration: InputDecoration(
-                    labelText: 'Full Name',
-                    prefixIcon: const Icon(
-                      Icons.person_outline,
-                      color: Color(0xFFD23F8D),
+              // Row 2: Email dan Phone Number
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      ),
+                      child: TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: InputDecoration(
+                          labelText: 'Email',
+                          prefixIcon: const Icon(
+                            Icons.email_outlined,
+                            color: Color(0xFFD23F8D),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(color: Colors.grey[600]),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your email';
+                          }
+                          if (!RegExp(
+                            r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}',
+                          ).hasMatch(value)) {
+                            return 'Please enter a valid email';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 15,
-                    ),
-                    labelStyle: TextStyle(color: Colors.grey[600]),
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your full name';
-                    }
-                    return null;
-                  },
-                ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      ),
+                      child: TextFormField(
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          labelText: 'Phone Number',
+                          prefixIcon: const Icon(
+                            Icons.phone_outlined,
+                            color: Color(0xFFD23F8D),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(color: Colors.grey[600]),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your phone number';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 20),
 
-              // Email Field
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                ),
-                child: TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: const Icon(
-                      Icons.email_outlined,
-                      color: Color(0xFFD23F8D),
+              // Row 3: Store Location dan Area
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: _isStoreLocationEnabled
+                            ? Colors.grey[50]
+                            : Colors.grey[200],
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      ),
+                      child: DropdownButtonFormField<String>(
+                        value: _selectedStoreLocation,
+                        decoration: InputDecoration(
+                          labelText: 'Store Location',
+                          prefixIcon: Icon(
+                            Icons.store_outlined,
+                            color: _isStoreLocationEnabled
+                                ? const Color(0xFFD23F8D)
+                                : Colors.grey[400],
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(
+                            color: _isStoreLocationEnabled
+                                ? Colors.grey[600]
+                                : Colors.grey[400],
+                          ),
+                        ),
+                        items: _storeLocationOptions.map((String option) {
+                          return DropdownMenuItem(
+                            value: option.isEmpty ? null : option,
+                            child: Text(
+                              option.isEmpty ? 'Select Store Location' : option,
+                              style: TextStyle(
+                                color: option.isEmpty
+                                    ? Colors.grey[400]
+                                    : Colors.black,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: _isStoreLocationEnabled
+                            ? (value) {
+                                setState(() {
+                                  _selectedStoreLocation = value;
+                                  _storeLocationController.text = value ?? '';
+                                  // Hanya jalankan mutual exclusive logic jika position belum dipilih
+                                  if (_selectedPosition == null ||
+                                      _selectedPosition!.isEmpty) {
+                                    if (value != null && value.isNotEmpty) {
+                                      _selectedArea = null;
+                                      _areaController.clear();
+                                      _isAreaEnabled = false;
+                                    } else {
+                                      _isAreaEnabled = true;
+                                    }
+                                  }
+                                });
+                              }
+                            : null,
+                        validator: (value) {
+                          // Jika position adalah "User Outlet", Store Location wajib diisi
+                          if (_selectedPosition == 'User Outlet') {
+                            if (_selectedStoreLocation == null ||
+                                _selectedStoreLocation!.isEmpty) {
+                              return 'Please select a store location';
+                            }
+                          }
+                          // Jika position adalah "Area Manager", Store Location tidak wajib
+                          else if (_selectedPosition == 'Area Manager') {
+                            return null; // Tidak wajib diisi
+                          }
+                          // Jika position belum dipilih, tetap wajib (untuk backward compatibility)
+                          else {
+                            if (_selectedStoreLocation == null ||
+                                _selectedStoreLocation!.isEmpty) {
+                              return 'Please select a store location';
+                            }
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 15,
-                    ),
-                    labelStyle: TextStyle(color: Colors.grey[600]),
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your email';
-                    }
-                    if (!RegExp(
-                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}',
-                    ).hasMatch(value)) {
-                      return 'Please enter a valid email';
-                    }
-                    return null;
-                  },
-                ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: _isAreaEnabled
+                            ? Colors.grey[50]
+                            : Colors.grey[200],
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      ),
+                      child: DropdownButtonFormField<String>(
+                        value: _selectedArea,
+                        decoration: InputDecoration(
+                          labelText: 'Area',
+                          prefixIcon: Icon(
+                            Icons.location_on_outlined,
+                            color: _isAreaEnabled
+                                ? const Color(0xFFD23F8D)
+                                : Colors.grey[400],
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(
+                            color: _isAreaEnabled
+                                ? Colors.grey[600]
+                                : Colors.grey[400],
+                          ),
+                        ),
+                        items: _areaOptions.map((String option) {
+                          return DropdownMenuItem(
+                            value: option.isEmpty ? null : option,
+                            child: Text(
+                              option.isEmpty ? 'Select Area' : option,
+                              style: TextStyle(
+                                color: option.isEmpty
+                                    ? Colors.grey[400]
+                                    : Colors.black,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: _isAreaEnabled
+                            ? (value) {
+                                setState(() {
+                                  _selectedArea = value;
+                                  _areaController.text = value ?? '';
+                                  // Hanya jalankan mutual exclusive logic jika position belum dipilih
+                                  if (_selectedPosition == null ||
+                                      _selectedPosition!.isEmpty) {
+                                    if (value != null && value.isNotEmpty) {
+                                      _selectedStoreLocation = null;
+                                      _storeLocationController.clear();
+                                      _isStoreLocationEnabled = false;
+                                    } else {
+                                      _isStoreLocationEnabled = true;
+                                    }
+                                  }
+                                });
+                              }
+                            : null,
+                        validator: (value) {
+                          // Jika position adalah "Area Manager", Area wajib diisi
+                          if (_selectedPosition == 'Area Manager') {
+                            if (_selectedArea == null ||
+                                _selectedArea!.isEmpty) {
+                              return 'Please select an area';
+                            }
+                          }
+                          // Jika position adalah "User Outlet", Area tidak wajib
+                          else if (_selectedPosition == 'User Outlet') {
+                            return null; // Tidak wajib diisi
+                          }
+                          // Jika position belum dipilih, tetap wajib (untuk backward compatibility)
+                          else {
+                            if (_selectedArea == null ||
+                                _selectedArea!.isEmpty) {
+                              return 'Please select an area';
+                            }
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 20),
 
-              // Phone Field
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                ),
-                child: TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    labelText: 'Phone Number',
-                    prefixIcon: const Icon(
-                      Icons.phone_outlined,
-                      color: Color(0xFFD23F8D),
+              // Row 4: Position
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                      ),
+                      child: DropdownButtonFormField<String>(
+                        value: _selectedPosition,
+                        decoration: InputDecoration(
+                          labelText: 'Position',
+                          prefixIcon: const Icon(
+                            Icons.work_outline,
+                            color: Color(0xFFD23F8D),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(color: Colors.grey[600]),
+                        ),
+                        items: _positionOptions.map((String option) {
+                          return DropdownMenuItem(
+                            value: option.isEmpty ? null : option,
+                            child: Text(
+                              option.isEmpty ? 'Select Position' : option,
+                              style: TextStyle(
+                                color: option.isEmpty
+                                    ? Colors.grey[400]
+                                    : Colors.black,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedPosition = value;
+                            _positionController.text = value ?? '';
+                            _updateFieldStatesByPosition(); // Update field states based on selected position
+                          });
+                        },
+                        validator: (value) {
+                          if (_selectedPosition == null ||
+                              _selectedPosition!.isEmpty) {
+                            return 'Please select a position';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 15,
-                    ),
-                    labelStyle: TextStyle(color: Colors.grey[600]),
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your phone number';
-                    }
-                    return null;
-                  },
-                ),
+                ],
               ),
 
               const SizedBox(height: 20),
 
-              // Password Field
+              // Password Field (Full Width)
               Container(
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
@@ -550,7 +1028,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const SizedBox(height: 20),
 
-              // Confirm Password Field
+              // Confirm Password Field (Full Width)
               Container(
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
@@ -621,11 +1099,32 @@ class _RegisterPageState extends State<RegisterPage> {
                       });
 
                       final authService = AuthService();
+                      // Validasi tambahan sebelum submit
+                      String storeLocation = '';
+                      String area = '';
+
+                      // Set nilai berdasarkan position
+                      if (_selectedPosition == 'User Outlet') {
+                        storeLocation = _selectedStoreLocation ?? '';
+                        area = ''; // Area tidak wajib untuk User Outlet
+                      } else if (_selectedPosition == 'Area Manager') {
+                        storeLocation =
+                            ''; // Store Location tidak wajib untuk Area Manager
+                        area = _selectedArea ?? '';
+                      } else {
+                        // Fallback untuk kasus position belum dipilih
+                        storeLocation = _selectedStoreLocation ?? '';
+                        area = _selectedArea ?? '';
+                      }
+
                       final result = await authService.register(
                         employeeId: _employeeIdController.text,
                         name: _fullNameController.text,
                         email: _emailController.text,
                         phone: _phoneController.text,
+                        storeLocation: storeLocation,
+                        area: area,
+                        position: _selectedPosition ?? '',
                         password: _passwordController.text,
                         passwordConfirmation: _confirmPasswordController.text,
                       );
@@ -636,19 +1135,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                       if (result['success']) {
                         // ignore: use_build_context_synchronously
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Registration successful!'),
-                            backgroundColor: Color(0xFF4CAF50),
-                          ),
-                        );
-
-                        // Navigate to login page
-                        // ignore: use_build_context_synchronously
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(builder: (_) => LoginPage()),
-                        );
+                        _showSuccessDialog(context);
                       } else {
                         // ignore: use_build_context_synchronously
                         ScaffoldMessenger.of(context).showSnackBar(

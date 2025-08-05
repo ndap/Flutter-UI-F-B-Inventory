@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
@@ -12,6 +13,9 @@ class AuthService {
     required String name,
     required String email,
     required String phone,
+    required String storeLocation,
+    required String area,
+    required String position,
     required String password,
     required String passwordConfirmation,
   }) async {
@@ -40,7 +44,9 @@ class AuthService {
       'name': name,
       'email': email,
       'phone': phone,
-      'position': 'user_outlet',
+      'store_location': storeLocation,
+      'area': area,
+      'position': position,
       'outlet_name': 'Outlet Dummy',
       'profile_picture': null,
     };
@@ -72,17 +78,59 @@ class AuthService {
       return {'success': false, 'message': 'Login and password are required'};
     }
 
-    // Dummy successful login
-    final dummyUser = {
-      'id': 1,
-      'employee_id': 'EMP001',
-      'name': 'John Doe',
-      'email': login.contains('@') ? login : '$login@example.com',
-      'phone': '+6281234567890',
-      'position': 'user_outlet',
-      'outlet_name': 'Outlet Dummy',
-      'profile_picture': null,
-    };
+    // Dummy user data with different statuses based on login credentials
+    Map<String, dynamic> dummyUser;
+    String status;
+
+    // Check login credentials to determine user status
+    if (login.toLowerCase() == 'approved' || login.toLowerCase() == 'admin') {
+      status = 'approved';
+      dummyUser = {
+        'id': 1,
+        'employee_id': 'EMP001',
+        'name': 'Rusmono Nasi Goreng',
+        'email': login.contains('@') ? login : '$login@example.com',
+        'phone': '+6281234567890',
+        'store_location': 'Jakarta Pusat',
+        'area': 'Jakarta',
+        'position': 'user_outlet',
+        'outlet_name': 'Outlet Dummy',
+        'profile_picture': null,
+        'status': status,
+      };
+    } else if (login.toLowerCase() == 'pending' ||
+        login.toLowerCase() == 'guest') {
+      status = 'pending';
+      dummyUser = {
+        'id': 2,
+        'employee_id': 'EMP002',
+        'name': 'Rusmono Nasgor Guest',
+        'email': login.contains('@') ? login : '$login@example.com',
+        'phone': '+6281234567891',
+        'store_location': 'Bandung',
+        'area': 'Jawa Barat',
+        'position': 'user_outlet',
+        'outlet_name': 'Outlet Dummy',
+        'profile_picture': null,
+        'status': status,
+      };
+    } else {
+      // Default approved user for any other credentials
+      status = 'approved';
+      dummyUser = {
+        'id': 1,
+        'employee_id': 'EMP001',
+        'name': 'Rusmono Area Manager',
+        'email': login.contains('@') ? login : '$login@example.com',
+        'phone': '+6281234567890',
+        'store_location': 'Surabaya',
+        'area': 'Jawa Timur',
+        'position': 'user_outlet',
+        'outlet_name': 'Outlet Dummy',
+        'profile_picture': null,
+        'status': status,
+      };
+    }
 
     final dummyToken = 'dummy_token_${DateTime.now().millisecondsSinceEpoch}';
 
@@ -95,6 +143,7 @@ class AuthService {
       'success': true,
       'message': 'Login successful',
       'data': {'token': dummyToken, 'user': dummyUser},
+      'user_status': status, // Add status to response for routing logic
     };
   }
 
@@ -137,6 +186,17 @@ class AuthService {
     return token != null;
   }
 
+  // Check if user should be redirected to guest dashboard
+  Future<bool> shouldRedirectToGuest() async {
+    try {
+      final status = await getUserStatus();
+      return status == 'pending';
+    } catch (e) {
+      debugPrint('Check Guest Redirect Error: $e');
+      return false;
+    }
+  }
+
   // Get current user
   Future<Map<String, dynamic>?> getCurrentUser() async {
     try {
@@ -149,8 +209,22 @@ class AuthService {
 
       return null;
     } catch (e) {
-      print('Get Current User Error: $e');
+      debugPrint('Get Current User Error: $e');
       return null;
+    }
+  }
+
+  // Get user status
+  Future<String> getUserStatus() async {
+    try {
+      final user = await getCurrentUser();
+      if (user != null) {
+        return user['status'] ?? 'approved';
+      }
+      return 'approved'; // Default status
+    } catch (e) {
+      debugPrint('Get User Status Error: $e');
+      return 'approved';
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import '../../services/auth_service.dart';
 import '../dashboard/dashboard.dart';
+import '../dashboard/guest/index.dart';
 import './register.dart';
 import './forgot_password.dart';
 
@@ -54,20 +55,42 @@ class _LoginPageState extends State<LoginPage> {
       });
 
       if (result['success'] == true) {
-        // Show success message
-        if (mounted) {
-          _showCustomAlert(
-            title: 'Login Berhasil',
-            message: 'Selamat datang di HAUS Inventory Management System!',
-            isError: false,
-            onOkPressed: () {
-              Navigator.of(context).pop(); // Close dialog
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const DashboardPage()),
-              );
-            },
-          );
+        // Check user status for routing
+        final userStatus = result['user_status'] ?? 'approved';
+
+        if (userStatus == 'approved') {
+          // Show success message for approved users
+          if (mounted) {
+            _showCustomAlert(
+              title: 'Login Berhasil',
+              message: 'Selamat datang di HAUS Inventory Management System!',
+              isError: false,
+              onOkPressed: () {
+                Navigator.of(context).pop(); // Close dialog
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const DashboardPage()),
+                );
+              },
+            );
+          }
+        } else if (userStatus == 'pending') {
+          // Show pending status message and redirect to guest dashboard
+          if (mounted) {
+            _showCustomAlert(
+              title: 'Akun Pending',
+              message:
+                  'Akun Anda masih dalam proses verifikasi. Anda dapat mengakses fitur demo terlebih dahulu.',
+              isError: false,
+              onOkPressed: () {
+                Navigator.of(context).pop(); // Close dialog
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GuestDashboardPage()),
+                );
+              },
+            );
+          }
         }
       } else {
         // Show custom error alert
@@ -400,6 +423,8 @@ class _LoginPageState extends State<LoginPage> {
                 vertical: 15,
               ),
               labelStyle: TextStyle(color: Colors.grey[600]),
+              hintText: 'Try: "approved" or "pending" for demo',
+              hintStyle: TextStyle(color: Colors.grey[400], fontSize: 12),
             ),
           ),
         ),
@@ -612,6 +637,50 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ],
             ),
+          ),
+        ),
+
+        const SizedBox(height: 20),
+
+        // Demo Information
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE91E63).withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE91E63).withOpacity(0.3)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    color: const Color(0xFFE91E63),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Demo Login',
+                    style: TextStyle(
+                      color: const Color(0xFFE91E63),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '• Username: "approved" → Full Dashboard\n• Username: "pending" → Guest Dashboard\n• Password: any value',
+                style: TextStyle(
+                  color: Colors.grey[700],
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ),
         ),
       ],

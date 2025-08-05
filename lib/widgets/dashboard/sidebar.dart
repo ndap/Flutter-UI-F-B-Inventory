@@ -26,6 +26,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   // Tambahkan variabel untuk menyimpan data user
   Map<String, dynamic>? _userData;
+  String? _userStatus;
 
   @override
   void initState() {
@@ -105,6 +106,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
     switch (currentRoute) {
       case '/dashboard':
+      case '/guest_dashboard':
         activeMenuItem = 'Dashboard';
         break;
       case '/direct_purchase':
@@ -188,6 +190,41 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     // Prevent navigation if widget is not mounted
     if (!mounted) return;
 
+    // For pending users, only allow navigation to specific routes
+    if (_isUserPending()) {
+      final allowedRoutes = [
+        '/dashboard',
+        '/guest_dashboard',
+        '/account_settings',
+      ];
+      if (!allowedRoutes.contains(route)) {
+        // Show message for restricted access
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.lock_outline, color: Colors.white),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Fitur ini hanya tersedia untuk akun yang sudah disetujui',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.orange,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+        return;
+      }
+    }
+
     // Prevent navigation to the same route
     String? currentRoute;
     try {
@@ -230,6 +267,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
           activeSubmenuItem = null;
           switch (route) {
             case '/dashboard':
+            case '/guest_dashboard':
               activeMenuItem = 'Dashboard';
               break;
             case '/account_settings':
@@ -440,6 +478,43 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
             ),
           ),
 
+          // Pending Status Info (only for pending users)
+          if (_isUserPending())
+            Container(
+              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.orange.withOpacity(0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Akun Pending',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.orange,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Text(
+                          'Akses terbatas',
+                          style: TextStyle(fontSize: 11, color: Colors.orange),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           // Make the menu items scrollable
           Expanded(
             child: SingleChildScrollView(
@@ -467,147 +542,152 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                     icon: Icons.grid_view_rounded,
                     title: 'Dashboard',
                     isActive: _isMainMenuActive('Dashboard'),
-                    onTap: () => _navigateToPage('/dashboard'),
+                    onTap: () => _navigateToDashboard(),
                   ),
 
-                  // Purchasing with dropdown
-                  _buildMenuItem(
-                    icon: Icons.shopping_bag_outlined,
-                    title: 'Purchasing',
-                    isActive: _isParentMenuActive('Purchasing'),
-                    hasSubmenu: true,
-                    isExpanded: isPurchasingExpanded,
-                    onTap: _togglePurchasing,
-                  ),
+                  // Show full menu only for approved users
+                  if (!_isUserPending()) ...[
+                    // Purchasing with dropdown
+                    _buildMenuItem(
+                      icon: Icons.shopping_bag_outlined,
+                      title: 'Purchasing',
+                      isActive: _isParentMenuActive('Purchasing'),
+                      hasSubmenu: true,
+                      isExpanded: isPurchasingExpanded,
+                      onTap: _togglePurchasing,
+                    ),
 
-                  // Animated Submenu items for Purchasing
-                  ClipRect(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
-                      height: isPurchasingExpanded ? null : 0,
-                      child: SizeTransition(
-                        sizeFactor: _purchasingAnimation,
-                        child: FadeTransition(
-                          opacity: _purchasingAnimation,
-                          child: Column(
-                            children: [
-                              _buildSubmenuItem(
-                                title: 'Direct Purchase',
-                                isActive: _isSubmenuActive('Direct Purchase'),
-                                onTap: () => _navigateToPage(
-                                  '/direct_purchase',
-                                  submenuItem: 'Direct Purchase',
-                                  parentMenu: 'Purchasing',
+                    // Animated Submenu items for Purchasing
+                    ClipRect(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeInOut,
+                        height: isPurchasingExpanded ? null : 0,
+                        child: SizeTransition(
+                          sizeFactor: _purchasingAnimation,
+                          child: FadeTransition(
+                            opacity: _purchasingAnimation,
+                            child: Column(
+                              children: [
+                                _buildSubmenuItem(
+                                  title: 'Direct Purchase',
+                                  isActive: _isSubmenuActive('Direct Purchase'),
+                                  onTap: () => _navigateToPage(
+                                    '/direct_purchase',
+                                    submenuItem: 'Direct Purchase',
+                                    parentMenu: 'Purchasing',
+                                  ),
                                 ),
-                              ),
-                              _buildSubmenuItem(
-                                title: 'Inbound MTP',
-                                isActive: _isSubmenuActive('Inbound MTP'),
-                                onTap: () => _navigateToPage(
-                                  '/inbound_mtp',
-                                  submenuItem: 'Inbound MTP',
-                                  parentMenu: 'Purchasing',
+                                _buildSubmenuItem(
+                                  title: 'Inbound MTP',
+                                  isActive: _isSubmenuActive('Inbound MTP'),
+                                  onTap: () => _navigateToPage(
+                                    '/inbound_mtp',
+                                    submenuItem: 'Inbound MTP',
+                                    parentMenu: 'Purchasing',
+                                  ),
                                 ),
-                              ),
-                              _buildSubmenuItem(
-                                title: 'GRPO',
-                                isActive: _isSubmenuActive('GRPO'),
-                                onTap: () => _navigateToPage(
-                                  '/grpo',
-                                  submenuItem: 'GRPO',
-                                  parentMenu: 'Purchasing',
+                                _buildSubmenuItem(
+                                  title: 'GRPO',
+                                  isActive: _isSubmenuActive('GRPO'),
+                                  onTap: () => _navigateToPage(
+                                    '/grpo',
+                                    submenuItem: 'GRPO',
+                                    parentMenu: 'Purchasing',
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
 
-                  // Stock Management with dropdown
-                  _buildMenuItem(
-                    icon: Icons.warehouse_outlined,
-                    title: 'Stock Management',
-                    isActive: _isParentMenuActive('Stock Management'),
-                    hasSubmenu: true,
-                    isExpanded: isStockManagementExpanded,
-                    onTap: _toggleStockManagement,
-                  ),
+                    // Stock Management with dropdown
+                    _buildMenuItem(
+                      icon: Icons.warehouse_outlined,
+                      title: 'Stock Management',
+                      isActive: _isParentMenuActive('Stock Management'),
+                      hasSubmenu: true,
+                      isExpanded: isStockManagementExpanded,
+                      onTap: _toggleStockManagement,
+                    ),
 
-                  // Animated Submenu items for Stock Management
-                  ClipRect(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
-                      height: isStockManagementExpanded ? null : 0,
-                      child: SizeTransition(
-                        sizeFactor: _stockAnimation,
-                        child: FadeTransition(
-                          opacity: _stockAnimation,
-                          child: Column(
-                            children: [
-                              _buildSubmenuItem(
-                                title: 'Transfer Stock',
-                                isActive: _isSubmenuActive('Transfer Stock'),
-                                onTap: () => _navigateToPage(
-                                  '/transfer_stock',
-                                  submenuItem: 'Transfer Stock',
-                                  parentMenu: 'Stock Management',
+                    // Animated Submenu items for Stock Management
+                    ClipRect(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeInOut,
+                        height: isStockManagementExpanded ? null : 0,
+                        child: SizeTransition(
+                          sizeFactor: _stockAnimation,
+                          child: FadeTransition(
+                            opacity: _stockAnimation,
+                            child: Column(
+                              children: [
+                                _buildSubmenuItem(
+                                  title: 'Transfer Stock',
+                                  isActive: _isSubmenuActive('Transfer Stock'),
+                                  onTap: () => _navigateToPage(
+                                    '/transfer_stock',
+                                    submenuItem: 'Transfer Stock',
+                                    parentMenu: 'Stock Management',
+                                  ),
                                 ),
-                              ),
-                              _buildSubmenuItem(
-                                title: 'Material Request',
-                                isActive: _isSubmenuActive('Material Request'),
-                                onTap: () => _navigateToPage(
-                                  '/material_request',
-                                  submenuItem: 'Material Request',
-                                  parentMenu: 'Stock Management',
+                                _buildSubmenuItem(
+                                  title: 'Material Request',
+                                  isActive: _isSubmenuActive(
+                                    'Material Request',
+                                  ),
+                                  onTap: () => _navigateToPage(
+                                    '/material_request',
+                                    submenuItem: 'Material Request',
+                                    parentMenu: 'Stock Management',
+                                  ),
                                 ),
-                              ),
-                              _buildSubmenuItem(
-                                title: 'Stock Opname',
-                                isActive: _isSubmenuActive('Stock Opname'),
-                                onTap: () => _navigateToPage(
-                                  '/stock_opname',
-                                  submenuItem: 'Stock Opname',
-                                  parentMenu: 'Stock Management',
+                                _buildSubmenuItem(
+                                  title: 'Stock Opname',
+                                  isActive: _isSubmenuActive('Stock Opname'),
+                                  onTap: () => _navigateToPage(
+                                    '/stock_opname',
+                                    submenuItem: 'Stock Opname',
+                                    parentMenu: 'Stock Management',
+                                  ),
                                 ),
-                              ),
-                              _buildSubmenuItem(
-                                title: 'Material Calculate',
-                                isActive: _isSubmenuActive(
-                                  'Material Calculate',
+                                _buildSubmenuItem(
+                                  title: 'Material Calculate',
+                                  isActive: _isSubmenuActive(
+                                    'Material Calculate',
+                                  ),
+                                  onTap: () => _navigateToPage(
+                                    '/material_calculate',
+                                    submenuItem: 'Material Calculate',
+                                    parentMenu: 'Stock Management',
+                                  ),
                                 ),
-                                onTap: () => _navigateToPage(
-                                  '/material_calculate',
-                                  submenuItem: 'Material Calculate',
-                                  parentMenu: 'Stock Management',
+                                _buildSubmenuItem(
+                                  title: 'Waste',
+                                  isActive: _isSubmenuActive('Waste'),
+                                  onTap: () => _navigateToPage(
+                                    '/waste',
+                                    submenuItem: 'Waste',
+                                    parentMenu: 'Stock Management',
+                                  ),
                                 ),
-                              ),
-                              _buildSubmenuItem(
-                                title: 'Waste',
-                                isActive: _isSubmenuActive('Waste'),
-                                onTap: () => _navigateToPage(
-                                  '/waste',
-                                  submenuItem: 'Waste',
-                                  parentMenu: 'Stock Management',
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
 
-                  _buildMenuItem(
-                    icon: Icons.analytics_outlined,
-                    title: 'Inventory Report',
-                    isActive: _isMainMenuActive('Inventory Report'),
-                    onTap: () => _navigateToPage('/inventory_report'),
-                  ),
+                    _buildMenuItem(
+                      icon: Icons.analytics_outlined,
+                      title: 'Inventory Report',
+                      isActive: _isMainMenuActive('Inventory Report'),
+                      onTap: () => _navigateToPage('/inventory_report'),
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
 
@@ -713,22 +793,30 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                           fontSize: 14,
                         ),
                       ),
-                      Text(
-                        _userData != null
-                            ? _userData!['position'] ?? 'Position'
-                            : 'Position',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                        ),
+                      Row(
+                        children: [
+                          Text(
+                            _userData != null
+                                ? _userData!['position'] ?? 'Position'
+                                : 'Position',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
+                          if (_isUserPending()) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                   ),
-                ),
-                Icon(
-                  Icons.keyboard_arrow_down,
-                  color: Colors.grey[600],
-                  size: 18,
                 ),
               ],
             ),
@@ -1208,6 +1296,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       if (result['success'] == true && result['data'] != null) {
         setState(() {
           _userData = result['data'];
+          _userStatus = result['data']['status'] ?? 'approved';
         });
       } else {
         // Fallback ke data dari SharedPreferences jika API gagal
@@ -1219,6 +1308,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         setState(() {
           if (userString != null) {
             _userData = json.decode(userString);
+            _userStatus = _userData!['status'] ?? 'approved';
 
             // Ambil profile_picture dari SharedPreferences jika ada, jika tidak fallback ke user
             if (profilePicture != null && profilePicture.isNotEmpty) {
@@ -1248,6 +1338,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       if (userString != null) {
         setState(() {
           _userData = json.decode(userString);
+          _userStatus = _userData!['status'] ?? 'approved';
         });
       }
     }
@@ -1424,5 +1515,21 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       return _userData!['user']['name'];
     }
     return 'User';
+  }
+
+  // Check if user is pending
+  bool _isUserPending() {
+    return _userStatus == 'pending';
+  }
+
+  // Navigate to appropriate dashboard based on user status
+  Future<void> _navigateToDashboard() async {
+    if (_isUserPending()) {
+      // For pending users, navigate to guest dashboard
+      await _navigateToPage('/guest_dashboard');
+    } else {
+      // For approved users, navigate to regular dashboard
+      await _navigateToPage('/dashboard');
+    }
   }
 }

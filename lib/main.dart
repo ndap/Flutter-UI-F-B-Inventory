@@ -13,7 +13,7 @@ import 'screen/dashboard/inbound_mtp/index.dart';
 import 'screen/dashboard/material_calculate/index.dart';
 import 'screen/dashboard/help/index.dart';
 import 'screen/dashboard/DirectPurchase/direct_purchase.dart';
-
+import 'screen/dashboard/guest/index.dart';
 
 void main() {
   runApp(const MyApp());
@@ -84,6 +84,7 @@ class MyApp extends StatelessWidget {
       initialRoute: '/login',
       routes: {
         '/dashboard': (context) => const DashboardPage(),
+        '/guest_dashboard': (context) => const GuestDashboardPage(),
         '/direct_purchase': (context) => const DirectPurchase(),
         '/grpo': (context) => const GRPO(),
         '/transfer_stock': (context) => const TransferStock(),
