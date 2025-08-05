@@ -160,6 +160,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       case '/help':
         activeMenuItem = 'Help';
         break;
+      case '/api_test':
+        activeMenuItem = 'API Test';
+        break;
       case '/inbound_mtp':
         activeMenuItem = 'Purchasing';
         activeSubmenuItem = 'Inbound MTP';
@@ -196,6 +199,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         '/dashboard',
         '/guest_dashboard',
         '/account_settings',
+        '/api_test',
       ];
       if (!allowedRoutes.contains(route)) {
         // Show message for restricted access
@@ -379,134 +383,112 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 260, // Slightly wider for better content display
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 5,
-            offset: const Offset(2, 0),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Logo
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 50,
-                  height: 60,
-                  child: Image.asset(
-                    'assets/logoSideBar.png',
+    return SafeArea(
+      child: Container(
+        width: 260, // Slightly wider for better content display
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.1),
+              spreadRadius: 1,
+              blurRadius: 5,
+              offset: const Offset(2, 0),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Logo
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
                     width: 50,
                     height: 60,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 80,
-                        height: 70,
-                        decoration: BoxDecoration(color: Colors.pink),
-                        child: const Icon(
-                          Icons.store,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 16),
-                const Expanded(
-                  child: Text(
-                    'Inventory',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                    child: Image.asset(
+                      'assets/logoSideBar.png',
+                      width: 50,
+                      height: 60,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 80,
+                          height: 70,
+                          decoration: BoxDecoration(color: Colors.pink),
+                          child: const Icon(
+                            Icons.store,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                        );
+                      },
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          // Store Info
-          Container(
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            decoration: BoxDecoration(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Colors.purple,
-                  radius: 20,
-                  child: const Icon(Icons.store, color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Toko',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                  const SizedBox(width: 16),
+                  const Expanded(
+                    child: Text(
+                      'Inventory',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
                       ),
-                      Text(
-                        _getOutletName(),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
 
-          // Pending Status Info (only for pending users)
-          if (_isUserPending())
+            // API Status Indicator
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(
+                children: [
+                  const Spacer(),
+                ],
+              ),
+            ),
+
+            // Store Info
             Container(
               padding: const EdgeInsets.all(12),
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.1),
+                color: Colors.grey[50],
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                border: Border.all(color: Colors.grey.shade200),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                  CircleAvatar(
+                    backgroundColor: Colors.purple,
+                    radius: 20,
+                    child: const Icon(
+                      Icons.store,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Akun Pending',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.orange,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          'Toko',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
-                        const Text(
-                          'Akses terbatas',
-                          style: TextStyle(fontSize: 11, color: Colors.orange),
+                        Text(
+                          _getOutletName(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
                         ),
                       ],
                     ),
@@ -515,313 +497,372 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               ),
             ),
 
-          // Make the menu items scrollable
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 16),
-
-                  // Menu Categories
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Text(
-                      'GENERAL',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-
-                  // Menu Items
-                  _buildMenuItem(
-                    icon: Icons.grid_view_rounded,
-                    title: 'Dashboard',
-                    isActive: _isMainMenuActive('Dashboard'),
-                    onTap: () => _navigateToDashboard(),
-                  ),
-
-                  // Show full menu only for approved users
-                  if (!_isUserPending()) ...[
-                    // Purchasing with dropdown
-                    _buildMenuItem(
-                      icon: Icons.shopping_bag_outlined,
-                      title: 'Purchasing',
-                      isActive: _isParentMenuActive('Purchasing'),
-                      hasSubmenu: true,
-                      isExpanded: isPurchasingExpanded,
-                      onTap: _togglePurchasing,
-                    ),
-
-                    // Animated Submenu items for Purchasing
-                    ClipRect(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                        height: isPurchasingExpanded ? null : 0,
-                        child: SizeTransition(
-                          sizeFactor: _purchasingAnimation,
-                          child: FadeTransition(
-                            opacity: _purchasingAnimation,
-                            child: Column(
-                              children: [
-                                _buildSubmenuItem(
-                                  title: 'Direct Purchase',
-                                  isActive: _isSubmenuActive('Direct Purchase'),
-                                  onTap: () => _navigateToPage(
-                                    '/direct_purchase',
-                                    submenuItem: 'Direct Purchase',
-                                    parentMenu: 'Purchasing',
-                                  ),
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Inbound MTP',
-                                  isActive: _isSubmenuActive('Inbound MTP'),
-                                  onTap: () => _navigateToPage(
-                                    '/inbound_mtp',
-                                    submenuItem: 'Inbound MTP',
-                                    parentMenu: 'Purchasing',
-                                  ),
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'GRPO',
-                                  isActive: _isSubmenuActive('GRPO'),
-                                  onTap: () => _navigateToPage(
-                                    '/grpo',
-                                    submenuItem: 'GRPO',
-                                    parentMenu: 'Purchasing',
-                                  ),
-                                ),
-                              ],
+            // Pending Status Info (only for pending users)
+            if (_isUserPending())
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Akun Pending',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.orange,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-
-                    // Stock Management with dropdown
-                    _buildMenuItem(
-                      icon: Icons.warehouse_outlined,
-                      title: 'Stock Management',
-                      isActive: _isParentMenuActive('Stock Management'),
-                      hasSubmenu: true,
-                      isExpanded: isStockManagementExpanded,
-                      onTap: _toggleStockManagement,
-                    ),
-
-                    // Animated Submenu items for Stock Management
-                    ClipRect(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                        height: isStockManagementExpanded ? null : 0,
-                        child: SizeTransition(
-                          sizeFactor: _stockAnimation,
-                          child: FadeTransition(
-                            opacity: _stockAnimation,
-                            child: Column(
-                              children: [
-                                _buildSubmenuItem(
-                                  title: 'Transfer Stock',
-                                  isActive: _isSubmenuActive('Transfer Stock'),
-                                  onTap: () => _navigateToPage(
-                                    '/transfer_stock',
-                                    submenuItem: 'Transfer Stock',
-                                    parentMenu: 'Stock Management',
-                                  ),
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Material Request',
-                                  isActive: _isSubmenuActive(
-                                    'Material Request',
-                                  ),
-                                  onTap: () => _navigateToPage(
-                                    '/material_request',
-                                    submenuItem: 'Material Request',
-                                    parentMenu: 'Stock Management',
-                                  ),
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Stock Opname',
-                                  isActive: _isSubmenuActive('Stock Opname'),
-                                  onTap: () => _navigateToPage(
-                                    '/stock_opname',
-                                    submenuItem: 'Stock Opname',
-                                    parentMenu: 'Stock Management',
-                                  ),
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Material Calculate',
-                                  isActive: _isSubmenuActive(
-                                    'Material Calculate',
-                                  ),
-                                  onTap: () => _navigateToPage(
-                                    '/material_calculate',
-                                    submenuItem: 'Material Calculate',
-                                    parentMenu: 'Stock Management',
-                                  ),
-                                ),
-                                _buildSubmenuItem(
-                                  title: 'Waste',
-                                  isActive: _isSubmenuActive('Waste'),
-                                  onTap: () => _navigateToPage(
-                                    '/waste',
-                                    submenuItem: 'Waste',
-                                    parentMenu: 'Stock Management',
-                                  ),
-                                ),
-                              ],
+                          const Text(
+                            'Akses terbatas',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.orange,
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ),
-
-                    _buildMenuItem(
-                      icon: Icons.analytics_outlined,
-                      title: 'Inventory Report',
-                      isActive: _isMainMenuActive('Inventory Report'),
-                      onTap: () => _navigateToPage('/inventory_report'),
                     ),
                   ],
+                ),
+              ),
 
-                  const SizedBox(height: 16),
+            // Make the menu items scrollable
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
 
-                  // Tools Category
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Text(
-                      'TOOLS',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
+                    // Menu Categories
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        'GENERAL',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
-                  ),
 
-                  _buildMenuItem(
-                    icon: Icons.manage_accounts_outlined,
-                    title: 'Account & Settings',
-                    isActive: _isMainMenuActive('Account & Settings'),
-                    onTap: () => _navigateToPage('/account_settings'),
-                  ),
+                    // Menu Items
+                    _buildMenuItem(
+                      icon: Icons.grid_view_rounded,
+                      title: 'Dashboard',
+                      isActive: _isMainMenuActive('Dashboard'),
+                      onTap: () => _navigateToDashboard(),
+                    ),
 
-                  _buildMenuItem(
-                    icon: Icons.support_outlined,
-                    title: 'Help',
-                    isActive: _isMainMenuActive('Help'),
-                    onTap: () {
-                      // Placeholder for future implementation
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Help page not implemented yet'),
+                    // Show full menu only for approved users
+                    if (!_isUserPending()) ...[
+                      // Purchasing with dropdown
+                      _buildMenuItem(
+                        icon: Icons.shopping_bag_outlined,
+                        title: 'Purchasing',
+                        isActive: _isParentMenuActive('Purchasing'),
+                        hasSubmenu: true,
+                        isExpanded: isPurchasingExpanded,
+                        onTap: _togglePurchasing,
+                      ),
+
+                      // Animated Submenu items for Purchasing
+                      ClipRect(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                          height: isPurchasingExpanded ? null : 0,
+                          child: SizeTransition(
+                            sizeFactor: _purchasingAnimation,
+                            child: FadeTransition(
+                              opacity: _purchasingAnimation,
+                              child: Column(
+                                children: [
+                                  _buildSubmenuItem(
+                                    title: 'Direct Purchase',
+                                    isActive: _isSubmenuActive(
+                                      'Direct Purchase',
+                                    ),
+                                    onTap: () => _navigateToPage(
+                                      '/direct_purchase',
+                                      submenuItem: 'Direct Purchase',
+                                      parentMenu: 'Purchasing',
+                                    ),
+                                  ),
+                                  _buildSubmenuItem(
+                                    title: 'Inbound MTP',
+                                    isActive: _isSubmenuActive('Inbound MTP'),
+                                    onTap: () => _navigateToPage(
+                                      '/inbound_mtp',
+                                      submenuItem: 'Inbound MTP',
+                                      parentMenu: 'Purchasing',
+                                    ),
+                                  ),
+                                  _buildSubmenuItem(
+                                    title: 'GRPO',
+                                    isActive: _isSubmenuActive('GRPO'),
+                                    onTap: () => _navigateToPage(
+                                      '/grpo',
+                                      submenuItem: 'GRPO',
+                                      parentMenu: 'Purchasing',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      );
-                    },
+                      ),
+
+                      // Stock Management with dropdown
+                      _buildMenuItem(
+                        icon: Icons.warehouse_outlined,
+                        title: 'Stock Management',
+                        isActive: _isParentMenuActive('Stock Management'),
+                        hasSubmenu: true,
+                        isExpanded: isStockManagementExpanded,
+                        onTap: _toggleStockManagement,
+                      ),
+
+                      // Animated Submenu items for Stock Management
+                      ClipRect(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                          height: isStockManagementExpanded ? null : 0,
+                          child: SizeTransition(
+                            sizeFactor: _stockAnimation,
+                            child: FadeTransition(
+                              opacity: _stockAnimation,
+                              child: Column(
+                                children: [
+                                  _buildSubmenuItem(
+                                    title: 'Transfer Stock',
+                                    isActive: _isSubmenuActive(
+                                      'Transfer Stock',
+                                    ),
+                                    onTap: () => _navigateToPage(
+                                      '/transfer_stock',
+                                      submenuItem: 'Transfer Stock',
+                                      parentMenu: 'Stock Management',
+                                    ),
+                                  ),
+                                  _buildSubmenuItem(
+                                    title: 'Material Request',
+                                    isActive: _isSubmenuActive(
+                                      'Material Request',
+                                    ),
+                                    onTap: () => _navigateToPage(
+                                      '/material_request',
+                                      submenuItem: 'Material Request',
+                                      parentMenu: 'Stock Management',
+                                    ),
+                                  ),
+                                  _buildSubmenuItem(
+                                    title: 'Stock Opname',
+                                    isActive: _isSubmenuActive('Stock Opname'),
+                                    onTap: () => _navigateToPage(
+                                      '/stock_opname',
+                                      submenuItem: 'Stock Opname',
+                                      parentMenu: 'Stock Management',
+                                    ),
+                                  ),
+                                  _buildSubmenuItem(
+                                    title: 'Material Calculate',
+                                    isActive: _isSubmenuActive(
+                                      'Material Calculate',
+                                    ),
+                                    onTap: () => _navigateToPage(
+                                      '/material_calculate',
+                                      submenuItem: 'Material Calculate',
+                                      parentMenu: 'Stock Management',
+                                    ),
+                                  ),
+                                  _buildSubmenuItem(
+                                    title: 'Waste',
+                                    isActive: _isSubmenuActive('Waste'),
+                                    onTap: () => _navigateToPage(
+                                      '/waste',
+                                      submenuItem: 'Waste',
+                                      parentMenu: 'Stock Management',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      _buildMenuItem(
+                        icon: Icons.analytics_outlined,
+                        title: 'Inventory Report',
+                        isActive: _isMainMenuActive('Inventory Report'),
+                        onTap: () => _navigateToPage('/inventory_report'),
+                      ),
+                    ],
+
+                    const SizedBox(height: 16),
+
+                    // Tools Category
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        'TOOLS',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+
+                    _buildMenuItem(
+                      icon: Icons.manage_accounts_outlined,
+                      title: 'Account & Settings',
+                      isActive: _isMainMenuActive('Account & Settings'),
+                      onTap: () => _navigateToPage('/account_settings'),
+                    ),
+
+                    _buildMenuItem(
+                      icon: Icons.support_outlined,
+                      title: 'Help',
+                      isActive: _isMainMenuActive('Help'),
+                      onTap: () {
+                        // Placeholder for future implementation
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Help page not implemented yet'),
+                          ),
+                        );
+                      },
+                    ),
+
+                    _buildMenuItem(
+                      icon: Icons.wifi_find_outlined,
+                      title: 'API Test',
+                      isActive: _isMainMenuActive('API Test'),
+                      onTap: () => _navigateToPage('/api_test'),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Logout button
+                    _buildMenuItem(
+                      icon: Icons.logout_outlined,
+                      title: 'Logout',
+                      isActive: false,
+                      textColor: Colors.red[600],
+                      iconColor: Colors.red[600],
+                      onTap: () {
+                        _showLogoutDialog();
+                      },
+                    ),
+
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
+
+            // User Profile - Fixed at bottom
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Theme.of(context).primaryColor,
+                    radius: 18,
+                    backgroundImage:
+                        _userData != null &&
+                            _userData!['profile_picture'] != null &&
+                            (_userData!['profile_picture'] as String).isNotEmpty
+                        ? NetworkImage(_userData!['profile_picture'])
+                        : null,
+                    child:
+                        _userData != null &&
+                            (_userData!['profile_picture'] == null ||
+                                (_userData!['profile_picture'] as String)
+                                    .isEmpty)
+                        ? Text(
+                            _getInitials(_userData!['name'] ?? ''),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          )
+                        : null,
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // Logout button
-                  _buildMenuItem(
-                    icon: Icons.logout_outlined,
-                    title: 'Logout',
-                    isActive: false,
-                    textColor: Colors.red[600],
-                    iconColor: Colors.red[600],
-                    onTap: () {
-                      _showLogoutDialog();
-                    },
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _getUserName(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Text(
+                              _userData != null
+                                  ? _userData!['position'] ?? 'Position'
+                                  : 'Position',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            if (_isUserPending()) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-
-                  const SizedBox(height: 24),
                 ],
               ),
             ),
-          ),
-
-          // User Profile - Fixed at bottom
-          Container(
-            padding: const EdgeInsets.all(16),
-            margin: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Theme.of(context).primaryColor,
-                  radius: 18,
-                  backgroundImage:
-                      _userData != null &&
-                          _userData!['profile_picture'] != null &&
-                          (_userData!['profile_picture'] as String).isNotEmpty
-                      ? NetworkImage(_userData!['profile_picture'])
-                      : null,
-                  child:
-                      _userData != null &&
-                          (_userData!['profile_picture'] == null ||
-                              (_userData!['profile_picture'] as String).isEmpty)
-                      ? Text(
-                          _getInitials(_userData!['name'] ?? ''),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        )
-                      : null,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _getUserName(),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Text(
-                            _userData != null
-                                ? _userData!['position'] ?? 'Position'
-                                : 'Position',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          if (_isUserPending()) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

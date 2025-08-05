@@ -14,6 +14,7 @@ import 'screen/dashboard/material_calculate/index.dart';
 import 'screen/dashboard/help/index.dart';
 import 'screen/dashboard/DirectPurchase/direct_purchase.dart';
 import 'screen/dashboard/guest/index.dart';
+import 'screen/api_test_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -96,6 +97,7 @@ class MyApp extends StatelessWidget {
         '/material_calculate': (context) => const MaterialCalculatePage(),
         '/inventory_report': (context) => const InventoryReportPage(),
         '/help': (context) => const HelpPage(),
+        '/api_test': (context) => const ApiTestScreen(),
       },
       onGenerateRoute: (settings) {
         return MaterialPageRoute(
