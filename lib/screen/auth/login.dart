@@ -639,50 +639,6 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
-
-        const SizedBox(height: 20),
-
-        // Demo Information
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE91E63).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE91E63).withOpacity(0.3)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: const Color(0xFFE91E63),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Demo Login',
-                    style: TextStyle(
-                      color: const Color(0xFFE91E63),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '• Username: "approved" → Full Dashboard\n• Username: "pending" → Guest Dashboard\n• Password: any value',
-                style: TextStyle(
-                  color: Colors.grey[700],
-                  fontSize: 12,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

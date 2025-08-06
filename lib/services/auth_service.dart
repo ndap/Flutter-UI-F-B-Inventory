@@ -446,26 +446,35 @@ class AuthService {
         final data = jsonDecode(response.body);
         debugPrint('Positions parsed data: $data');
 
-        if (data is Map<String, dynamic> && data.containsKey('data')) {
-          final positions = data['data'] as List;
-          final positionNames = positions
-              .map((position) => position['position_name'] as String)
-              .toList();
-          debugPrint('Extracted position names: $positionNames');
-          return positionNames;
-        } else if (data is List) {
-          // Jika response langsung berupa array
+        if (data is List) {
+          // Format: [{"position_id": 1, "position_name": "User Outlet"}, ...]
           final positionNames = data
               .map((position) => position['position_name'] as String)
               .toList();
           debugPrint('Extracted position names (direct array): $positionNames');
           return positionNames;
+        } else if (data is Map<String, dynamic> && data.containsKey('data')) {
+          // Format: {"data": [{"position_id": 1, "position_name": "User Outlet"}, ...]}
+          final positions = data['data'] as List;
+          final positionNames = positions
+              .map((position) => position['position_name'] as String)
+              .toList();
+          debugPrint('Extracted position names (from data): $positionNames');
+          return positionNames;
+        } else {
+          debugPrint('Unexpected data format: ${data.runtimeType}');
+          debugPrint('Data content: $data');
         }
+      } else {
+        debugPrint('API returned status code: ${response.statusCode}');
+        debugPrint('Response body: ${response.body}');
       }
       debugPrint('No positions data found or invalid response');
+      // Return empty array jika API tidak tersedia
       return [];
     } catch (e) {
       debugPrint('Get positions error: $e');
+      // Return empty array jika terjadi error
       return [];
     }
   }
@@ -492,25 +501,32 @@ class AuthService {
         debugPrint('Areas parsed data: $data');
 
         if (data is List) {
+          // Format: [{"area_id": "AREA-001", "area_name": "Jakarta"}, ...]
           final areaNames = data
               .map((area) => area['area_name'] as String)
               .toList();
-          debugPrint('Extracted area names: $areaNames');
+          debugPrint('Extracted area names (direct array): $areaNames');
           return areaNames;
         } else if (data is Map<String, dynamic> && data.containsKey('data')) {
-          // Jika response dalam format {data: [...]}
+          // Format: {"data": [{"area_id": "AREA-001", "area_name": "Jakarta"}, ...]}
           final areas = data['data'] as List;
           final areaNames = areas
               .map((area) => area['area_name'] as String)
               .toList();
           debugPrint('Extracted area names (from data): $areaNames');
           return areaNames;
+        } else {
+          debugPrint('Unexpected data format: ${data.runtimeType}');
         }
+      } else {
+        debugPrint('API returned status code: ${response.statusCode}');
       }
       debugPrint('No areas data found or invalid response');
+      // Return empty array jika API tidak tersedia
       return [];
     } catch (e) {
       debugPrint('Get areas error: $e');
+      // Return empty array jika terjadi error
       return [];
     }
   }
@@ -539,25 +555,32 @@ class AuthService {
         debugPrint('Store locations parsed data: $data');
 
         if (data is List) {
+          // Format: [{"store_location_id": "STL-001", "store_name": "Haus Jakarta 1"}, ...]
           final storeNames = data
               .map((store) => store['store_name'] as String)
               .toList();
-          debugPrint('Extracted store names: $storeNames');
+          debugPrint('Extracted store names (direct array): $storeNames');
           return storeNames;
         } else if (data is Map<String, dynamic> && data.containsKey('data')) {
-          // Jika response dalam format {data: [...]}
+          // Format: {"data": [{"store_location_id": "STL-001", "store_name": "Haus Jakarta 1"}, ...]}
           final stores = data['data'] as List;
           final storeNames = stores
               .map((store) => store['store_name'] as String)
               .toList();
           debugPrint('Extracted store names (from data): $storeNames');
           return storeNames;
+        } else {
+          debugPrint('Unexpected data format: ${data.runtimeType}');
         }
+      } else {
+        debugPrint('API returned status code: ${response.statusCode}');
       }
       debugPrint('No store locations data found or invalid response');
+      // Return empty array jika API tidak tersedia
       return [];
     } catch (e) {
       debugPrint('Get store locations error: $e');
+      // Return empty array jika terjadi error
       return [];
     }
   }
