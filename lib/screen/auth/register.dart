@@ -98,56 +98,29 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   // Data untuk dropdown Store Location
-  final List<String> _storeLocationOptions = [
+  List<String> _storeLocationOptions = [
     '', // Empty option
-    'Jakarta Pusat',
-    'Jakarta Utara',
-    'Jakarta Barat',
-    'Jakarta Selatan',
-    'Jakarta Timur',
-    'Bandung',
-    'Surabaya',
-    'Semarang',
-    'Yogyakarta',
-    'Malang',
-    'Medan',
-    'Palembang',
-    'Makassar',
-    'Manado',
-    'Balikpapan',
   ];
 
   // Data untuk dropdown Area
-  final List<String> _areaOptions = [
+  List<String> _areaOptions = [
     '', // Empty option
-    'Jakarta',
-    'Jawa Barat',
-    'Jawa Tengah',
-    'Jawa Timur',
-    'Yogyakarta',
-    'Sumatera Utara',
-    'Sumatera Selatan',
-    'Sulawesi Selatan',
-    'Sulawesi Utara',
-    'Kalimantan Timur',
-    'Bali',
-    'Nusa Tenggara Barat',
-    'Nusa Tenggara Timur',
-    'Papua',
-    'Maluku',
   ];
 
   // Data untuk dropdown Position
-  final List<String> _positionOptions = [
+  List<String> _positionOptions = [
     '', // Empty option
-    'User Outlet',
-    'Area Manager',
   ];
 
   // Selected values untuk dropdown
   String? _selectedStoreLocation;
   String? _selectedArea;
   String? _selectedPosition;
+
+  // Loading states untuk dropdown
+  bool _isLoadingPositions = false;
+  bool _isLoadingAreas = false;
+  bool _isLoadingStoreLocations = false;
 
   @override
   void initState() {
@@ -160,6 +133,69 @@ class _RegisterPageState extends State<RegisterPage> {
     // Add listeners untuk store location dan area
     _storeLocationController.addListener(_updateFieldStates);
     _areaController.addListener(_updateFieldStates);
+
+    // Load data from API
+    _loadDropdownData();
+  }
+
+  // Method untuk memuat data dropdown dari API
+  Future<void> _loadDropdownData() async {
+    debugPrint('Starting to load dropdown data...');
+    final authService = AuthService();
+
+    setState(() {
+      _isLoadingPositions = true;
+      _isLoadingAreas = true;
+      _isLoadingStoreLocations = true;
+    });
+
+    try {
+      // Load positions
+      debugPrint('Loading positions...');
+      final positions = await authService.getPositions();
+      debugPrint('Received positions: $positions');
+      setState(() {
+        _positionOptions = ['', ...positions];
+        _isLoadingPositions = false;
+      });
+      debugPrint('Updated _positionOptions: $_positionOptions');
+
+      // Load areas
+      debugPrint('Loading areas...');
+      final areas = await authService.getAreas();
+      debugPrint('Received areas: $areas');
+      setState(() {
+        _areaOptions = ['', ...areas];
+        _isLoadingAreas = false;
+      });
+      debugPrint('Updated _areaOptions: $_areaOptions');
+
+      // Load store locations
+      debugPrint('Loading store locations...');
+      final storeLocations = await authService.getStoreLocations();
+      debugPrint('Received store locations: $storeLocations');
+      setState(() {
+        _storeLocationOptions = ['', ...storeLocations];
+        _isLoadingStoreLocations = false;
+      });
+      debugPrint('Updated _storeLocationOptions: $_storeLocationOptions');
+    } catch (e) {
+      debugPrint('Error loading dropdown data: $e');
+      // Fallback to default data if API fails
+      setState(() {
+        _positionOptions = ['', 'User Outlet', 'Area Manager'];
+        _areaOptions = ['', 'Jakarta', 'Bandung', 'Surabaya'];
+        _storeLocationOptions = [
+          '',
+          'Haus Jakarta 1',
+          'Haus Bandung 1',
+          'Haus Surabaya 1',
+        ];
+        _isLoadingPositions = false;
+        _isLoadingAreas = false;
+        _isLoadingStoreLocations = false;
+      });
+    }
   }
 
   @override
@@ -680,81 +716,123 @@ class _RegisterPageState extends State<RegisterPage> {
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(color: Colors.grey.withOpacity(0.1)),
                       ),
-                      child: DropdownButtonFormField<String>(
-                        value: _selectedStoreLocation,
-                        decoration: InputDecoration(
-                          labelText: 'Store Location',
-                          prefixIcon: Icon(
-                            Icons.store_outlined,
-                            color: _isStoreLocationEnabled
-                                ? const Color(0xFFD23F8D)
-                                : Colors.grey[400],
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 15,
-                          ),
-                          labelStyle: TextStyle(
-                            color: _isStoreLocationEnabled
-                                ? Colors.grey[600]
-                                : Colors.grey[400],
-                          ),
-                        ),
-                        items: _storeLocationOptions.map((String option) {
-                          return DropdownMenuItem(
-                            value: option.isEmpty ? null : option,
-                            child: Text(
-                              option.isEmpty ? 'Select Store Location' : option,
-                              style: TextStyle(
-                                color: option.isEmpty
-                                    ? Colors.grey[400]
-                                    : Colors.black,
+                      child: _isLoadingStoreLocations
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 15,
                               ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: _isStoreLocationEnabled
-                            ? (value) {
-                                setState(() {
-                                  _selectedStoreLocation = value;
-                                  _storeLocationController.text = value ?? '';
-                                  // Hanya jalankan mutual exclusive logic jika position belum dipilih
-                                  if (_selectedPosition == null ||
-                                      _selectedPosition!.isEmpty) {
-                                    if (value != null && value.isNotEmpty) {
-                                      _selectedArea = null;
-                                      _areaController.clear();
-                                      _isAreaEnabled = false;
-                                    } else {
-                                      _isAreaEnabled = true;
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.store_outlined,
+                                    color: _isStoreLocationEnabled
+                                        ? const Color(0xFFD23F8D)
+                                        : Colors.grey[400],
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Loading store locations...',
+                                    style: TextStyle(
+                                      color: _isStoreLocationEnabled
+                                          ? Colors.grey[600]
+                                          : Colors.grey[400],
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Color(0xFFD23F8D),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : DropdownButtonFormField<String>(
+                              value: _selectedStoreLocation,
+                              decoration: InputDecoration(
+                                labelText: 'Store Location',
+                                prefixIcon: Icon(
+                                  Icons.store_outlined,
+                                  color: _isStoreLocationEnabled
+                                      ? const Color(0xFFD23F8D)
+                                      : Colors.grey[400],
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 15,
+                                ),
+                                labelStyle: TextStyle(
+                                  color: _isStoreLocationEnabled
+                                      ? Colors.grey[600]
+                                      : Colors.grey[400],
+                                ),
+                              ),
+                              items: _storeLocationOptions.map((String option) {
+                                return DropdownMenuItem(
+                                  value: option.isEmpty ? null : option,
+                                  child: Text(
+                                    option.isEmpty
+                                        ? 'Select Store Location'
+                                        : option,
+                                    style: TextStyle(
+                                      color: option.isEmpty
+                                          ? Colors.grey[400]
+                                          : Colors.black,
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: _isStoreLocationEnabled
+                                  ? (value) {
+                                      setState(() {
+                                        _selectedStoreLocation = value;
+                                        _storeLocationController.text =
+                                            value ?? '';
+                                        // Hanya jalankan mutual exclusive logic jika position belum dipilih
+                                        if (_selectedPosition == null ||
+                                            _selectedPosition!.isEmpty) {
+                                          if (value != null &&
+                                              value.isNotEmpty) {
+                                            _selectedArea = null;
+                                            _areaController.clear();
+                                            _isAreaEnabled = false;
+                                          } else {
+                                            _isAreaEnabled = true;
+                                          }
+                                        }
+                                      });
                                     }
+                                  : null,
+                              validator: (value) {
+                                // Jika position adalah "User Outlet", Store Location wajib diisi
+                                if (_selectedPosition == 'User Outlet') {
+                                  if (_selectedStoreLocation == null ||
+                                      _selectedStoreLocation!.isEmpty) {
+                                    return 'Please select a store location';
                                   }
-                                });
-                              }
-                            : null,
-                        validator: (value) {
-                          // Jika position adalah "User Outlet", Store Location wajib diisi
-                          if (_selectedPosition == 'User Outlet') {
-                            if (_selectedStoreLocation == null ||
-                                _selectedStoreLocation!.isEmpty) {
-                              return 'Please select a store location';
-                            }
-                          }
-                          // Jika position adalah "Area Manager", Store Location tidak wajib
-                          else if (_selectedPosition == 'Area Manager') {
-                            return null; // Tidak wajib diisi
-                          }
-                          // Jika position belum dipilih, tetap wajib (untuk backward compatibility)
-                          else {
-                            if (_selectedStoreLocation == null ||
-                                _selectedStoreLocation!.isEmpty) {
-                              return 'Please select a store location';
-                            }
-                          }
-                          return null;
-                        },
-                      ),
+                                }
+                                // Jika position adalah "Area Manager", Store Location tidak wajib
+                                else if (_selectedPosition == 'Area Manager') {
+                                  return null; // Tidak wajib diisi
+                                }
+                                // Jika position belum dipilih, tetap wajib (untuk backward compatibility)
+                                else {
+                                  if (_selectedStoreLocation == null ||
+                                      _selectedStoreLocation!.isEmpty) {
+                                    return 'Please select a store location';
+                                  }
+                                }
+                                return null;
+                              },
+                            ),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -767,81 +845,120 @@ class _RegisterPageState extends State<RegisterPage> {
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(color: Colors.grey.withOpacity(0.1)),
                       ),
-                      child: DropdownButtonFormField<String>(
-                        value: _selectedArea,
-                        decoration: InputDecoration(
-                          labelText: 'Area',
-                          prefixIcon: Icon(
-                            Icons.location_on_outlined,
-                            color: _isAreaEnabled
-                                ? const Color(0xFFD23F8D)
-                                : Colors.grey[400],
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 15,
-                          ),
-                          labelStyle: TextStyle(
-                            color: _isAreaEnabled
-                                ? Colors.grey[600]
-                                : Colors.grey[400],
-                          ),
-                        ),
-                        items: _areaOptions.map((String option) {
-                          return DropdownMenuItem(
-                            value: option.isEmpty ? null : option,
-                            child: Text(
-                              option.isEmpty ? 'Select Area' : option,
-                              style: TextStyle(
-                                color: option.isEmpty
-                                    ? Colors.grey[400]
-                                    : Colors.black,
+                      child: _isLoadingAreas
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 15,
                               ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: _isAreaEnabled
-                            ? (value) {
-                                setState(() {
-                                  _selectedArea = value;
-                                  _areaController.text = value ?? '';
-                                  // Hanya jalankan mutual exclusive logic jika position belum dipilih
-                                  if (_selectedPosition == null ||
-                                      _selectedPosition!.isEmpty) {
-                                    if (value != null && value.isNotEmpty) {
-                                      _selectedStoreLocation = null;
-                                      _storeLocationController.clear();
-                                      _isStoreLocationEnabled = false;
-                                    } else {
-                                      _isStoreLocationEnabled = true;
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.location_on_outlined,
+                                    color: _isAreaEnabled
+                                        ? const Color(0xFFD23F8D)
+                                        : Colors.grey[400],
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Loading areas...',
+                                    style: TextStyle(
+                                      color: _isAreaEnabled
+                                          ? Colors.grey[600]
+                                          : Colors.grey[400],
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Color(0xFFD23F8D),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : DropdownButtonFormField<String>(
+                              value: _selectedArea,
+                              decoration: InputDecoration(
+                                labelText: 'Area',
+                                prefixIcon: Icon(
+                                  Icons.location_on_outlined,
+                                  color: _isAreaEnabled
+                                      ? const Color(0xFFD23F8D)
+                                      : Colors.grey[400],
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 15,
+                                ),
+                                labelStyle: TextStyle(
+                                  color: _isAreaEnabled
+                                      ? Colors.grey[600]
+                                      : Colors.grey[400],
+                                ),
+                              ),
+                              items: _areaOptions.map((String option) {
+                                return DropdownMenuItem(
+                                  value: option.isEmpty ? null : option,
+                                  child: Text(
+                                    option.isEmpty ? 'Select Area' : option,
+                                    style: TextStyle(
+                                      color: option.isEmpty
+                                          ? Colors.grey[400]
+                                          : Colors.black,
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: _isAreaEnabled
+                                  ? (value) {
+                                      setState(() {
+                                        _selectedArea = value;
+                                        _areaController.text = value ?? '';
+                                        // Hanya jalankan mutual exclusive logic jika position belum dipilih
+                                        if (_selectedPosition == null ||
+                                            _selectedPosition!.isEmpty) {
+                                          if (value != null &&
+                                              value.isNotEmpty) {
+                                            _selectedStoreLocation = null;
+                                            _storeLocationController.clear();
+                                            _isStoreLocationEnabled = false;
+                                          } else {
+                                            _isStoreLocationEnabled = true;
+                                          }
+                                        }
+                                      });
                                     }
+                                  : null,
+                              validator: (value) {
+                                // Jika position adalah "Area Manager", Area wajib diisi
+                                if (_selectedPosition == 'Area Manager') {
+                                  if (_selectedArea == null ||
+                                      _selectedArea!.isEmpty) {
+                                    return 'Please select an area';
                                   }
-                                });
-                              }
-                            : null,
-                        validator: (value) {
-                          // Jika position adalah "Area Manager", Area wajib diisi
-                          if (_selectedPosition == 'Area Manager') {
-                            if (_selectedArea == null ||
-                                _selectedArea!.isEmpty) {
-                              return 'Please select an area';
-                            }
-                          }
-                          // Jika position adalah "User Outlet", Area tidak wajib
-                          else if (_selectedPosition == 'User Outlet') {
-                            return null; // Tidak wajib diisi
-                          }
-                          // Jika position belum dipilih, tetap wajib (untuk backward compatibility)
-                          else {
-                            if (_selectedArea == null ||
-                                _selectedArea!.isEmpty) {
-                              return 'Please select an area';
-                            }
-                          }
-                          return null;
-                        },
-                      ),
+                                }
+                                // Jika position adalah "User Outlet", Area tidak wajib
+                                else if (_selectedPosition == 'User Outlet') {
+                                  return null; // Tidak wajib diisi
+                                }
+                                // Jika position belum dipilih, tetap wajib (untuk backward compatibility)
+                                else {
+                                  if (_selectedArea == null ||
+                                      _selectedArea!.isEmpty) {
+                                    return 'Please select an area';
+                                  }
+                                }
+                                return null;
+                              },
+                            ),
                     ),
                   ),
                 ],
@@ -859,49 +976,83 @@ class _RegisterPageState extends State<RegisterPage> {
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(color: Colors.grey.withOpacity(0.1)),
                       ),
-                      child: DropdownButtonFormField<String>(
-                        value: _selectedPosition,
-                        decoration: InputDecoration(
-                          labelText: 'Position',
-                          prefixIcon: const Icon(
-                            Icons.work_outline,
-                            color: Color(0xFFD23F8D),
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 15,
-                          ),
-                          labelStyle: TextStyle(color: Colors.grey[600]),
-                        ),
-                        items: _positionOptions.map((String option) {
-                          return DropdownMenuItem(
-                            value: option.isEmpty ? null : option,
-                            child: Text(
-                              option.isEmpty ? 'Select Position' : option,
-                              style: TextStyle(
-                                color: option.isEmpty
-                                    ? Colors.grey[400]
-                                    : Colors.black,
+                      child: _isLoadingPositions
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 15,
                               ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.work_outline,
+                                    color: Color(0xFFD23F8D),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Loading positions...',
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Color(0xFFD23F8D),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : DropdownButtonFormField<String>(
+                              value: _selectedPosition,
+                              decoration: InputDecoration(
+                                labelText: 'Position',
+                                prefixIcon: const Icon(
+                                  Icons.work_outline,
+                                  color: Color(0xFFD23F8D),
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 15,
+                                ),
+                                labelStyle: TextStyle(color: Colors.grey[600]),
+                              ),
+                              items: _positionOptions.map((String option) {
+                                return DropdownMenuItem(
+                                  value: option.isEmpty ? null : option,
+                                  child: Text(
+                                    option.isEmpty ? 'Select Position' : option,
+                                    style: TextStyle(
+                                      color: option.isEmpty
+                                          ? Colors.grey[400]
+                                          : Colors.black,
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedPosition = value;
+                                  _positionController.text = value ?? '';
+                                  _updateFieldStatesByPosition(); // Update field states based on selected position
+                                });
+                              },
+                              validator: (value) {
+                                if (_selectedPosition == null ||
+                                    _selectedPosition!.isEmpty) {
+                                  return 'Please select a position';
+                                }
+                                return null;
+                              },
                             ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedPosition = value;
-                            _positionController.text = value ?? '';
-                            _updateFieldStatesByPosition(); // Update field states based on selected position
-                          });
-                        },
-                        validator: (value) {
-                          if (_selectedPosition == null ||
-                              _selectedPosition!.isEmpty) {
-                            return 'Please select a position';
-                          }
-                          return null;
-                        },
-                      ),
                     ),
                   ),
                 ],

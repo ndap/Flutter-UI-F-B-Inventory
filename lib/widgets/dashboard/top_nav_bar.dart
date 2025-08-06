@@ -50,28 +50,39 @@ class _TopNavBarState extends State<TopNavBar> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final userDataString = prefs.getString('user');
-      
+
       if (userDataString != null) {
         final userData = jsonDecode(userDataString);
         setState(() {
-          
           // Extract user name from different possible structures
-          if (userData['user'] != null && userData['user']['name'] != null) {
-            _globalUserName = userData['user']['name'];
+          if (userData['full_name'] != null) {
+            final name = userData['full_name'];
+            if (name is String && name.isNotEmpty) {
+              _globalUserName = name;
+            }
           } else if (userData['name'] != null) {
-            _globalUserName = userData['name'];
+            final name = userData['name'];
+            if (name is String && name.isNotEmpty) {
+              _globalUserName = name;
+            }
           }
-          
+
           // Generate initials
           if (_globalUserName != null && _globalUserName!.isNotEmpty) {
             _globalUserInitials = _generateInitials(_globalUserName!);
           }
-          
+
           // Extract profile picture URL
-          if (userData['user'] != null && userData['user']['profile_picture'] != null) {
-            _globalProfilePictureUrl = userData['user']['profile_picture'];
+          if (userData['photo_profile'] != null) {
+            final photoProfile = userData['photo_profile'];
+            if (photoProfile is String && photoProfile.isNotEmpty) {
+              _globalProfilePictureUrl = photoProfile;
+            }
           } else if (userData['profile_picture'] != null) {
-            _globalProfilePictureUrl = userData['profile_picture'];
+            final profilePicture = userData['profile_picture'];
+            if (profilePicture is String && profilePicture.isNotEmpty) {
+              _globalProfilePictureUrl = profilePicture;
+            }
           }
         });
       }
@@ -83,14 +94,14 @@ class _TopNavBarState extends State<TopNavBar> {
   String _generateInitials(String name) {
     final nameParts = name.trim().split(' ');
     String initials = '';
-    
+
     if (nameParts.isNotEmpty) {
       initials += nameParts[0][0];
       if (nameParts.length > 1) {
         initials += nameParts[nameParts.length - 1][0];
       }
     }
-    
+
     return initials.toUpperCase();
   }
 
@@ -153,7 +164,8 @@ class _TopNavBarState extends State<TopNavBar> {
               child: TextField(
                 controller: widget.searchController,
                 decoration: InputDecoration(
-                  hintText: widget.searchHint ??
+                  hintText:
+                      widget.searchHint ??
                       (widget.isMobile
                           ? 'Search anything...'
                           : 'Search transactions'),
@@ -184,7 +196,9 @@ class _TopNavBarState extends State<TopNavBar> {
           // Enhanced Notification Icon
           Container(
             decoration: BoxDecoration(
-              color: widget.isMobile ? const Color(0xFFF8FAFC) : Colors.transparent,
+              color: widget.isMobile
+                  ? const Color(0xFFF8FAFC)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Stack(
@@ -236,7 +250,9 @@ class _TopNavBarState extends State<TopNavBar> {
           if (!widget.isMobile || MediaQuery.of(context).size.width > 360)
             Container(
               decoration: BoxDecoration(
-                color: widget.isMobile ? const Color(0xFFF8FAFC) : Colors.transparent,
+                color: widget.isMobile
+                    ? const Color(0xFFF8FAFC)
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Stack(
@@ -342,16 +358,22 @@ class _TopNavBarState extends State<TopNavBar> {
     // Cek apakah ada foto profil dari userData parameter
     String? profilePicUrl;
     if (widget.userData != null) {
-      if (widget.userData!['user'] != null && widget.userData!['user']['profile_picture'] != null) {
-        profilePicUrl = widget.userData!['user']['profile_picture'];
+      if (widget.userData!['photo_profile'] != null) {
+        final photoProfile = widget.userData!['photo_profile'];
+        if (photoProfile is String && photoProfile.isNotEmpty) {
+          profilePicUrl = photoProfile;
+        }
       } else if (widget.userData!['profile_picture'] != null) {
-        profilePicUrl = widget.userData!['profile_picture'];
+        final profilePicture = widget.userData!['profile_picture'];
+        if (profilePicture is String && profilePicture.isNotEmpty) {
+          profilePicUrl = profilePicture;
+        }
       }
     }
-    
+
     // Jika tidak ada userData parameter, gunakan profilePictureUrl parameter
     profilePicUrl ??= widget.profilePictureUrl;
-    
+
     // Jika masih tidak ada, gunakan data global dari SharedPreferences
     profilePicUrl ??= _globalProfilePictureUrl;
 
@@ -384,29 +406,31 @@ class _TopNavBarState extends State<TopNavBar> {
 
   String _getRealUserName() {
     // Prioritas pertama: gunakan parameter userName yang dikirim langsung
-    if (widget.userName != null && widget.userName!.isNotEmpty && widget.userName != 'User') {
+    if (widget.userName != null &&
+        widget.userName!.isNotEmpty &&
+        widget.userName != 'User') {
       return widget.userName!;
     }
-    
+
     // Prioritas kedua: gunakan userData parameter
     if (widget.userData != null) {
       // Cek struktur data user dari userData
-      if (widget.userData!['user'] != null && widget.userData!['user']['name'] != null) {
-        final name = widget.userData!['user']['name'] as String;
-        if (name.isNotEmpty) return name;
+      if (widget.userData!['full_name'] != null) {
+        final name = widget.userData!['full_name'];
+        if (name is String && name.isNotEmpty) return name;
       }
       // Fallback ke field name langsung
       if (widget.userData!['name'] != null) {
-        final name = widget.userData!['name'] as String;
-        if (name.isNotEmpty) return name;
+        final name = widget.userData!['name'];
+        if (name is String && name.isNotEmpty) return name;
       }
     }
-    
+
     // Prioritas ketiga: gunakan data global dari SharedPreferences
     if (_globalUserName != null && _globalUserName!.isNotEmpty) {
       return _globalUserName!;
     }
-    
+
     // Fallback terakhir
     return 'User';
   }
@@ -417,17 +441,23 @@ class _TopNavBarState extends State<TopNavBar> {
       // Gunakan parameter userInitials atau global initials sebagai fallback
       return widget.userInitials ?? _globalUserInitials ?? 'U';
     }
-    
-    final nameParts = name.trim().split(' ').where((p) => p.isNotEmpty).toList();
+
+    final nameParts = name
+        .trim()
+        .split(' ')
+        .where((p) => p.isNotEmpty)
+        .toList();
     String initials = '';
-    
+
     if (nameParts.isNotEmpty) {
       initials += nameParts[0][0];
       if (nameParts.length > 1) {
         initials += nameParts[nameParts.length - 1][0];
       }
     }
-    
-    return initials.isNotEmpty ? initials.toUpperCase() : (widget.userInitials ?? _globalUserInitials ?? 'U');
+
+    return initials.isNotEmpty
+        ? initials.toUpperCase()
+        : (widget.userInitials ?? _globalUserInitials ?? 'U');
   }
 }

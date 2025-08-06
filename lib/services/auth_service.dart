@@ -2,12 +2,10 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import '../api.dart';
 
 class AuthService {
-  // Base URL for your API (dummy - no actual API calls)
-  final String baseUrl =
-      'https://dummy-api.example.com/api'; // Dummy URL - no actual API calls
-
   Future<Map<String, dynamic>> register({
     required String employeeId,
     required String name,
@@ -19,50 +17,79 @@ class AuthService {
     required String password,
     required String passwordConfirmation,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      // Validation
+      if (password != passwordConfirmation) {
+        return {
+          'success': false,
+          'message': 'Password confirmation does not match',
+        };
+      }
 
-    // Dummy validation
-    if (password != passwordConfirmation) {
-      return {
-        'success': false,
-        'message': 'Password confirmation does not match',
+      if (password.length < 6) {
+        return {
+          'success': false,
+          'message': 'Password must be at least 6 characters',
+        };
+      }
+
+      // Prepare request data
+      final requestData = {
+        'employee_id': employeeId,
+        'full_name': name,
+        'email': email,
+        'phone': phone,
+        'position': position,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
       };
+
+      // Add store_location and area based on position
+      if (position == 'User Outlet' && storeLocation.isNotEmpty) {
+        requestData['store_location'] = storeLocation;
+      } else if (position == 'Area Manager' && area.isNotEmpty) {
+        requestData['area'] = area;
+      }
+
+      // Make API request
+      final response = await http
+          .post(
+            Uri.parse('${Api.baseUrl}/register'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(const Duration(seconds: 30));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        // Registration successful
+        return {
+          'success': true,
+          'message': 'Registration successful',
+          'data': responseData,
+        };
+      } else {
+        // Registration failed
+        String errorMessage = 'Registration failed';
+        if (responseData is Map<String, dynamic>) {
+          if (responseData.containsKey('message')) {
+            errorMessage = responseData['message'];
+          } else if (responseData.containsKey('errors')) {
+            final errors = responseData['errors'] as Map<String, dynamic>;
+            errorMessage = errors.values.first.toString();
+          }
+        }
+
+        return {'success': false, 'message': errorMessage};
+      }
+    } catch (e) {
+      debugPrint('Register error: $e');
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
     }
-
-    if (password.length < 6) {
-      return {
-        'success': false,
-        'message': 'Password must be at least 6 characters',
-      };
-    }
-
-    // Dummy successful registration
-    final dummyUser = {
-      'id': 1,
-      'employee_id': employeeId,
-      'name': name,
-      'email': email,
-      'phone': phone,
-      'store_location': storeLocation,
-      'area': area,
-      'position': position,
-      'outlet_name': 'Outlet Dummy',
-      'profile_picture': null,
-    };
-
-    final dummyToken = 'dummy_token_${DateTime.now().millisecondsSinceEpoch}';
-
-    // Save to SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_token', dummyToken);
-    await prefs.setString('user', jsonEncode(dummyUser));
-
-    return {
-      'success': true,
-      'message': 'Registration successful',
-      'data': {'token': dummyToken, 'user': dummyUser},
-    };
   }
 
   Future<Map<String, dynamic>> login({
@@ -70,81 +97,71 @@ class AuthService {
     required String password,
     bool rememberMe = false,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      debugPrint('Attempting login with: $login');
 
-    // Dummy login validation
-    if (login.isEmpty || password.isEmpty) {
-      return {'success': false, 'message': 'Login and password are required'};
+      final response = await http
+          .post(
+            Uri.parse('${Api.baseUrl}/login'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({
+              'login': login,
+              'password': password,
+              'remember': rememberMe,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+
+      final responseData = jsonDecode(response.body);
+      debugPrint('Login response status: ${response.statusCode}');
+      debugPrint('Login response body: $responseData');
+
+      if (response.statusCode == 200) {
+        // Login successful
+        final user = responseData['user'];
+        final token = responseData['token'];
+        final userStatus = responseData['user_status'] ?? 'approved';
+
+        // Save to SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', token);
+        await prefs.setString('user', jsonEncode(user));
+
+        return {
+          'success': true,
+          'message': 'Login berhasil',
+          'data': {'token': token, 'user': user},
+          'user_status': userStatus,
+        };
+      } else if (response.statusCode == 403) {
+        // User exists but not approved
+        final userStatus = responseData['user_status'] ?? 'pending';
+
+        return {
+          'success': false,
+          'message':
+              responseData['message'] ??
+              'Akun Anda masih menunggu persetujuan admin.',
+          'user_status': userStatus,
+        };
+      } else {
+        // Login failed
+        String errorMessage = 'Login gagal';
+        if (responseData is Map<String, dynamic>) {
+          if (responseData.containsKey('message')) {
+            errorMessage = responseData['message'];
+          }
+        }
+
+        return {'success': false, 'message': errorMessage};
+      }
+    } catch (e) {
+      debugPrint('Login error: $e');
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
     }
-
-    // Dummy user data with different statuses based on login credentials
-    Map<String, dynamic> dummyUser;
-    String status;
-
-    // Check login credentials to determine user status
-    if (login.toLowerCase() == 'approved' || login.toLowerCase() == 'admin') {
-      status = 'approved';
-      dummyUser = {
-        'id': 1,
-        'employee_id': 'EMP001',
-        'name': 'Rusmono Nasi Goreng',
-        'email': login.contains('@') ? login : '$login@example.com',
-        'phone': '+6281234567890',
-        'store_location': 'Jakarta Pusat',
-        'area': 'Jakarta',
-        'position': 'user_outlet',
-        'outlet_name': 'Outlet Dummy',
-        'profile_picture': null,
-        'status': status,
-      };
-    } else if (login.toLowerCase() == 'pending' ||
-        login.toLowerCase() == 'guest') {
-      status = 'pending';
-      dummyUser = {
-        'id': 2,
-        'employee_id': 'EMP002',
-        'name': 'Rusmono Nasgor Guest',
-        'email': login.contains('@') ? login : '$login@example.com',
-        'phone': '+6281234567891',
-        'store_location': 'Bandung',
-        'area': 'Jawa Barat',
-        'position': 'user_outlet',
-        'outlet_name': 'Outlet Dummy',
-        'profile_picture': null,
-        'status': status,
-      };
-    } else {
-      // Default approved user for any other credentials
-      status = 'approved';
-      dummyUser = {
-        'id': 1,
-        'employee_id': 'EMP001',
-        'name': 'Rusmono Area Manager',
-        'email': login.contains('@') ? login : '$login@example.com',
-        'phone': '+6281234567890',
-        'store_location': 'Surabaya',
-        'area': 'Jawa Timur',
-        'position': 'user_outlet',
-        'outlet_name': 'Outlet Dummy',
-        'profile_picture': null,
-        'status': status,
-      };
-    }
-
-    final dummyToken = 'dummy_token_${DateTime.now().millisecondsSinceEpoch}';
-
-    // Save to SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_token', dummyToken);
-    await prefs.setString('user', jsonEncode(dummyUser));
-
-    return {
-      'success': true,
-      'message': 'Login successful',
-      'data': {'token': dummyToken, 'user': dummyUser},
-      'user_status': status, // Add status to response for routing logic
-    };
   }
 
   Future<Map<String, dynamic>> logout() async {
@@ -159,42 +176,11 @@ class AuthService {
     return {'success': true, 'message': 'Logout successful'};
   }
 
-  // Method untuk mendapatkan data user
-  Future<Map<String, dynamic>> getUser() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    final prefs = await SharedPreferences.getInstance();
-    final userJson = prefs.getString('user');
-
-    if (userJson != null) {
-      final user = jsonDecode(userJson);
-      return {
-        'success': true,
-        'message': 'User data retrieved successfully',
-        'data': user,
-      };
-    }
-
-    return {'success': false, 'message': 'No user data found'};
-  }
-
   // Check if user is logged in
   Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
     return token != null;
-  }
-
-  // Check if user should be redirected to guest dashboard
-  Future<bool> shouldRedirectToGuest() async {
-    try {
-      final status = await getUserStatus();
-      return status == 'pending';
-    } catch (e) {
-      debugPrint('Check Guest Redirect Error: $e');
-      return false;
-    }
   }
 
   // Get current user
@@ -211,20 +197,6 @@ class AuthService {
     } catch (e) {
       debugPrint('Get Current User Error: $e');
       return null;
-    }
-  }
-
-  // Get user status
-  Future<String> getUserStatus() async {
-    try {
-      final user = await getCurrentUser();
-      if (user != null) {
-        return user['status'] ?? 'approved';
-      }
-      return 'approved'; // Default status
-    } catch (e) {
-      debugPrint('Get User Status Error: $e');
-      return 'approved';
     }
   }
 
@@ -410,5 +382,183 @@ class AuthService {
     }
 
     return {'success': false, 'message': 'No profile data found'};
+  }
+
+  // Method untuk mendapatkan data user dari API
+  Future<Map<String, dynamic>> getUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
+      if (token == null) {
+        return {'success': false, 'message': 'No authentication token found'};
+      }
+
+      debugPrint('Fetching user data from API...');
+      final response = await http
+          .get(
+            Uri.parse('${Api.baseUrl}/user'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      debugPrint('Get user response status: ${response.statusCode}');
+      debugPrint('Get user response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        return {
+          'success': true,
+          'message': 'User data retrieved successfully',
+          'data': responseData,
+        };
+      } else {
+        return {'success': false, 'message': 'Failed to get user data'};
+      }
+    } catch (e) {
+      debugPrint('Get user error: $e');
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
+    }
+  }
+
+  // Method untuk mengambil data positions dari API
+  Future<List<String>> getPositions() async {
+    try {
+      debugPrint('Fetching positions from: ${Api.baseUrl}/positions');
+      final response = await http
+          .get(
+            Uri.parse('${Api.baseUrl}/positions'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      debugPrint('Positions response status: ${response.statusCode}');
+      debugPrint('Positions response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        debugPrint('Positions parsed data: $data');
+
+        if (data is Map<String, dynamic> && data.containsKey('data')) {
+          final positions = data['data'] as List;
+          final positionNames = positions
+              .map((position) => position['position_name'] as String)
+              .toList();
+          debugPrint('Extracted position names: $positionNames');
+          return positionNames;
+        } else if (data is List) {
+          // Jika response langsung berupa array
+          final positionNames = data
+              .map((position) => position['position_name'] as String)
+              .toList();
+          debugPrint('Extracted position names (direct array): $positionNames');
+          return positionNames;
+        }
+      }
+      debugPrint('No positions data found or invalid response');
+      return [];
+    } catch (e) {
+      debugPrint('Get positions error: $e');
+      return [];
+    }
+  }
+
+  // Method untuk mengambil data areas dari API
+  Future<List<String>> getAreas() async {
+    try {
+      debugPrint('Fetching areas from: ${Api.baseUrl}/areas');
+      final response = await http
+          .get(
+            Uri.parse('${Api.baseUrl}/areas'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      debugPrint('Areas response status: ${response.statusCode}');
+      debugPrint('Areas response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        debugPrint('Areas parsed data: $data');
+
+        if (data is List) {
+          final areaNames = data
+              .map((area) => area['area_name'] as String)
+              .toList();
+          debugPrint('Extracted area names: $areaNames');
+          return areaNames;
+        } else if (data is Map<String, dynamic> && data.containsKey('data')) {
+          // Jika response dalam format {data: [...]}
+          final areas = data['data'] as List;
+          final areaNames = areas
+              .map((area) => area['area_name'] as String)
+              .toList();
+          debugPrint('Extracted area names (from data): $areaNames');
+          return areaNames;
+        }
+      }
+      debugPrint('No areas data found or invalid response');
+      return [];
+    } catch (e) {
+      debugPrint('Get areas error: $e');
+      return [];
+    }
+  }
+
+  // Method untuk mengambil data store locations dari API
+  Future<List<String>> getStoreLocations() async {
+    try {
+      debugPrint(
+        'Fetching store locations from: ${Api.baseUrl}/store-locations',
+      );
+      final response = await http
+          .get(
+            Uri.parse('${Api.baseUrl}/store-locations'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      debugPrint('Store locations response status: ${response.statusCode}');
+      debugPrint('Store locations response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        debugPrint('Store locations parsed data: $data');
+
+        if (data is List) {
+          final storeNames = data
+              .map((store) => store['store_name'] as String)
+              .toList();
+          debugPrint('Extracted store names: $storeNames');
+          return storeNames;
+        } else if (data is Map<String, dynamic> && data.containsKey('data')) {
+          // Jika response dalam format {data: [...]}
+          final stores = data['data'] as List;
+          final storeNames = stores
+              .map((store) => store['store_name'] as String)
+              .toList();
+          debugPrint('Extracted store names (from data): $storeNames');
+          return storeNames;
+        }
+      }
+      debugPrint('No store locations data found or invalid response');
+      return [];
+    } catch (e) {
+      debugPrint('Get store locations error: $e');
+      return [];
+    }
   }
 }

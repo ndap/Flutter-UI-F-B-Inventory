@@ -55,7 +55,7 @@ class _LoginPageState extends State<LoginPage> {
       });
 
       if (result['success'] == true) {
-        // Check user status for routing
+        // Check user status for routing - gunakan boolean isActive
         final userStatus = result['user_status'] ?? 'approved';
 
         if (userStatus == 'approved') {

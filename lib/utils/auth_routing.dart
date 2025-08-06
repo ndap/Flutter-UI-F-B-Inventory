@@ -6,6 +6,21 @@ import '../screen/dashboard/guest/index.dart';
 class AuthRouting {
   static final AuthService _authService = AuthService();
 
+  // Helper method untuk mengecek apakah user active berdasarkan data isActive
+  static bool _isUserActiveFromData(dynamic isActive) {
+    // Handle berbagai tipe data yang mungkin dikirim dari API
+    if (isActive == null) return false;
+    if (isActive == true) return true;
+    if (isActive == 1) return true;
+    if (isActive == false) return false;
+    if (isActive == 0) return false;
+    // Jika string, cek apakah "true" atau "1"
+    if (isActive is String) {
+      return isActive.toLowerCase() == 'true' || isActive == '1';
+    }
+    return false; // Default to false/pending
+  }
+
   /// Navigate to appropriate dashboard based on user status
   static Future<void> navigateToAppropriateDashboard(
     BuildContext context,
@@ -18,10 +33,11 @@ class AuthRouting {
         return;
       }
 
-      final shouldRedirectToGuest = await _authService.shouldRedirectToGuest();
+      final user = await _authService.getCurrentUser();
+      final isActive = _isUserActiveFromData(user?['isActive']);
 
-      if (shouldRedirectToGuest) {
-        // Navigate to guest dashboard for pending users
+      if (!isActive) {
+        // Navigate to guest dashboard for inactive users
         if (context.mounted) {
           Navigator.pushReplacement(
             context,
@@ -29,7 +45,7 @@ class AuthRouting {
           );
         }
       } else {
-        // Navigate to full dashboard for approved users
+        // Navigate to full dashboard for active users
         if (context.mounted) {
           Navigator.pushReplacement(
             context,
@@ -61,9 +77,10 @@ class AuthRouting {
         );
       }
 
-      final shouldRedirectToGuest = await _authService.shouldRedirectToGuest();
+      final user = await _authService.getCurrentUser();
+      final isActive = _isUserActiveFromData(user?['isActive']);
 
-      if (shouldRedirectToGuest) {
+      if (!isActive) {
         return const GuestDashboardPage();
       } else {
         return const DashboardPage();
@@ -75,25 +92,26 @@ class AuthRouting {
     }
   }
 
-  /// Check if current user is approved
+  /// Check if current user is approved (isActive = true)
   static Future<bool> isUserApproved() async {
     try {
-      final status = await _authService.getUserStatus();
-      return status == 'approved';
+      final user = await _authService.getCurrentUser();
+      return _isUserActiveFromData(user?['isActive']);
     } catch (e) {
       print('Check User Approved Error: $e');
-      return true; // Default to approved
+      return false; // Default to not approved
     }
   }
 
-  /// Check if current user is pending
+  /// Check if current user is pending (isActive = false)
   static Future<bool> isUserPending() async {
     try {
-      final status = await _authService.getUserStatus();
-      return status == 'pending';
+      final user = await _authService.getCurrentUser();
+      final isActive = _isUserActiveFromData(user?['isActive']);
+      return !isActive; // Handle integer 1/0 dari API
     } catch (e) {
       print('Check User Pending Error: $e');
-      return false; // Default to not pending
+      return true; // Default to pending
     }
   }
 }
