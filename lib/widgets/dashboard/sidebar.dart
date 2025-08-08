@@ -153,14 +153,17 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       case '/account_settings':
         activeMenuItem = 'Account & Settings';
         break;
+      case '/admin_settings':
+        activeMenuItem = 'Admin Settings';
+        break;
+      case '/approve_user':
+        activeMenuItem = 'Admin Settings';
+        break;
       case '/inventory_report':
         activeMenuItem = 'Inventory Report';
         break;
       case '/help':
         activeMenuItem = 'Help';
-        break;
-      case '/api_test':
-        activeMenuItem = 'API Test';
         break;
       case '/inbound_mtp':
         activeMenuItem = 'Purchasing';
@@ -239,6 +242,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               break;
             case '/account_settings':
               activeMenuItem = 'Account & Settings';
+              break;
+            case '/admin_settings':
+              activeMenuItem = 'Admin Settings';
               break;
             case '/inventory_report':
               activeMenuItem = 'Inventory Report';
@@ -405,12 +411,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                   ),
                 ],
               ),
-            ),
-
-            // API Status Indicator
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Row(children: [const Spacer()]),
             ),
 
             // Store Info
@@ -655,7 +655,12 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                       isActive: _isMainMenuActive('Account & Settings'),
                       onTap: () => _navigateToPage('/account_settings'),
                     ),
-
+                    _buildMenuItem(
+                      icon: Icons.settings_outlined,
+                      title: 'Admin Settings',
+                      isActive: _isMainMenuActive('Admin Settings'),
+                      onTap: () => _navigateToPage('/admin_settings'),
+                    ),
                     _buildMenuItem(
                       icon: Icons.support_outlined,
                       title: 'Help',
@@ -669,14 +674,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                         );
                       },
                     ),
-
-                    _buildMenuItem(
-                      icon: Icons.wifi_find_outlined,
-                      title: 'API Test',
-                      isActive: _isMainMenuActive('API Test'),
-                      onTap: () => _navigateToPage('/api_test'),
-                    ),
-
                     const SizedBox(height: 16),
 
                     // Logout button

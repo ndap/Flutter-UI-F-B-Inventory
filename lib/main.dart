@@ -14,7 +14,8 @@ import 'screen/dashboard/material_calculate/index.dart';
 import 'screen/dashboard/help/index.dart';
 import 'screen/dashboard/DirectPurchase/direct_purchase.dart';
 import 'screen/dashboard/guest/index.dart';
-import 'screen/api_test_screen.dart';
+import 'screen/admin_settings/index.dart';
+import 'screen/admin_settings/approveUser/approve_user_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -93,11 +94,12 @@ class MyApp extends StatelessWidget {
         '/stock_opname': (context) => const StockOPName(),
         '/waste': (context) => const WastePage(),
         '/account_settings': (context) => const AccountSettingsPage(),
+        '/admin_settings': (context) => const AdminSettingsPage(),
+        '/approve_user': (context) => const ApproveUserPage(),
         '/inbound_mtp': (context) => const InboundMTP(),
         '/material_calculate': (context) => const MaterialCalculatePage(),
         '/inventory_report': (context) => const InventoryReportPage(),
         '/help': (context) => const HelpPage(),
-        '/api_test': (context) => const ApiTestScreen(),
       },
       onGenerateRoute: (settings) {
         return MaterialPageRoute(

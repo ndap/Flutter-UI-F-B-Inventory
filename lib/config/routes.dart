@@ -13,6 +13,10 @@ class Routes {
   static const String materialCalculate = '/stock/calculate';
   static const String waste = '/stock/waste';
 
+  // Admin routes
+  static const String adminSettings = '/admin_settings';
+  static const String approveUser = '/approve_user';
+
   // Other routes
   static const String inventoryReport = '/inventory-report';
   static const String accountSettings = '/settings';
