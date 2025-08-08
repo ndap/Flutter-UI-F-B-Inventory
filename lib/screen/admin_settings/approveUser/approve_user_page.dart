@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../utils/responsive.dart';
 import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
+import '../../../services/user_service.dart';
+import '../../../models/user.dart';
 
 class ApproveUserPage extends StatefulWidget {
   const ApproveUserPage({super.key});
@@ -11,92 +14,125 @@ class ApproveUserPage extends StatefulWidget {
   State<ApproveUserPage> createState() => _ApproveUserPageState();
 }
 
-class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProviderStateMixin {
+class _ApproveUserPageState extends State<ApproveUserPage>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   late TabController _tabController;
-  late List<Map<String, dynamic>> _pendingUsers;
-  late List<Map<String, dynamic>> _approvedUsers;
-
-  // Dummy data for users
-  final List<Map<String, dynamic>> _users = [
-    {
-      'id': 1,
-      'name': 'John Doe',
-      'email': 'john.doe@example.com',
-      'phone': '+62 812-3456-7890',
-      'position': 'Manager',
-      'outlet': 'Jakarta Pusat',
-      'status': 'pending',
-      'registeredDate': '2024-01-15',
-      'avatar': 'JD'
-    },
-    {
-      'id': 2,
-      'name': 'Jane Smith',
-      'email': 'jane.smith@example.com',
-      'phone': '+62 813-4567-8901',
-      'position': 'Cashier',
-      'outlet': 'Jakarta Selatan',
-      'status': 'approved',
-      'registeredDate': '2024-01-14',
-      'avatar': 'JS'
-    },
-    {
-      'id': 3,
-      'name': 'Ahmad Rahman',
-      'email': 'ahmad.rahman@example.com',
-      'phone': '+62 814-5678-9012',
-      'position': 'Staff',
-      'outlet': 'Bandung',
-      'status': 'pending',
-      'registeredDate': '2024-01-16',
-      'avatar': 'AR'
-    },
-    {
-      'id': 4,
-      'name': 'Siti Nurhaliza',
-      'email': 'siti.nurhaliza@example.com',
-      'phone': '+62 815-6789-0123',
-      'position': 'Supervisor',
-      'outlet': 'Surabaya',
-      'status': 'approved',
-      'registeredDate': '2024-01-13',
-      'avatar': 'SN'
-    },
-    {
-      'id': 5,
-      'name': 'Budi Santoso',
-      'email': 'budi.santoso@example.com',
-      'phone': '+62 816-7890-1234',
-      'position': 'Staff',
-      'outlet': 'Medan',
-      'status': 'pending',
-      'registeredDate': '2024-01-17',
-      'avatar': 'BS'
-    },
-  ];
+  List<Map<String, dynamic>> _pendingUsers = [];
+  List<Map<String, dynamic>> _approvedUsers = [];
+  List<User> _users = [];
+  bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _initializeUsers();
+    _checkAuthAndLoadUsers();
+  }
+
+  Future<void> _checkAuthAndLoadUsers() async {
+    // Check if user is authenticated first
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+
+    if (token == null) {
+      setState(() {
+        _errorMessage = 'Please login first to access this page';
+        _isLoading = false;
+      });
+      return;
+    }
+
+    _loadUsers();
+  }
+
+  Future<void> _loadUsers() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final result = await UserService.getAllUsers();
+
+      if (result['success']) {
+        final List<dynamic> usersData = result['data'] ?? [];
+        _users = usersData.map((userData) => User.fromJson(userData)).toList();
+        _initializeUsers();
+      } else {
+        _errorMessage = result['message'] ?? 'Failed to load users';
+      }
+    } catch (e) {
+      _errorMessage = 'Error loading users: ${e.toString()}';
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   void _initializeUsers() {
-    _pendingUsers = _users.where((user) => user['status'] == 'pending').toList();
-    _approvedUsers = _users.where((user) => user['status'] == 'approved').toList();
+    final userDisplayMaps = _users.map((user) => user.toDisplayMap()).toList();
+    _pendingUsers = userDisplayMaps
+        .where((user) => user['isActive'] == 0)
+        .toList();
+    _approvedUsers = userDisplayMaps
+        .where((user) => user['isActive'] == 1)
+        .toList();
   }
 
-  List<Map<String, dynamic>> _getFilteredUsers(List<Map<String, dynamic>> users) {
+  List<Map<String, dynamic>> _getFilteredUsers(
+    List<Map<String, dynamic>> users,
+  ) {
     if (_searchQuery.isEmpty) return users;
-    
+
     return users.where((user) {
-      return user['name'].toString().toLowerCase().contains(_searchQuery.toLowerCase()) ||
-             user['email'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
+      return user['name'].toString().toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ) ||
+          user['email'].toString().toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          );
     }).toList();
+  }
+
+  Widget _buildErrorWidget() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+          const SizedBox(height: 16),
+          Text(
+            'Error Loading Users',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _errorMessage ?? 'Unknown error occurred',
+            style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: _loadUsers,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -200,32 +236,51 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                   color: const Color(0xFF333333),
                 ),
               ),
+              const Spacer(),
+              IconButton(
+                onPressed: _isLoading ? null : _loadUsers,
+                icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                tooltip: 'Refresh',
+              ),
             ],
           ),
           const SizedBox(height: 24),
-          
+
           // Search Bar
           _buildSearchBar(isMobile),
           const SizedBox(height: 24),
-          
+
           // Stats Cards
           _buildStatsCards(isMobile),
           const SizedBox(height: 24),
-          
+
           // Tab Bar
           _buildTabBar(),
           const SizedBox(height: 16),
-          
+
           // Users Table/List
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              physics: const BouncingScrollPhysics(),
-              children: [
-                _buildUsersList(isMobile, _pendingUsers), // Pending users
-                _buildUsersList(isMobile, _approvedUsers), // Approved users
-              ],
-            ),
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage != null
+                ? _buildErrorWidget()
+                : RefreshIndicator(
+                    onRefresh: _loadUsers,
+                    child: TabBarView(
+                      controller: _tabController,
+                      physics: const BouncingScrollPhysics(),
+                      children: [
+                        _buildUsersList(
+                          isMobile,
+                          _pendingUsers,
+                        ), // Pending users
+                        _buildUsersList(
+                          isMobile,
+                          _approvedUsers,
+                        ), // Approved users
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),
@@ -277,13 +332,10 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
       child: TabBar(
         controller: _tabController,
         labelColor: const Color(0xFFE91E63),
-         unselectedLabelColor: const Color(0xFF6B7280),
-         indicatorColor: const Color(0xFFE91E63),
+        unselectedLabelColor: const Color(0xFF6B7280),
+        indicatorColor: const Color(0xFFE91E63),
         indicatorWeight: 3,
-        labelStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 16,
-        ),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
         unselectedLabelStyle: const TextStyle(
           fontWeight: FontWeight.w500,
           fontSize: 16,
@@ -298,7 +350,10 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                 const Text('Pending'),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE91E63).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
@@ -324,7 +379,10 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                 const Text('Approved'),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE91E63).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
@@ -347,9 +405,10 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
   }
 
   Widget _buildStatsCards(bool isMobile) {
-    final pendingCount = _users.where((user) => user['status'] == 'pending').length;
-    final approvedCount = _users.where((user) => user['status'] == 'approved').length;
-    
+    final pendingCount = _pendingUsers.length;
+    final approvedCount = _approvedUsers.length;
+    final totalCount = _users.length;
+
     if (isMobile) {
       return Column(
         children: [
@@ -358,9 +417,9 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
               Expanded(
                 child: _buildStatCard(
                   title: 'Total Users',
-                  value: _users.length.toString(),
+                  value: totalCount.toString(),
                   icon: Icons.people,
-                  color: const Color(0xFF3B82F6),
+                  color: Colors.pink,
                 ),
               ),
               const SizedBox(width: 12),
@@ -389,7 +448,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
           Expanded(
             child: _buildStatCard(
               title: 'Total Users',
-              value: _users.length.toString(),
+              value: totalCount.toString(),
               icon: Icons.people,
               color: const Color(0xFF3B82F6),
             ),
@@ -426,9 +485,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
     return Card(
       elevation: 2,
       shadowColor: Colors.black.withOpacity(0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -443,11 +500,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                     color: color.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Icon(
-                    icon,
-                    color: color,
-                    size: 20,
-                  ),
+                  child: Icon(icon, color: color, size: 20),
                 ),
                 const Spacer(),
                 Text(
@@ -477,15 +530,12 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
 
   Widget _buildUsersList(bool isMobile, List<Map<String, dynamic>> users) {
     final filteredUsers = _getFilteredUsers(users);
-    
+
     if (filteredUsers.isEmpty) {
       return const Center(
         child: Text(
           'No users found',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey,
-          ),
+          style: TextStyle(fontSize: 16, color: Colors.grey),
         ),
       );
     }
@@ -517,9 +567,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
     return Card(
       elevation: 2,
       shadowColor: Colors.black.withOpacity(0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       color: Colors.white,
       child: Column(
         children: [
@@ -535,12 +583,48 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
             ),
             child: const Row(
               children: [
-                Expanded(flex: 2, child: Text('User', style: TextStyle(fontWeight: FontWeight.w600))),
-                Expanded(flex: 2, child: Text('Contact', style: TextStyle(fontWeight: FontWeight.w600))),
-                Expanded(flex: 1, child: Text('Position', style: TextStyle(fontWeight: FontWeight.w600))),
-                Expanded(flex: 1, child: Text('Outlet', style: TextStyle(fontWeight: FontWeight.w600))),
-                Expanded(flex: 1, child: Text('Status', style: TextStyle(fontWeight: FontWeight.w600))),
-                Expanded(flex: 1, child: Text('Actions', style: TextStyle(fontWeight: FontWeight.w600))),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'User',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Contact',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    'Position',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    'Outlet',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    'Status',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    'Actions',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
               ],
             ),
           ),
@@ -604,35 +688,41 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
     );
   }
 
-  void _approveUser(int userId) {
-    setState(() {
-      final userIndex = _users.indexWhere((user) => user['id'] == userId);
-      if (userIndex != -1) {
-        _users[userIndex]['status'] = 'approved';
-        _initializeUsers();
-      }
-    });
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('User approved successfully'),
-        backgroundColor: Color(0xFF10B981),
+  Future<void> _approveUser(dynamic userId) async {
+    // Fungsi approve telah dihapus
+  }
+
+  void _rejectUser(dynamic userId) {
+    // Show confirmation dialog
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reject User'),
+        content: const Text(
+          'Are you sure you want to reject this user? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _performRejectUser(userId);
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFEF4444),
+            ),
+            child: const Text('Reject'),
+          ),
+        ],
       ),
     );
   }
 
-  void _rejectUser(int userId) {
-    setState(() {
-      _users.removeWhere((user) => user['id'] == userId);
-      _initializeUsers();
-    });
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('User rejected and removed'),
-        backgroundColor: Color(0xFFEF4444),
-      ),
-    );
+  void _performRejectUser(dynamic userId) {
+    // Fungsi reject telah dihapus
   }
 
   void _showUserDetail(Map<String, dynamic> user) {
@@ -647,10 +737,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
           elevation: 8,
           child: Container(
             width: MediaQuery.of(context).size.width * 0.9,
-            constraints: const BoxConstraints(
-              maxWidth: 500,
-              maxHeight: 600,
-            ),
+            constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -671,11 +758,11 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                         width: 60,
                         height: 60,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF3B82F6),
+                          color: Colors.pink,
                           borderRadius: BorderRadius.circular(30),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF3B82F6).withOpacity(0.3),
+                              color: Colors.pink.withOpacity(0.3),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -683,7 +770,11 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                         ),
                         child: Center(
                           child: Text(
-                            user['avatar'] ?? user['name'].toString().substring(0, 2).toUpperCase(),
+                            user['avatar'] ??
+                                user['name']
+                                    .toString()
+                                    .substring(0, 2)
+                                    .toUpperCase(),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 20,
@@ -720,10 +811,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                       // Close button
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(
-                          Icons.close,
-                          color: Color(0xFF6B7280),
-                        ),
+                        icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
@@ -810,17 +898,17 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                           icon: const Icon(
                             Icons.close,
                             size: 18,
-                            color: Color(0xFFEF4444),
+                            color: Colors.red,
                           ),
                           label: const Text(
                             'Reject',
                             style: TextStyle(
-                              color: Color(0xFFEF4444),
+                              color: Colors.red,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           style: TextButton.styleFrom(
-                            backgroundColor: const Color(0xFFEF4444).withOpacity(0.1),
+                            backgroundColor: Colors.red.withOpacity(0.1),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -849,7 +937,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF10B981),
+                            backgroundColor: Colors.pink,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
@@ -874,9 +962,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
                             backgroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
-                              side: const BorderSide(
-                                color: Color(0xFFE5E7EB),
-                              ),
+                              side: const BorderSide(color: Color(0xFFE5E7EB)),
                             ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 24,
@@ -915,9 +1001,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                color: Color(0xFF6B7280),
-              ),
+              style: const TextStyle(color: Color(0xFF6B7280)),
             ),
           ),
         ],
@@ -931,10 +1015,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFFE5E7EB),
-          width: 1,
-        ),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -949,14 +1030,10 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFF3B82F6).withOpacity(0.1),
+              color: Colors.pink.withOpacity(0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF3B82F6),
-              size: 20,
-            ),
+            child: Icon(icon, color: Colors.pink, size: 20),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -989,6 +1066,69 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
     );
   }
 
+  Widget _buildUniformDetailRow(
+    IconData icon,
+    String label,
+    String value,
+    Color iconColor,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: iconColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1F2937),
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStatusRow(String status) {
     Color statusColor;
     Color backgroundColor;
@@ -997,8 +1137,8 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
 
     switch (status.toLowerCase()) {
       case 'approved':
-        statusColor = const Color(0xFF10B981);
-        backgroundColor = const Color(0xFF10B981).withOpacity(0.1);
+        statusColor = Colors.pink;
+        backgroundColor = Colors.pink.withOpacity(0.1);
         statusIcon = Icons.check_circle;
         statusText = 'Approved';
         break;
@@ -1020,10 +1160,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFFE5E7EB),
-          width: 1,
-        ),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -1041,11 +1178,7 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
               color: backgroundColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              statusIcon,
-              color: statusColor,
-              size: 20,
-            ),
+            child: Icon(statusIcon, color: statusColor, size: 20),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -1092,6 +1225,133 @@ class _ApproveUserPageState extends State<ApproveUserPage> with SingleTickerProv
     );
   }
 
+  Widget _buildUniformStatusRow(String status) {
+    Color statusColor;
+    Color backgroundColor;
+    IconData statusIcon;
+    String statusText;
+    Color gradientStart;
+    Color gradientEnd;
+
+    switch (status.toLowerCase()) {
+      case 'approved':
+        statusColor = const Color(0xFF10B981);
+        backgroundColor = const Color(0xFF10B981).withOpacity(0.1);
+        statusIcon = Icons.check_circle_rounded;
+        statusText = 'Disetujui';
+        gradientStart = const Color(0xFF10B981);
+        gradientEnd = const Color(0xFF059669);
+        break;
+      case 'pending':
+        statusColor = const Color(0xFFF59E0B);
+        backgroundColor = const Color(0xFFF59E0B).withOpacity(0.1);
+        statusIcon = Icons.access_time_rounded;
+        statusText = 'Menunggu Persetujuan';
+        gradientStart = const Color(0xFFF59E0B);
+        gradientEnd = const Color(0xFFD97706);
+        break;
+      default:
+        statusColor = const Color(0xFF6B7280);
+        backgroundColor = const Color(0xFF6B7280).withOpacity(0.1);
+        statusIcon = Icons.help_outline_rounded;
+        statusText = status;
+        gradientStart = const Color(0xFF6B7280);
+        gradientEnd = const Color(0xFF4B5563);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [backgroundColor, backgroundColor.withOpacity(0.5)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: statusColor.withOpacity(0.3), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: statusColor.withOpacity(0.1),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [gradientStart, gradientEnd],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: statusColor.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(statusIcon, color: Colors.white, size: 26),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Status Akun',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6B7280),
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [gradientStart, gradientEnd],
+                    ),
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: statusColor.withOpacity(0.3),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    statusText,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -1120,9 +1380,7 @@ class _MobileUserCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 2,
       shadowColor: Colors.black.withOpacity(0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1275,9 +1533,7 @@ class _DesktopUserRow extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-            color: const Color(0xFFE5E7EB).withOpacity(0.5),
-          ),
+          bottom: BorderSide(color: const Color(0xFFE5E7EB).withOpacity(0.5)),
         ),
       ),
       child: Row(
@@ -1352,10 +1608,7 @@ class _DesktopUserRow extends StatelessWidget {
             flex: 1,
             child: Text(
               user['position'],
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF111827),
-              ),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
             ),
           ),
           // Outlet
@@ -1363,17 +1616,11 @@ class _DesktopUserRow extends StatelessWidget {
             flex: 1,
             child: Text(
               user['outlet'],
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF111827),
-              ),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
             ),
           ),
           // Status
-          Expanded(
-            flex: 1,
-            child: _StatusChip(status: user['status']),
-          ),
+          Expanded(flex: 1, child: _StatusChip(status: user['status'])),
           // Actions
           Expanded(
             flex: 1,
@@ -1381,7 +1628,10 @@ class _DesktopUserRow extends StatelessWidget {
               children: [
                 IconButton(
                   onPressed: onDetail,
-                  icon: const Icon(Icons.info_outline, color: Color(0xFF3B82F6)),
+                  icon: const Icon(
+                    Icons.info_outline,
+                    color: Color(0xFF3B82F6),
+                  ),
                   tooltip: 'Detail',
                 ),
                 if (user['status'] == 'pending') ...[
