@@ -16,6 +16,7 @@ import 'screen/dashboard/DirectPurchase/direct_purchase.dart';
 import 'screen/dashboard/guest/index.dart';
 import 'screen/admin_settings/index.dart';
 import 'screen/admin_settings/approveUser/approve_user_page.dart';
+import 'screen/admin_settings/managePosition/manage_position_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -96,6 +97,7 @@ class MyApp extends StatelessWidget {
         '/account_settings': (context) => const AccountSettingsPage(),
         '/admin_settings': (context) => const AdminSettingsPage(),
         '/approve_user': (context) => const ApproveUserPage(),
+        '/manage_position': (context) => const ManagePositionPage(),
         '/inbound_mtp': (context) => const InboundMTP(),
         '/material_calculate': (context) => const MaterialCalculatePage(),
         '/inventory_report': (context) => const InventoryReportPage(),
