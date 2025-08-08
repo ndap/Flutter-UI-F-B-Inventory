@@ -3,7 +3,6 @@ import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/top_nav_bar.dart';
 import '../../widgets/dashboard/mobile_drawer.dart';
 import '../../utils/responsive.dart';
-import 'approveUser/approve_user_page.dart';
 
 class AdminSettingsPage extends StatefulWidget {
   const AdminSettingsPage({super.key});
@@ -139,9 +138,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             ),
           ),
           
-          // Stats Section
-          _buildStatsSection(isMobile),
-          const SizedBox(height: 24),
+          // Stats Section removed
           
           // Settings Cards
           Expanded(
@@ -261,129 +258,9 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   }
 
   Widget _buildStatsSection(bool isMobile) {
-    if (isMobile) {
-      return Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  icon: Icons.people,
-                  title: 'Total Users',
-                  value: '1,234',
-                  color: const Color(0xFF3B82F6),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildStatCard(
-                  icon: Icons.pending_actions,
-                  title: 'Pending Approvals',
-                  value: '23',
-                  color: const Color(0xFFF59E0B),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _buildStatCard(
-            icon: Icons.verified_user,
-            title: 'Active Roles',
-            value: '8',
-            color: const Color(0xFF10B981),
-          ),
-        ],
-      );
-    } else {
-      return Row(
-        children: [
-          Expanded(
-            child: _buildStatCard(
-              icon: Icons.people,
-              title: 'Total Users',
-              value: '1,234',
-              color: const Color(0xFF3B82F6),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _buildStatCard(
-              icon: Icons.pending_actions,
-              title: 'Pending Approvals',
-              value: '23',
-              color: const Color(0xFFF59E0B),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _buildStatCard(
-              icon: Icons.verified_user,
-              title: 'Active Roles',
-              value: '8',
-              color: const Color(0xFF10B981),
-            ),
-          ),
-        ],
-      );
-    }
+    return const SizedBox.shrink();
   }
 
-  Widget _buildStatCard({
-    required IconData icon,
-    required String title,
-    required String value,
-    required Color color,
-  }) {
-    return Card(
-      elevation: 2,
-      shadowColor: Colors.black.withOpacity(0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
-      color: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: color,
-                    size: 20,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+
 
 }
