@@ -3,6 +3,7 @@ import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/top_nav_bar.dart';
 import '../../widgets/dashboard/mobile_drawer.dart';
 import '../../utils/responsive.dart';
+// ignore: unused_import
 import 'approveUser/approve_user_page.dart';
 
 class AdminSettingsPage extends StatefulWidget {

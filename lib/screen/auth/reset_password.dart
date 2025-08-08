@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'login.dart';
-import '../../services/auth_service.dart';
+import '../../services/password_reset_service.dart';
+import '../../models/password_reset.dart';
+import '../../utils/responsive.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   final String email;
@@ -19,13 +21,11 @@ class ResetPasswordPage extends StatefulWidget {
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController =
-      TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  final AuthService _authService = AuthService();
 
   @override
   void dispose() {
@@ -44,7 +44,23 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     });
 
     try {
-      final result = await _authService.resetPassword(
+      if (!PasswordResetService.isValidToken(widget.token)) {
+        setState(() {
+          _isLoading = false;
+        });
+        if (mounted) {
+          _showCustomAlert(
+            'Token Tidak Valid',
+            'Token yang diberikan tidak valid.',
+            Icons.error,
+            Colors.red,
+            null,
+          );
+        }
+        return;
+      }
+
+      final response = await PasswordResetService.resetPassword(
         email: widget.email,
         token: widget.token,
         password: _passwordController.text,
@@ -55,11 +71,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         _isLoading = false;
       });
 
-      if (result['success'] == true) {
+      if (response.status) {
         if (mounted) {
           _showCustomAlert(
-            'Success',
-            'Password reset successfully! You can now login with your new password.',
+            'Berhasil',
+            response.message,
             Icons.check_circle,
             Colors.green,
             () {
@@ -74,8 +90,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       } else {
         if (mounted) {
           _showCustomAlert(
-            'Reset Failed',
-            result['message'] ?? 'Failed to reset password. Please try again.',
+            'Gagal Reset Password',
+            response.message,
             Icons.error,
             Colors.red,
             null,
@@ -89,8 +105,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
       if (mounted) {
         _showCustomAlert(
-          'Connection Error',
-          'Unable to connect to server. Please check your internet connection and try again.',
+          'Kesalahan Koneksi',
+          'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
           Icons.wifi_off,
           Colors.orange,
           null,
@@ -104,7 +120,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     String message,
     IconData icon,
     Color color,
-    VoidCallback? onOk,
+    VoidCallback? onOkPressed,
   ) {
     showDialog(
       context: context,
@@ -112,124 +128,173 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       builder: (BuildContext context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
-          contentPadding: const EdgeInsets.all(24),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: color, size: 48),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF2D3748),
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey[600],
-                  height: 1.4,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD23F8D),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+          contentPadding: EdgeInsets.zero,
+          content: Container(
+            width: MediaQuery.of(context).size.width * 0.8,
+            constraints: const BoxConstraints(maxWidth: 400),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: Colors.white,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
                     ),
                   ),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    if (onOk != null) {
-                      onOk();
-                    }
-                  },
-                  child: const Text(
-                    'OK',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          icon,
+                          color: Colors.white,
+                          size: 32,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Text(
+                        message,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Color(0xFF424242),
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: onOkPressed ?? () => Navigator.of(context).pop(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFD23F8D),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'OK',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    bool isMobile = MediaQuery.of(context).size.width < 800;
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears
-      body: SafeArea(
-        child: isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
-      ),
-    );
-  }
-
   Widget _buildDesktopLayout() {
-    return Row(
+    return Stack(
       children: [
-        // Left side with logo and illustrations
-        Expanded(
-          flex: 2,
-          child: Container(
-            color: Colors.white,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo
-                Container(
-                  height: 400,
-                  width: 400,
-                  margin: const EdgeInsets.only(top: 100),
-                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+        Row(
+          children: [
+            // Left side with logo and illustrations
+            Expanded(
+              flex: 2,
+              child: Container(
+                color: Colors.white,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Logo
+                    Container(
+                      height: 400,
+                      width: 400,
+                      margin: const EdgeInsets.only(top: 100),
+                      child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+                    ),
+                    const SizedBox(height: 40),
+                    // Illustration
+                    Expanded(
+                      child: Image.asset(
+                        'assets/tanganBawah.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 40),
-                // Illustration
-                Expanded(
-                  child: Image.asset(
-                    'assets/tanganBawah.png',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomCenter,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            // Right side with form
+            Expanded(
+              flex: 3,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: Center(
+                  child: SingleChildScrollView(child: _buildForm()),
+                ),
+              ),
+            ),
+          ],
         ),
-
-        // Right side with reset password form
-        Expanded(
-          flex: 3,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: Center(
-              child: SingleChildScrollView(
-                child: _buildEnhancedResetPasswordForm(),
+        // Back button positioned at top left
+        Positioned(
+          top: 40,
+          left: 40,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.2),
+                    spreadRadius: 2,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new,
+                color: Color(0xFFD23F8D),
+                size: 20,
               ),
             ),
           ),
@@ -239,288 +304,283 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   }
 
   Widget _buildMobileLayout() {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-        child: Column(
-          children: [
-            // Back button
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.arrow_back_ios,
-                  color: Color(0xFFD23F8D),
-                  size: 24,
-                ),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFD23F8D).withOpacity(0.1),
-                  padding: const EdgeInsets.all(12),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Logo
-            Container(
-              height: 160,
-              width: 160,
-              padding: const EdgeInsets.all(16),
-              child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
-            ),
-
-            const SizedBox(height: 40),
-
-            // Reset Password Form Container
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(25),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.08),
-                    spreadRadius: 5,
-                    blurRadius: 15,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: _buildEnhancedResetPasswordForm(),
-            ),
-
-            const SizedBox(height: 40),
-
-            // Illustration placed at the very bottom
-            Image.asset(
-              'assets/tanganBawah.png',
-              height: 150,
-              fit: BoxFit.contain,
-            ),
-
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEnhancedResetPasswordForm() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Animated Welcome Text
-          TweenAnimationBuilder(
-            duration: const Duration(milliseconds: 600),
-            tween: Tween<double>(begin: 0, end: 1),
-            builder: (context, double value, child) {
-              return Opacity(
-                opacity: value,
-                child: Transform.translate(
-                  offset: Offset(0, 20 * (1 - value)),
-                  child: child,
-                ),
-              );
-            },
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Reset Password',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFD23F8D),
-                  ),
+                const SizedBox(height: 60), // Space for back button
+                // Logo
+                Container(
+                  height: 160,
+                  width: 160,
+                  padding: const EdgeInsets.all(16),
+                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Create a new secure password for your account',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
+                const SizedBox(height: 40),
+                // Form Container
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withOpacity(0.08),
+                        spreadRadius: 5,
+                        blurRadius: 15,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
+                  child: _buildForm(),
                 ),
+                const SizedBox(height: 40),
+                // Illustration
+                Image.asset(
+                  'assets/tanganBawah.png',
+                  height: 150,
+                  fit: BoxFit.contain,
+                ),
+                const SizedBox(height: 20),
               ],
             ),
           ),
-
-          const SizedBox(height: 32),
-
-          // Enhanced New Password Input Field
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: Colors.grey.withOpacity(0.1)),
-            ),
-            child: TextFormField(
-              controller: _passwordController,
-              obscureText: _obscurePassword,
-              decoration: InputDecoration(
-                labelText: 'New Password',
-                prefixIcon: const Icon(
-                  Icons.lock_outline,
-                  color: Color(0xFFD23F8D),
-                ),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                    color: Colors.grey[600],
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _obscurePassword = !_obscurePassword;
-                    });
-                  },
-                ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 15,
-                ),
-                labelStyle: TextStyle(color: Colors.grey[600]),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter a new password';
-                }
-                if (value.length < 8) {
-                  return 'Password must be at least 8 characters';
-                }
-                if (!RegExp(
-                  r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)',
-                ).hasMatch(value)) {
-                  return 'Password must contain uppercase, lowercase and number';
-                }
-                return null;
-              },
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Enhanced Confirm Password Input Field
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: Colors.grey.withOpacity(0.1)),
-            ),
-            child: TextFormField(
-              controller: _confirmPasswordController,
-              obscureText: _obscureConfirmPassword,
-              decoration: InputDecoration(
-                labelText: 'Confirm Password',
-                prefixIcon: const Icon(
-                  Icons.lock_outline,
-                  color: Color(0xFFD23F8D),
-                ),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureConfirmPassword
-                        ? Icons.visibility_off
-                        : Icons.visibility,
-                    color: Colors.grey[600],
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _obscureConfirmPassword = !_obscureConfirmPassword;
-                    });
-                  },
-                ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 15,
-                ),
-                labelStyle: TextStyle(color: Colors.grey[600]),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please confirm your password';
-                }
-                if (value != _passwordController.text) {
-                  return 'Passwords do not match';
-                }
-                return null;
-              },
-            ),
-          ),
-
-          const SizedBox(height: 30),
-
-          // Enhanced Reset Password Button
-          SizedBox(
-            width: double.infinity,
-            height: 55,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD23F8D),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                elevation: 2,
-                shadowColor: const Color(0xFFD23F8D).withOpacity(0.5),
-              ),
-              onPressed: _isLoading ? null : _resetPassword,
-              child: _isLoading
-                  ? const SizedBox(
-                      height: 24,
-                      width: 24,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Text(
-                      'Reset Password',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Back to Login Link
-          Center(
-            child: RichText(
-              text: TextSpan(
-                text: 'Remember your password? ',
-                style: TextStyle(color: Colors.grey[600], fontSize: 15),
-                children: [
-                  TextSpan(
-                    text: 'Sign In',
-                    style: const TextStyle(
-                      color: Color(0xFFD23F8D),
-                      fontWeight: FontWeight.bold,
-                    ),
-                    recognizer: TapGestureRecognizer()
-                      ..onTap = () {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(builder: (_) => const LoginPage()),
-                          (route) => false,
-                        );
-                      },
+        ),
+        // Back button positioned at top left
+        Positioned(
+          top: 40,
+          left: 24,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.2),
+                    spreadRadius: 2,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
+              child: const Icon(
+                Icons.arrow_back_ios_new,
+                color: Color(0xFFD23F8D),
+                size: 20,
+              ),
             ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildForm() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Title
+        const Text(
+          'Reset Password',
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFFD23F8D),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Create a new secure password for your account',
+          style: TextStyle(
+            fontSize: 16,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w500,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 40),
+        // Form
+        Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              // Password field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  decoration: InputDecoration(
+                    labelText: 'New Password',
+                    prefixIcon: const Icon(
+                      Icons.lock_outline,
+                      color: Color(0xFFD23F8D),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: Colors.grey[600],
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter a new password';
+                    }
+                    if (!PasswordResetService.isValidPassword(value)) {
+                      return 'Password must be at least 8 characters';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Confirm password field
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: TextFormField(
+                  controller: _confirmPasswordController,
+                  obscureText: _obscureConfirmPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Confirm Password',
+                    prefixIcon: const Icon(
+                      Icons.lock_outline,
+                      color: Color(0xFFD23F8D),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureConfirmPassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: Colors.grey[600],
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscureConfirmPassword = !_obscureConfirmPassword;
+                        });
+                      },
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please confirm your password';
+                    }
+                    if (!PasswordResetService.isPasswordConfirmed(
+                        _passwordController.text, value)) {
+                      return 'Passwords do not match';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(height: 32),
+              // Reset button
+              SizedBox(
+                width: double.infinity,
+                height: 55,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _resetPassword,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFD23F8D),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Reset Password',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Back to login
+              Center(
+                child: RichText(
+                  text: TextSpan(
+                    text: 'Remember your password? ',
+                    style: TextStyle(color: Colors.grey[600], fontSize: 15),
+                    children: [
+                      TextSpan(
+                        text: 'Sign In',
+                        style: const TextStyle(
+                          color: Color(0xFFD23F8D),
+                          fontWeight: FontWeight.bold,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(builder: (_) => const LoginPage()),
+                              (route) => false,
+                            );
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Responsive.isMobile(context)
+            ? _buildMobileLayout()
+            : _buildDesktopLayout(),
       ),
     );
   }
