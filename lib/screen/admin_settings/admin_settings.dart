@@ -173,9 +173,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     title: 'Manage Positions',
                     description: 'Set up and manage job positions',
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Manage Positions - Coming Soon!')),
-                      );
+                      Navigator.pushNamed(context, '/manage_position');
                     },
                     isMobile: isMobile,
                   ),

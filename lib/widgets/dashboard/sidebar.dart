@@ -159,6 +159,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
       case '/approve_user':
         activeMenuItem = 'Admin Settings';
         break;
+      case '/manage_position':
+        activeMenuItem = 'Admin Settings';
+        break;
       case '/inventory_report':
         activeMenuItem = 'Inventory Report';
         break;
