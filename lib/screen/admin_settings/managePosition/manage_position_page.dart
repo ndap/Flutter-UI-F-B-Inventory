@@ -4,6 +4,7 @@ import '../../../utils/responsive.dart';
 import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
+import '../../../services/position_service.dart';
 
 class ManagePositionPage extends StatefulWidget {
   const ManagePositionPage({super.key});
@@ -54,42 +55,22 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     });
 
     try {
-      // TODO: Replace with actual API call
-      await Future.delayed(const Duration(seconds: 1)); // Simulate API call
+      final result = await PositionService.getAllPositions();
       
-      // Mock data for demonstration
-      _allPositions = [
-        {
-          'id': 1,
-          'name': 'Store Manager',
-          'status': 'active',
-          'createdBy': 'Admin User',
-          'createdAt': '2024-01-15 10:30:00',
-        },
-        {
-          'id': 2,
-          'name': 'Cashier',
-          'status': 'active',
-          'createdBy': 'Admin User',
-          'createdAt': '2024-01-15 10:35:00',
-        },
-        {
-          'id': 3,
-          'name': 'Inventory Staff',
-          'status': 'active',
-          'createdBy': 'Admin User',
-          'createdAt': '2024-01-15 10:40:00',
-        },
-        {
-          'id': 4,
-          'name': 'Sales Associate',
-          'status': 'inactive',
-          'createdBy': 'Admin User',
-          'createdAt': '2024-01-10 09:20:00',
-        },
-      ];
-      
-      _initializePositions();
+      if (result['success']) {
+        final List<dynamic> positionsData = result['data'];
+        _allPositions = positionsData.map((position) => {
+          'id': position['position_id'],
+          'name': position['position_name'],
+          'isActive': position['isActive'] ?? false,
+          'createdBy': position['created_by_user'] ?? 'System',
+          'createdAt': position['created_at'] ?? '',
+        }).toList();
+        
+        _initializePositions();
+      } else {
+        _errorMessage = result['message'] ?? 'Failed to load positions';
+      }
     } catch (e) {
       _errorMessage = 'Error loading positions: ${e.toString()}';
     } finally {
@@ -101,10 +82,10 @@ class _ManagePositionPageState extends State<ManagePositionPage>
 
   void _initializePositions() {
     _activePositions = _allPositions
-        .where((position) => position['status'] == 'active')
+        .where((position) => position['isActive'] == true)
         .toList();
     _inactivePositions = _allPositions
-        .where((position) => position['status'] == 'inactive')
+        .where((position) => position['isActive'] == false)
         .toList();
   }
 
@@ -735,7 +716,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     final nameController = TextEditingController(
       text: isEdit ? position['name'] : '',
     );
-    bool isActive = isEdit ? position['status'] == 'active' : true;
+    bool isActive = isEdit ? position['isActive'] == true : true;
 
     showDialog(
       context: context,
@@ -951,15 +932,15 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                     const SizedBox(width: 12),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           if (nameController.text.trim().isNotEmpty) {
-                            _savePosition(
+                            Navigator.of(context).pop();
+                            await _savePosition(
                               name: nameController.text.trim(),
                               isActive: isActive,
                               isEdit: isEdit,
                               positionId: isEdit ? position['id'] : null,
                             );
-                            Navigator.of(context).pop();
                           }
                         },
                         style: ElevatedButton.styleFrom(
@@ -999,65 +980,217 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     );
   }
 
-  void _savePosition({
+  Future<void> _savePosition({
     required String name,
     required bool isActive,
     required bool isEdit,
     dynamic positionId,
-  }) {
-    // TODO: Implement actual save logic with API call
-    setState(() {
+  }) async {
+    try {
+      Map<String, dynamic> result;
+      
       if (isEdit) {
         // Update existing position
-        final index = _allPositions.indexWhere((p) => p['id'] == positionId);
-        if (index != -1) {
-          _allPositions[index] = {
-            ..._allPositions[index],
-            'name': name,
-            'status': isActive ? 'active' : 'inactive',
-          };
+        result = await PositionService.updatePosition(
+          positionId: positionId.toString(),
+          positionName: name,
+          isActive: isActive,
+        );
+      } else {
+        // Create new position - Note: roles array is required but we'll use empty array for now
+        result = await PositionService.createPosition(
+          positionName: name,
+          roles: [], // Empty roles array - you may want to add role selection in the dialog
+        );
+      }
+      
+      if (result['success']) {
+        // Reload positions to get updated data
+        await _loadPositions();
+        
+        if (mounted) {
+          // Show success dialog for create operation
+          if (!isEdit) {
+            _showSuccessDialog(
+              title: 'Position Created Successfully!',
+              message: 'Position "$name" has been created and is now available.',
+              icon: Icons.check_circle,
+            );
+          } else {
+            // Show snackbar for update operation
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  result['message'] ?? 'Position updated successfully',
+                ),
+                backgroundColor: const Color(0xFF10B981),
+              ),
+            );
+          }
         }
       } else {
-        // Add new position
-        final newPosition = {
-          'id': _allPositions.length + 1,
-          'name': name,
-          'status': isActive ? 'active' : 'inactive',
-          'createdBy': 'Admin User',
-          'createdAt': DateTime.now().toString().substring(0, 19),
-        };
-        _allPositions.add(newPosition);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result['message'] ?? 'Failed to save position',
+              ),
+              backgroundColor: const Color(0xFFEF4444),
+            ),
+          );
+        }
       }
-      _initializePositions();
-    });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error saving position: ${e.toString()}'),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+      }
+    }
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isEdit ? 'Position updated successfully' : 'Position added successfully',
+  void _showSuccessDialog({
+    required String title,
+    required String message,
+    required IconData icon,
+  }) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
-        backgroundColor: const Color(0xFF10B981),
+        elevation: 8,
+        child: Container(
+          width: 350,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: Colors.white,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Success Icon
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  color: const Color(0xFF10B981),
+                  size: 40,
+                ),
+              ),
+              const SizedBox(height: 24),
+              
+              // Title
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1F2937),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              
+              // Message
+              Text(
+                message,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 32),
+              
+              // OK Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 2,
+                  ),
+                  child: const Text(
+                    'OK',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  void _togglePositionStatus(Map<String, dynamic> position) {
-    // TODO: Implement actual toggle logic with API call
-    setState(() {
-      final index = _allPositions.indexWhere((p) => p['id'] == position['id']);
-      if (index != -1) {
-        _allPositions[index]['status'] = 
-            _allPositions[index]['status'] == 'active' ? 'inactive' : 'active';
-        _initializePositions();
+  Future<void> _togglePositionStatus(Map<String, dynamic> position) async {
+    try {
+      final currentStatus = position['isActive'] == true;
+      final newStatus = !currentStatus;
+      
+      final result = await PositionService.togglePositionStatus(
+        positionId: position['id'].toString(),
+        isActive: newStatus,
+      );
+      
+      if (result['success']) {
+        // Reload positions to get updated data
+        await _loadPositions();
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Position ${newStatus ? "activated" : "deactivated"} successfully',
+              ),
+              backgroundColor: const Color(0xFF10B981),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result['message'] ?? 'Failed to update position status',
+              ),
+              backgroundColor: const Color(0xFFEF4444),
+            ),
+          );
+        }
       }
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Position status updated successfully'),
-        backgroundColor: Color(0xFF10B981),
-      ),
-    );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error updating position status: ${e.toString()}'),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+      }
+    }
   }
 
 
@@ -1133,7 +1266,7 @@ class _MobilePositionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _buildStatusChip(position['status']),
+                _buildStatusChip(position['isActive'] == true ? 'active' : 'inactive'),
               ],
             ),
             const SizedBox(height: 12),
@@ -1166,12 +1299,12 @@ class _MobilePositionCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onToggleStatus,
                   icon: Icon(
-                    position['status'] == 'active' ? Icons.toggle_on : Icons.toggle_off,
-                    size: 16,
-                  ),
-                  label: Text(position['status'] == 'active' ? 'Deactivate' : 'Activate'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: position['status'] == 'active' 
+                  position['isActive'] == true ? Icons.toggle_on : Icons.toggle_off,
+                  size: 16,
+                ),
+                label: Text(position['isActive'] == true ? 'Deactivate' : 'Activate'),
+                style: TextButton.styleFrom(
+                  foregroundColor: position['isActive'] == true 
                         ? const Color(0xFFEF4444) 
                         : const Color(0xFF10B981),
                   ),
@@ -1273,7 +1406,7 @@ class _DesktopPositionRow extends StatelessWidget {
           ),
           Expanded(
             flex: 2,
-            child: _buildStatusChip(position['status']),
+            child: _buildStatusChip(position['isActive'] == true ? 'active' : 'inactive'),
           ),
           Expanded(
             flex: 3,
@@ -1308,13 +1441,13 @@ class _DesktopPositionRow extends StatelessWidget {
                   child: IconButton(
                     onPressed: onToggleStatus,
                     icon: Icon(
-                      position['status'] == 'active' ? Icons.toggle_on : Icons.toggle_off,
+                      position['isActive'] == true ? Icons.toggle_on : Icons.toggle_off,
                       size: 16,
                     ),
-                    color: position['status'] == 'active' 
+                    color: position['isActive'] == true 
                         ? const Color(0xFFEF4444) 
                         : const Color(0xFF10B981),
-                    tooltip: position['status'] == 'active' ? 'Deactivate' : 'Activate',
+                    tooltip: position['isActive'] == true ? 'Deactivate' : 'Activate',
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(
                       minWidth: 32,
