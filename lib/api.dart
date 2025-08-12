@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 class Api {
+  
   static const String baseUrl = 'http://192.168.1.29:8000/api';
 
   static Map<String, String> getAuthHeaders(String token) {
