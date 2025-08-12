@@ -57,7 +57,6 @@ class UserService {
     String? positionId,
     String? storeLocationId,
     String? areaId,
-    File? profileImage,
   }) async {
     try {
       final token = await _getAuthToken();
@@ -76,22 +75,23 @@ class UserService {
       });
 
       // Add text fields
-      if (fullName != null) request.fields['full_name'] = fullName;
-      if (email != null) request.fields['email'] = email;
-      if (phone != null) request.fields['phone'] = phone;
-      if (positionId != null) request.fields['position_id'] = positionId;
-      if (storeLocationId != null)
+      if (fullName != null) {
+        request.fields['full_name'] = fullName;
+      }
+      if (email != null) {
+        request.fields['email'] = email;
+      }
+      if (phone != null) {
+        request.fields['phone'] = phone;
+      }
+      if (positionId != null) {
+        request.fields['position_id'] = positionId;
+      }
+      if (storeLocationId != null) {
         request.fields['store_location_id'] = storeLocationId;
-      if (areaId != null) request.fields['area_id'] = areaId;
-
-      // Add profile image if provided
-      if (profileImage != null) {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'photo_profile',
-            profileImage.path,
-          ),
-        );
+      }
+      if (areaId != null) {
+        request.fields['area_id'] = areaId;
       }
 
       final streamedResponse = await request.send();
@@ -247,16 +247,5 @@ class UserService {
         'message': 'Network error: ${e.toString()}',
       };
     }
-  }
-
-  // Utilitas dari dafa: Membangun URL gambar profil
-  static String? getProfileImageUrl(String? photoProfile) {
-    if (photoProfile == null || photoProfile.isEmpty) return null;
-
-    // Jika sudah full URL
-    if (photoProfile.startsWith('http')) return photoProfile;
-
-    // Jika hanya path, gabungkan dengan base URL
-    return '${Api.baseUrl}/storage/$photoProfile';
   }
 }

@@ -1216,16 +1216,10 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
 
   Future<bool> _logoutUser() async {
     try {
-      final authService = AuthService();
-      final result = await authService.logout();
-
-      if (result['success'] == true) {
-        return true;
-      } else {
-        return false;
-      }
+      await AuthService.logout();
+      return true; // Logout successful
     } catch (e) {
-      return false;
+      return false; // Logout failed
     }
   }
 

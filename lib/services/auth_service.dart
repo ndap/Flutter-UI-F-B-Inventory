@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../api.dart';
+import 'user_service.dart';
 
 class AuthService {
   Future<Map<String, dynamic>> register({
@@ -164,22 +165,29 @@ class AuthService {
     }
   }
 
-  Future<Map<String, dynamic>> logout() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    // Remove from SharedPreferences
+  // Helper untuk mendapatkan token dari SharedPreferences
+  static Future<String?> _getAuthToken() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('auth_token');
-    await prefs.remove('user');
-
-    return {'success': true, 'message': 'Logout successful'};
+    return prefs.getString('auth_token');
   }
 
-  // Check if user is logged in
-  Future<bool> isLoggedIn() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
+  // Method untuk logout dan clear semua data
+  static Future<void> logout() async {
+    try {
+      // Clear auth token dari local storage
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('auth_token');
+      await prefs.remove('user');
+      
+    } catch (e) {
+      // Ignore errors during logout
+      debugPrint('Error during logout: $e');
+    }
+  }
+
+  // Method untuk check apakah user sudah login
+  static Future<bool> isLoggedIn() async {
+    final token = await _getAuthToken();
     return token != null;
   }
 

@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/sidebar.dart';
@@ -20,8 +20,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   final TextEditingController _employeeIdController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
-  File? _imageFile;
-  final ImagePicker _picker = ImagePicker();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   bool _isSaving = false;
@@ -31,10 +29,14 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   // Data untuk dropdown dari backend
   List<Map<String, dynamic>> _outletOptions = [];
   List<Map<String, dynamic>> _positionOptions = [];
-  List<Map<String, dynamic>> _areaOptions = [];
   String? _selectedOutletId;
   String? _selectedPositionId;
   String? _selectedAreaId;
+
+  // Image picker variables
+  File? _selectedImage;
+  String? _imageUrl;
+  final ImagePicker _imagePicker = ImagePicker();
 
   @override
   void initState() {
@@ -69,14 +71,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         _outletOptions = List<Map<String, dynamic>>.from(storeLocationsResult['data']);
       });
     }
-
-    // Load areas
-    final areasResult = await DropdownService.getAreas();
-    if (areasResult['success']) {
-      setState(() {
-        _areaOptions = List<Map<String, dynamic>>.from(areasResult['data']);
-      });
-    }
   }
 
   Future<void> _loadUserData() async {
@@ -85,98 +79,144 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       final userData = result['data'];
       setState(() {
         _userData = userData;
-        _fullNameController.text = userData['full_name'] ?? '';
-        _employeeIdController.text = userData['employee_id'] ?? '';
-        _emailController.text = userData['email'] ?? '';
-        _phoneController.text = userData['phone'] ?? '';
+        _fullNameController.text = userData['full_name']?.toString() ?? '';
+        _employeeIdController.text = userData['employee_id']?.toString() ?? '';
+        _emailController.text = userData['email']?.toString() ?? '';
+        _phoneController.text = userData['phone']?.toString() ?? '';
         
-        // Perbaiki: gunakan _selectedOutletId dan _selectedPositionId
         _selectedOutletId = userData['store_location']?['store_location_id']?.toString();
         _selectedPositionId = userData['position']?['position_id']?.toString();
         _selectedAreaId = userData['area']?['area_id']?.toString();
+        
+        // Load existing profile image if available
+        _imageUrl = userData['profile_image']?.toString();
       });
     }
   }
 
-  void _showImageSourceActionSheet() {
+  Future<void> _pickImageFromGallery() async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+        Navigator.pop(context); // Close modal
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error picking image: $e')),
+      );
+    }
+  }
+
+  Future<void> _takePhotoWithCamera() async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+        Navigator.pop(context); // Close modal
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error taking photo: $e')),
+      );
+    }
+  }
+
+  void _showImagePickerModal() {
     showModalBottomSheet(
       context: context,
+      backgroundColor: Colors.transparent,
       builder: (BuildContext context) {
-        return SafeArea(
-          child: Wrap(
-            children: <Widget>[
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Choose Profile Picture',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF333333),
+                ),
+              ),
+              const SizedBox(height: 20),
               ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text('Choose from Gallery'),
-                onTap: () {
-                  _getImage(ImageSource.gallery);
-                  Navigator.pop(context);
-                },
+                leading: const Icon(
+                  Icons.photo_library,
+                  color: Color(0xFFC73480),
+                  size: 28,
+                ),
+                title: const Text(
+                  'Choose from Gallery',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Select image from your device',
+                  style: TextStyle(fontSize: 14),
+                ),
+                onTap: _pickImageFromGallery,
               ),
               ListTile(
-                leading: const Icon(Icons.photo_camera),
-                title: const Text('Take a Photo'),
-                onTap: () {
-                  _getImage(ImageSource.camera);
-                  Navigator.pop(context);
-                },
+                leading: const Icon(
+                  Icons.camera_alt,
+                  color: Color(0xFFC73480),
+                  size: 28,
+                ),
+                title: const Text(
+                  'Take Photo',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Use your camera to take a photo',
+                  style: TextStyle(fontSize: 14),
+                ),
+                onTap: _takePhotoWithCamera,
               ),
+              const SizedBox(height: 20),
             ],
           ),
         );
       },
     );
-  }
-
-  Future<void> _getImage(ImageSource source) async {
-    final pickedFile = await _picker.pickImage(source: source);
-    if (pickedFile != null) {
-      setState(() {
-        _imageFile = File(pickedFile.path);
-      });
-      _uploadProfilePicture();
-    }
-  }
-
-  Future<void> _uploadProfilePicture() async {
-    if (_imageFile == null) return;
-
-    setState(() => _isSaving = true);
-
-    final result = await UserService.updateProfile(
-      profileImage: _imageFile,
-    );
-
-    if (result['success']) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile picture updated successfully')),
-      );
-      // Reload user data to get updated profile
-      await _loadUserData();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to update profile picture')),
-      );
-    }
-
-    setState(() => _isSaving = false);
-  }
-
-  ImageProvider? _getProfileImage() {
-    // First check if there's a local file selected
-    if (_imageFile != null) {
-      return FileImage(_imageFile!);
-    }
-    
-    // Then check if user has a profile image from server
-    if (_userData != null && _userData!['photo_profile'] != null) {
-      final imageUrl = UserService.getProfileImageUrl(_userData!['photo_profile']);
-      if (imageUrl != null) {
-        return NetworkImage(imageUrl);
-      }
-    }
-    
-    return null;
   }
 
   Future<void> _updateProfile() async {
@@ -190,6 +230,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       positionId: _selectedPositionId,
       storeLocationId: _selectedOutletId,
       areaId: _selectedAreaId,
+      profileImage: _selectedImage, // Add this parameter
     );
 
     if (result['success']) {
@@ -243,35 +284,54 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           const SizedBox(height: 24),
           Row(
             children: [
-              GestureDetector(
-                onTap: _showImageSourceActionSheet,
-                child: CircleAvatar(
-                  radius: isMobile ? 40 : 50,
-                  backgroundColor: const Color(0xFFC73480),
-                  backgroundImage: _getProfileImage(),
-                  child: _getProfileImage() == null
-                      ? Text(
-                          _getInitials(),
-                          style: TextStyle(
-                            fontSize: isMobile ? 24 : 30,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )
-                      : null,
-                ),
+              Stack(
+                children: [
+                  CircleAvatar(
+                    radius: isMobile ? 40 : 50,
+                    backgroundColor: const Color(0xFFC73480),
+                    backgroundImage: _selectedImage != null
+                        ? FileImage(_selectedImage!)
+                        : (_imageUrl != null ? NetworkImage(_imageUrl!) as ImageProvider : null),
+                    child: _selectedImage == null && _imageUrl == null
+                        ? Text(
+                            _getAvatarCircle(),
+                            style: TextStyle(
+                              fontSize: isMobile ? 24 : 30,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
+                        : null,
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: _showImagePickerModal,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFC73480),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(width: 16),
-              TextButton.icon(
-                onPressed: _showImageSourceActionSheet,
-                icon: const Icon(Icons.edit, size: 16),
-                label: const Text('Change Picture'),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFC73480),
-                  side: const BorderSide(color: Color(0xFFC73480)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+              Text(
+                'Profile Picture',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontStyle: FontStyle.italic,
                 ),
               ),
             ],
@@ -420,9 +480,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Widget _buildDropdownFieldOutlet() {
-    // Disable untuk semua user
-    bool isDisabled = true;
-    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -437,7 +494,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: _selectedOutletId,
-          icon: const SizedBox.shrink(), // Hapus icon dropdown sepenuhnya
+          icon: const SizedBox.shrink(),
           items: _outletOptions
               .map(
                 (outlet) => DropdownMenuItem<String>(
@@ -446,7 +503,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 ),
               )
               .toList(),
-          onChanged: isDisabled ? null : (val) => setState(() => _selectedOutletId = val), // Disable untuk semua user
+          onChanged: null,
           decoration: InputDecoration(
             hintText: 'Outlet cannot be changed',
             hintStyle: TextStyle(
@@ -460,7 +517,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: isDisabled ? Colors.grey[400]! : Colors.grey[300]!), // Ubah warna border jika disabled
+              borderSide: BorderSide(color: Colors.grey[400]!),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -470,8 +527,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               vertical: 16.0,
               horizontal: 20.0,
             ),
-            filled: isDisabled, // Tambahkan background abu-abu jika disabled
-            fillColor: isDisabled ? Colors.grey[100] : null,
+            filled: true,
+            fillColor: Colors.grey[100],
           ),
         ),
       ],
@@ -479,9 +536,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Widget _buildDropdownFieldPosition() {
-    // Disable untuk semua user
-    bool isDisabled = true;
-    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -496,7 +550,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: _selectedPositionId,
-          icon: const SizedBox.shrink(), // Hapus icon dropdown sepenuhnya
+          icon: const SizedBox.shrink(),
           items: _positionOptions
               .map(
                 (position) => DropdownMenuItem<String>(
@@ -505,7 +559,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 ),
               )
               .toList(),
-          onChanged: isDisabled ? null : (val) => setState(() => _selectedPositionId = val), // Disable untuk semua user
+          onChanged: null,
           decoration: InputDecoration(
             hintText: 'Position cannot be changed',
             hintStyle: TextStyle(
@@ -519,7 +573,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: isDisabled ? Colors.grey[400]! : Colors.grey[300]!), // Ubah warna border jika disabled
+              borderSide: BorderSide(color: Colors.grey[400]!),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -529,15 +583,15 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               vertical: 16.0,
               horizontal: 20.0,
             ),
-            filled: isDisabled, // Tambahkan background abu-abu jika disabled
-            fillColor: isDisabled ? Colors.grey[100] : null,
+            filled: true,
+            fillColor: Colors.grey[100],
           ),
         ),
       ],
     );
   }
 
-  String _getInitials() {
+  String _getAvatarCircle() {
     if (_fullNameController.text.trim().isEmpty) {
       return 'U';
     }
@@ -594,7 +648,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             userName: _fullNameController.text.isNotEmpty
                 ? _fullNameController.text
                 : 'John Doe',
-            userInitials: _getInitials(),
+            userInitials: _getAvatarCircle(),
           ),
           Expanded(child: _buildAccountContent(true, false)),
         ],
@@ -614,7 +668,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             userName: _fullNameController.text.isNotEmpty
                 ? _fullNameController.text
                 : 'John Doe',
-            userInitials: _getInitials(),
+            userInitials: _getAvatarCircle(),
           ),
           Expanded(child: _buildAccountContent(false, true)),
         ],
@@ -638,7 +692,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                   userName: _fullNameController.text.isNotEmpty
                       ? _fullNameController.text
                       : 'John Doe',
-                  userInitials: _getInitials(),
+                  userInitials: _getAvatarCircle(),
                 ),
                 Expanded(child: _buildAccountContent(false, false)),
               ],
@@ -673,7 +727,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 children: [
                   _buildProfileInformationCard(isMobile, isTablet),
                   const SizedBox(height: 24),
-                  // ...password card, etc...
                 ],
               ),
             ),
