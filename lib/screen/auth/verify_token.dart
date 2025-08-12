@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'forgot_password.dart';
 import 'reset_password.dart';
 import '../../services/password_reset_service.dart';
+import '../../models/password_reset.dart'; // PASTIKAN IMPORT INI ADA
 import '../../utils/responsive.dart';
 
 class VerifyTokenPage extends StatefulWidget {
@@ -20,6 +21,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
   final _tokenController = TextEditingController();
   bool _isLoading = false;
   bool _isTokenValid = false;
+  bool _isResending = false; // Tambahan untuk loading state resend
 
   @override
   void initState() {
@@ -46,6 +48,53 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
     });
   }
 
+  // Tambahan fungsi untuk resend token
+  Future<void> _resendToken() async {
+    setState(() {
+      _isResending = true;
+    });
+
+    try {
+      final response = await PasswordResetService.forgotPassword(
+        email: widget.email,
+      );
+
+      setState(() {
+        _isResending = false;
+      });
+
+      if (response.status) {
+        if (mounted) {
+          _showCustomAlert(
+            title: 'Kode Terkirim',
+            message: 'Kode verifikasi baru telah dikirim ke email Anda.',
+            isError: false,
+          );
+        }
+      } else {
+        if (mounted) {
+          _showCustomAlert(
+            title: 'Gagal Mengirim',
+            message: response.message,
+            isError: true,
+          );
+        }
+      }
+    } catch (e) {
+      setState(() {
+        _isResending = false;
+      });
+
+      if (mounted) {
+        _showCustomAlert(
+          title: 'Kesalahan Koneksi',
+          message: 'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
+          isError: true,
+        );
+      }
+    }
+  }
+
   Future<void> _verifyToken() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -58,43 +107,45 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
     });
 
     try {
-      if (!PasswordResetService.isValidToken(_tokenController.text)) {
-        setState(() {
-          _isLoading = false;
-        });
-        if (mounted) {
-          _showCustomAlert(
-            title: 'Token Tidak Valid',
-            message: 'Token yang dimasukkan tidak valid. Pastikan Anda memasukkan 6 digit angka yang benar.',
-            isError: true,
-          );
-        }
-        return;
-      }
+      // Validasi dengan backend
+      final response = await PasswordResetService.verifyToken(
+        email: widget.email,
+        token: _tokenController.text,
+      );
 
       setState(() {
         _isLoading = false;
       });
 
-      HapticFeedback.heavyImpact();
-      if (mounted) {
-        _showCustomAlert(
-          title: 'Token Valid',
-          message: 'Kode verifikasi Anda valid. Silakan buat kata sandi baru.',
-          isError: false,
-          onOkPressed: () {
-            Navigator.of(context).pop();
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ResetPasswordPage(
-                  email: widget.email,
-                  token: _tokenController.text,
+      if (response.status) {
+        HapticFeedback.heavyImpact();
+        if (mounted) {
+          _showCustomAlert(
+            title: 'Token Valid',
+            message: 'Kode verifikasi Anda valid. Silakan buat kata sandi baru.',
+            isError: false,
+            onOkPressed: () {
+              Navigator.of(context).pop();
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ResetPasswordPage(
+                    email: widget.email,
+                    token: _tokenController.text,
+                  ),
                 ),
-              ),
-            );
-          },
-        );
+              );
+            },
+          );
+        }
+      } else {
+        if (mounted) {
+          _showCustomAlert(
+            title: 'Token Tidak Valid',
+            message: response.message,
+            isError: true,
+          );
+        }
       }
     } catch (e) {
       setState(() {
@@ -504,7 +555,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              // Resend code
+              // Resend code - DIPERBAIKI
               Center(
                 child: RichText(
                   text: TextSpan(
@@ -512,20 +563,17 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                     style: TextStyle(color: Colors.grey[600], fontSize: 15),
                     children: [
                       TextSpan(
-                        text: 'Resend',
-                        style: const TextStyle(
-                          color: Color(0xFFD23F8D),
+                        text: _isResending ? 'Sending...' : 'Resend',
+                        style: TextStyle(
+                          color: _isResending 
+                              ? Colors.grey[400] 
+                              : const Color(0xFFD23F8D),
                           fontWeight: FontWeight.bold,
                         ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ForgotPasswordPage(),
-                              ),
-                            );
-                          },
+                        recognizer: _isResending 
+                            ? null 
+                            : (TapGestureRecognizer()
+                                ..onTap = _resendToken),
                       ),
                     ],
                   ),
