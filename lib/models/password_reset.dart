@@ -58,3 +58,20 @@ class ResetPasswordResponse {
     );
   }
 }
+
+class VerifyTokenResponse {
+  final bool status;
+  final String message;
+
+  VerifyTokenResponse({
+    required this.status,
+    required this.message,
+  });
+
+  factory VerifyTokenResponse.fromJson(Map<String, dynamic> json) {
+    return VerifyTokenResponse(
+      status: json['status'] ?? false,
+      message: json['message'] ?? '',
+    );
+  }
+}

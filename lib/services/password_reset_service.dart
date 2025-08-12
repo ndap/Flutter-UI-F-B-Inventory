@@ -122,4 +122,59 @@ class PasswordResetService {
   static bool isPasswordConfirmed(String password, String confirmation) {
     return password == confirmation;
   }
+
+  // Method untuk verify token dengan backend
+  static Future<VerifyTokenResponse> verifyToken({
+    required String email,
+    required String token,
+  }) async {
+    try {
+      final request = {
+        'email': email,
+        'token': token,
+      };
+  
+      final response = await http.post(
+        Uri.parse('${Api.baseUrl}/verify-token'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(request),
+      );
+  
+      print('Verify Token Response Status: ${response.statusCode}');
+      print('Verify Token Response Body: ${response.body}');
+  
+      final responseData = jsonDecode(response.body);
+  
+      if (response.statusCode == 200) {
+        return VerifyTokenResponse(
+          status: responseData['status'] ?? false,
+          message: responseData['message'] ?? 'Token verified successfully',
+        );
+      } else if (response.statusCode == 422) {
+        return VerifyTokenResponse(
+          status: false,
+          message: responseData['message'] ?? 'Validation error',
+        );
+      } else if (response.statusCode == 400) {
+        return VerifyTokenResponse(
+          status: false,
+          message: responseData['message'] ?? 'Invalid or expired token',
+        );
+      } else {
+        return VerifyTokenResponse(
+          status: false,
+          message: responseData['message'] ?? 'Terjadi kesalahan saat verifikasi token',
+        );
+      }
+    } catch (e) {
+      print('Verify Token Error: $e');
+      return VerifyTokenResponse(
+        status: false,
+        message: 'Terjadi kesalahan koneksi. Silakan coba lagi.',
+      );
+    }
+  }
 }

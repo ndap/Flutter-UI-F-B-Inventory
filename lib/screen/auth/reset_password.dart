@@ -21,8 +21,8 @@ class ResetPasswordPage extends StatefulWidget {
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final _formKey = GlobalKey<FormState>();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
+  final _passwordController = TextEditingController(); // Kosong, tidak ada initial value
+  final _confirmPasswordController = TextEditingController(); // Kosong, tidak ada initial value
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -419,10 +419,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   border: Border.all(color: Colors.grey.withOpacity(0.1)),
                 ),
                 child: TextFormField(
-                  controller: _passwordController,
+                  controller: _passwordController, // Tidak ada initialValue atau text yang di-set
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'New Password',
+                    labelText: 'New Password', // Hanya label, tidak ada value
                     prefixIcon: const Icon(
                       Icons.lock_outline,
                       color: Color(0xFFD23F8D),
@@ -466,10 +466,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   border: Border.all(color: Colors.grey.withOpacity(0.1)),
                 ),
                 child: TextFormField(
-                  controller: _confirmPasswordController,
+                  controller: _confirmPasswordController, // Tidak ada initialValue atau text yang di-set
                   obscureText: _obscureConfirmPassword,
                   decoration: InputDecoration(
-                    labelText: 'Confirm Password',
+                    labelText: 'Confirm Password', // Hanya label, tidak ada value
                     prefixIcon: const Icon(
                       Icons.lock_outline,
                       color: Color(0xFFD23F8D),

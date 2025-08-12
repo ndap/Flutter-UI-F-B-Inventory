@@ -5,6 +5,8 @@ import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
 import '../../../utils/responsive.dart';
+import '../../../services/user_service.dart';
+import '../../../services/dropdown_service.dart';
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});
@@ -23,49 +25,77 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   bool _isSaving = false;
+  bool _isLoading = true;
   Map<String, dynamic>? _userData;
 
-  // Dummy data untuk dropdown
+  // Data untuk dropdown dari backend
   List<Map<String, dynamic>> _outletOptions = [];
-  List<String> _positionOptions = [];
-  String? _selectedOutlet;
-  String? _selectedPosition;
+  List<Map<String, dynamic>> _positionOptions = [];
+  List<Map<String, dynamic>> _areaOptions = [];
+  String? _selectedOutletId;
+  String? _selectedPositionId;
+  String? _selectedAreaId;
 
   @override
   void initState() {
     super.initState();
-    _loadDummyData();
+    _loadInitialData();
   }
 
-  void _loadDummyData() {
-    // Set dummy data untuk outlet
-    _outletOptions = [
-      {'id': 1, 'name': 'Outlet Jakarta'},
-      {'id': 2, 'name': 'Outlet Bandung'},
-      {'id': 3, 'name': 'Outlet Surabaya'},
-      {'id': 4, 'name': 'Outlet Medan'},
-      {'id': 5, 'name': 'Outlet Makassar'},
-    ];
+  Future<void> _loadInitialData() async {
+    setState(() => _isLoading = true);
+    
+    await Future.wait([
+      _loadUserData(),
+      _loadDropdownData(),
+    ]);
+    
+    setState(() => _isLoading = false);
+  }
 
-    // Set dummy data untuk position
-    _positionOptions = [
-      'user_outlet',
-      'administrator',
-      'superadmin',
-      'accounting',
-      'area manager',
-      'supply change management',
-    ];
+  Future<void> _loadDropdownData() async {
+    // Load positions
+    final positionsResult = await DropdownService.getPositions();
+    if (positionsResult['success']) {
+      setState(() {
+        _positionOptions = List<Map<String, dynamic>>.from(positionsResult['data']);
+      });
+    }
 
-    // Set dummy user data
-    _fullNameController.text = 'John Doe';
-    _employeeIdController.text = 'EMP001';
-    _emailController.text = 'john.doe@example.com';
-    _phoneController.text = '+62 812-3456-7890';
-    _selectedOutlet = 'Outlet Jakarta';
-    _selectedPosition = 'user_outlet';
+    // Load store locations
+    final storeLocationsResult = await DropdownService.getStoreLocations();
+    if (storeLocationsResult['success']) {
+      setState(() {
+        _outletOptions = List<Map<String, dynamic>>.from(storeLocationsResult['data']);
+      });
+    }
 
-    setState(() {});
+    // Load areas
+    final areasResult = await DropdownService.getAreas();
+    if (areasResult['success']) {
+      setState(() {
+        _areaOptions = List<Map<String, dynamic>>.from(areasResult['data']);
+      });
+    }
+  }
+
+  Future<void> _loadUserData() async {
+    final result = await UserService.getCurrentUser();
+    if (result['success']) {
+      final userData = result['data'];
+      setState(() {
+        _userData = userData;
+        _fullNameController.text = userData['full_name'] ?? '';
+        _employeeIdController.text = userData['employee_id'] ?? '';
+        _emailController.text = userData['email'] ?? '';
+        _phoneController.text = userData['phone'] ?? '';
+        
+        // Perbaiki: gunakan _selectedOutletId dan _selectedPositionId
+        _selectedOutletId = userData['store_location']?['store_location_id']?.toString();
+        _selectedPositionId = userData['position']?['position_id']?.toString();
+        _selectedAreaId = userData['area']?['area_id']?.toString();
+      });
+    }
   }
 
   void _showImageSourceActionSheet() {
@@ -113,20 +143,39 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
     setState(() => _isSaving = true);
 
-    // Simulate API delay
-    await Future.delayed(const Duration(seconds: 1));
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile picture updated successfully')),
+    final result = await UserService.updateProfile(
+      profileImage: _imageFile,
     );
+
+    if (result['success']) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile picture updated successfully')),
+      );
+      // Reload user data to get updated profile
+      await _loadUserData();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to update profile picture')),
+      );
+    }
 
     setState(() => _isSaving = false);
   }
 
   ImageProvider? _getProfileImage() {
+    // First check if there's a local file selected
     if (_imageFile != null) {
       return FileImage(_imageFile!);
     }
+    
+    // Then check if user has a profile image from server
+    if (_userData != null && _userData!['photo_profile'] != null) {
+      final imageUrl = UserService.getProfileImageUrl(_userData!['photo_profile']);
+      if (imageUrl != null) {
+        return NetworkImage(imageUrl);
+      }
+    }
+    
     return null;
   }
 
@@ -134,12 +183,25 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     if (_isSaving) return;
     setState(() => _isSaving = true);
 
-    // Simulate API delay
-    await Future.delayed(const Duration(seconds: 1));
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile updated successfully')),
+    final result = await UserService.updateProfile(
+      fullName: _fullNameController.text,
+      email: _emailController.text,
+      phone: _phoneController.text,
+      positionId: _selectedPositionId,
+      storeLocationId: _selectedOutletId,
+      areaId: _selectedAreaId,
     );
+
+    if (result['success']) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile updated successfully')),
+      );
+      await _loadUserData();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to update profile')),
+      );
+    }
 
     setState(() => _isSaving = false);
   }
@@ -292,8 +354,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 ),
                 child: _isSaving
                     ? const SizedBox(
-                        height: 20,
-                        width: 20,
+                        height: 48,
+                        width: 48,
                         child: CircularProgressIndicator(
                           color: Colors.white,
                           strokeWidth: 2,
@@ -358,6 +420,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Widget _buildDropdownFieldOutlet() {
+    // Disable untuk semua user
+    bool isDisabled = true;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -371,25 +436,31 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _selectedOutlet != '' ? _selectedOutlet : null,
+          value: _selectedOutletId,
+          icon: const SizedBox.shrink(), // Hapus icon dropdown sepenuhnya
           items: _outletOptions
-              .where((outlet) => outlet['name'] != null)
               .map(
                 (outlet) => DropdownMenuItem<String>(
-                  value: outlet['name'] as String,
-                  child: Text(outlet['name'] as String),
+                  value: outlet['store_location_id'] as String,
+                  child: Text(outlet['store_name'] as String),
                 ),
               )
               .toList(),
-          onChanged: (val) => setState(() => _selectedOutlet = val),
+          onChanged: isDisabled ? null : (val) => setState(() => _selectedOutletId = val), // Disable untuk semua user
           decoration: InputDecoration(
+            hintText: 'Outlet cannot be changed',
+            hintStyle: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+              fontStyle: FontStyle.italic,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: Colors.grey[300]!),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
+              borderSide: BorderSide(color: isDisabled ? Colors.grey[400]! : Colors.grey[300]!), // Ubah warna border jika disabled
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -399,6 +470,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               vertical: 16.0,
               horizontal: 20.0,
             ),
+            filled: isDisabled, // Tambahkan background abu-abu jika disabled
+            fillColor: isDisabled ? Colors.grey[100] : null,
           ),
         ),
       ],
@@ -406,6 +479,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   }
 
   Widget _buildDropdownFieldPosition() {
+    // Disable untuk semua user
+    bool isDisabled = true;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -419,24 +495,31 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _selectedPosition != '' ? _selectedPosition : null,
+          value: _selectedPositionId,
+          icon: const SizedBox.shrink(), // Hapus icon dropdown sepenuhnya
           items: _positionOptions
               .map(
-                (pos) => DropdownMenuItem(
-                  value: pos,
-                  child: Text(pos[0].toUpperCase() + pos.substring(1)),
+                (position) => DropdownMenuItem<String>(
+                  value: position['position_id'] as String,
+                  child: Text(position['position_name'] as String),
                 ),
               )
               .toList(),
-          onChanged: (val) => setState(() => _selectedPosition = val),
+          onChanged: isDisabled ? null : (val) => setState(() => _selectedPositionId = val), // Disable untuk semua user
           decoration: InputDecoration(
+            hintText: 'Position cannot be changed',
+            hintStyle: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+              fontStyle: FontStyle.italic,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: Colors.grey[300]!),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
+              borderSide: BorderSide(color: isDisabled ? Colors.grey[400]! : Colors.grey[300]!), // Ubah warna border jika disabled
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -446,6 +529,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               vertical: 16.0,
               horizontal: 20.0,
             ),
+            filled: isDisabled, // Tambahkan background abu-abu jika disabled
+            fillColor: isDisabled ? Colors.grey[100] : null,
           ),
         ),
       ],
@@ -473,6 +558,17 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
     final bool isTablet = Responsive.isTablet(context);
+
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
+        body: const Center(
+          child: CircularProgressIndicator(
+            color: Color(0xFFC73480),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       key: _scaffoldKey,
@@ -556,7 +652,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   Widget _buildAccountContent(bool isMobile, bool isTablet) {
     return Container(
       color: const Color(0xFFF5F5F5),
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
