@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../utils/responsive.dart';
 import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
-import '../../../utils/responsive.dart';
 
 class ManagePositionPage extends StatefulWidget {
   const ManagePositionPage({super.key});
@@ -11,114 +12,149 @@ class ManagePositionPage extends StatefulWidget {
   State<ManagePositionPage> createState() => _ManagePositionPageState();
 }
 
-class _ManagePositionPageState extends State<ManagePositionPage> {
+class _ManagePositionPageState extends State<ManagePositionPage>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  Map<String, dynamic>? _userData;
-  
-  // Form controllers
-  final TextEditingController _positionNameController = TextEditingController();
-  
-  // Sample data for positions
-  List<Map<String, dynamic>> _positions = [
-    {
-      'id': 1,
-      'name': 'Software Engineer',
-      'status': 'Active',
-      'createdBy': 'Admin User',
-      'createdAt': '2024-01-15',
-    },
-    {
-      'id': 2,
-      'name': 'Marketing Manager',
-      'status': 'Active',
-      'createdBy': 'HR Manager',
-      'createdAt': '2024-01-10',
-    },
-    {
-      'id': 3,
-      'name': 'HR Specialist',
-      'status': 'Deactive',
-      'createdBy': 'Admin User',
-      'createdAt': '2024-01-05',
-    },
-    {
-      'id': 4,
-      'name': 'Finance Analyst',
-      'status': 'Active',
-      'createdBy': 'Finance Director',
-      'createdAt': '2024-01-20',
-    },
-    {
-      'id': 5,
-      'name': 'Sales Representative',
-      'status': 'Deactive',
-      'createdBy': 'Sales Manager',
-      'createdAt': '2024-01-08',
-    },
-  ];
-  
-  String _selectedStatus = 'Active';
-  bool _showAddForm = false;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+  late TabController _tabController;
+  List<Map<String, dynamic>> _activePositions = [];
+  List<Map<String, dynamic>> _inactivePositions = [];
+  List<Map<String, dynamic>> _allPositions = [];
+  bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _tabController = TabController(length: 2, vsync: this);
+    _checkAuthAndLoadPositions();
   }
 
-  void _loadUserData() {
-    setState(() {
-      _userData = {
-        'name': 'Admin User',
-        'email': 'admin@example.com',
-        'role': 'Administrator',
-      };
-    });
-  }
+  Future<void> _checkAuthAndLoadPositions() async {
+    // Check if user is authenticated first
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
 
-  String _getInitials() {
-    if (_userData?['name'] != null) {
-      List<String> names = _userData!['name'].split(' ');
-      return names.map((name) => name[0]).take(2).join().toUpperCase();
-    }
-    return 'AU';
-  }
-
-  void _addPosition() {
-    if (_positionNameController.text.isNotEmpty) {
+    if (token == null) {
       setState(() {
-        _positions.add({
-          'id': _positions.length + 1,
-          'name': _positionNameController.text,
-          'status': _selectedStatus,
-          'createdBy': 'Admin User',
-          'createdAt': DateTime.now().toString().split(' ')[0],
-        });
-        
-        // Clear form
-        _positionNameController.clear();
-        _selectedStatus = 'Active';
-        _showAddForm = false;
+        _errorMessage = 'Please login first to access this page';
+        _isLoading = false;
       });
+      return;
+    }
+
+    _loadPositions();
+  }
+
+  Future<void> _loadPositions() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // TODO: Replace with actual API call
+      await Future.delayed(const Duration(seconds: 1)); // Simulate API call
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Position added successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      // Mock data for demonstration
+      _allPositions = [
+        {
+          'id': 1,
+          'name': 'Store Manager',
+          'status': 'active',
+          'createdBy': 'Admin User',
+          'createdAt': '2024-01-15 10:30:00',
+        },
+        {
+          'id': 2,
+          'name': 'Cashier',
+          'status': 'active',
+          'createdBy': 'Admin User',
+          'createdAt': '2024-01-15 10:35:00',
+        },
+        {
+          'id': 3,
+          'name': 'Inventory Staff',
+          'status': 'active',
+          'createdBy': 'Admin User',
+          'createdAt': '2024-01-15 10:40:00',
+        },
+        {
+          'id': 4,
+          'name': 'Sales Associate',
+          'status': 'inactive',
+          'createdBy': 'Admin User',
+          'createdAt': '2024-01-10 09:20:00',
+        },
+      ];
+      
+      _initializePositions();
+    } catch (e) {
+      _errorMessage = 'Error loading positions: ${e.toString()}';
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
-  void _deletePosition(int id) {
-    setState(() {
-      _positions.removeWhere((position) => position['id'] == id);
-    });
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Position deleted successfully!'),
-        backgroundColor: Colors.red,
+  void _initializePositions() {
+    _activePositions = _allPositions
+        .where((position) => position['status'] == 'active')
+        .toList();
+    _inactivePositions = _allPositions
+        .where((position) => position['status'] == 'inactive')
+        .toList();
+  }
+
+  List<Map<String, dynamic>> _getFilteredPositions(
+    List<Map<String, dynamic>> positions,
+  ) {
+    if (_searchQuery.isEmpty) return positions;
+
+    return positions.where((position) {
+      return position['name'].toString().toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ) ||
+          position['createdBy'].toString().toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          );
+    }).toList();
+  }
+
+  Widget _buildErrorWidget() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+          const SizedBox(height: 16),
+          Text(
+            'Error Loading Positions',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _errorMessage ?? 'Unknown error occurred',
+            style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: _loadPositions,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+            child: const Text('Retry'),
+          ),
+        ],
       ),
     );
   }
@@ -148,11 +184,11 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
             isMobile: true,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: _userData,
-            userName: _userData?['name'] ?? 'Admin User',
-            userInitials: _getInitials(),
+            userData: null,
+            userName: 'Admin User',
+            userInitials: 'AU',
           ),
-          Expanded(child: _buildManagePositionContent(true, false)),
+          Expanded(child: _buildContent(true, false)),
         ],
       ),
     );
@@ -166,11 +202,11 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
             isMobile: false,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: _userData,
-            userName: _userData?['name'] ?? 'Admin User',
-            userInitials: _getInitials(),
+            userData: null,
+            userName: 'Admin User',
+            userInitials: 'AU',
           ),
-          Expanded(child: _buildManagePositionContent(false, true)),
+          Expanded(child: _buildContent(false, true)),
         ],
       ),
     );
@@ -188,11 +224,11 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
                   isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
-                  userData: _userData,
-                  userName: _userData?['name'] ?? 'Admin User',
-                  userInitials: _getInitials(),
+                  userData: null,
+                  userName: 'Admin User',
+                  userInitials: 'AU',
                 ),
-                Expanded(child: _buildManagePositionContent(false, false)),
+                Expanded(child: _buildContent(false, false)),
               ],
             ),
           ),
@@ -201,89 +237,205 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
     );
   }
 
-  Widget _buildManagePositionContent(bool isMobile, bool isTablet) {
+  Widget _buildContent(bool isMobile, bool isTablet) {
     return Container(
-      color: const Color(0xFFF8FAFC),
+      color: const Color(0xFFF5F5F5),
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Container(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Manage Positions',
-                      style: TextStyle(
-                        fontSize: isMobile ? 24 : 28,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1F2937),
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Create and manage job positions in your organization',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: const Color(0xFF6B7280),
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
+          Row(
+            children: [
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Manage Positions',
+                style: TextStyle(
+                  fontSize: isMobile ? 24 : (isTablet ? 24 : 28),
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF333333),
                 ),
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+              ),
+              const Spacer(),
+              ElevatedButton.icon(
+                onPressed: () => _showAddPositionDialog(),
+                icon: const Icon(Icons.add, size: 20),
+                label: Text(isMobile ? 'Add' : 'Add Position'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE91E63),
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 12 : 16,
+                    vertical: 8,
                   ),
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _showAddForm = !_showAddForm;
-                      });
-                    },
-                    icon: Icon(_showAddForm ? Icons.close : Icons.add, size: 18),
-                    label: Text(_showAddForm ? 'Cancel' : 'Add Position'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _showAddForm ? const Color(0xFF6B7280) : const Color(0xFFE91E63),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                onPressed: _isLoading ? null : _loadPositions,
+                icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                tooltip: 'Refresh',
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Search Bar
+          _buildSearchBar(isMobile),
+          const SizedBox(height: 24),
+
+          // Stats Cards
+          _buildStatsCards(isMobile),
+          const SizedBox(height: 24),
+
+          // Tab Bar
+          _buildTabBar(),
+          const SizedBox(height: 16),
+
+          // Positions Table/List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage != null
+                ? _buildErrorWidget()
+                : RefreshIndicator(
+                    onRefresh: _loadPositions,
+                    child: TabBarView(
+                      controller: _tabController,
+                      physics: const BouncingScrollPhysics(),
+                      children: [
+                        _buildPositionsList(
+                          isMobile,
+                          _activePositions,
+                        ), // Active positions
+                        _buildPositionsList(
+                          isMobile,
+                          _inactivePositions,
+                        ), // Inactive positions
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar(bool isMobile) {
+    return TextField(
+      controller: _searchController,
+      onChanged: (value) {
+        setState(() {
+          _searchQuery = value;
+        });
+      },
+      decoration: InputDecoration(
+        hintText: 'Search positions...',
+        prefixIcon: const Icon(Icons.search, color: Color(0xFF6B7280)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFF3B82F6)),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+    );
+  }
+
+  Widget _buildTabBar() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: TabBar(
+        controller: _tabController,
+        labelColor: const Color(0xFFE91E63),
+        unselectedLabelColor: const Color(0xFF6B7280),
+        indicatorColor: const Color(0xFFE91E63),
+        indicatorWeight: 3,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+        unselectedLabelStyle: const TextStyle(
+          fontWeight: FontWeight.w500,
+          fontSize: 16,
+        ),
+        tabs: [
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.check_circle, size: 20),
+                const SizedBox(width: 8),
+                const Text('Active'),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${_activePositions.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFE91E63),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          
-          // Stats Cards
-          _buildStatsCards(isMobile),
-          const SizedBox(height: 24),
-          
-          // Add Form (if visible)
-          if (_showAddForm) ...[
-            _buildAddPositionForm(isMobile),
-            const SizedBox(height: 24),
-          ],
-          
-          // Positions Table/List
-          Expanded(
-            child: _buildPositionsTable(),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.cancel, size: 20),
+                const SizedBox(width: 8),
+                const Text('Inactive'),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${_inactivePositions.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFE91E63),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -291,10 +443,10 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
   }
 
   Widget _buildStatsCards(bool isMobile) {
-    final activePositions = _positions.where((p) => p['status'] == 'Active').length;
-    final inactivePositions = _positions.where((p) => p['status'] == 'Deactive' || p['status'] == 'Inactive').length;
-    final totalPositions = _positions.length;
-    
+    final activeCount = _activePositions.length;
+    final inactiveCount = _inactivePositions.length;
+    final totalCount = _allPositions.length;
+
     if (isMobile) {
       return Column(
         children: [
@@ -302,29 +454,29 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
             children: [
               Expanded(
                 child: _buildStatCard(
-                  'Total Positions',
-                  totalPositions.toString(),
-                  Icons.work_outline,
-                  const Color(0xFF3B82F6),
+                  title: 'Total Positions',
+                  value: totalCount.toString(),
+                  icon: Icons.work,
+                  color: const Color(0xFF3B82F6),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _buildStatCard(
-                  'Active',
-                  activePositions.toString(),
-                  Icons.check_circle,
-                  const Color(0xFF10B981),
+                  title: 'Active',
+                  value: activeCount.toString(),
+                  icon: Icons.check_circle,
+                  color: const Color(0xFF10B981),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           _buildStatCard(
-            'Inactive Positions',
-            inactivePositions.toString(),
-            Icons.pause_circle,
-            const Color(0xFFF59E0B),
+            title: 'Inactive',
+            value: inactiveCount.toString(),
+            icon: Icons.cancel,
+            color: const Color(0xFFEF4444),
           ),
         ],
       );
@@ -333,28 +485,28 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
         children: [
           Expanded(
             child: _buildStatCard(
-              'Total Positions',
-              totalPositions.toString(),
-              Icons.work_outline,
-              const Color(0xFF3B82F6),
+              title: 'Total Positions',
+              value: totalCount.toString(),
+              icon: Icons.work,
+              color: const Color(0xFF3B82F6),
             ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: _buildStatCard(
-              'Active Positions',
-              activePositions.toString(),
-              Icons.check_circle,
-              const Color(0xFF10B981),
+              title: 'Active',
+              value: activeCount.toString(),
+              icon: Icons.check_circle,
+              color: const Color(0xFF10B981),
             ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: _buildStatCard(
-              'Inactive Positions',
-              inactivePositions.toString(),
-              Icons.pause_circle,
-              const Color(0xFFF59E0B),
+              title: 'Inactive',
+              value: inactiveCount.toString(),
+              icon: Icons.cancel,
+              color: const Color(0xFFEF4444),
             ),
           ),
         ],
@@ -362,7 +514,12 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
     }
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
     return Card(
       elevation: 2,
       shadowColor: Colors.black.withOpacity(0.1),
@@ -409,14 +566,532 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
     );
   }
 
-  Widget _buildAddPositionForm(bool isMobile) {
+  Widget _buildPositionsList(bool isMobile, List<Map<String, dynamic>> positions) {
+    final filteredPositions = _getFilteredPositions(positions);
+
+    if (filteredPositions.isEmpty) {
+      return const Center(
+        child: Text(
+          'No positions found',
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
+
+    if (isMobile) {
+      return _buildMobilePositionsList(filteredPositions);
+    } else {
+      return _buildDesktopPositionsTable(filteredPositions);
+    }
+  }
+
+  Widget _buildMobilePositionsList(List<Map<String, dynamic>> positions) {
+    return ListView.builder(
+      itemCount: positions.length,
+      physics: const BouncingScrollPhysics(),
+      itemBuilder: (context, index) {
+        final position = positions[index];
+        return _MobilePositionCard(
+                  position: position,
+                  onEdit: () => _showEditPositionDialog(position),
+                  onToggleStatus: () => _togglePositionStatus(position),
+                );
+      },
+    );
+  }
+
+  Widget _buildDesktopPositionsTable(List<Map<String, dynamic>> positions) {
     return Card(
       elevation: 2,
       shadowColor: Colors.black.withOpacity(0.1),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       color: Colors.white,
+      child: Column(
+        children: [
+          // Table Header
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF9FAFB),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(8),
+                topRight: Radius.circular(8),
+              ),
+            ),
+            child: const Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Position ID',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'Position Name',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Status',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'Created By',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Actions',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Table Body
+          Expanded(
+            child: ListView.builder(
+              itemCount: positions.length,
+              physics: const BouncingScrollPhysics(),
+              itemBuilder: (context, index) {
+                final position = positions[index];
+                return _DesktopPositionRow(
+                  position: position,
+                  onEdit: () => _showEditPositionDialog(position),
+                  onToggleStatus: () => _togglePositionStatus(position),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusChip(String status) {
+    Color backgroundColor;
+    Color textColor;
+    String displayText;
+
+    switch (status.toLowerCase()) {
+      case 'active':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF059669);
+        displayText = 'Active';
+        break;
+      case 'inactive':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFFDC2626);
+        displayText = 'Inactive';
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF6B7280);
+        displayText = status;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        displayText,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+
+  void _showAddPositionDialog() {
+    _showPositionDialog();
+  }
+
+  void _showEditPositionDialog(Map<String, dynamic> position) {
+    _showPositionDialog(position: position);
+  }
+
+  void _showPositionDialog({Map<String, dynamic>? position}) {
+    final isEdit = position != null;
+    final nameController = TextEditingController(
+      text: isEdit ? position['name'] : '',
+    );
+    bool isActive = isEdit ? position['status'] == 'active' : true;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 8,
+          child: Container(
+            width: 400,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: Colors.white,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE91E63).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        isEdit ? Icons.edit : Icons.add,
+                        color: const Color(0xFFE91E63),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isEdit ? 'Edit Position' : 'Add New Position',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                          Text(
+                            isEdit ? 'Update position details' : 'Create a new position',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close, size: 20),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.grey[100],
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                
+                // Form Content
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Position Name Field
+                    const Text(
+                      'Position Name',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF374151),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: nameController,
+                      decoration: InputDecoration(
+                        hintText: 'Enter position name',
+                        hintStyle: TextStyle(color: Colors.grey[400]),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey[50],
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    
+                    // Status Field
+                    const Text(
+                      'Status',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF374151),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey[300]!),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: isActive 
+                                  ? const Color(0xFF10B981).withOpacity(0.1)
+                                  : Colors.grey.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Icon(
+                              isActive ? Icons.check_circle : Icons.cancel,
+                              color: isActive ? const Color(0xFF10B981) : Colors.grey[600],
+                              size: 16,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isActive ? 'Active' : 'Inactive',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: isActive ? const Color(0xFF10B981) : Colors.grey[600],
+                                  ),
+                                ),
+                                Text(
+                                  isActive ? 'Position is available for use' : 'Position is disabled',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[500],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: isActive,
+                            onChanged: (value) {
+                              setDialogState(() {
+                                isActive = value;
+                              });
+                            },
+                            activeColor: const Color(0xFF10B981),
+                            activeTrackColor: const Color(0xFF10B981).withOpacity(0.3),
+                            inactiveThumbColor: Colors.grey[400],
+                            inactiveTrackColor: Colors.grey[300],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                
+                const SizedBox(height: 32),
+                
+                // Action Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: Colors.grey[300]!),
+                          ),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            color: Colors.grey[700],
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          if (nameController.text.trim().isNotEmpty) {
+                            _savePosition(
+                              name: nameController.text.trim(),
+                              isActive: isActive,
+                              isEdit: isEdit,
+                              positionId: isEdit ? position['id'] : null,
+                            );
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFE91E63),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 2,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              isEdit ? Icons.update : Icons.add,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isEdit ? 'Update Position' : 'Add Position',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _savePosition({
+    required String name,
+    required bool isActive,
+    required bool isEdit,
+    dynamic positionId,
+  }) {
+    // TODO: Implement actual save logic with API call
+    setState(() {
+      if (isEdit) {
+        // Update existing position
+        final index = _allPositions.indexWhere((p) => p['id'] == positionId);
+        if (index != -1) {
+          _allPositions[index] = {
+            ..._allPositions[index],
+            'name': name,
+            'status': isActive ? 'active' : 'inactive',
+          };
+        }
+      } else {
+        // Add new position
+        final newPosition = {
+          'id': _allPositions.length + 1,
+          'name': name,
+          'status': isActive ? 'active' : 'inactive',
+          'createdBy': 'Admin User',
+          'createdAt': DateTime.now().toString().substring(0, 19),
+        };
+        _allPositions.add(newPosition);
+      }
+      _initializePositions();
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEdit ? 'Position updated successfully' : 'Position added successfully',
+        ),
+        backgroundColor: const Color(0xFF10B981),
+      ),
+    );
+  }
+
+  void _togglePositionStatus(Map<String, dynamic> position) {
+    // TODO: Implement actual toggle logic with API call
+    setState(() {
+      final index = _allPositions.indexWhere((p) => p['id'] == position['id']);
+      if (index != -1) {
+        _allPositions[index]['status'] = 
+            _allPositions[index]['status'] == 'active' ? 'inactive' : 'active';
+        _initializePositions();
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Position status updated successfully'),
+        backgroundColor: Color(0xFF10B981),
+      ),
+    );
+  }
+
+
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+}
+
+// Mobile Position Card Widget
+class _MobilePositionCard extends StatelessWidget {
+  final Map<String, dynamic> position;
+  final VoidCallback onEdit;
+  final VoidCallback onToggleStatus;
+
+  const _MobilePositionCard({
+    required this.position,
+    required this.onEdit,
+    required this.onToggleStatus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shadowColor: Colors.black.withOpacity(0.1),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      color: Colors.white,
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -429,824 +1104,80 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Icon(
-                    Icons.add_business,
+                    Icons.work,
                     color: Color(0xFFE91E63),
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text(
-                  'Add New Position',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1F2937),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        position['name'],
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1F2937),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'ID: ${position['id']}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _buildStatusChip(position['status']),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.person, size: 16, color: Color(0xFF6B7280)),
+                const SizedBox(width: 4),
+                Text(
+                  'Created by: ${position['createdBy']}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF6B7280),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            if (isMobile)
-              Column(
-                children: [
-                  _buildFormField(
-                     controller: _positionNameController,
-                     label: 'Position Name',
-                     hint: 'Enter position name',
-                     validator: (value) {
-                       if (value == null || value.isEmpty) {
-                         return 'Please enter position name';
-                       }
-                       return null;
-                     },
-                   ),
-                  const SizedBox(height: 16),
-                  _buildStatusDropdown(),
-                ],
-              )
-            else
-              Row(
-                children: [
-                  Expanded(
-                     child: _buildFormField(
-                       controller: _positionNameController,
-                       label: 'Position Name',
-                       hint: 'Enter position name',
-                       validator: (value) {
-                         if (value == null || value.isEmpty) {
-                           return 'Please enter position name';
-                         }
-                         return null;
-                       },
-                     ),
-                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildStatusDropdown(),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _showAddForm = false;
-                        _positionNameController.clear();
-                        _selectedStatus = 'Active';
-                      });
-                    },
+                TextButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit, size: 16),
+                  label: const Text('Edit'),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF6B7280),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
-                  child: const Text('Cancel'),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE91E63).withOpacity(0.3),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: _addPosition,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE91E63),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text(
-                      'Add Position',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
+                    foregroundColor: const Color(0xFF3B82F6),
                   ),
                 ),
+                TextButton.icon(
+                  onPressed: onToggleStatus,
+                  icon: Icon(
+                    position['status'] == 'active' ? Icons.toggle_on : Icons.toggle_off,
+                    size: 16,
+                  ),
+                  label: Text(position['status'] == 'active' ? 'Deactivate' : 'Activate'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: position['status'] == 'active' 
+                        ? const Color(0xFFEF4444) 
+                        : const Color(0xFF10B981),
+                  ),
+                ),
+
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFormField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    String? Function(String?)? validator,
-    int maxLines = 1,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 2,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          child: TextFormField(
-            controller: controller,
-            maxLines: maxLines,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xFF1F2937),
-            ),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: const TextStyle(
-                color: Color(0xFF9CA3AF),
-                fontSize: 14,
-              ),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFEF4444)),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatusDropdown() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Status',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 2,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          child: DropdownButtonFormField<String>(
-            value: _selectedStatus,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xFF1F2937),
-            ),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            ),
-            items: ['Active', 'Deactive'].map((String value) {
-              return DropdownMenuItem<String>(
-                value: value,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: value == 'Active' 
-                            ? const Color(0xFF10B981) 
-                            : const Color(0xFFEF4444),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(value),
-                  ],
-                ),
-              );
-            }).toList(),
-            onChanged: (String? newValue) {
-              setState(() {
-                _selectedStatus = newValue!;
-              });
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPositionsTable() {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE5E7EB)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Flexible(
-                  child: Text(
-                    'Position List',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1F2937),
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Flexible(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '${_positions.length} positions',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF6B7280),
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF3B82F6).withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: IconButton(
-                          onPressed: () {
-                            // Add refresh functionality
-                          },
-                          icon: const Icon(
-                            Icons.refresh,
-                            color: Color(0xFF3B82F6),
-                            size: 18,
-                          ),
-                          constraints: const BoxConstraints(
-                            minWidth: 36,
-                            minHeight: 36,
-                          ),
-                          padding: EdgeInsets.zero,
-                          tooltip: 'Refresh',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Expanded(
-              child: Responsive.isMobile(context)
-                  ? _buildMobilePositionsList()
-                  : _buildDesktopPositionsTable(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobilePositionsList() {
-    if (_positions.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.work_off,
-              size: 64,
-              color: Colors.grey[400],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No positions found',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey[600],
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Add your first position to get started',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[500],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: _positions.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final position = _positions[index];
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        '#${position['id']}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF6B7280),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    _buildStatusChip(position['status']),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  position['name'],
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1F2937),
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF9FAFB),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.person,
-                        size: 16,
-                        color: Color(0xFF6B7280),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'Created by: ${position['createdBy']}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF6B7280),
-                            fontWeight: FontWeight.w500,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.calendar_today,
-                            size: 14,
-                            color: Color(0xFF9CA3AF),
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              'Created: ${position['createdAt']}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF9CA3AF),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: IconButton(
-                        onPressed: () => _deletePosition(position['id']),
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: Color(0xFFEF4444),
-                          size: 18,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 36,
-                          minHeight: 36,
-                        ),
-                        padding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildDesktopPositionsTable() {
-    if (_positions.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(48),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.work_off,
-                size: 64,
-                color: Colors.grey[400],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No positions found',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.grey[600],
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Add your first position to get started',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[500],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Column(
-          children: [
-            // Header Row
-            Container(
-              color: const Color(0xFFF9FAFB),
-              height: 56,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 1,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.tag,
-                            size: 16,
-                            color: Color(0xFF6B7280),
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Position ID',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF374151),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.work,
-                            size: 16,
-                            color: Color(0xFF6B7280),
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Position Name',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF374151),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 16,
-                            color: Color(0xFF6B7280),
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Status',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF374151),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.person,
-                            size: 16,
-                            color: Color(0xFF6B7280),
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Created By',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF374151),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today,
-                            size: 16,
-                            color: Color(0xFF6B7280),
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Created At',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF374151),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 1,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.settings,
-                            size: 16,
-                            color: Color(0xFF6B7280),
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Actions',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF374151),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Data Rows with Scroll
-            Expanded(
-              child: ListView.builder(
-                itemCount: _positions.length,
-                itemBuilder: (context, index) {
-                  final position = _positions[index];
-                  return Container(
-                    height: 64,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: const Color(0xFFE5E7EB),
-                          width: 1,
-                        ),
-                      ),
-                      color: index % 2 == 0 ? Colors.white : const Color(0xFFFAFAFA),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 1,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              '#${position['id']}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF6B7280),
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 3,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              position['name'],
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1F2937),
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildStatusChip(position['status']),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              position['createdBy'],
-                              style: const TextStyle(
-                                color: Color(0xFF6B7280),
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              position['createdAt'],
-                              style: const TextStyle(
-                                color: Color(0xFF9CA3AF),
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 1,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEF4444).withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: IconButton(
-                                onPressed: () => _deletePosition(position['id']),
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Color(0xFFEF4444),
-                                  size: 18,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 36,
-                                  minHeight: 36,
-                                ),
-                                padding: EdgeInsets.zero,
-                                tooltip: 'Delete Position',
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
             ),
           ],
         ),
@@ -1257,51 +1188,142 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
   Widget _buildStatusChip(String status) {
     Color backgroundColor;
     Color textColor;
-    IconData icon;
-    
-    switch (status) {
-      case 'Active':
-        backgroundColor = const Color(0xFF10B981).withOpacity(0.1);
-        textColor = const Color(0xFF10B981);
-        icon = Icons.check_circle;
+    String displayText;
+
+    switch (status.toLowerCase()) {
+      case 'active':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF059669);
+        displayText = 'Active';
         break;
-      case 'Deactive':
-      case 'Inactive':
-        backgroundColor = const Color(0xFFEF4444).withOpacity(0.1);
-        textColor = const Color(0xFFEF4444);
-        icon = Icons.cancel;
+      case 'inactive':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFFDC2626);
+        displayText = 'Inactive';
         break;
       default:
-        backgroundColor = const Color(0xFF6B7280).withOpacity(0.1);
+        backgroundColor = const Color(0xFFF3F4F6);
         textColor = const Color(0xFF6B7280);
-        icon = Icons.help_outline;
+        displayText = status;
     }
-    
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: textColor.withOpacity(0.2),
-          width: 1,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        displayText,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}
+
+// Desktop Position Row Widget
+class _DesktopPositionRow extends StatelessWidget {
+  final Map<String, dynamic> position;
+  final VoidCallback onEdit;
+  final VoidCallback onToggleStatus;
+
+  const _DesktopPositionRow({
+    required this.position,
+    required this.onEdit,
+    required this.onToggleStatus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: Colors.grey.shade200),
         ),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14,
-            color: textColor,
+          Expanded(
+            flex: 2,
+            child: Text(
+              position['id'].toString(),
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF374151),
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const SizedBox(width: 4),
-          Text(
-            status,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+          Expanded(
+            flex: 4,
+            child: Text(
+              position['name'],
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF111827),
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: _buildStatusChip(position['status']),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              position['createdBy'],
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF374151),
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: IconButton(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit, size: 16),
+                    color: const Color(0xFF3B82F6),
+                    tooltip: 'Edit',
+                    padding: const EdgeInsets.all(4),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: IconButton(
+                    onPressed: onToggleStatus,
+                    icon: Icon(
+                      position['status'] == 'active' ? Icons.toggle_on : Icons.toggle_off,
+                      size: 16,
+                    ),
+                    color: position['status'] == 'active' 
+                        ? const Color(0xFFEF4444) 
+                        : const Color(0xFF10B981),
+                    tooltip: position['status'] == 'active' ? 'Deactivate' : 'Activate',
+                    padding: const EdgeInsets.all(4),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                  ),
+                ),
+
+              ],
             ),
           ),
         ],
@@ -1309,9 +1331,42 @@ class _ManagePositionPageState extends State<ManagePositionPage> {
     );
   }
 
-  @override
-  void dispose() {
-    _positionNameController.dispose();
-    super.dispose();
+  Widget _buildStatusChip(String status) {
+    Color backgroundColor;
+    Color textColor;
+    String displayText;
+
+    switch (status.toLowerCase()) {
+      case 'active':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF059669);
+        displayText = 'Active';
+        break;
+      case 'inactive':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFFDC2626);
+        displayText = 'Inactive';
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF6B7280);
+        displayText = status;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        displayText,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: textColor,
+        ),
+      ),
+    );
   }
 }
