@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/dashboard/sidebar.dart';
+import '../../../widgets/dashboard/sidebarguest.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 
 class GuestDashboardPage extends StatefulWidget {
@@ -47,12 +47,12 @@ class _GuestDashboardPageState extends State<GuestDashboardPage>
         return Scaffold(
           key: _scaffoldKey,
           backgroundColor: const Color(0xFFF5F5F5),
-          drawer: !showSidebar ? const Sidebar() : null,
+          drawer: !showSidebar ? const SidebarGuest() : null,
           body: SafeArea(
             child: Row(
               children: [
                 // Sidebar - only show on desktop
-                if (showSidebar) const Sidebar(),
+                if (showSidebar) const SidebarGuest(currentRoute: '/guest_dashboard'),
 
                 // Main Content
                 Expanded(
