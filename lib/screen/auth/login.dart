@@ -78,10 +78,10 @@ class _LoginPageState extends State<LoginPage> {
           // Show pending status message and redirect to guest dashboard
           if (mounted) {
             _showCustomAlert(
-              title: 'Akun Pending',
-              message:
-                  'Akun Anda masih dalam proses verifikasi. Anda dapat mengakses fitur demo terlebih dahulu.',
+              title: 'Akun anda sedang dalam proses approval',
+              message: 'Silakan tunggu hingga proses persetujuan selesai.',
               isError: false,
+              buttonText: 'Login',
               onOkPressed: () {
                 Navigator.of(context).pop(); // Close dialog
                 Navigator.pushReplacement(
@@ -93,15 +93,36 @@ class _LoginPageState extends State<LoginPage> {
           }
         }
       } else {
-        // Show custom error alert
-        if (mounted) {
-          _showCustomAlert(
-            title: 'Login Gagal',
-            message:
-                result['message'] ??
-                'EmployeeID/NoTelp/Email atau password Anda salah.\nSilakan periksa kembali data yang Anda masukkan.',
-            isError: true,
-          );
+        // Check if this is a pending user case (status code 403)
+        final userStatus = result['user_status'];
+        if (userStatus == 'pending') {
+          // Show pending approval dialog for users with isActive = 0
+          if (mounted) {
+            _showCustomAlert(
+              title: 'Akun anda sedang dalam proses approval',
+              message: 'Silakan tunggu hingga proses persetujuan selesai.',
+              isError: false,
+              buttonText: 'Login',
+              onOkPressed: () {
+                Navigator.of(context).pop(); // Close dialog
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GuestDashboardPage()),
+                );
+              },
+            );
+          }
+        } else {
+          // Show custom error alert
+          if (mounted) {
+            _showCustomAlert(
+              title: 'Login Gagal',
+              message:
+                  result['message'] ??
+                  'EmployeeID/NoTelp/Email atau password Anda salah.\nSilakan periksa kembali data yang Anda masukkan.',
+              isError: true,
+            );
+          }
         }
       }
     } catch (e) {
@@ -125,6 +146,7 @@ class _LoginPageState extends State<LoginPage> {
     required String title,
     required String message,
     required bool isError,
+    String? buttonText,
     VoidCallback? onOkPressed,
   }) {
     showDialog(
@@ -229,7 +251,7 @@ class _LoginPageState extends State<LoginPage> {
                                 Navigator.of(context).pop();
                               },
                           child: Text(
-                            isError ? 'Coba Lagi' : 'Lanjutkan',
+                            buttonText ?? (isError ? 'Coba Lagi' : 'Lanjutkan'),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
