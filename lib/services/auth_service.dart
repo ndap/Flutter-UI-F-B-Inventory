@@ -165,15 +165,69 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>> logout() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 500));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
 
-    // Remove from SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('auth_token');
-    await prefs.remove('user');
+      if (token == null) {
+        // If no token, just clear local data
+        await prefs.remove('auth_token');
+        await prefs.remove('user');
+        return {'success': true, 'message': 'Logout successful'};
+      }
 
-    return {'success': true, 'message': 'Logout successful'};
+      debugPrint('Attempting logout with token: ${token.substring(0, 10)}...');
+
+      // Make API request to logout endpoint
+      final response = await http
+          .delete(
+            Uri.parse('${Api.baseUrl}/logout'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 30));
+
+      final responseData = jsonDecode(response.body);
+      debugPrint('Logout response status: ${response.statusCode}');
+      debugPrint('Logout response body: $responseData');
+
+      // Always remove local data regardless of API response
+      await prefs.remove('auth_token');
+      await prefs.remove('user');
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Logout successful'
+        };
+      } else {
+        // Even if API fails, we still consider logout successful locally
+        return {
+          'success': true,
+          'message': 'Logout successful (local)'
+        };
+      }
+    } catch (e) {
+      debugPrint('Logout error: $e');
+      
+      // Always clear local data even if API call fails
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('auth_token');
+        await prefs.remove('user');
+      } catch (prefError) {
+        debugPrint('Error clearing preferences: $prefError');
+      }
+      
+      // Return success even if API fails, as local logout is what matters most
+      return {
+        'success': true,
+        'message': 'Logout successful (local)'
+      };
+    }
   }
 
   // Check if user is logged in

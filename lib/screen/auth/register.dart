@@ -294,12 +294,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
         // Jika data dari API kosong, gunakan fallback data
         if (uniqueStoreLocations.isEmpty) {
-          _storeLocationOptions = [
-            '',
-            'Haus Jakarta 1',
-            'Haus Bandung 1',
-            'Haus Surabaya 1',
-          ];
+          _storeLocationOptions = ['', 'HAUS!'];
           debugPrint('Using fallback store locations: $_storeLocationOptions');
         } else {
           _storeLocationOptions = ['', ...uniqueStoreLocations];
@@ -312,14 +307,9 @@ class _RegisterPageState extends State<RegisterPage> {
       debugPrint('Error loading dropdown data: $e');
       // Set fallback data jika API gagal
       setState(() {
-        _positionOptions = ['', 'User Outlet', 'Area Manager'];
-        _areaOptions = ['', 'Jakarta', 'Bandung', 'Surabaya'];
-        _storeLocationOptions = [
-          '',
-          'Haus Jakarta 1',
-          'Haus Bandung 1',
-          'Haus Surabaya 1',
-        ];
+        _positionOptions = ['', 'HAUS! POSITION'];
+        _areaOptions = ['', 'HAUS! AREA'];
+        _storeLocationOptions = ['', 'HAUS!'];
         _isLoadingPositions = false;
         _isLoadingAreas = false;
         _isLoadingStoreLocations = false;
@@ -333,9 +323,9 @@ class _RegisterPageState extends State<RegisterPage> {
     _fullNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _positionController.dispose();
     _storeLocationController.dispose();
     _areaController.dispose();
-    _positionController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -827,6 +817,93 @@ class _RegisterPageState extends State<RegisterPage> {
 
               SizedBox(height: isDesktop ? 20 : 16),
 
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                ),
+                child: _isLoadingPositions
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 15,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.work_outline,
+                              color: Color(0xFFD23F8D),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Loading positions...',
+                              style: TextStyle(
+                                color: Colors.grey[600],
+                                fontSize: 16,
+                              ),
+                            ),
+                            const Spacer(),
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Color(0xFFD23F8D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : DropdownButtonFormField<String>(
+                        value: _selectedPosition,
+                        decoration: InputDecoration(
+                          labelText: 'Position',
+                          prefixIcon: const Icon(
+                            Icons.work_outline,
+                            color: Color(0xFFD23F8D),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 15,
+                          ),
+                          labelStyle: TextStyle(color: Colors.grey[600]),
+                        ),
+                        items: _positionOptions.map((String option) {
+                          return DropdownMenuItem<String>(
+                            value: option.isEmpty ? null : option,
+                            child: Text(
+                              option.isEmpty ? 'Select Position' : option,
+                              style: TextStyle(
+                                color: option.isEmpty
+                                    ? Colors.grey[400]
+                                    : Colors.black,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedPosition = value;
+                            _positionController.text = value ?? '';
+                            _updateFieldStatesByPosition(); // Update field states based on selected position
+                          });
+                        },
+                        validator: (value) {
+                          if (_selectedPosition == null ||
+                              _selectedPosition!.isEmpty) {
+                            return 'Please select a position';
+                          }
+                          return null;
+                        },
+                      ),
+              ),
+
+              SizedBox(height: isDesktop ? 20 : 16),
+
               // Store Location Field
               Container(
                 decoration: BoxDecoration(
@@ -1076,92 +1153,6 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
 
               SizedBox(height: isDesktop ? 20 : 16),
-
-              // Position Field
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                ),
-                child: _isLoadingPositions
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 15,
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.work_outline,
-                              color: Color(0xFFD23F8D),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              'Loading positions...',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 16,
-                              ),
-                            ),
-                            const Spacer(),
-                            const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Color(0xFFD23F8D),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : DropdownButtonFormField<String>(
-                        value: _selectedPosition,
-                        decoration: InputDecoration(
-                          labelText: 'Position',
-                          prefixIcon: const Icon(
-                            Icons.work_outline,
-                            color: Color(0xFFD23F8D),
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 15,
-                          ),
-                          labelStyle: TextStyle(color: Colors.grey[600]),
-                        ),
-                        items: _positionOptions.map((String option) {
-                          return DropdownMenuItem<String>(
-                            value: option.isEmpty ? null : option,
-                            child: Text(
-                              option.isEmpty ? 'Select Position' : option,
-                              style: TextStyle(
-                                color: option.isEmpty
-                                    ? Colors.grey[400]
-                                    : Colors.black,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedPosition = value;
-                            _positionController.text = value ?? '';
-                            _updateFieldStatesByPosition(); // Update field states based on selected position
-                          });
-                        },
-                        validator: (value) {
-                          if (_selectedPosition == null ||
-                              _selectedPosition!.isEmpty) {
-                            return 'Please select a position';
-                          }
-                          return null;
-                        },
-                      ),
-              ),
 
               SizedBox(height: isDesktop ? 20 : 16),
 
