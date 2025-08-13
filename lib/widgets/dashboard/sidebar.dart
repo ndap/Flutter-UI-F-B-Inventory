@@ -6,6 +6,7 @@ import '../../../services/auth_service.dart';
 import '../../../services/user_service.dart';
 import '../../services/Profile_service.dart';
 import '../Profilewidget.dart';
+import '../../../utils/navigation_helper.dart';
 
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
@@ -17,7 +18,9 @@ class Sidebar extends StatefulWidget {
   State<Sidebar> createState() => _SidebarState();
 }
 
-class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, ProfileImageListenerMixin {
+
+class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, ProfileImageListenerMixin, NavigationOptimizer {
+
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
@@ -171,6 +174,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
       case '/manage_position':
         activeMenuItem = 'Admin Settings';
         break;
+      case '/manage_role':
+        activeMenuItem = 'Admin Settings';
+        break;
       case '/inventory_report':
         activeMenuItem = 'Inventory Report';
         break;
@@ -204,32 +210,21 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
     String? submenuItem,
     String? parentMenu,
   }) async {
-    // Prevent navigation if widget is not mounted
     if (!mounted) return;
 
-    // Prevent navigation to the same route
-    String? currentRoute;
-    try {
-      currentRoute = ModalRoute.of(context)?.settings.name;
-    } catch (e) {
-      // Context might not be available yet
-      currentRoute = widget.currentRoute;
-    }
-
+    final String? currentRoute = ModalRoute.of(context)?.settings.name ?? widget.currentRoute;
     if (currentRoute == route) return;
 
-    // Update state immediately for better UX
-    if (mounted) {
-      setState(() {
+    await navigateOptimized(
+      route,
+      onStateUpdate: () {
         if (parentMenu != null) {
           activeMenuItem = parentMenu;
           if (submenuItem != null) {
             activeSubmenuItem = submenuItem;
-            // Keep appropriate dropdown expanded
             if (parentMenu == 'Purchasing') {
               isPurchasingExpanded = true;
               _scheduleAnimation(() => _purchasingController.forward());
-              // Close stock management
               if (isStockManagementExpanded) {
                 isStockManagementExpanded = false;
                 _scheduleAnimation(() => _stockController.reverse());
@@ -237,7 +232,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
             } else if (parentMenu == 'Stock Management') {
               isStockManagementExpanded = true;
               _scheduleAnimation(() => _stockController.forward());
-              // Close purchasing
               if (isPurchasingExpanded) {
                 isPurchasingExpanded = false;
                 _scheduleAnimation(() => _purchasingController.reverse());
@@ -245,7 +239,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
             }
           }
         } else {
-          // Main menu item
           activeSubmenuItem = null;
           switch (route) {
             case '/dashboard':
@@ -265,8 +258,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
               activeMenuItem = 'Help';
               break;
           }
-
-          // Close all dropdowns for main menu items
           isPurchasingExpanded = false;
           isStockManagementExpanded = false;
           _scheduleAnimation(() {
@@ -274,33 +265,10 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
             _stockController.reverse();
           });
         }
-      });
-    }
-
-    // Add a small delay to ensure UI updates before navigation
-    await Future.delayed(const Duration(milliseconds: 50));
-
-    if (!mounted) return;
-
-    try {
-      // Use pushNamed instead of pushReplacementNamed to maintain proper navigation stack
-      await Navigator.pushNamed(context, route);
-    } catch (e) {
-      // Handle navigation error - fallback to dashboard
-      debugPrint('Navigation error: $e');
-      if (route != '/dashboard' && mounted) {
-        try {
-          await Navigator.pushNamed(context, '/dashboard');
-        } catch (fallbackError) {
-          debugPrint('Fallback navigation error: $fallbackError');
-        }
-      }
-    }
-
-    // Call the callback if provided
-    if (mounted) {
-      widget.onNavigate?.call();
-    }
+      },
+      fallbackRoute: parentMenu == null ? '/dashboard' : '/dashboard',
+      onNavigationComplete: widget.onNavigate,
+    );
   }
 
   void _togglePurchasing() {

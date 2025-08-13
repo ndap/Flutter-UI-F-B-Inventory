@@ -137,9 +137,9 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
               ),
             ),
           ),
-          
+
           // Stats Section removed
-          
+
           // Settings Cards
           Expanded(
             child: SingleChildScrollView(
@@ -161,9 +161,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     title: 'Manage Role',
                     description: 'Configure user roles and permissions',
                     onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Manage Role - Coming Soon!')),
-                      );
+                      Navigator.pushNamed(context, '/manage_role');
                     },
                     isMobile: isMobile,
                   ),
@@ -196,9 +194,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     return Card(
       elevation: 2,
       shadowColor: Colors.black.withOpacity(0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       color: Colors.white,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -213,11 +209,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                   color: const Color(0xFFF3F4F6),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(
-                  icon,
-                  color: const Color(0xFF6B7280),
-                  size: 24,
-                ),
+                child: Icon(icon, color: const Color(0xFF6B7280), size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -258,7 +250,4 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   Widget _buildStatsSection(bool isMobile) {
     return const SizedBox.shrink();
   }
-
-
-
 }
