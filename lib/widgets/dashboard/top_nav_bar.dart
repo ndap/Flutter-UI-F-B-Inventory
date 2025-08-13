@@ -2,408 +2,294 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import '../../../services/user_service.dart';
+import '../../services/Profile_service.dart';
+import '../Profilewidget.dart';
 
 class TopNavBar extends StatefulWidget {
   final bool isMobile;
-  final GlobalKey<ScaffoldState> scaffoldKey;
-  final bool showMenuButton;
-  final TextEditingController? searchController;
-  final String? searchHint;
-  final VoidCallback? onNotificationTap;
-  final VoidCallback? onMessageTap;
+  final bool isTablet;
   final String? userName;
   final String? userInitials;
   final String? profilePictureUrl;
   final Map<String, dynamic>? userData;
+  final GlobalKey<ScaffoldState>? scaffoldKey;
+  final bool showMenuButton;
+  final TextEditingController? searchController;
+  final String? searchHint;
 
   const TopNavBar({
     super.key,
     required this.isMobile,
-    required this.scaffoldKey,
-    required this.showMenuButton,
-    this.searchController,
-    this.searchHint,
-    this.onNotificationTap,
-    this.onMessageTap,
+    this.isTablet = false,
     this.userName,
     this.userInitials,
     this.profilePictureUrl,
     this.userData,
+    this.scaffoldKey,
+    this.showMenuButton = false,
+    this.searchController,
+    this.searchHint,
   });
 
   @override
   State<TopNavBar> createState() => _TopNavBarState();
 }
 
-class _TopNavBarState extends State<TopNavBar> {
+class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
   String? _globalUserName;
   String? _globalUserInitials;
   String? _globalProfilePictureUrl;
 
+  // Helper method untuk mendeteksi ukuran layar
+  bool get isMobile => MediaQuery.of(context).size.width < 768;
+  bool get isTablet => MediaQuery.of(context).size.width >= 768 && MediaQuery.of(context).size.width < 1024;
+  bool get isDesktop => MediaQuery.of(context).size.width >= 1024;
+
   @override
   void initState() {
     super.initState();
-    _loadUserDataFromPrefs();
+    _loadGlobalUserData();
   }
 
-  Future<void> _loadUserDataFromPrefs() async {
+  Future<void> _loadGlobalUserData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final userDataString = prefs.getString('user');
-
-      if (userDataString != null) {
-        final userData = jsonDecode(userDataString);
+      final userString = prefs.getString('user');
+      if (userString != null) {
+        final userData = json.decode(userString);
         setState(() {
-          // Extract user name from different possible structures
-          if (userData['full_name'] != null) {
-            final name = userData['full_name'];
-            if (name is String && name.isNotEmpty) {
-              _globalUserName = name;
-            }
-          } else if (userData['name'] != null) {
-            final name = userData['name'];
-            if (name is String && name.isNotEmpty) {
-              _globalUserName = name;
-            }
-          }
-
-          // Generate initials
-          if (_globalUserName != null && _globalUserName!.isNotEmpty) {
-            _globalUserInitials = _generateInitials(_globalUserName!);
-          }
-
-          // Extract profile picture URL
-          if (userData['photo_profile'] != null) {
-            final photoProfile = userData['photo_profile'];
-            if (photoProfile is String && photoProfile.isNotEmpty) {
-              _globalProfilePictureUrl = photoProfile;
-            }
-          } else if (userData['profile_picture'] != null) {
-            final profilePicture = userData['profile_picture'];
-            if (profilePicture is String && profilePicture.isNotEmpty) {
-              _globalProfilePictureUrl = profilePicture;
-            }
-          }
+          _globalUserName = userData['full_name'] ?? userData['name'];
+          _globalUserInitials = _getInitials(_globalUserName ?? '');
+          _globalProfilePictureUrl = userData['photo_profile'];
         });
       }
     } catch (e) {
-      print('Error loading user data from SharedPreferences: $e');
+      print('Error loading global user data: $e');
     }
   }
 
-  String _generateInitials(String name) {
-    final nameParts = name.trim().split(' ');
+  String _getInitials(String name) {
+    if (name.isEmpty) return 'U';
+    final nameParts = name.trim().split(' ').where((p) => p.isNotEmpty).toList();
     String initials = '';
-
     if (nameParts.isNotEmpty) {
       initials += nameParts[0][0];
       if (nameParts.length > 1) {
         initials += nameParts[nameParts.length - 1][0];
       }
     }
-
-    return initials.toUpperCase();
+    return initials.isNotEmpty ? initials.toUpperCase() : 'U';
   }
 
   @override
   Widget build(BuildContext context) {
+    // Responsive padding based on screen size
+    final horizontalPadding = isMobile ? 16.0 : (isTablet ? 20.0 : 24.0);
+    final verticalPadding = isMobile ? 12.0 : (isTablet ? 8.0 : 10.0);
+    
     return Container(
-      height: widget.isMobile ? 72 : 64,
-      padding: EdgeInsets.symmetric(horizontal: widget.isMobile ? 20 : 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0x0D000000),
-            blurRadius: widget.isMobile ? 8 : 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
+             decoration: BoxDecoration(
+         color: Colors.white,
+         boxShadow: [
+           BoxShadow(
+             color: Colors.grey.withOpacity(0.15),
+             spreadRadius: 0,
+             blurRadius: 8,
+             offset: const Offset(0, 3),
+           ),
+         ],
+       ),
       child: Row(
         children: [
-          // Enhanced hamburger menu for mobile
-          if (widget.isMobile && widget.showMenuButton)
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFD23F8D).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: IconButton(
-                icon: const Icon(Icons.menu_rounded, color: Color(0xFFD23F8D)),
+          // Left side - Menu button and Search bar
+          if (widget.showMenuButton && widget.scaffoldKey != null) ...[
+                          IconButton(
                 onPressed: () {
-                  widget.scaffoldKey.currentState?.openDrawer();
+                  widget.scaffoldKey!.currentState?.openDrawer();
                 },
-              ),
-            ),
-
-          if (widget.showMenuButton) const SizedBox(width: 16),
-
-          // Enhanced Search Bar
-          Expanded(
-            child: Container(
-              height: widget.isMobile ? 48 : 40,
-              decoration: BoxDecoration(
-                color: widget.isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-                borderRadius: BorderRadius.circular(widget.isMobile ? 16 : 20),
-                border: Border.all(
-                  color: widget.isMobile
-                      ? const Color(0xFFE2E8F0)
-                      : const Color(0xFFE0E0E0),
-                ),
-                boxShadow: widget.isMobile
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.02),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: TextField(
-                controller: widget.searchController,
-                decoration: InputDecoration(
-                  hintText:
-                      widget.searchHint ??
-                      (widget.isMobile
-                          ? 'Search anything...'
-                          : 'Search transactions'),
-                  hintStyle: TextStyle(
-                    color: Colors.grey[400],
-                    fontSize: widget.isMobile ? 16 : 14,
-                  ),
-                  prefixIcon: Container(
-                    padding: const EdgeInsets.all(12),
-                    child: Icon(
-                      Icons.search_rounded,
-                      color: widget.isMobile
-                          ? const Color(0xFFD23F8D)
-                          : Colors.grey[400],
-                      size: widget.isMobile ? 22 : 20,
-                    ),
-                  ),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(
-                    vertical: widget.isMobile ? 14 : 10,
-                  ),
+                icon: Icon(
+                  Icons.menu, 
+                  color: Colors.grey,
+                  size: isMobile ? 24 : 26,
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 16),
+              SizedBox(width: isMobile ? 8 : 12),
+          ],
+          
+                     // Search bar - Show on all screen sizes, positioned on the left
+           Expanded(
+             child: Container(
+               height: isMobile ? 44 : 42,
+               decoration: BoxDecoration(
+                 color: Colors.grey[50],
+                 borderRadius: BorderRadius.circular(isMobile ? 22 : 21),
+                 border: Border.all(color: Colors.grey[200]!, width: 1),
+                 boxShadow: [
+                   BoxShadow(
+                     color: Colors.grey.withOpacity(0.1),
+                     spreadRadius: 0,
+                     blurRadius: 4,
+                     offset: const Offset(0, 2),
+                   ),
+                 ],
+               ),
+               child: TextField(
+                 controller: widget.searchController,
+                 decoration: InputDecoration(
+                   hintText: widget.searchHint ?? 'Search...',
+                   hintStyle: TextStyle(
+                     color: Colors.grey[500],
+                     fontSize: isMobile ? 14 : 15,
+                   ),
+                   prefixIcon: Icon(
+                     Icons.search, 
+                     color: Colors.grey[600],
+                     size: isMobile ? 20 : 22,
+                   ),
+                   border: InputBorder.none,
+                   contentPadding: EdgeInsets.symmetric(
+                     horizontal: isMobile ? 18 : 20, 
+                     vertical: isMobile ? 14 : 16
+                   ),
+                 ),
+               ),
+             ),
+           ),
+          SizedBox(width: isMobile ? 16 : 24),
 
-          // Enhanced Notification Icon
-          Container(
-            decoration: BoxDecoration(
-              color: widget.isMobile
-                  ? const Color(0xFFF8FAFC)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Stack(
-              children: [
-                IconButton(
-                  icon: Icon(
-                    Icons.notifications_outlined,
-                    size: widget.isMobile ? 26 : 24,
-                    color: widget.isMobile ? const Color(0xFF64748B) : null,
-                  ),
-                  onPressed: widget.onNotificationTap ?? () {},
-                ),
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    width: widget.isMobile ? 18 : 16,
-                    height: widget.isMobile ? 18 : 16,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFF6B6B), Color(0xFFEE5A24)],
-                      ),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF6B6B).withOpacity(0.3),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        '1',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: widget.isMobile ? 11 : 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Enhanced Message Icon - Hide on very small screens
-          if (!widget.isMobile || MediaQuery.of(context).size.width > 360)
-            Container(
-              decoration: BoxDecoration(
-                color: widget.isMobile
-                    ? const Color(0xFFF8FAFC)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Stack(
+          // Right side - User profile, notifications, and email
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Notifications with badge
+              Stack(
                 children: [
                   IconButton(
+                    onPressed: () {
+                      // TODO: Implement notifications
+                    },
                     icon: Icon(
-                      Icons.email_outlined,
-                      size: widget.isMobile ? 26 : 24,
-                      color: widget.isMobile ? const Color(0xFF64748B) : null,
+                      Icons.notifications_outlined,
+                      color: Colors.grey[600],
+                      size: isMobile ? 24 : 26,
                     ),
-                    onPressed: widget.onMessageTap ?? () {},
                   ),
                   Positioned(
-                    right: 8,
-                    top: 8,
+                    right: isMobile ? 8 : 8,
+                    top: isMobile ? 8 : 8,
                     child: Container(
-                      width: widget.isMobile ? 18 : 16,
-                      height: widget.isMobile ? 18 : 16,
+                      padding: EdgeInsets.all(isMobile ? 2 : 2),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF10AC84), Color(0xFF1DD1A1)],
-                        ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF10AC84).withOpacity(0.3),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(isMobile ? 6 : 6),
                       ),
-                      child: Center(
-                        child: Text(
-                          '1',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: widget.isMobile ? 11 : 10,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      constraints: BoxConstraints(
+                        minWidth: isMobile ? 12 : 14,
+                        minHeight: isMobile ? 12 : 14,
+                      ),
+                      child: Text(
+                        '3',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: isMobile ? 8 : 9,
+                          fontWeight: FontWeight.bold,
                         ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
+              SizedBox(width: isMobile ? 8 : 10),
 
-          if (widget.isMobile) const SizedBox(width: 8),
-
-          // Enhanced User Profile
-          if (widget.isMobile)
-            Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFD23F8D), Color(0xFFE91E63)],
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.white,
-                child: _buildProfileAvatar(18, 16),
-              ),
-            )
-          else
-            // Desktop User Profile
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              // Email with badge
+              Stack(
                 children: [
-                  _buildProfileAvatar(16, 12),
-                  const SizedBox(width: 12),
-                  Text(
-                    _getRealUserName(),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: Color(0xFF334155),
+                  IconButton(
+                    onPressed: () {
+                      // TODO: Implement email
+                    },
+                    icon: Icon(
+                      Icons.email_outlined,
+                      color: Colors.grey[600],
+                      size: isMobile ? 24 : 26,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.keyboard_arrow_down,
-                    size: 18,
-                    color: Color(0xFF64748B),
+                  Positioned(
+                    right: isMobile ? 8 : 8,
+                    top: isMobile ? 8 : 8,
+                    child: Container(
+                      padding: EdgeInsets.all(isMobile ? 2 : 2),
+                      decoration: BoxDecoration(
+                        color: Colors.blue,
+                        borderRadius: BorderRadius.circular(isMobile ? 6 : 6),
+                      ),
+                      constraints: BoxConstraints(
+                        minWidth: isMobile ? 12 : 14,
+                        minHeight: isMobile ? 12 : 14,
+                      ),
+                      child: Text(
+                        '5',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: isMobile ? 8 : 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
+              SizedBox(width: isMobile ? 8 : 10),
+
+              // Profile Image menggunakan ProfileImageWidget yang baru
+              ProfileImageBuilder.topNavBar(
+                radius: isMobile ? 20 : (isTablet ? 22 : 24),
+                imagePath: currentProfileImage,
+                fallbackInitials: _getRealUserInitials(),
+                backgroundColor: const Color(0xFFD23F8D),
+              ),
+              
+              SizedBox(width: isMobile ? 12 : 14),
+
+              // User info (tablet and desktop only)
+              if (!isMobile) ...[
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                                         Text(
+                       _getRealUserName(),
+                       style: TextStyle(
+                         fontWeight: FontWeight.w600,
+                         fontSize: isTablet ? 13 : 14,
+                         color: Colors.black87,
+                       ),
+                     ),
+                     Text(
+                       'User',
+                       style: TextStyle(
+                         fontSize: isTablet ? 11 : 12,
+                         color: Colors.grey[600],
+                       ),
+                     ),
+                  ],
+                ),
+                SizedBox(width: isTablet ? 16 : 20),
+              ],
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildProfileAvatar(double radius, double fontSize) {
-    // Cek apakah ada foto profil dari userData parameter
-    String? profilePicUrl;
-    if (widget.userData != null) {
-      if (widget.userData!['photo_profile'] != null) {
-        final photoProfile = widget.userData!['photo_profile'];
-        if (photoProfile is String && photoProfile.isNotEmpty) {
-          profilePicUrl = photoProfile;
-        }
-      } else if (widget.userData!['profile_picture'] != null) {
-        final profilePicture = widget.userData!['profile_picture'];
-        if (profilePicture is String && profilePicture.isNotEmpty) {
-          profilePicUrl = profilePicture;
-        }
-      }
-    }
 
-    // Jika tidak ada userData parameter, gunakan profilePictureUrl parameter
-    profilePicUrl ??= widget.profilePictureUrl;
 
-    // Jika masih tidak ada, gunakan data global dari SharedPreferences
-    profilePicUrl ??= _globalProfilePictureUrl;
-
-    if (profilePicUrl != null && profilePicUrl.isNotEmpty) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundImage: CachedNetworkImageProvider(profilePicUrl),
-        backgroundColor: const Color(0xFFD23F8D),
-        onBackgroundImageError: (exception, stackTrace) {
-          // Fallback ke initials jika gambar gagal dimuat
-        },
-        child: Container(), // Kosong karena menggunakan backgroundImage
-      );
-    } else {
-      // Fallback ke initials jika tidak ada foto profil
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: const Color(0xFFD23F8D),
-        child: Text(
-          _getRealUserInitials(),
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: fontSize,
-          ),
-        ),
-      );
-    }
-  }
-
+  // Method untuk mendapatkan nama user yang konsisten
   String _getRealUserName() {
     // Prioritas pertama: gunakan parameter userName yang dikirim langsung
     if (widget.userName != null &&
@@ -435,6 +321,7 @@ class _TopNavBarState extends State<TopNavBar> {
     return 'User';
   }
 
+  // Method untuk mendapatkan inisial user yang konsisten
   String _getRealUserInitials() {
     final name = _getRealUserName();
     if (name == 'User') {
@@ -460,4 +347,6 @@ class _TopNavBarState extends State<TopNavBar> {
         ? initials.toUpperCase()
         : (widget.userInitials ?? _globalUserInitials ?? 'U');
   }
+
+
 }

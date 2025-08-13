@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../api.dart';
+import 'user_service.dart';
 
 class AuthService {
   Future<Map<String, dynamic>> register({
@@ -230,10 +231,9 @@ class AuthService {
     }
   }
 
-  // Check if user is logged in
-  Future<bool> isLoggedIn() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
+  // Method untuk check apakah user sudah login
+  static Future<bool> isLoggedIn() async {
+    final token = await _getAuthToken();
     return token != null;
   }
 
@@ -321,7 +321,7 @@ class AuthService {
     return {'success': true, 'message': 'Password has been reset successfully'};
   }
 
-  // Method untuk update profile
+  // todo = Method untuk update profile
   Future<Map<String, dynamic>> updateProfile({
     required String name,
     required String email,

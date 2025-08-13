@@ -4,8 +4,6 @@ import '../screen/dashboard/dashboard.dart';
 import '../screen/dashboard/guest/index.dart';
 
 class AuthRouting {
-  static final AuthService _authService = AuthService();
-
   // Helper method untuk mengecek apakah user active berdasarkan data isActive
   static bool _isUserActiveFromData(dynamic isActive) {
     // Handle berbagai tipe data yang mungkin dikirim dari API
@@ -26,14 +24,15 @@ class AuthRouting {
     BuildContext context,
   ) async {
     try {
-      final isLoggedIn = await _authService.isLoggedIn();
+      final isLoggedIn = await AuthService.isLoggedIn();
 
       if (!isLoggedIn) {
         // User not logged in, stay on current page or redirect to login
         return;
       }
 
-      final user = await _authService.getCurrentUser();
+      final authService = AuthService();
+      final user = await authService.getCurrentUser();
       final isActive = _isUserActiveFromData(user?['isActive']);
 
       if (!isActive) {
@@ -54,7 +53,7 @@ class AuthRouting {
         }
       }
     } catch (e) {
-      print('Auth Routing Error: $e');
+      // Remove print statement and use proper error handling
       // Default to full dashboard on error
       if (context.mounted) {
         Navigator.pushReplacement(
@@ -68,7 +67,7 @@ class AuthRouting {
   /// Get the appropriate dashboard widget based on user status
   static Future<Widget> getAppropriateDashboard() async {
     try {
-      final isLoggedIn = await _authService.isLoggedIn();
+      final isLoggedIn = await AuthService.isLoggedIn();
 
       if (!isLoggedIn) {
         // Return login page or splash screen
@@ -77,7 +76,8 @@ class AuthRouting {
         );
       }
 
-      final user = await _authService.getCurrentUser();
+      final authService = AuthService();
+      final user = await authService.getCurrentUser();
       final isActive = _isUserActiveFromData(user?['isActive']);
 
       if (!isActive) {
@@ -86,7 +86,7 @@ class AuthRouting {
         return const DashboardPage();
       }
     } catch (e) {
-      print('Get Dashboard Error: $e');
+      // Remove print statement and use proper error handling
       // Default to full dashboard on error
       return const DashboardPage();
     }
@@ -95,10 +95,11 @@ class AuthRouting {
   /// Check if current user is approved (isActive = true)
   static Future<bool> isUserApproved() async {
     try {
-      final user = await _authService.getCurrentUser();
+      final authService = AuthService();
+      final user = await authService.getCurrentUser();
       return _isUserActiveFromData(user?['isActive']);
     } catch (e) {
-      print('Check User Approved Error: $e');
+      // Remove print statement and use proper error handling
       return false; // Default to not approved
     }
   }
@@ -106,11 +107,12 @@ class AuthRouting {
   /// Check if current user is pending (isActive = false)
   static Future<bool> isUserPending() async {
     try {
-      final user = await _authService.getCurrentUser();
+      final authService = AuthService();
+      final user = await authService.getCurrentUser();
       final isActive = _isUserActiveFromData(user?['isActive']);
       return !isActive; // Handle integer 1/0 dari API
     } catch (e) {
-      print('Check User Pending Error: $e');
+      // Remove print statement and use proper error handling
       return true; // Default to pending
     }
   }

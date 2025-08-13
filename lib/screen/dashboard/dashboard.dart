@@ -263,6 +263,7 @@ class _DashboardPageState extends State<DashboardPage>
     return LayoutBuilder(
       builder: (context, constraints) {
         bool isDesktop = constraints.maxWidth > 1024;
+        bool isTablet = constraints.maxWidth > 768 && constraints.maxWidth <= 1024;
         bool isMobile = constraints.maxWidth <= 768;
         bool showSidebar = isDesktop;
 
@@ -295,8 +296,8 @@ class _DashboardPageState extends State<DashboardPage>
                         child: RefreshIndicator(
                           onRefresh: _loadDirectPurchases,
                           color: const Color(0xFFE91E63),
-                          child: SingleChildScrollView(
-                            padding: EdgeInsets.all(isMobile ? 20 : 24),
+                                                  child: SingleChildScrollView(
+                          padding: EdgeInsets.all(isMobile ? 20 : (isTablet ? 32 : 40)),
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: FadeTransition(
                               opacity: _fadeAnimation,
@@ -314,7 +315,7 @@ class _DashboardPageState extends State<DashboardPage>
                                             color: Color(0xFF333333),
                                           ),
                                         ),
-                                  SizedBox(height: isMobile ? 32 : 24),
+                                  SizedBox(height: isMobile ? 32 : (isTablet ? 32 : 40)),
 
                                   // For mobile, stack the sections vertically
                                   if (isMobile) ...[
@@ -344,7 +345,7 @@ class _DashboardPageState extends State<DashboardPage>
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 32),
+                                    SizedBox(height: isMobile ? 32 : (isTablet ? 32 : 40)),
                                   ],
 
                                   // Open Item List - Use responsive version
