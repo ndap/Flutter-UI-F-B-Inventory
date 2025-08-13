@@ -2,10 +2,32 @@ import 'package:http/http.dart' as http;
 
 class Api {
   static const String baseUrl = 'http://192.168.1.29:8000/api';
-
+  static const String storageUrl = 'http://192.168.1.29:8000/storage';
 
   static Map<String, String> getAuthHeaders(String token) {
     return {'Authorization': 'Bearer $token'};
+  }
+
+  // Helper method to get full URL for profile images
+  static String getProfileImageUrl(String? imagePath) {
+    if (imagePath == null || imagePath.isEmpty) {
+      return '';
+    }
+    
+    // If it's already a full URL, return as is
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      return imagePath;
+    }
+    
+    // Extract filename from path if it contains slashes
+    String filename = imagePath;
+    if (imagePath.contains('/')) {
+      filename = imagePath.split('/').last;
+    }
+    
+    // Use the profile-image endpoint for better security and caching
+    String baseApiUrl = baseUrl.replaceAll('/api', '');
+    return '$baseApiUrl/profile-image/$filename';
   }
 
   // Fungsi untuk mengetes koneksi dasar (ping)

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'dart:async'; // Added for Timer
 import '../../../services/auth_service.dart';
+import '../../../services/user_service.dart';
+import '../../services/Profile_service.dart';
+import '../Profilewidget.dart';
 
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
@@ -13,7 +17,7 @@ class Sidebar extends StatefulWidget {
   State<Sidebar> createState() => _SidebarState();
 }
 
-class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
+class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, ProfileImageListenerMixin {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
@@ -51,13 +55,18 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     );
 
     _setActiveMenuFromRoute();
-    // Hapus _loadUserData() dari sini!
+    _initializeServices();
+  }
+
+  Future<void> _initializeServices() async {
+    // Load initial user data
+    await _loadUserData();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _loadUserData(); // Panggil di sini agar setiap navigasi data user di-refresh
+    // _loadUserData() sudah dipanggil di _initializeServices
   }
 
   @override
@@ -708,29 +717,12 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: Theme.of(context).primaryColor,
+                  // Profile Image menggunakan ProfileImageWidget yang baru
+                  ProfileImageBuilder.sidebar(
                     radius: 18,
-                    backgroundImage:
-                        _userData != null &&
-                            _userData!['profile_picture'] != null &&
-                            (_userData!['profile_picture'] as String).isNotEmpty
-                        ? NetworkImage(_userData!['profile_picture'])
-                        : null,
-                    child:
-                        _userData != null &&
-                            (_userData!['profile_picture'] == null ||
-                                (_userData!['profile_picture'] as String)
-                                    .isEmpty)
-                        ? Text(
-                            _getInitials(_userData!['name'] ?? ''),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          )
-                        : null,
+                    imagePath: currentProfileImage,
+                    fallbackInitials: _getInitials(_getUserName()),
+                    backgroundColor: Theme.of(context).primaryColor,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -744,14 +736,18 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                         Row(
                           children: [
-                            Text(
-                              _getUserPosition(),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
+                            Expanded(
+                              child: Text(
+                                _getUserPosition(),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -1233,6 +1229,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         setState(() {
           _userData = result['data'];
         });
+        print('Sidebar: User data loaded from API');
       } else {
         // Fallback ke data dari SharedPreferences jika API gagal
         final prefs = await SharedPreferences.getInstance();
@@ -1241,9 +1238,13 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
         setState(() {
           if (userString != null) {
             _userData = json.decode(userString);
+            print('Sidebar: User data loaded from SharedPreferences');
           }
         });
       }
+      
+      // Setelah load data, start listening untuk updates
+      // _updateService.startListening() sudah dipanggil di _initializeServices
     } catch (e) {
       print('Error loading user data: $e');
       // Fallback ke data dari SharedPreferences jika terjadi error
@@ -1407,7 +1408,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     );
   }
 
-  // Helper method untuk mendapatkan inisial dari nama
+
+
+  // Method untuk mendapatkan inisial dari nama
   String _getInitials(String name) {
     if (name.isEmpty) return '';
 
@@ -1427,6 +1430,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     return initials.toUpperCase();
   }
 
+  // Method untuk mendapatkan nama user yang konsisten
   String _getUserName() {
     if (_userData == null) return 'User';
 
@@ -1450,6 +1454,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin {
     return 'User';
   }
 
+  // Method untuk mendapatkan posisi user yang konsisten
   String _getUserPosition() {
     if (_userData == null) return 'Position';
 

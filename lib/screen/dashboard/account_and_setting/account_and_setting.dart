@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
 import '../../../utils/responsive.dart';
 import '../../../services/user_service.dart';
+import '../../../services/Profile_service.dart';
+import '../../../widgets/Profilewidget.dart';
 import '../../../services/dropdown_service.dart';
 
 class AccountSettingsPage extends StatefulWidget {
@@ -15,7 +20,7 @@ class AccountSettingsPage extends StatefulWidget {
   State<AccountSettingsPage> createState() => _AccountSettingsPageState();
 }
 
-class _AccountSettingsPageState extends State<AccountSettingsPage> {
+class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileImageListenerMixin {
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _employeeIdController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -24,6 +29,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
   bool _isSaving = false;
   bool _isLoading = true;
+  bool _isImageLoading = false;
   Map<String, dynamic>? _userData;
 
   // Data untuk dropdown dari backend
@@ -34,7 +40,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   String? _selectedAreaId;
 
   // Image picker variables
-  File? _selectedImage;
+  dynamic _selectedImage; // File for native, Uint8List for web
   String? _imageUrl;
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -43,6 +49,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     super.initState();
     _loadInitialData();
   }
+
+
 
   Future<void> _loadInitialData() async {
     setState(() => _isLoading = true);
@@ -77,6 +85,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     final result = await UserService.getCurrentUser();
     if (result['success']) {
       final userData = result['data'];
+      
       setState(() {
         _userData = userData;
         _fullNameController.text = userData['full_name']?.toString() ?? '';
@@ -87,10 +96,21 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         _selectedOutletId = userData['store_location']?['store_location_id']?.toString();
         _selectedPositionId = userData['position']?['position_id']?.toString();
         _selectedAreaId = userData['area']?['area_id']?.toString();
-        
-        // Load existing profile image if available
-        _imageUrl = userData['profile_image']?.toString();
       });
+      
+      // Load existing profile image if available
+      final imagePath = userData['photo_profile']?.toString();
+      if (imagePath != null && imagePath.isNotEmpty) {
+        setState(() {
+          _imageUrl = UserService.getProfileImageUrl(imagePath);
+        });
+        print('Profile image loaded: $_imageUrl');
+      } else {
+        setState(() {
+          _imageUrl = null;
+        });
+        print('No profile image found');
+      }
     }
   }
 
@@ -104,37 +124,149 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       );
       
       if (image != null) {
+        print('Image selected from gallery: ${image.name}');
+        
+        // Convert to platform-appropriate format
+        dynamic platformImage;
+        if (kIsWeb) {
+          platformImage = await image.readAsBytes();
+        } else {
+          platformImage = File(image.path);
+        }
+        
         setState(() {
-          _selectedImage = File(image.path);
+          _selectedImage = platformImage;
         });
+        
+        print('Image converted for platform: ${kIsWeb ? "Web" : "Native"}');
+        
         Navigator.pop(context); // Close modal
+        
+        // Show success message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image selected! Uploading...'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        
+        // Automatically upload the image
+        await _updateProfileImage();
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error picking image: $e')),
-      );
+      print('Error picking image from gallery: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error picking image: $e')),
+        );
+      }
     }
   }
 
   Future<void> _takePhotoWithCamera() async {
     try {
+      print('Opening camera...');
+      
+      // Close the modal first to avoid conflicts
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+      
+      // Check camera permission first
+      bool hasPermission = await _checkCameraPermission();
+      if (!hasPermission) {
+        print('Camera permission not granted');
+        return;
+      }
+      
+      // Add a small delay to ensure modal is closed before opening camera
+      await Future.delayed(const Duration(milliseconds: 300));
+      
+      // Show loading indicator
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Opening camera...'),
+            duration: Duration(seconds: 1),
+          ),
+        );
+      }
+      
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.camera,
         maxWidth: 512,
         maxHeight: 512,
         imageQuality: 80,
+        preferredCameraDevice: CameraDevice.front,
       );
       
       if (image != null) {
+        print('Photo taken: ${image.name}');
+        
+        // Convert to platform-appropriate format
+        dynamic platformImage;
+        if (kIsWeb) {
+          platformImage = await image.readAsBytes();
+        } else {
+          platformImage = File(image.path);
+        }
+        
         setState(() {
-          _selectedImage = File(image.path);
+          _selectedImage = platformImage;
         });
-        Navigator.pop(context); // Close modal
+        
+        print('Photo converted for platform: ${kIsWeb ? "Web" : "Native"}');
+        
+        // Show success message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Photo taken successfully! Uploading...'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        
+        // Automatically upload the image
+        await _updateProfileImage();
+      } else {
+        print('No photo taken - user cancelled');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No photo taken'),
+              duration: Duration(seconds: 1),
+            ),
+          );
+        }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error taking photo: $e')),
-      );
+      print('Error taking photo: $e');
+      String errorMessage = 'Error taking photo';
+      
+      // Provide more specific error messages
+      if (e.toString().contains('permission')) {
+        errorMessage = 'Camera permission denied. Please enable camera access in settings.';
+      } else if (e.toString().contains('camera')) {
+        errorMessage = 'Camera error: $e';
+      } else {
+        errorMessage = 'Error taking photo: $e';
+      }
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: 'OK',
+              onPressed: () {},
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -219,6 +351,235 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
 
+  // Method to update profile image
+  Future<void> _updateProfileImage() async {
+    if (_selectedImage == null) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      print('Starting image upload...');
+      print('Platform: ${kIsWeb ? "Web" : "Native"}');
+      print('Image type: ${_selectedImage.runtimeType}');
+      
+      final result = await UserService.updateProfileImage(_selectedImage);
+
+      if (result['success']) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile image updated successfully')),
+        );
+        
+        // Update the image URL from the response and clear selected image
+        if (result['data'] != null && result['data']['photo_profile'] != null) {
+          final newImagePath = result['data']['photo_profile'];
+          final newImageUrl = UserService.getProfileImageUrl(newImagePath);
+          
+          print('Image upload successful!');
+          print('New image path from backend: $newImagePath');
+          print('Constructed new image URL: $newImageUrl');
+          
+          // Immediately update state to show the image
+          setState(() {
+            _imageUrl = newImageUrl;
+            _selectedImage = null; // Clear the selected image to show uploaded image
+            _isImageLoading = false; // Ensure loading state is false
+          });
+          
+          print('Image state updated - should now display image instead of initials');
+        }
+        
+        // Reload user data to get the updated profile image
+        await _loadUserData();
+      } else {
+        print('Upload failed: ${result['message']}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'] ?? 'Failed to update profile image')),
+        );
+      }
+    } catch (e) {
+      print('Exception during upload: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error uploading image: $e')),
+      );
+    } finally {
+      setState(() => _isSaving = false);
+    }
+  }
+
+  // Method to delete profile image
+  Future<void> _deleteProfileImage() async {
+    try {
+      setState(() => _isImageLoading = true);
+      
+      final result = await UserService.deleteProfileImage();
+      
+      if (result['success']) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile image deleted successfully')),
+        );
+        
+        setState(() {
+          _imageUrl = null;
+          _selectedImage = null;
+          _isImageLoading = false;
+        });
+        
+        // Reload user data
+        await _loadUserData();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'] ?? 'Failed to delete profile image')),
+        );
+      }
+    } catch (e) {
+      print('Exception during deletion: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error deleting image: $e')),
+      );
+    } finally {
+      setState(() => _isImageLoading = false);
+    }
+  }
+
+  // Show confirmation dialog for deleting profile image
+  void _showDeleteImageDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Delete Profile Image'),
+          content: const Text(
+            'Are you sure you want to delete your profile image? This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _deleteProfileImage();
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Helper method to check and request camera permissions
+  Future<bool> _checkCameraPermission() async {
+    if (kIsWeb) {
+      // Web doesn't need camera permission
+      return true;
+    }
+    
+    try {
+      // Check current permission status
+      PermissionStatus status = await Permission.camera.status;
+      
+      if (status.isGranted) {
+        print('Camera permission already granted');
+        return true;
+      }
+      
+      if (status.isDenied) {
+        print('Camera permission denied, requesting...');
+        status = await Permission.camera.request();
+        
+        if (status.isGranted) {
+          print('Camera permission granted after request');
+          return true;
+        } else {
+          print('Camera permission denied after request');
+          return false;
+        }
+      }
+      
+      if (status.isPermanentlyDenied) {
+        print('Camera permission permanently denied');
+        // Show dialog to open app settings
+        _showPermissionDialog();
+        return false;
+      }
+      
+      return false;
+    } catch (e) {
+      print('Error checking camera permission: $e');
+      return false;
+    }
+  }
+
+  // Show dialog to open app settings for camera permission
+  void _showPermissionDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Camera Permission Required'),
+          content: const Text(
+            'Camera access is required to take photos. Please enable camera permission in app settings.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                openAppSettings();
+              },
+              child: const Text('Open Settings'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _getAvatarCircle() {
+    // If we have user data, use the full name
+    if (_userData != null && _userData!['full_name'] != null) {
+      final fullName = _userData!['full_name'].toString().trim();
+      if (fullName.isNotEmpty) {
+        final nameParts = fullName
+            .split(' ')
+            .where((p) => p.isNotEmpty)
+            .toList();
+        if (nameParts.length > 1) {
+          return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
+        } else if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
+          return nameParts[0][0].toUpperCase();
+        }
+      }
+    }
+    
+    // Fallback to controller text if available
+    if (_fullNameController.text.trim().isNotEmpty) {
+      final nameParts = _fullNameController.text
+          .trim()
+          .split(' ')
+          .where((p) => p.isNotEmpty)
+          .toList();
+      if (nameParts.length > 1) {
+        return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
+      } else if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
+        return nameParts[0][0].toUpperCase();
+      }
+    }
+    
+    // Default fallback
+    return 'U';
+  }
+
+
+
   Future<void> _updateProfile() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
@@ -230,7 +591,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       positionId: _selectedPositionId,
       storeLocationId: _selectedOutletId,
       areaId: _selectedAreaId,
-      profileImage: _selectedImage, // Add this parameter
     );
 
     if (result['success']) {
@@ -282,60 +642,99 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             ),
           ),
           const SizedBox(height: 24),
+          
+          // Avatar Circle and CTA Button
           Row(
             children: [
               Stack(
                 children: [
-                  CircleAvatar(
+                  ProfileImageBuilder.accountSettings(
                     radius: isMobile ? 40 : 50,
+                    imagePath: currentProfileImage,
+                    fallbackInitials: _getAvatarCircle(),
                     backgroundColor: const Color(0xFFC73480),
-                    backgroundImage: _selectedImage != null
-                        ? FileImage(_selectedImage!)
-                        : (_imageUrl != null ? NetworkImage(_imageUrl!) as ImageProvider : null),
-                    child: _selectedImage == null && _imageUrl == null
-                        ? Text(
-                            _getAvatarCircle(),
-                            style: TextStyle(
-                              fontSize: isMobile ? 24 : 30,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : null,
+                    onTap: _isSaving ? null : _showImagePickerModal,
                   ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: GestureDetector(
-                      onTap: _showImagePickerModal,
+                  if (_isSaving && _selectedImage != null)
+                    Positioned.fill(
                       child: Container(
-                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFC73480),
+                          color: Colors.black.withOpacity(0.5),
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
                         ),
-                        child: const Icon(
-                          Icons.camera_alt,
-                          color: Colors.white,
-                          size: 16,
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
               const SizedBox(width: 16),
-              Text(
-                'Profile Picture',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                  fontStyle: FontStyle.italic,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: _isSaving ? null : _showImagePickerModal,
+                    icon: const Icon(
+                      Icons.camera_alt,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                    label: Text(
+                      _isSaving ? 'Uploading...' : 'Change Photo',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFC73480),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      elevation: 2,
+                    ),
+                  ),
+                  if (hasProfileImage && !_isImageLoading)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: TextButton.icon(
+                        onPressed: _isImageLoading ? null : _showDeleteImageDialog,
+                        icon: const Icon(
+                          Icons.delete,
+                          color: Colors.red,
+                          size: 14,
+                        ),
+                        label: const Text(
+                          'Delete Photo',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.red,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
+          
           const SizedBox(height: 32),
           if (isMobile)
             Column(
@@ -591,38 +990,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
 
-  String _getAvatarCircle() {
-    if (_fullNameController.text.trim().isEmpty) {
-      return 'U';
-    }
-    final nameParts = _fullNameController.text
-        .trim()
-        .split(' ')
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (nameParts.length > 1) {
-      return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
-    } else if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
-      return nameParts[0][0].toUpperCase();
-    }
-    return 'U';
-  }
-
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
     final bool isTablet = Responsive.isTablet(context);
-
-    if (_isLoading) {
-      return Scaffold(
-        backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-        body: const Center(
-          child: CircularProgressIndicator(
-            color: Color(0xFFC73480),
-          ),
-        ),
-      );
-    }
 
     return Scaffold(
       key: _scaffoldKey,
@@ -706,31 +1077,48 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   Widget _buildAccountContent(bool isMobile, bool isTablet) {
     return Container(
       color: const Color(0xFFF5F5F5),
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 20 : (isTablet ? 32 : 40),
+        vertical: isMobile ? 16 : (isTablet ? 20 : 24),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(
+              bottom: isMobile ? 16 : (isTablet ? 20 : 24),
+            ),
             child: Text(
               'Account & Settings',
               style: TextStyle(
-                fontSize: isMobile ? 24 : (isTablet ? 24 : 28),
+                fontSize: isMobile ? 22 : (isTablet ? 24 : 28),
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF333333),
               ),
             ),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildProfileInformationCard(isMobile, isTablet),
-                  const SizedBox(height: 24),
-                ],
-              ),
-            ),
-          ),
+          _isLoading 
+              ? const Expanded(
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: Color(0xFFC73480),
+                    ),
+                  ),
+                )
+              : Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.only(
+                      bottom: isMobile ? 16 : (isTablet ? 20 : 24),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildProfileInformationCard(isMobile, isTablet),
+                        SizedBox(height: isMobile ? 16 : (isTablet ? 20 : 24)),
+                      ],
+                    ),
+                  ),
+                ),
         ],
       ),
     );
