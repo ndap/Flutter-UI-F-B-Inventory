@@ -82,34 +82,59 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
   }
 
   Future<void> _loadUserData() async {
-    final result = await UserService.getCurrentUser();
-    if (result['success']) {
-      final userData = result['data'];
+    try {
+      final result = await UserService.getCurrentUser();
+      print('User data result: $result'); // Debug log
       
-      setState(() {
-        _userData = userData;
-        _fullNameController.text = userData['full_name']?.toString() ?? '';
-        _employeeIdController.text = userData['employee_id']?.toString() ?? '';
-        _emailController.text = userData['email']?.toString() ?? '';
-        _phoneController.text = userData['phone']?.toString() ?? '';
+      if (result['success']) {
+        final userData = result['data'];
         
-        _selectedOutletId = userData['store_location']?['store_location_id']?.toString();
-        _selectedPositionId = userData['position']?['position_id']?.toString();
-        _selectedAreaId = userData['area']?['area_id']?.toString();
-      });
-      
-      // Load existing profile image if available
-      final imagePath = userData['photo_profile']?.toString();
-      if (imagePath != null && imagePath.isNotEmpty) {
         setState(() {
-          _imageUrl = UserService.getProfileImageUrl(imagePath);
+          _userData = userData;
+          _fullNameController.text = userData['full_name']?.toString() ?? '';
+          _employeeIdController.text = userData['employee_id']?.toString() ?? '';
+          _emailController.text = userData['email']?.toString() ?? '';
+          _phoneController.text = userData['phone']?.toString() ?? '';
+          
+          _selectedOutletId = userData['store_location']?['store_location_id']?.toString();
+          _selectedPositionId = userData['position']?['position_id']?.toString();
+          _selectedAreaId = userData['area']?['area_id']?.toString();
         });
-        print('Profile image loaded: $_imageUrl');
+        
+        // Load existing profile image if available
+        final imagePath = userData['photo_profile']?.toString();
+        if (imagePath != null && imagePath.isNotEmpty) {
+          setState(() {
+            _imageUrl = UserService.getProfileImageUrl(imagePath);
+          });
+          print('Profile image loaded: $_imageUrl');
+        } else {
+          setState(() {
+            _imageUrl = null;
+          });
+          print('No profile image found');
+        }
       } else {
-        setState(() {
-          _imageUrl = null;
-        });
-        print('No profile image found');
+        // Handle error case
+        print('Failed to load user data: ${result['message']}');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Gagal memuat data user: ${result['message'] ?? 'Unknown error'}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error loading user data: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }

@@ -1147,11 +1147,16 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
     }
 
     if (success && mounted) {
-      // Gunakan rootContext di sini!
-      Navigator.of(
-        rootContext,
-        rootNavigator: true,
-      ).pushNamedAndRemoveUntil('/login', (route) => false);
+      // Show success dialog
+      await _showLogoutSuccessDialog(rootContext);
+      
+      // Navigate to login after success dialog
+      if (mounted) {
+        Navigator.of(
+          rootContext,
+          rootNavigator: true,
+        ).pushNamedAndRemoveUntil('/login', (route) => false);
+      }
     } else if (mounted) {
       ScaffoldMessenger.of(rootContext).showSnackBar(
         SnackBar(
@@ -1180,11 +1185,157 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
 
   Future<bool> _logoutUser() async {
     try {
-      await AuthService.logout();
-      return true; // Logout successful
+      final result = await AuthService().logout();
+      return result['success'] == true; // Check if logout was successful
     } catch (e) {
+      debugPrint('Logout error in sidebar: $e');
       return false; // Logout failed
     }
+  }
+
+  Future<void> _showLogoutSuccessDialog(BuildContext rootContext) async {
+    return showDialog(
+      context: rootContext,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final screenWidth = constraints.maxWidth;
+            final isMobile = screenWidth < 600;
+            final isTablet = screenWidth >= 600 && screenWidth < 1024;
+
+            final dialogWidth = isMobile
+                ? screenWidth * 0.9
+                : isTablet
+                ? 400.0
+                : 450.0;
+
+            final iconSize = isMobile ? 70.0 : 80.0;
+            final iconInnerSize = isMobile ? 35.0 : 40.0;
+            final titleFontSize = isMobile ? 20.0 : 22.0;
+            final contentFontSize = isMobile ? 14.0 : 16.0;
+            final buttonHeight = isMobile ? 45.0 : 50.0;
+            final buttonFontSize = isMobile ? 14.0 : 16.0;
+            final buttonBorderRadius = isMobile ? 8.0 : 10.0;
+
+            return Center(
+              child: Container(
+                width: dialogWidth,
+                margin: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 16.0 : 0.0,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.15),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(isMobile ? 20.0 : 24.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Success Icon
+                      Container(
+                        width: iconSize,
+                        height: iconSize,
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.green.shade200,
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.check_circle,
+                          size: iconInnerSize,
+                          color: Colors.green.shade600,
+                        ),
+                      ),
+                      SizedBox(height: isMobile ? 16 : 20),
+
+                      // Title
+                      Text(
+                        'Logout Berhasil',
+                        style: TextStyle(
+                          fontSize: titleFontSize,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF2D3748),
+                          letterSpacing: 0.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(height: isMobile ? 10 : 12),
+
+                      // Content
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isMobile ? 8.0 : 0.0,
+                        ),
+                        child: Text(
+                          'Anda telah berhasil keluar dari aplikasi. Terima kasih telah menggunakan HAUS Inventory.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: contentFontSize,
+                            color: Colors.grey.shade600,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: isMobile ? 28 : 32),
+
+                      // OK Button
+                      Container(
+                        width: double.infinity,
+                        height: buttonHeight,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF4CAF50), Color(0xFF45A049)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(buttonBorderRadius),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.green.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(buttonBorderRadius),
+                            onTap: () => Navigator.of(context).pop(),
+                            child: Center(
+                              child: Text(
+                                'OK',
+                                style: TextStyle(
+                                  fontSize: buttonFontSize,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _loadUserData() async {

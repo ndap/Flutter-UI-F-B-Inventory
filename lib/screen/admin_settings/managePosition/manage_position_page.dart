@@ -5,6 +5,7 @@ import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
 import '../../../services/position_service.dart';
+import '../../../services/user_service.dart';
 
 class ManagePositionPage extends StatefulWidget {
   const ManagePositionPage({super.key});
@@ -24,6 +25,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
   List<Map<String, dynamic>> _allPositions = [];
   bool _isLoading = true;
   String? _errorMessage;
+  Map<String, dynamic>? _userData;
 
   @override
   void initState() {
@@ -45,7 +47,50 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       return;
     }
 
-    _loadPositions();
+    await Future.wait([
+      _loadUserData(),
+      _loadPositions(),
+    ]);
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final result = await UserService.getCurrentUser();
+      
+      if (result['success']) {
+        setState(() {
+          _userData = result['data'];
+        });
+      } else {
+        setState(() {
+          _userData = {
+            'full_name': 'Admin User',
+            'email': 'admin@example.com',
+            'position': {'position_name': 'Administrator'},
+          };
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _userData = {
+          'full_name': 'Admin User',
+          'email': 'admin@example.com',
+          'position': {'position_name': 'Administrator'},
+        };
+      });
+    }
+  }
+
+  String _getInitials() {
+    if (_userData?['full_name'] != null) {
+      List<String> names = _userData!['full_name'].split(' ');
+      return names.map((name) => name[0]).take(2).join().toUpperCase();
+    }
+    return 'AU';
+  }
+
+  String _getUserName() {
+    return _userData?['full_name'] ?? 'Admin User';
   }
 
   Future<void> _loadPositions() async {
@@ -56,17 +101,21 @@ class _ManagePositionPageState extends State<ManagePositionPage>
 
     try {
       final result = await PositionService.getAllPositions();
-      
+
       if (result['success']) {
         final List<dynamic> positionsData = result['data'];
-        _allPositions = positionsData.map((position) => {
-          'id': position['position_id'],
-          'name': position['position_name'],
-          'isActive': position['isActive'] ?? false,
-          'createdBy': position['created_by_user'] ?? 'System',
-          'createdAt': position['created_at'] ?? '',
-        }).toList();
-        
+        _allPositions = positionsData
+            .map(
+              (position) => {
+                'id': position['position_id'],
+                'name': position['position_name'],
+                'isActive': position['isActive'] ?? false,
+                'createdBy': position['created_by_user'] ?? 'System',
+                'createdAt': position['created_at'] ?? '',
+              },
+            )
+            .toList();
+
         _initializePositions();
       } else {
         _errorMessage = result['message'] ?? 'Failed to load positions';
@@ -165,9 +214,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             isMobile: true,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: null,
-            userName: 'Admin User',
-            userInitials: 'AU',
+            userData: _userData,
+            userName: _getUserName(),
+            userInitials: _getInitials(),
           ),
           Expanded(child: _buildContent(true, false)),
         ],
@@ -183,9 +232,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             isMobile: false,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: null,
-            userName: 'Admin User',
-            userInitials: 'AU',
+            userData: _userData,
+            userName: _getUserName(),
+            userInitials: _getInitials(),
           ),
           Expanded(child: _buildContent(false, true)),
         ],
@@ -205,9 +254,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
-                  userData: null,
-                  userName: 'Admin User',
-                  userInitials: 'AU',
+                  userData: _userData,
+                  userName: _getUserName(),
+                  userInitials: _getInitials(),
                 ),
                 Expanded(child: _buildContent(false, false)),
               ],
@@ -547,7 +596,10 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     );
   }
 
-  Widget _buildPositionsList(bool isMobile, List<Map<String, dynamic>> positions) {
+  Widget _buildPositionsList(
+    bool isMobile,
+    List<Map<String, dynamic>> positions,
+  ) {
     final filteredPositions = _getFilteredPositions(positions);
 
     if (filteredPositions.isEmpty) {
@@ -573,10 +625,10 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       itemBuilder: (context, index) {
         final position = positions[index];
         return _MobilePositionCard(
-                  position: position,
-                  onEdit: () => _showEditPositionDialog(position),
-                  onToggleStatus: () => _togglePositionStatus(position),
-                );
+          position: position,
+          onEdit: () => _showEditPositionDialog(position),
+          onToggleStatus: () => _togglePositionStatus(position),
+        );
       },
     );
   }
@@ -767,7 +819,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                             ),
                           ),
                           Text(
-                            isEdit ? 'Update position details' : 'Create a new position',
+                            isEdit
+                                ? 'Update position details'
+                                : 'Create a new position',
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey[600],
@@ -789,7 +843,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   ],
                 ),
                 const SizedBox(height: 24),
-                
+
                 // Form Content
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -819,7 +873,10 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE91E63),
+                            width: 2,
+                          ),
                         ),
                         filled: true,
                         fillColor: Colors.grey[50],
@@ -830,7 +887,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    
+
                     // Status Field
                     const Text(
                       'Status',
@@ -853,14 +910,16 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: isActive 
+                              color: isActive
                                   ? const Color(0xFF10B981).withOpacity(0.1)
                                   : Colors.grey.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Icon(
                               isActive ? Icons.check_circle : Icons.cancel,
-                              color: isActive ? const Color(0xFF10B981) : Colors.grey[600],
+                              color: isActive
+                                  ? const Color(0xFF10B981)
+                                  : Colors.grey[600],
                               size: 16,
                             ),
                           ),
@@ -874,11 +933,15 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: isActive ? const Color(0xFF10B981) : Colors.grey[600],
+                                    color: isActive
+                                        ? const Color(0xFF10B981)
+                                        : Colors.grey[600],
                                   ),
                                 ),
                                 Text(
-                                  isActive ? 'Position is available for use' : 'Position is disabled',
+                                  isActive
+                                      ? 'Position is available for use'
+                                      : 'Position is disabled',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Colors.grey[500],
@@ -895,7 +958,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                               });
                             },
                             activeColor: const Color(0xFF10B981),
-                            activeTrackColor: const Color(0xFF10B981).withOpacity(0.3),
+                            activeTrackColor: const Color(
+                              0xFF10B981,
+                            ).withOpacity(0.3),
                             inactiveThumbColor: Colors.grey[400],
                             inactiveTrackColor: Colors.grey[300],
                           ),
@@ -904,9 +969,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 32),
-                
+
                 // Action Buttons
                 Row(
                   children: [
@@ -955,10 +1020,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              isEdit ? Icons.update : Icons.add,
-                              size: 18,
-                            ),
+                            Icon(isEdit ? Icons.update : Icons.add, size: 18),
                             const SizedBox(width: 8),
                             Text(
                               isEdit ? 'Update Position' : 'Add Position',
@@ -988,7 +1050,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
   }) async {
     try {
       Map<String, dynamic> result;
-      
+
       if (isEdit) {
         // Update existing position
         result = await PositionService.updatePosition(
@@ -1000,20 +1062,22 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         // Create new position - Note: roles array is required but we'll use empty array for now
         result = await PositionService.createPosition(
           positionName: name,
-          roles: [], // Empty roles array - you may want to add role selection in the dialog
+          roles:
+              [], // Empty roles array - you may want to add role selection in the dialog
         );
       }
-      
+
       if (result['success']) {
         // Reload positions to get updated data
         await _loadPositions();
-        
+
         if (mounted) {
           // Show success dialog for create operation
           if (!isEdit) {
             _showSuccessDialog(
               title: 'Position Created Successfully!',
-              message: 'Position "$name" has been created and is now available.',
+              message:
+                  'Position "$name" has been created and is now available.',
               icon: Icons.check_circle,
             );
           } else {
@@ -1032,9 +1096,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                result['message'] ?? 'Failed to save position',
-              ),
+              content: Text(result['message'] ?? 'Failed to save position'),
               backgroundColor: const Color(0xFFEF4444),
             ),
           );
@@ -1061,9 +1123,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       context: context,
       barrierDismissible: false,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         elevation: 8,
         child: Container(
           width: 350,
@@ -1083,14 +1143,10 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   color: const Color(0xFF10B981).withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: const Color(0xFF10B981),
-                  size: 40,
-                ),
+                child: Icon(icon, color: const Color(0xFF10B981), size: 40),
               ),
               const SizedBox(height: 24),
-              
+
               // Title
               Text(
                 title,
@@ -1102,7 +1158,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
-              
+
               // Message
               Text(
                 message,
@@ -1114,7 +1170,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
-              
+
               // OK Button
               SizedBox(
                 width: double.infinity,
@@ -1131,10 +1187,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   ),
                   child: const Text(
                     'OK',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -1149,16 +1202,16 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     try {
       final currentStatus = position['isActive'] == true;
       final newStatus = !currentStatus;
-      
+
       final result = await PositionService.togglePositionStatus(
         positionId: position['id'].toString(),
         isActive: newStatus,
       );
-      
+
       if (result['success']) {
         // Reload positions to get updated data
         await _loadPositions();
-        
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -1192,8 +1245,6 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       }
     }
   }
-
-
 
   @override
   void dispose() {
@@ -1266,7 +1317,9 @@ class _MobilePositionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _buildStatusChip(position['isActive'] == true ? 'active' : 'inactive'),
+                _buildStatusChip(
+                  position['isActive'] == true ? 'active' : 'inactive',
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -1299,17 +1352,20 @@ class _MobilePositionCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onToggleStatus,
                   icon: Icon(
-                  position['isActive'] == true ? Icons.toggle_on : Icons.toggle_off,
-                  size: 16,
-                ),
-                label: Text(position['isActive'] == true ? 'Deactivate' : 'Activate'),
-                style: TextButton.styleFrom(
-                  foregroundColor: position['isActive'] == true 
-                        ? const Color(0xFFEF4444) 
+                    position['isActive'] == true
+                        ? Icons.toggle_on
+                        : Icons.toggle_off,
+                    size: 16,
+                  ),
+                  label: Text(
+                    position['isActive'] == true ? 'Deactivate' : 'Activate',
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: position['isActive'] == true
+                        ? const Color(0xFFEF4444)
                         : const Color(0xFF10B981),
                   ),
                 ),
-
               ],
             ),
           ],
@@ -1375,9 +1431,7 @@ class _DesktopPositionRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Colors.grey.shade200),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
       ),
       child: Row(
         children: [
@@ -1385,10 +1439,7 @@ class _DesktopPositionRow extends StatelessWidget {
             flex: 2,
             child: Text(
               position['id'].toString(),
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF374151),
-              ),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1406,16 +1457,15 @@ class _DesktopPositionRow extends StatelessWidget {
           ),
           Expanded(
             flex: 2,
-            child: _buildStatusChip(position['isActive'] == true ? 'active' : 'inactive'),
+            child: _buildStatusChip(
+              position['isActive'] == true ? 'active' : 'inactive',
+            ),
           ),
           Expanded(
             flex: 3,
             child: Text(
               position['createdBy'],
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF374151),
-              ),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1441,13 +1491,17 @@ class _DesktopPositionRow extends StatelessWidget {
                   child: IconButton(
                     onPressed: onToggleStatus,
                     icon: Icon(
-                      position['isActive'] == true ? Icons.toggle_on : Icons.toggle_off,
+                      position['isActive'] == true
+                          ? Icons.toggle_on
+                          : Icons.toggle_off,
                       size: 16,
                     ),
-                    color: position['isActive'] == true 
-                        ? const Color(0xFFEF4444) 
+                    color: position['isActive'] == true
+                        ? const Color(0xFFEF4444)
                         : const Color(0xFF10B981),
-                    tooltip: position['isActive'] == true ? 'Deactivate' : 'Activate',
+                    tooltip: position['isActive'] == true
+                        ? 'Deactivate'
+                        : 'Activate',
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(
                       minWidth: 32,
@@ -1455,7 +1509,6 @@ class _DesktopPositionRow extends StatelessWidget {
                     ),
                   ),
                 ),
-
               ],
             ),
           ),
