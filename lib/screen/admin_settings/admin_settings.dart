@@ -3,6 +3,7 @@ import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/top_nav_bar.dart';
 import '../../widgets/dashboard/mobile_drawer.dart';
 import '../../utils/responsive.dart';
+import '../../services/user_service.dart';
 
 class AdminSettingsPage extends StatefulWidget {
   const AdminSettingsPage({super.key});
@@ -14,6 +15,7 @@ class AdminSettingsPage extends StatefulWidget {
 class _AdminSettingsPageState extends State<AdminSettingsPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Map<String, dynamic>? _userData;
+  bool _isLoading = true;
 
   @override
   void initState() {
@@ -21,23 +23,51 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     _loadUserData();
   }
 
-  void _loadUserData() {
-    // TODO: Load user data from API or local storage
+  Future<void> _loadUserData() async {
     setState(() {
-      _userData = {
-        'name': 'Admin User',
-        'email': 'admin@example.com',
-        'role': 'Administrator',
-      };
+      _isLoading = true;
     });
+    
+    try {
+      final result = await UserService.getCurrentUser();
+      
+      if (result['success']) {
+        setState(() {
+          _userData = result['data'];
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _userData = {
+            'full_name': 'Admin User',
+            'email': 'admin@example.com',
+            'position': {'position_name': 'Administrator'},
+          };
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _userData = {
+          'full_name': 'Admin User',
+          'email': 'admin@example.com',
+          'position': {'position_name': 'Administrator'},
+        };
+        _isLoading = false;
+      });
+    }
   }
 
   String _getInitials() {
-    if (_userData?['name'] != null) {
-      List<String> names = _userData!['name'].split(' ');
+    if (_userData?['full_name'] != null) {
+      List<String> names = _userData!['full_name'].split(' ');
       return names.map((name) => name[0]).take(2).join().toUpperCase();
     }
     return 'AU';
+  }
+
+  String _getUserName() {
+    return _userData?['full_name'] ?? 'Admin User';
   }
 
   @override
@@ -66,7 +96,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
             userData: _userData,
-            userName: _userData?['name'] ?? 'Admin User',
+            userName: _getUserName(),
             userInitials: _getInitials(),
           ),
           Expanded(child: _buildAdminContent(true, false)),
@@ -84,7 +114,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
             userData: _userData,
-            userName: _userData?['name'] ?? 'Admin User',
+            userName: _getUserName(),
             userInitials: _getInitials(),
           ),
           Expanded(child: _buildAdminContent(false, true)),
@@ -106,7 +136,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                   userData: _userData,
-                  userName: _userData?['name'] ?? 'Admin User',
+                  userName: _getUserName(),
                   userInitials: _getInitials(),
                 ),
                 Expanded(child: _buildAdminContent(false, false)),

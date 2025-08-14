@@ -5,6 +5,7 @@ import '../../../widgets/dashboard/sidebar.dart';
 import '../../../widgets/dashboard/top_nav_bar.dart';
 import '../../../widgets/dashboard/mobile_drawer.dart';
 import '../../../services/role_service.dart';
+import '../../../services/user_service.dart';
 
 class ManageRolePage extends StatefulWidget {
   const ManageRolePage({super.key});
@@ -24,6 +25,7 @@ class _ManageRolePageState extends State<ManageRolePage>
   List<Map<String, dynamic>> _allRoles = [];
   bool _isLoading = true;
   String? _errorMessage;
+  Map<String, dynamic>? _userData;
 
   @override
   void initState() {
@@ -44,7 +46,50 @@ class _ManageRolePageState extends State<ManageRolePage>
       return;
     }
 
-    _loadRoles();
+    await Future.wait([
+      _loadUserData(),
+      _loadRoles(),
+    ]);
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final result = await UserService.getCurrentUser();
+      
+      if (result['success']) {
+        setState(() {
+          _userData = result['data'];
+        });
+      } else {
+        setState(() {
+          _userData = {
+            'full_name': 'Admin User',
+            'email': 'admin@example.com',
+            'position': {'position_name': 'Administrator'},
+          };
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _userData = {
+          'full_name': 'Admin User',
+          'email': 'admin@example.com',
+          'position': {'position_name': 'Administrator'},
+        };
+      });
+    }
+  }
+
+  String _getInitials() {
+    if (_userData?['full_name'] != null) {
+      List<String> names = _userData!['full_name'].split(' ');
+      return names.map((name) => name[0]).take(2).join().toUpperCase();
+    }
+    return 'AU';
+  }
+
+  String _getUserName() {
+    return _userData?['full_name'] ?? 'Admin User';
   }
 
   Future<void> _loadRoles() async {
@@ -129,9 +174,9 @@ class _ManageRolePageState extends State<ManageRolePage>
             isMobile: true,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: null,
-            userName: 'Admin User',
-            userInitials: 'AU',
+            userData: _userData,
+            userName: _getUserName(),
+            userInitials: _getInitials(),
           ),
           Expanded(child: _buildContent(true, false)),
         ],
@@ -147,9 +192,9 @@ class _ManageRolePageState extends State<ManageRolePage>
             isMobile: false,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: null,
-            userName: 'Admin User',
-            userInitials: 'AU',
+            userData: _userData,
+            userName: _getUserName(),
+            userInitials: _getInitials(),
           ),
           Expanded(child: _buildContent(false, true)),
         ],
@@ -169,9 +214,9 @@ class _ManageRolePageState extends State<ManageRolePage>
                   isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
-                  userData: null,
-                  userName: 'Admin User',
-                  userInitials: 'AU',
+                  userData: _userData,
+                  userName: _getUserName(),
+                  userInitials: _getInitials(),
                 ),
                 Expanded(child: _buildContent(false, false)),
               ],

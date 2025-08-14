@@ -182,7 +182,7 @@ class AuthService {
       // Make API request to logout endpoint
       final response = await http
           .delete(
-            Uri.parse('${Api.baseUrl}/logout'),
+            Uri.parse('${Api.baseUrl}/profile/logout'),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -229,6 +229,12 @@ class AuthService {
         'message': 'Logout successful (local)'
       };
     }
+  }
+
+  // Helper untuk mendapatkan token dari SharedPreferences
+  static Future<String?> _getAuthToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token');
   }
 
   // Method untuk check apakah user sudah login

@@ -25,6 +25,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   List<User> _users = [];
   bool _isLoading = true;
   String? _errorMessage;
+  Map<String, dynamic>? _userData;
 
   @override
   void initState() {
@@ -46,7 +47,50 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       return;
     }
 
-    _loadUsers();
+    await Future.wait([
+      _loadUserData(),
+      _loadUsers(),
+    ]);
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final result = await UserService.getCurrentUser();
+      
+      if (result['success']) {
+        setState(() {
+          _userData = result['data'];
+        });
+      } else {
+        setState(() {
+          _userData = {
+            'full_name': 'Admin User',
+            'email': 'admin@example.com',
+            'position': {'position_name': 'Administrator'},
+          };
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _userData = {
+          'full_name': 'Admin User',
+          'email': 'admin@example.com',
+          'position': {'position_name': 'Administrator'},
+        };
+      });
+    }
+  }
+
+  String _getInitials() {
+    if (_userData?['full_name'] != null) {
+      List<String> names = _userData!['full_name'].split(' ');
+      return names.map((name) => name[0]).take(2).join().toUpperCase();
+    }
+    return 'AU';
+  }
+
+  String _getUserName() {
+    return _userData?['full_name'] ?? 'Admin User';
   }
 
   Future<void> _loadUsers() async {
@@ -160,9 +204,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             isMobile: true,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: null,
-            userName: 'Admin User',
-            userInitials: 'AU',
+            userData: _userData,
+            userName: _getUserName(),
+            userInitials: _getInitials(),
           ),
           Expanded(child: _buildContent(true, false)),
         ],
@@ -178,9 +222,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             isMobile: false,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
-            userData: null,
-            userName: 'Admin User',
-            userInitials: 'AU',
+            userData: _userData,
+            userName: _getUserName(),
+            userInitials: _getInitials(),
           ),
           Expanded(child: _buildContent(false, true)),
         ],
@@ -200,9 +244,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                   isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
-                  userData: null,
-                  userName: 'Admin User',
-                  userInitials: 'AU',
+                  userData: _userData,
+                  userName: _getUserName(),
+                  userInitials: _getInitials(),
                 ),
                 Expanded(child: _buildContent(false, false)),
               ],
@@ -689,7 +733,51 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   }
 
   Future<void> _approveUser(dynamic userId) async {
-    // Fungsi approve telah dihapus
+    final String employeeId = userId.toString();
+
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final result = await UserService.approveUser(employeeId);
+
+      if (!mounted) return; // In case the widget was disposed while awaiting
+
+      Navigator.of(context).pop(); // Close loading dialog
+
+      if (result['success'] == true) {
+        // Refresh users from server to keep state consistent
+        await _loadUsers();
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'User approved successfully'),
+            backgroundColor: const Color(0xFF10B981),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Failed to approve user'),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context).pop(); // Ensure dialog is closed on error
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error approving user: ${e.toString()}'),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
   }
 
   void _rejectUser(dynamic userId) {
