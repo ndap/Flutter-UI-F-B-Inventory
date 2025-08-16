@@ -42,7 +42,7 @@ class UserService {
       }
 
       final response = await http.get(
-        Uri.parse('${Api.baseUrl}/profile'),
+        Uri.parse('${Api.baseUrl}/user'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -159,7 +159,7 @@ class UserService {
 
       var request = http.MultipartRequest(
         'POST',
-        Uri.parse('${Api.baseUrl}/profile/update-image'),
+        Uri.parse('${Api.baseUrl}/profile-image/update-image'),
       );
 
       request.headers.addAll({
@@ -262,7 +262,7 @@ class UserService {
       }
 
       final response = await http.delete(
-        Uri.parse('${Api.baseUrl}/profile/delete-image'),
+        Uri.parse('${Api.baseUrl}/profile-image/delete-image'),
         headers: {
           'Accept': 'application/json',
           'Authorization': 'Bearer $token',
