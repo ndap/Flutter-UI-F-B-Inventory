@@ -1043,7 +1043,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
             userData: _userData,
             userName: _fullNameController.text.isNotEmpty
                 ? _fullNameController.text
-                : 'John Doe',
+                : 'User',
             userInitials: _getAvatarCircle(),
           ),
           Expanded(child: _buildAccountContent(true, false)),
@@ -1063,7 +1063,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
             userData: _userData,
             userName: _fullNameController.text.isNotEmpty
                 ? _fullNameController.text
-                : 'John Doe',
+                : 'User',
             userInitials: _getAvatarCircle(),
           ),
           Expanded(child: _buildAccountContent(false, true)),
@@ -1087,7 +1087,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
                   userData: _userData,
                   userName: _fullNameController.text.isNotEmpty
                       ? _fullNameController.text
-                      : 'John Doe',
+                      : 'User',
                   userInitials: _getAvatarCircle(),
                 ),
                 Expanded(child: _buildAccountContent(false, false)),

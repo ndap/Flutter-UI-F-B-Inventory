@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/dashboard/sidebar.dart';
 import '../../widgets/dashboard/top_nav_bar.dart';
 import '../../widgets/dashboard/mobile_drawer.dart';
@@ -16,11 +17,28 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Map<String, dynamic>? _userData;
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _checkAuthAndLoadUserData();
+  }
+
+  Future<void> _checkAuthAndLoadUserData() async {
+    // Check if user is authenticated first
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+
+    if (token == null) {
+      setState(() {
+        _errorMessage = 'Please login first to access this page';
+        _isLoading = false;
+      });
+      return;
+    }
+
+    await _loadUserData();
   }
 
   Future<void> _loadUserData() async {
@@ -38,21 +56,13 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
         });
       } else {
         setState(() {
-          _userData = {
-            'full_name': 'Admin User',
-            'email': 'admin@example.com',
-            'position': {'position_name': 'Administrator'},
-          };
+          _userData = null;
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        _userData = {
-          'full_name': 'Admin User',
-          'email': 'admin@example.com',
-          'position': {'position_name': 'Administrator'},
-        };
+        _userData = null;
         _isLoading = false;
       });
     }
@@ -67,7 +77,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   }
 
   String _getUserName() {
-    return _userData?['full_name'] ?? 'Admin User';
+    return _userData?['full_name'] ?? '';
   }
 
   @override
@@ -149,6 +159,51 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   }
 
   Widget _buildAdminContent(bool isMobile, bool isTablet) {
+    // Show error message if user is not authenticated
+    if (_errorMessage != null) {
+      return Container(
+        color: const Color(0xFFF5F5F5),
+        padding: EdgeInsets.all(isMobile ? 16 : 24),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 64,
+                color: Colors.grey[400],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _errorMessage!,
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pushReplacementNamed(context, '/login');
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text('Go to Login'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Container(
       color: const Color(0xFFF5F5F5),
       padding: EdgeInsets.all(isMobile ? 16 : 24),

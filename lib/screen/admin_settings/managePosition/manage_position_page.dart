@@ -63,20 +63,12 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         });
       } else {
         setState(() {
-          _userData = {
-            'full_name': 'Admin User',
-            'email': 'admin@example.com',
-            'position': {'position_name': 'Administrator'},
-          };
+          _userData = null;
         });
       }
     } catch (e) {
       setState(() {
-        _userData = {
-          'full_name': 'Admin User',
-          'email': 'admin@example.com',
-          'position': {'position_name': 'Administrator'},
-        };
+        _userData = null;
       });
     }
   }
@@ -90,7 +82,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
   }
 
   String _getUserName() {
-    return _userData?['full_name'] ?? 'Admin User';
+    return _userData?['full_name'] ?? '';
   }
 
   Future<void> _loadPositions() async {
