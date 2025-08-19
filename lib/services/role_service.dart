@@ -14,9 +14,12 @@ class RoleService {
     try {
       final token = await _getAuthToken();
       if (token == null) {
+        print('Error: No auth token found for getAllRoles');
         return {'success': false, 'message': 'No auth token found'};
       }
 
+      print('Making request to: ${Api.baseUrl}/role');
+      
       final response = await http.get(
         Uri.parse('${Api.baseUrl}/role'),
         headers: {
@@ -26,17 +29,25 @@ class RoleService {
         },
       );
 
+      print('getAllRoles response status: ${response.statusCode}');
+      print('getAllRoles response body: ${response.body}');
+
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        return {'success': true, 'data': responseData['data'] ?? responseData};
+        return {
+          'success': true, 
+          'data': responseData['data'] ?? responseData
+        };
       } else {
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to get roles',
+          'status_code': response.statusCode,
         };
       }
     } catch (e) {
+      print('Error in getAllRoles: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -47,12 +58,23 @@ class RoleService {
     List<Map<String, dynamic>>? actions,
   }) async {
     try {
+      // Validate input
+      if (roleName.trim().isEmpty) {
+        return {'success': false, 'message': 'Role name cannot be empty'};
+      }
+
       final token = await _getAuthToken();
       if (token == null) {
+        print('Error: No auth token found for createRole');
         return {'success': false, 'message': 'No auth token found'};
       }
 
-      final requestData = {'role_name': roleName, 'actions': actions ?? []};
+      final requestData = {
+        'role_name': roleName.trim(),
+        'actions': actions ?? []
+      };
+      
+      print('Creating role with data: $requestData');
 
       final response = await http.post(
         Uri.parse('${Api.baseUrl}/role/add'),
@@ -63,6 +85,9 @@ class RoleService {
         },
         body: jsonEncode(requestData),
       );
+
+      print('createRole response status: ${response.statusCode}');
+      print('createRole response body: ${response.body}');
 
       final responseData = jsonDecode(response.body);
 
@@ -77,9 +102,11 @@ class RoleService {
           'success': false,
           'message': responseData['message'] ?? 'Failed to create role',
           'errors': responseData['errors'],
+          'status_code': response.statusCode,
         };
       }
     } catch (e) {
+      print('Error in createRole: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -90,12 +117,23 @@ class RoleService {
     required String roleName,
   }) async {
     try {
+      // Validate input
+      if (roleId.trim().isEmpty) {
+        return {'success': false, 'message': 'Role ID cannot be empty'};
+      }
+      if (roleName.trim().isEmpty) {
+        return {'success': false, 'message': 'Role name cannot be empty'};
+      }
+
       final token = await _getAuthToken();
       if (token == null) {
+        print('Error: No auth token found for updateRole');
         return {'success': false, 'message': 'No auth token found'};
       }
 
-      final requestData = {'role_name': roleName};
+      final requestData = {'role_name': roleName.trim()};
+      
+      print('Updating role $roleId with data: $requestData');
 
       final response = await http.put(
         Uri.parse('${Api.baseUrl}/role/$roleId/update'),
@@ -106,6 +144,9 @@ class RoleService {
         },
         body: jsonEncode(requestData),
       );
+
+      print('updateRole response status: ${response.statusCode}');
+      print('updateRole response body: ${response.body}');
 
       final responseData = jsonDecode(response.body);
 
@@ -120,9 +161,11 @@ class RoleService {
           'success': false,
           'message': responseData['message'] ?? 'Failed to update role',
           'errors': responseData['errors'],
+          'status_code': response.statusCode,
         };
       }
     } catch (e) {
+      print('Error in updateRole: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -132,10 +175,18 @@ class RoleService {
     required String roleId,
   }) async {
     try {
+      // Validate input
+      if (roleId.trim().isEmpty) {
+        return {'success': false, 'message': 'Role ID cannot be empty'};
+      }
+
       final token = await _getAuthToken();
       if (token == null) {
+        print('Error: No auth token found for deleteRole');
         return {'success': false, 'message': 'No auth token found'};
       }
+
+      print('Deleting role with ID: $roleId');
 
       final response = await http.delete(
         Uri.parse('${Api.baseUrl}/role/$roleId/delete'),
@@ -145,6 +196,9 @@ class RoleService {
           'Authorization': 'Bearer $token',
         },
       );
+
+      print('deleteRole response status: ${response.statusCode}');
+      print('deleteRole response body: ${response.body}');
 
       final responseData = jsonDecode(response.body);
 
@@ -157,9 +211,12 @@ class RoleService {
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to delete role',
+          'status_code': response.statusCode,
+          'errors': responseData['errors'],
         };
       }
     } catch (e) {
+      print('Error in deleteRole: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }

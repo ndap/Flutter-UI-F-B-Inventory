@@ -69,12 +69,6 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
       case '/guest_dashboard':
         activeMenuItem = 'Dashboard';
         break;
-      case '/account_settings':
-        activeMenuItem = 'Account & Settings';
-        break;
-      case '/help':
-        activeMenuItem = 'Help';
-        break;
       default:
         activeMenuItem = 'Dashboard';
         break;
@@ -84,7 +78,8 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
   Future<void> _navigateToPage(String route) async {
     if (!mounted) return;
 
-    final String? currentRoute = ModalRoute.of(context)?.settings.name ?? widget.currentRoute;
+    final String? currentRoute =
+        ModalRoute.of(context)?.settings.name ?? widget.currentRoute;
     if (currentRoute == route) return;
 
     await navigateOptimized(
@@ -93,12 +88,6 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
         switch (route) {
           case '/guest_dashboard':
             activeMenuItem = 'Dashboard';
-            break;
-          case '/account_settings':
-            activeMenuItem = 'Account & Settings';
-            break;
-          case '/help':
-            activeMenuItem = 'Help';
             break;
         }
       },
@@ -187,10 +176,12 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: Colors.purple,
+                    backgroundColor: _isLoggedIn
+                        ? Colors.purple
+                        : Colors.purple,
                     radius: 20,
-                    child: const Icon(
-                      Icons.person_outline,
+                    child: Icon(
+                      _isLoggedIn ? Icons.person : Icons.person_outline,
                       color: Colors.white,
                       size: 20,
                     ),
@@ -200,12 +191,15 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Guest',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        Text(
+                          _isLoggedIn ? _getUserPosition() : 'Guest',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
                         ),
                         Text(
-                          _getOutletName(),
+                          _isLoggedIn ? _getStoreLocation() : 'HAUS',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
@@ -251,20 +245,6 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
                       onTap: () => _navigateToPage('/guest_dashboard'),
                     ),
 
-                    _buildMenuItem(
-                      icon: Icons.settings_outlined,
-                      title: 'Account & Settings',
-                      isActive: _isMainMenuActive('Account & Settings'),
-                      onTap: () => _navigateToPage('/account_settings'),
-                    ),
-
-                    _buildMenuItem(
-                      icon: Icons.help_outline,
-                      title: 'Help',
-                      isActive: _isMainMenuActive('Help'),
-                      onTap: () => _navigateToPage('/help'),
-                    ),
-
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -292,7 +272,9 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
                     child: Row(
                       children: [
                         CircleAvatar(
-                          backgroundColor: Colors.pink,
+                          backgroundColor: _isLoggedIn
+                              ? Colors.purple
+                              : Colors.pink,
                           radius: 20,
                           child: Text(
                             _getInitials(_getUserName()),
@@ -317,7 +299,7 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                'Guest User',
+                                _isLoggedIn ? _getUserPosition() : 'Guest User',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey[600],
@@ -690,5 +672,52 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
     }
 
     return 'Guest User';
+  }
+
+  String _getUserPosition() {
+    if (_userData == null) return 'Guest';
+
+    if (_userData!['position'] != null) {
+      return _userData!['position'];
+    }
+
+    if (_userData!['data'] != null && _userData!['data']['position'] != null) {
+      return _userData!['data']['position'];
+    }
+
+    return 'Guest';
+  }
+
+  String _getStoreLocation() {
+    if (_userData == null) return 'HAUS';
+
+    if (_userData!['store_location'] != null) {
+      if (_userData!['store_location'] is Map) {
+        final storeLocationObj =
+            _userData!['store_location'] as Map<String, dynamic>;
+        if (storeLocationObj['store_name'] != null) {
+          return 'HAUS ${storeLocationObj['store_name']}';
+        }
+      } else if (_userData!['store_location'] is String) {
+        return 'HAUS ${_userData!['store_location']}';
+      }
+    } else if (_userData!['data'] != null &&
+        _userData!['data']['store_location'] != null) {
+      if (_userData!['data']['store_location'] is Map) {
+        final storeLocationObj =
+            _userData!['data']['store_location'] as Map<String, dynamic>;
+        if (storeLocationObj['store_name'] != null) {
+          return 'HAUS ${storeLocationObj['store_name']}';
+        }
+      } else if (_userData!['data']['store_location'] is String) {
+        return 'HAUS ${_userData!['data']['store_location']}';
+      }
+    }
+
+    return 'HAUS';
+  }
+
+  bool get _isLoggedIn {
+    return _userData != null && _userData!['id'] != null;
   }
 }

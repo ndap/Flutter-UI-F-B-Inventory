@@ -259,7 +259,10 @@ class MaterialRequestUtils {
                         flex: 2,
                       ),
                       _buildDataCell(_formatDate(request.requestDate), flex: 2),
-                      _buildDataCell(request.outletName ?? 'No Outlet', flex: 2),
+                      _buildDataCell(
+                        request.outletName ?? 'No Outlet',
+                        flex: 2,
+                      ),
                       _buildDataCell(request.items.length.toString(), flex: 1),
                       _buildDataCell(_formatDate(request.dueDate), flex: 2),
                       _buildStatusCell(request.status, flex: 2),

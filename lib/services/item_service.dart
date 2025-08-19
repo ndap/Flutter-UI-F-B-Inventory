@@ -1,4 +1,3 @@
-
 class ItemService {
   // Get all items
   static Future<List<Map<String, dynamic>>> getItems() async {
