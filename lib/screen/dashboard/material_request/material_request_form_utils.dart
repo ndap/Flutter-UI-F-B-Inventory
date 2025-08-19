@@ -51,7 +51,11 @@ class MaterialRequestFormUtils {
       return Row(
         children: [
           Expanded(
-            child: _buildDateField('Request Date', requestDateController, context),
+            child: _buildDateField(
+              'Request Date',
+              requestDateController,
+              context,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -83,7 +87,9 @@ class MaterialRequestFormUtils {
           controller: controller,
           readOnly: true,
           decoration: InputDecoration(
-            hintText: label == 'Request Date' ? 'Select request date' : 'Select due date',
+            hintText: label == 'Request Date'
+                ? 'Select request date'
+                : 'Select due date',
             hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
             suffixIcon: const Icon(
               Icons.calendar_today,
@@ -148,10 +154,7 @@ class MaterialRequestFormUtils {
         // Items Table Header (Desktop/Tablet only)
         if (!isMobile) ...[
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
               color: const Color(0xFFF9FAFB),
               borderRadius: BorderRadius.circular(8),
@@ -202,7 +205,14 @@ class MaterialRequestFormUtils {
         ...items.asMap().entries.map((entry) {
           int index = entry.key;
           Map<String, dynamic> item = entry.value;
-          return _buildItemRow(index, item, isMobile, removeItem, setState, availableItems: availableItems);
+          return _buildItemRow(
+            index,
+            item,
+            isMobile,
+            removeItem,
+            setState,
+            availableItems: availableItems,
+          );
         }),
 
         const SizedBox(height: 16),
@@ -228,12 +238,20 @@ class MaterialRequestFormUtils {
     Function(VoidCallback) setState, {
     List<Map<String, dynamic>>? availableItems,
   }) {
-    final List<String> itemCodes = availableItems?.where((e) => e['code'] != null)
-        .map((e) => e['code'].toString()).toList() ?? [];
-    final List<String> itemNames = availableItems?.where((e) => e['name'] != null)
-        .map((e) => e['name'].toString()).toList() ?? [];
+    final List<String> itemCodes =
+        availableItems
+            ?.where((e) => e['code'] != null)
+            .map((e) => e['code'].toString())
+            .toList() ??
+        [];
+    final List<String> itemNames =
+        availableItems
+            ?.where((e) => e['name'] != null)
+            .map((e) => e['name'].toString())
+            .toList() ??
+        [];
     final List<String> units = ['PCS', 'KG', 'LITER', 'GRAM', 'ML'];
-    
+
     // Add units from available items if they exist
     if (availableItems != null) {
       for (var item in availableItems) {
@@ -266,12 +284,16 @@ class MaterialRequestFormUtils {
                         if (availableItems != null) {
                           try {
                             final selectedItem = availableItems.firstWhere(
-                              (e) => e['code'] != null && e['code'].toString() == value,
+                              (e) =>
+                                  e['code'] != null &&
+                                  e['code'].toString() == value,
                               orElse: () => <String, dynamic>{},
                             );
                             if (selectedItem.isNotEmpty) {
-                              item['itemName'] = selectedItem['name']?.toString() ?? '';
-                              item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                              item['itemName'] =
+                                  selectedItem['name']?.toString() ?? '';
+                              item['unit'] =
+                                  selectedItem['unit']?.toString() ?? 'PCS';
                             }
                           } catch (e) {
                             print('Error in auto-fill item name: $e');
@@ -309,12 +331,15 @@ class MaterialRequestFormUtils {
                   if (availableItems != null) {
                     try {
                       final selectedItem = availableItems.firstWhere(
-                        (e) => e['name'] != null && e['name'].toString() == value,
+                        (e) =>
+                            e['name'] != null && e['name'].toString() == value,
                         orElse: () => <String, dynamic>{},
                       );
                       if (selectedItem.isNotEmpty) {
-                        item['itemCode'] = selectedItem['code']?.toString() ?? '';
-                        item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                        item['itemCode'] =
+                            selectedItem['code']?.toString() ?? '';
+                        item['unit'] =
+                            selectedItem['unit']?.toString() ?? 'PCS';
                       }
                     } catch (e) {
                       print('Error in auto-fill item code: $e');
@@ -329,11 +354,18 @@ class MaterialRequestFormUtils {
             Row(
               children: [
                 Expanded(
-                  child: _buildTextField('Qty', item['qty'], (value) {
-                    setState(() {
-                      item['qty'] = value;
-                    });
-                  }, isRequired: true, isNumeric: true, hintText: 'Enter quantity'),
+                  child: _buildTextField(
+                    'Qty',
+                    item['qty'],
+                    (value) {
+                      setState(() {
+                        item['qty'] = value;
+                      });
+                    },
+                    isRequired: true,
+                    isNumeric: true,
+                    hintText: 'Enter quantity',
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -378,12 +410,16 @@ class MaterialRequestFormUtils {
                     if (availableItems != null) {
                       try {
                         final selectedItem = availableItems.firstWhere(
-                          (e) => e['code'] != null && e['code'].toString() == value,
+                          (e) =>
+                              e['code'] != null &&
+                              e['code'].toString() == value,
                           orElse: () => <String, dynamic>{},
                         );
                         if (selectedItem.isNotEmpty) {
-                          item['itemName'] = selectedItem['name']?.toString() ?? '';
-                          item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                          item['itemName'] =
+                              selectedItem['name']?.toString() ?? '';
+                          item['unit'] =
+                              selectedItem['unit']?.toString() ?? 'PCS';
                         }
                       } catch (e) {
                         print('Error in auto-fill item name: $e');
@@ -409,12 +445,16 @@ class MaterialRequestFormUtils {
                     if (availableItems != null) {
                       try {
                         final selectedItem = availableItems.firstWhere(
-                          (e) => e['name'] != null && e['name'].toString() == value,
+                          (e) =>
+                              e['name'] != null &&
+                              e['name'].toString() == value,
                           orElse: () => <String, dynamic>{},
                         );
                         if (selectedItem.isNotEmpty) {
-                          item['itemCode'] = selectedItem['code']?.toString() ?? '';
-                          item['unit'] = selectedItem['unit']?.toString() ?? 'PCS';
+                          item['itemCode'] =
+                              selectedItem['code']?.toString() ?? '';
+                          item['unit'] =
+                              selectedItem['unit']?.toString() ?? 'PCS';
                         }
                       } catch (e) {
                         print('Error in auto-fill item code: $e');
@@ -429,11 +469,18 @@ class MaterialRequestFormUtils {
             const SizedBox(width: 8),
             Expanded(
               flex: 1,
-              child: _buildTextField('', item['qty'], (value) {
-                setState(() {
-                  item['qty'] = value;
-                });
-              }, isRequired: true, isNumeric: true, hintText: 'Enter quantity'),
+              child: _buildTextField(
+                '',
+                item['qty'],
+                (value) {
+                  setState(() {
+                    item['qty'] = value;
+                  });
+                },
+                isRequired: true,
+                isNumeric: true,
+                hintText: 'Enter quantity',
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -454,7 +501,9 @@ class MaterialRequestFormUtils {
             const SizedBox(width: 8),
             SizedBox(
               width: 40,
-              child: index > 0 // Only show delete button if not the first item
+              child:
+                  index >
+                      0 // Only show delete button if not the first item
                   ? IconButton(
                       onPressed: () => removeItem(index),
                       icon: const Icon(
@@ -504,7 +553,11 @@ class MaterialRequestFormUtils {
         DropdownButtonFormField<String>(
           value: value.isEmpty || !options.contains(value) ? null : value,
           decoration: InputDecoration(
-            hintText: hintText ?? (label.isEmpty ? 'Select option' : 'Select ${label.toLowerCase()}'),
+            hintText:
+                hintText ??
+                (label.isEmpty
+                    ? 'Select option'
+                    : 'Select ${label.toLowerCase()}'),
             hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -631,21 +684,15 @@ class MaterialRequestFormUtils {
             hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(
-                color: Color(0xFFE5E7EB),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(
-                color: Color(0xFFE5E7EB),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(
-                color: Color(0xFFE91E63),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE91E63)),
             ),
             contentPadding: const EdgeInsets.all(12),
           ),
@@ -664,11 +711,7 @@ class MaterialRequestFormUtils {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.info_outline,
-            color: Color(0xFF6366F1),
-            size: 20,
-          ),
+          const Icon(Icons.info_outline, color: Color(0xFF6366F1), size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -709,7 +752,9 @@ class MaterialRequestFormUtils {
           const SizedBox(width: 12),
           if (onDraftPressed != null) ...[
             ElevatedButton(
-              onPressed: (isSubmitting || isDraftSubmitting) ? null : onDraftPressed,
+              onPressed: (isSubmitting || isDraftSubmitting)
+                  ? null
+                  : onDraftPressed,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF6B7280),
                 foregroundColor: Colors.white,
@@ -735,14 +780,13 @@ class MaterialRequestFormUtils {
             const SizedBox(width: 12),
           ],
           ElevatedButton(
-            onPressed: (isSubmitting || isDraftSubmitting) ? null : onCreatePressed,
+            onPressed: (isSubmitting || isDraftSubmitting)
+                ? null
+                : onCreatePressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE91E63),
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),

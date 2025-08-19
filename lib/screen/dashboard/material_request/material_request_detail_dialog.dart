@@ -11,10 +11,12 @@ class MaterialRequestDetailDialog extends StatefulWidget {
   const MaterialRequestDetailDialog({super.key, required this.request});
 
   @override
-  State<MaterialRequestDetailDialog> createState() => _MaterialRequestDetailDialogState();
+  State<MaterialRequestDetailDialog> createState() =>
+      _MaterialRequestDetailDialogState();
 }
 
-class _MaterialRequestDetailDialogState extends State<MaterialRequestDetailDialog> {
+class _MaterialRequestDetailDialogState
+    extends State<MaterialRequestDetailDialog> {
   late MaterialRequest _request;
   bool _isUpdatingStatus = false;
 
@@ -68,7 +70,10 @@ class _MaterialRequestDetailDialogState extends State<MaterialRequestDetailDialo
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.blue,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -87,7 +92,10 @@ class _MaterialRequestDetailDialogState extends State<MaterialRequestDetailDialo
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.orange,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -122,9 +130,8 @@ class _MaterialRequestDetailDialogState extends State<MaterialRequestDetailDialo
     final result = await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => EditMaterialRequestDialog(
-        materialRequest: _request,
-      ),
+      builder: (context) =>
+          EditMaterialRequestDialog(materialRequest: _request),
     );
     if (result == true) {
       // Refresh data dan tutup dialog
@@ -197,7 +204,8 @@ class _MaterialRequestDetailDialogState extends State<MaterialRequestDetailDialo
             child: TextFormField(
               controller: controller,
               decoration: InputDecoration(
-                hintText: 'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
+                hintText:
+                    'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),

@@ -14,14 +14,10 @@ class ManageRolePage extends StatefulWidget {
   State<ManageRolePage> createState() => _ManageRolePageState();
 }
 
-class _ManageRolePageState extends State<ManageRolePage>
-    with SingleTickerProviderStateMixin {
+class _ManageRolePageState extends State<ManageRolePage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  late TabController _tabController;
-  List<Map<String, dynamic>> _activeRoles = [];
-  List<Map<String, dynamic>> _inactiveRoles = [];
   List<Map<String, dynamic>> _allRoles = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -30,7 +26,6 @@ class _ManageRolePageState extends State<ManageRolePage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _checkAuthAndLoadRoles();
   }
 
@@ -100,13 +95,10 @@ class _ManageRolePageState extends State<ManageRolePage>
               (role) => {
                 'id': role['role_id'],
                 'name': role['role_name'],
-                'isActive': true,
                 'createdAt': role['created_at'] ?? '',
               },
             )
             .toList();
-
-        _initializeRoles();
       } else {
         _errorMessage = result['message'] ?? 'Failed to load roles';
       }
@@ -119,12 +111,7 @@ class _ManageRolePageState extends State<ManageRolePage>
     }
   }
 
-  void _initializeRoles() {
-    _activeRoles = _allRoles.where((role) => role['isActive'] == true).toList();
-    _inactiveRoles = _allRoles
-        .where((role) => role['isActive'] == false)
-        .toList();
-  }
+
 
   List<Map<String, dynamic>> _getFilteredRoles(
     List<Map<String, dynamic>> roles,
@@ -274,10 +261,6 @@ class _ManageRolePageState extends State<ManageRolePage>
           _buildStatsCards(isMobile),
           const SizedBox(height: 24),
 
-          // Tab Bar
-          _buildTabBar(),
-          const SizedBox(height: 16),
-
           // Roles Table/List
           Expanded(
             child: _isLoading
@@ -286,14 +269,7 @@ class _ManageRolePageState extends State<ManageRolePage>
                 ? _buildErrorWidget()
                 : RefreshIndicator(
                     onRefresh: _loadRoles,
-                    child: TabBarView(
-                      controller: _tabController,
-                      physics: const BouncingScrollPhysics(),
-                      children: [
-                        _buildRolesList(isMobile, _activeRoles),
-                        _buildRolesList(isMobile, _inactiveRoles),
-                      ],
-                    ),
+                    child: _buildRolesList(isMobile, _allRoles),
                   ),
           ),
         ],
@@ -330,164 +306,17 @@ class _ManageRolePageState extends State<ManageRolePage>
     );
   }
 
-  Widget _buildTabBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: TabBar(
-        controller: _tabController,
-        labelColor: const Color(0xFFE91E63),
-        unselectedLabelColor: const Color(0xFF6B7280),
-        indicatorColor: const Color(0xFFE91E63),
-        indicatorWeight: 3,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-        unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 16,
-        ),
-        tabs: [
-          Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.check_circle, size: 20),
-                const SizedBox(width: 8),
-                const Text('Active'),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '${_activeRoles.length}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFE91E63),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.cancel, size: 20),
-                const SizedBox(width: 8),
-                const Text('Inactive'),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '${_inactiveRoles.length}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFE91E63),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   Widget _buildStatsCards(bool isMobile) {
-    final activeCount = _activeRoles.length;
-    final inactiveCount = _inactiveRoles.length;
     final totalCount = _allRoles.length;
 
-    if (isMobile) {
-      return Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Total Roles',
-                  value: totalCount.toString(),
-                  icon: Icons.security,
-                  color: const Color(0xFF3B82F6),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Active',
-                  value: activeCount.toString(),
-                  icon: Icons.check_circle,
-                  color: const Color(0xFF10B981),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _buildStatCard(
-            title: 'Inactive',
-            value: inactiveCount.toString(),
-            icon: Icons.cancel,
-            color: const Color(0xFFEF4444),
-          ),
-        ],
-      );
-    } else {
-      return Row(
-        children: [
-          Expanded(
-            child: _buildStatCard(
-              title: 'Total Roles',
-              value: totalCount.toString(),
-              icon: Icons.security,
-              color: const Color(0xFF3B82F6),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _buildStatCard(
-              title: 'Active',
-              value: activeCount.toString(),
-              icon: Icons.check_circle,
-              color: const Color(0xFF10B981),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _buildStatCard(
-              title: 'Inactive',
-              value: inactiveCount.toString(),
-              icon: Icons.cancel,
-              color: const Color(0xFFEF4444),
-            ),
-          ),
-        ],
-      );
-    }
+    return _buildStatCard(
+      title: 'Total Roles',
+      value: totalCount.toString(),
+      icon: Icons.security,
+      color: const Color(0xFF3B82F6),
+    );
   }
 
   Widget _buildStatCard({
@@ -1117,7 +946,6 @@ class _ManageRolePageState extends State<ManageRolePage>
 
   @override
   void dispose() {
-    _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
