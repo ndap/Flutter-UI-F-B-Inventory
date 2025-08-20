@@ -18,12 +18,7 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
       TextEditingController();
 
   final List<Map<String, dynamic>> _items = [
-    {
-      'itemCode': '',
-      'itemName': '',
-      'qty': '',
-      'unit': '',
-    },
+    {'itemCode': '', 'itemName': '', 'qty': '', 'unit': ''},
   ];
 
   List<Map<String, dynamic>> _availableItems = [];
@@ -35,9 +30,15 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
   @override
   void initState() {
     super.initState();
-    // Set default dates
-    _requestDateController.text = '15/03/2024';
-    _dueDateController.text = '20/03/2025';
+    // Set default dates to current date and 7 days from now
+    final now = DateTime.now();
+    _requestDateController.text =
+        '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
+
+    final dueDate = now.add(const Duration(days: 7));
+    _dueDateController.text =
+        '${dueDate.day.toString().padLeft(2, '0')}/${dueDate.month.toString().padLeft(2, '0')}/${dueDate.year}';
+
     _loadItems();
   }
 
@@ -45,12 +46,14 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
     setState(() {
       _isLoading = true;
     });
-    
+
     try {
       final items = await ItemService.getItems();
       print('Loaded ${items.length} items from API');
       if (items.isNotEmpty) {
         print('Sample item: ${items.first}');
+        print('Available item codes: ${items.map((e) => e['code']).toList()}');
+        print('Available item names: ${items.map((e) => e['name']).toList()}');
       }
       setState(() {
         _availableItems = items;
@@ -118,7 +121,9 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
           double.parse(item['qty'].toString()) <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Please fill all fields for item ${i + 1} with valid quantity'),
+            content: Text(
+              'Please fill all fields for item ${i + 1} with valid quantity',
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -142,15 +147,19 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
       // Prepare items data
       final List<Map<String, dynamic>> itemsData = _items.map((item) {
         return {
+          'item_id': int.tryParse(item['itemCode']) ?? 0,
           'item_code': item['itemCode'],
+          'item_name': item['itemName'],
           'item_qty': int.parse(item['qty'].toString()),
+          'unit': item['unit'],
         };
       }).toList();
 
       // Prepare request data
       final requestData = {
+        'requested_date': _requestDateController.text,
         'due_date': _dueDateController.text,
-        'request_reason': _requestReasonController.text.trim(),
+        'reason': _requestReasonController.text.trim(),
         'items': itemsData,
       };
 
@@ -199,15 +208,19 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
       // Prepare items data
       final List<Map<String, dynamic>> itemsData = _items.map((item) {
         return {
+          'item_id': int.tryParse(item['itemCode']) ?? 0,
           'item_code': item['itemCode'],
+          'item_name': item['itemName'],
           'item_qty': int.parse(item['qty'].toString()),
+          'unit': item['unit'],
         };
       }).toList();
 
       // Prepare request data
       final requestData = {
+        'requested_date': _requestDateController.text,
         'due_date': _dueDateController.text,
-        'request_reason': _requestReasonController.text.trim(),
+        'reason': _requestReasonController.text.trim(),
         'items': itemsData,
       };
 
@@ -242,8 +255,6 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
       }
     }
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -307,15 +318,75 @@ class _AddMaterialRequestDialogState extends State<AddMaterialRequestDialog> {
 
                             const SizedBox(height: 24),
 
-                            // Items Section
-                            MaterialRequestFormUtils.buildItemsSection(
-                              isMobile,
-                              _items,
-                              _addItem,
-                              _removeItem,
-                              setState,
-                              availableItems: _availableItems,
-                            ),
+                            // Items Section with loading state
+                            _isLoading
+                                ? Container(
+                                    padding: const EdgeInsets.all(24),
+                                    child: const Center(
+                                      child: Column(
+                                        children: [
+                                          CircularProgressIndicator(
+                                            color: Color(0xFFE91E63),
+                                          ),
+                                          SizedBox(height: 16),
+                                          Text(
+                                            'Loading items data...',
+                                            style: TextStyle(
+                                              color: Color(0xFF6B7280),
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : MaterialRequestFormUtils.buildItemsSection(
+                                    isMobile,
+                                    _items,
+                                    _addItem,
+                                    _removeItem,
+                                    setState,
+                                    availableItems: _availableItems,
+                                  ),
+
+                            // Debug info (remove in production)
+                            if (_availableItems.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.grey.shade300,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Debug Info:',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Available Items: ${_availableItems.length}',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    Text(
+                                      'Item Codes: ${_availableItems.take(5).map((e) => e['code']).toList()}',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    Text(
+                                      'Item Names: ${_availableItems.take(5).map((e) => e['name']).toList()}',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
 
                             const SizedBox(height: 24),
 

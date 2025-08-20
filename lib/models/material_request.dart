@@ -33,22 +33,22 @@ class MaterialRequest {
 
   factory MaterialRequest.fromJson(Map<String, dynamic> json) {
     return MaterialRequest(
-      id: json['id'],
-      requestNumber: json['request_number'] ?? '',
-      requestDate: json['request_date'],
-      dueDate: json['due_date'],
-      requestReason: json['request_reason'],
-      requestBy: json['request_by'],
-      status: json['status'],
-      approvedBy: json['approved_by'],
-      rejectedBy: json['rejected_by'],
-      createdAt: json['created_at'],
-      updatedAt: json['updated_at'],
+      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      requestNumber: json['request_number']?.toString() ?? '',
+      requestDate: json['request_date']?.toString() ?? '',
+      dueDate: json['due_date']?.toString() ?? '',
+      requestReason: json['request_reason']?.toString(),
+      requestBy: json['request_by']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      approvedBy: json['approved_by']?.toString(),
+      rejectedBy: json['rejected_by']?.toString(),
+      createdAt: json['created_at']?.toString() ?? '',
+      updatedAt: json['updated_at']?.toString() ?? '',
       items: (json['items'] as List<dynamic>? ?? [])
           .map((item) => MaterialRequestItem.fromJson(item))
           .toList(),
-      outletId: json['outlet_id'],
-      outletName: json['outlet_name'],
+      outletId: json['outlet_id'] is int ? json['outlet_id'] : (json['outlet_id'] != null ? int.tryParse(json['outlet_id'].toString()) : null),
+      outletName: json['outlet_name']?.toString(),
     );
   }
 
@@ -97,15 +97,15 @@ class MaterialRequestItem {
 
   factory MaterialRequestItem.fromJson(Map<String, dynamic> json) {
     return MaterialRequestItem(
-      id: json['id'],
-      materialRequestId: json['material_request_id'],
-      itemId: json['item_id'],
-      itemCode: json['item_code'],
-      itemName: json['item_name'],
-      itemQty: json['item_qty'],
-      unit: json['unit'],
-      createdAt: json['created_at'],
-      updatedAt: json['updated_at'],
+      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      materialRequestId: json['material_request_id'] is int ? json['material_request_id'] : int.tryParse(json['material_request_id'].toString()) ?? 0,
+      itemId: json['item_id'] is int ? json['item_id'] : int.tryParse(json['item_id'].toString()) ?? 0,
+      itemCode: json['item_code']?.toString() ?? '',
+      itemName: json['item_name']?.toString() ?? '',
+      itemQty: json['item_qty'] is int ? json['item_qty'] : int.tryParse(json['item_qty'].toString()) ?? 0,
+      unit: json['unit']?.toString() ?? '',
+      createdAt: json['created_at']?.toString() ?? '',
+      updatedAt: json['updated_at']?.toString() ?? '',
     );
   }
 

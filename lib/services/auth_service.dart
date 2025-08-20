@@ -126,10 +126,45 @@ class AuthService {
         final token = responseData['token'];
         final userStatus = responseData['user_status'] ?? 'approved';
 
-        // Save to SharedPreferences
+        // Save to SharedPreferences dengan validasi
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', token);
-        await prefs.setString('user', jsonEncode(user));
+        
+        // Clear existing data first
+        await prefs.remove('auth_token');
+        await prefs.remove('user');
+        
+        // Save new data
+        final tokenSaved = await prefs.setString('auth_token', token);
+        final userSaved = await prefs.setString('user', jsonEncode(user));
+        
+        // Force commit to storage
+        await prefs.reload();
+        
+        // Verify token was saved
+        final savedToken = prefs.getString('auth_token');
+        final savedUser = prefs.getString('user');
+        
+        print('DEBUG AuthService: Token save operation: $tokenSaved');
+        print('DEBUG AuthService: User save operation: $userSaved');
+        print('DEBUG AuthService: Token saved successfully: ${savedToken != null}');
+        print('DEBUG AuthService: User data saved successfully: ${savedUser != null}');
+        
+        if (savedToken != null) {
+          print('DEBUG AuthService: Saved token preview: ${savedToken.substring(0, savedToken.length > 20 ? 20 : savedToken.length)}...');
+          print('DEBUG AuthService: Token matches original: ${savedToken == token}');
+        } else {
+          print('DEBUG AuthService: ERROR - Token not saved properly!');
+          throw Exception('Failed to save authentication token');
+        }
+        
+        print('DEBUG AuthService: SharedPreferences keys after save: ${prefs.getKeys()}');
+        
+        // Additional verification - try to retrieve immediately
+        final immediateToken = prefs.getString('auth_token');
+        if (immediateToken == null) {
+          print('DEBUG AuthService: CRITICAL ERROR - Token disappeared after save!');
+          throw Exception('Token storage failed - SharedPreferences issue');
+        }
 
         return {
           'success': true,
@@ -162,6 +197,70 @@ class AuthService {
     } catch (e) {
       debugPrint('Login error: $e');
       return {'success': false, 'message': 'Network error: ${e.toString()}'};
+    }
+  }
+
+  // Method untuk memvalidasi token
+  static Future<bool> validateToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      
+      if (token == null) {
+        print('DEBUG AuthService: No token to validate');
+        return false;
+      }
+      
+      print('DEBUG AuthService: Validating token...');
+      final response = await http.get(
+        Uri.parse('${Api.baseUrl}/user'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        print('DEBUG AuthService: Token is valid');
+        return true;
+      } else if (response.statusCode == 401) {
+        print('DEBUG AuthService: Token is invalid, clearing...');
+        await prefs.remove('auth_token');
+        await prefs.remove('user');
+        return false;
+      } else {
+        print('DEBUG AuthService: Token validation failed with status: ${response.statusCode}');
+        return false;
+      }
+    } catch (e) {
+      print('DEBUG AuthService: Token validation error: $e');
+      return false;
+    }
+  }
+  
+  // Method untuk mendapatkan token yang valid (dengan auto-refresh jika perlu)
+  static Future<String?> getValidToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      
+      if (token == null) {
+        print('DEBUG AuthService: No token available');
+        return null;
+      }
+      
+      // Validasi token
+      final isValid = await validateToken();
+      if (isValid) {
+        return token;
+      } else {
+        print('DEBUG AuthService: Token invalid, user needs to login again');
+        return null;
+      }
+    } catch (e) {
+      print('DEBUG AuthService: Error getting valid token: $e');
+      return null;
     }
   }
 

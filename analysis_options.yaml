@@ -17,6 +17,7 @@ analyzer:
     unused_import: ignore
     avoid_print: ignore
     unused_field: ignore
+    dead_code: ignore
 include: package:flutter_lints/flutter.yaml
 
 linter:

@@ -121,6 +121,7 @@ class MaterialRequestFormUtils {
               lastDate: DateTime(2030),
             );
             if (pickedDate != null) {
+              // Format date as YYYY-MM-DD for API
               controller.text =
                   '${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}';
             }
@@ -238,25 +239,30 @@ class MaterialRequestFormUtils {
     Function(VoidCallback) setState, {
     List<Map<String, dynamic>>? availableItems,
   }) {
-    final List<String> itemCodes =
-        availableItems
-            ?.where((e) => e['code'] != null)
+    // Ensure we have valid data for dropdowns with proper null checks
+    final List<String> itemCodes = availableItems != null && availableItems.isNotEmpty
+        ? availableItems
+            .where((e) => e['code'] != null && e['code'].toString().isNotEmpty)
             .map((e) => e['code'].toString())
-            .toList() ??
-        [];
-    final List<String> itemNames =
-        availableItems
-            ?.where((e) => e['name'] != null)
+            .toList()
+        : [];
+
+    final List<String> itemNames = availableItems != null && availableItems.isNotEmpty
+        ? availableItems
+            .where((e) => e['name'] != null && e['name'].toString().isNotEmpty)
             .map((e) => e['name'].toString())
-            .toList() ??
-        [];
+            .toList()
+        : [];
+
     final List<String> units = ['PCS', 'KG', 'LITER', 'GRAM', 'ML'];
 
-    // Add units from available items if they exist
-    if (availableItems != null) {
-      for (var item in availableItems) {
-        if (item['unit'] != null && !units.contains(item['unit'].toString())) {
-          units.add(item['unit'].toString());
+    // Add units from available items if they exist with proper null checks
+    if (availableItems != null && availableItems.isNotEmpty) {
+      for (var availableItem in availableItems) {
+        if (availableItem['unit'] != null &&
+            availableItem['unit'].toString().isNotEmpty &&
+            !units.contains(availableItem['unit'].toString())) {
+          units.add(availableItem['unit'].toString());
         }
       }
     }
@@ -280,8 +286,8 @@ class MaterialRequestFormUtils {
                     (value) {
                       setState(() {
                         item['itemCode'] = value;
-                        // Auto-fill item name when code is selected
-                        if (availableItems != null) {
+                        // Auto-fill item name and unit when code is selected
+                        if (availableItems != null && availableItems.isNotEmpty && value.isNotEmpty) {
                           try {
                             final selectedItem = availableItems.firstWhere(
                               (e) =>
@@ -289,14 +295,20 @@ class MaterialRequestFormUtils {
                                   e['code'].toString() == value,
                               orElse: () => <String, dynamic>{},
                             );
-                            if (selectedItem.isNotEmpty) {
+                            if (selectedItem.isNotEmpty && selectedItem['name'] != null) {
                               item['itemName'] =
                                   selectedItem['name']?.toString() ?? '';
                               item['unit'] =
                                   selectedItem['unit']?.toString() ?? 'PCS';
+                              print(
+                                'Auto-filled: ${selectedItem['name']} - ${selectedItem['unit']}',
+                              );
                             }
                           } catch (e) {
                             print('Error in auto-fill item name: $e');
+                            // Set default values on error
+                            item['itemName'] = '';
+                            item['unit'] = 'PCS';
                           }
                         }
                       });
@@ -327,24 +339,30 @@ class MaterialRequestFormUtils {
               (value) {
                 setState(() {
                   item['itemName'] = value;
-                  // Auto-fill item code when name is selected
-                  if (availableItems != null) {
-                    try {
-                      final selectedItem = availableItems.firstWhere(
-                        (e) =>
-                            e['name'] != null && e['name'].toString() == value,
-                        orElse: () => <String, dynamic>{},
-                      );
-                      if (selectedItem.isNotEmpty) {
-                        item['itemCode'] =
-                            selectedItem['code']?.toString() ?? '';
-                        item['unit'] =
-                            selectedItem['unit']?.toString() ?? 'PCS';
+                  // Auto-fill item code and unit when name is selected
+                    if (availableItems != null && availableItems.isNotEmpty && value.isNotEmpty) {
+                      try {
+                        final selectedItem = availableItems.firstWhere(
+                          (e) =>
+                              e['name'] != null && e['name'].toString() == value,
+                          orElse: () => <String, dynamic>{},
+                        );
+                        if (selectedItem.isNotEmpty && selectedItem['code'] != null) {
+                          item['itemCode'] =
+                              selectedItem['code']?.toString() ?? '';
+                          item['unit'] =
+                              selectedItem['unit']?.toString() ?? 'PCS';
+                          print(
+                            'Auto-filled: ${selectedItem['code']} - ${selectedItem['unit']}',
+                          );
+                        }
+                      } catch (e) {
+                        print('Error in auto-fill item code: $e');
+                        // Set default values on error
+                        item['itemCode'] = '';
+                        item['unit'] = 'PCS';
                       }
-                    } catch (e) {
-                      print('Error in auto-fill item code: $e');
                     }
-                  }
                 });
               },
               isRequired: true,
@@ -406,8 +424,8 @@ class MaterialRequestFormUtils {
                 (value) {
                   setState(() {
                     item['itemCode'] = value;
-                    // Auto-fill item name when code is selected
-                    if (availableItems != null) {
+                    // Auto-fill item name and unit when code is selected
+                    if (availableItems != null && availableItems.isNotEmpty && value.isNotEmpty) {
                       try {
                         final selectedItem = availableItems.firstWhere(
                           (e) =>
@@ -415,14 +433,20 @@ class MaterialRequestFormUtils {
                               e['code'].toString() == value,
                           orElse: () => <String, dynamic>{},
                         );
-                        if (selectedItem.isNotEmpty) {
+                        if (selectedItem.isNotEmpty && selectedItem['name'] != null) {
                           item['itemName'] =
                               selectedItem['name']?.toString() ?? '';
                           item['unit'] =
                               selectedItem['unit']?.toString() ?? 'PCS';
+                          print(
+                            'Auto-filled: ${selectedItem['name']} - ${selectedItem['unit']}',
+                          );
                         }
                       } catch (e) {
                         print('Error in auto-fill item name: $e');
+                        // Set default values on error
+                        item['itemName'] = '';
+                        item['unit'] = 'PCS';
                       }
                     }
                   });
@@ -441,8 +465,8 @@ class MaterialRequestFormUtils {
                 (value) {
                   setState(() {
                     item['itemName'] = value;
-                    // Auto-fill item code when name is selected
-                    if (availableItems != null) {
+                    // Auto-fill item code and unit when name is selected
+                    if (availableItems != null && availableItems.isNotEmpty && value.isNotEmpty) {
                       try {
                         final selectedItem = availableItems.firstWhere(
                           (e) =>
@@ -450,14 +474,20 @@ class MaterialRequestFormUtils {
                               e['name'].toString() == value,
                           orElse: () => <String, dynamic>{},
                         );
-                        if (selectedItem.isNotEmpty) {
+                        if (selectedItem.isNotEmpty && selectedItem['code'] != null) {
                           item['itemCode'] =
                               selectedItem['code']?.toString() ?? '';
                           item['unit'] =
                               selectedItem['unit']?.toString() ?? 'PCS';
+                          print(
+                            'Auto-filled: ${selectedItem['code']} - ${selectedItem['unit']}',
+                          );
                         }
                       } catch (e) {
                         print('Error in auto-fill item code: $e');
+                        // Set default values on error
+                        item['itemCode'] = '';
+                        item['unit'] = 'PCS';
                       }
                     }
                   });
@@ -536,6 +566,18 @@ class MaterialRequestFormUtils {
     bool isRequired = false,
     String? hintText,
   }) {
+    // Handle empty options case
+    final bool hasOptions = options.isNotEmpty;
+    final String displayHint = hasOptions 
+        ? (hintText ?? (label.isEmpty ? 'Select option' : 'Select ${label.toLowerCase()}'))
+        : 'Loading options...';
+    
+    // Ensure value is valid - check if it exists in options or set to null
+    String? validValue;
+    if (hasOptions && value.isNotEmpty) {
+      validValue = options.contains(value) ? value : null;
+    }
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -551,21 +593,23 @@ class MaterialRequestFormUtils {
           const SizedBox(height: 6),
         ],
         DropdownButtonFormField<String>(
-          value: value.isEmpty || !options.contains(value) ? null : value,
+          value: validValue,
           decoration: InputDecoration(
-            hintText:
-                hintText ??
-                (label.isEmpty
-                    ? 'Select option'
-                    : 'Select ${label.toLowerCase()}'),
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            hintText: displayHint,
+            hintStyle: TextStyle(
+              color: hasOptions ? const Color(0xFF9CA3AF) : const Color(0xFFFF9800),
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              borderSide: BorderSide(
+                color: hasOptions ? const Color(0xFFE5E7EB) : const Color(0xFFFF9800),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              borderSide: BorderSide(
+                color: hasOptions ? const Color(0xFFE5E7EB) : const Color(0xFFFF9800),
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -578,20 +622,34 @@ class MaterialRequestFormUtils {
           ),
           validator: isRequired
               ? (value) {
+                  if (!hasOptions) {
+                    return 'Options are loading, please wait';
+                  }
                   if (value == null || value.isEmpty) {
                     return 'This field is required';
                   }
                   return null;
                 }
               : null,
-          items: options.map((String option) {
-            return DropdownMenuItem<String>(value: option, child: Text(option));
-          }).toList(),
-          onChanged: (String? newValue) {
-            if (newValue != null) {
-              onChanged(newValue);
-            }
-          },
+          items: hasOptions 
+              ? options.map((String option) {
+                  return DropdownMenuItem<String>(value: option, child: Text(option));
+                }).toList()
+              : [DropdownMenuItem<String>(
+                  value: null,
+                  enabled: false,
+                  child: Text(
+                    'Loading...',
+                    style: TextStyle(color: Colors.grey[400]),
+                  ),
+                )],
+          onChanged: hasOptions 
+              ? (String? newValue) {
+                  if (newValue != null) {
+                    onChanged(newValue);
+                  }
+                }
+              : null,
         ),
       ],
     );

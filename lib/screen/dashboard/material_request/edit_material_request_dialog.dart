@@ -160,17 +160,21 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
       // Prepare items data
       final List<Map<String, dynamic>> itemsData = _items.map((item) {
         return {
+          'item_id': int.tryParse(item['itemCode']) ?? 0,
           'item_code': item['itemCode'],
+          'item_name': item['itemName'],
           'item_qty': int.parse(item['qty'].toString()),
+          'unit': item['unit'],
         };
       }).toList();
 
       // Update material request
       await MaterialRequestService.updateMaterialRequest(
         id: widget.materialRequest.id,
+        requestedDate: widget.materialRequest.requestDate,
         dueDate: _dueDateController.text,
-        requestReason: _requestReasonController.text.trim(),
-        items: itemsData,
+        reason: _requestReasonController.text.trim(),
+        details: itemsData,
       );
 
       if (mounted) {
@@ -264,15 +268,36 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
 
                             const SizedBox(height: 24),
 
-                            // Items Section
-                            MaterialRequestFormUtils.buildItemsSection(
-                              isMobile,
-                              _items,
-                              _addItem,
-                              _removeItem,
-                              setState,
-                              availableItems: _availableItems,
-                            ),
+                            // Items Section with loading state
+                            _isLoading
+                                ? Container(
+                                    padding: const EdgeInsets.all(24),
+                                    child: const Center(
+                                      child: Column(
+                                        children: [
+                                          CircularProgressIndicator(
+                                            color: Color(0xFFE91E63),
+                                          ),
+                                          SizedBox(height: 16),
+                                          Text(
+                                            'Loading items data...',
+                                            style: TextStyle(
+                                              color: Color(0xFF6B7280),
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : MaterialRequestFormUtils.buildItemsSection(
+                                    isMobile,
+                                    _items,
+                                    _addItem,
+                                    _removeItem,
+                                    setState,
+                                    availableItems: _availableItems,
+                                  ),
 
                             const SizedBox(height: 24),
 
@@ -372,4 +397,8 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
       ),
     );
   }
+}
+
+extension on String {
+  toIso8601String() {}
 }
