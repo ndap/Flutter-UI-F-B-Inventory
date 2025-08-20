@@ -9,6 +9,7 @@ import 'material_request_utils.dart';
 import 'material_request_detail_dialog.dart';
 import '../../../models/material_request.dart';
 import '../../../services/material_request_service.dart';
+import 'edit_material_request_dialog.dart';
 
 class MaterialRequestScreen extends StatefulWidget {
   const MaterialRequestScreen({super.key});
@@ -76,10 +77,16 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
         _isLoading = false;
       });
     } catch (e) {
+      print('DEBUG MaterialRequestScreen: Error loading material requests: $e');
       setState(() {
         _errorMessage = e.toString();
         _isLoading = false;
       });
+      
+      // DEBUG: Check if this is an authentication error
+      if (e.toString().contains('Authentication token not found')) {
+        print('DEBUG MaterialRequestScreen: Authentication token not found - user needs to login');
+      }
     }
   }
 
@@ -856,7 +863,12 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
               context: context,
               builder: (context) =>
                   MaterialRequestDetailDialog(request: request),
-            );
+            ).then((result) {
+              // Refresh the list if any changes were made
+              if (result == true) {
+                _loadMaterialRequests();
+              }
+            });
           },
           borderRadius: BorderRadius.circular(16),
           child: Padding(
@@ -872,7 +884,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'MR-${request.id.toString().padLeft(3, '0')}',
+                            request.requestNumber,
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
@@ -890,7 +902,13 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                         ],
                       ),
                     ),
-                    _buildStatusBadge(request.status),
+                    Row(
+                      children: [
+                        _buildStatusBadge(request.status),
+                        const SizedBox(width: 8),
+                        _buildActionButtons(request),
+                      ],
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -1017,10 +1035,26 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
         textColor = Colors.orange.shade800;
         icon = Icons.more_horiz;
         break;
+      case 'approved':
       case 'approved accounting':
         backgroundColor = Colors.green.shade100;
         textColor = Colors.green.shade800;
         icon = Icons.check_circle_outline;
+        break;
+      case 'rejected':
+        backgroundColor = Colors.red.shade100;
+        textColor = Colors.red.shade800;
+        icon = Icons.cancel;
+        break;
+      case 'draft':
+        backgroundColor = Colors.grey.shade100;
+        textColor = Colors.grey.shade800;
+        icon = Icons.edit_note;
+        break;
+      case 'revision':
+        backgroundColor = Colors.orange.shade100;
+        textColor = Colors.orange.shade800;
+        icon = Icons.undo;
         break;
       default:
         backgroundColor = Colors.grey.shade200;
@@ -1049,6 +1083,489 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
         ],
       ),
     );
+  }
+
+  Widget _buildActionButtons(MaterialRequest request) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert, color: Color(0xFF6B7280)),
+      onSelected: (value) => _handleAction(value, request),
+      itemBuilder: (context) {
+        final List<PopupMenuEntry<String>> items = [];
+
+        // Edit button - only for draft and pending status
+        if (request.status == 'draft' || request.status == 'pending') {
+          items.add(
+            const PopupMenuItem(
+              value: 'edit',
+              child: Row(
+                children: [
+                  Icon(Icons.edit, size: 18, color: Color(0xFF6B7280)),
+                  SizedBox(width: 8),
+                  Text('Edit'),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Delete button - only for draft status
+        if (request.status == 'draft') {
+          items.add(
+            const PopupMenuItem(
+              value: 'delete',
+              child: Row(
+                children: [
+                  Icon(Icons.delete, size: 18, color: Colors.red),
+                  SizedBox(width: 8),
+                  Text('Delete', style: TextStyle(color: Colors.red)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Approve button - only for pending status
+        if (request.status == 'pending') {
+          items.add(
+            const PopupMenuItem(
+              value: 'approve',
+              child: Row(
+                children: [
+                  Icon(Icons.check_circle, size: 18, color: Colors.green),
+                  SizedBox(width: 8),
+                  Text('Approve', style: TextStyle(color: Colors.green)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Reject button - only for pending status
+        if (request.status == 'pending') {
+          items.add(
+            const PopupMenuItem(
+              value: 'reject',
+              child: Row(
+                children: [
+                  Icon(Icons.cancel, size: 18, color: Colors.red),
+                  SizedBox(width: 8),
+                  Text('Reject', style: TextStyle(color: Colors.red)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Revision button - only for pending status
+        if (request.status == 'pending') {
+          items.add(
+            const PopupMenuItem(
+              value: 'revision',
+              child: Row(
+                children: [
+                  Icon(Icons.undo, size: 18, color: Colors.orange),
+                  SizedBox(width: 8),
+                  Text('Revision', style: TextStyle(color: Colors.orange)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return items;
+      },
+    );
+  }
+
+  Future<void> _handleAction(String action, MaterialRequest request) async {
+    try {
+      switch (action) {
+        case 'edit':
+          await _showEditDialog(request);
+          break;
+        case 'delete':
+          await _showDeleteConfirmation(request);
+          break;
+        case 'approve':
+          await _showApproveDialog(request);
+          break;
+        case 'reject':
+          await _showRejectDialog(request);
+          break;
+        case 'revision':
+          await _showRevisionDialog(request);
+          break;
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _showEditDialog(MaterialRequest request) async {
+    final result = await showDialog(
+      context: context,
+      builder: (context) => EditMaterialRequestDialog(materialRequest: request),
+    );
+
+    if (result == true) {
+      _loadMaterialRequests();
+    }
+  }
+
+  Future<void> _showDeleteConfirmation(MaterialRequest request) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Material Request'),
+        content: Text(
+          'Are you sure you want to delete material request ${request.requestNumber}? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Text('Deleting request...'),
+            ],
+          ),
+        ),
+      );
+
+      try {
+        await MaterialRequestService.deleteMaterialRequest(request.id);
+        if (mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.delete_forever, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text('Material request ${request.requestNumber} deleted successfully'),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+          _loadMaterialRequests();
+        }
+      } catch (e) {
+        if (mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.error, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Error deleting request: $e')),
+                ],
+              ),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: 'Retry',
+                textColor: Colors.white,
+                onPressed: () => _showDeleteConfirmation(request),
+              ),
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _showApproveDialog(MaterialRequest request) async {
+    bool isLoading = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Approve Material Request'),
+          content: Text(
+            'Are you sure you want to approve material request ${request.requestNumber}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: isLoading ? null : () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: isLoading ? null : () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: Colors.green),
+              child: isLoading 
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Approve'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true) {
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Text('Approving request...'),
+            ],
+          ),
+        ),
+      );
+
+      try {
+        await MaterialRequestService.approveMaterialRequest(
+          request.id,
+        );
+        if (mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text('Material request ${request.requestNumber} approved successfully'),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+          _loadMaterialRequests();
+        }
+      } catch (e) {
+        if (mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.error, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Error approving request: $e')),
+                ],
+              ),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: 'Retry',
+                textColor: Colors.white,
+                onPressed: () => _showApproveDialog(request),
+              ),
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _showRejectDialog(MaterialRequest request) async {
+    final TextEditingController reasonController = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reject Material Request'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Please provide a reason for rejection:'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(
+                hintText: 'Enter rejection reason',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 3,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (reasonController.text.trim().isNotEmpty) {
+                Navigator.of(context).pop(true);
+              }
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Text('Rejecting request...'),
+            ],
+          ),
+        ),
+      );
+
+      try {
+        await MaterialRequestService.rejectMaterialRequest(
+          id: request.id,
+          rejectedReason: reasonController.text.trim(),
+        );
+        if (mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.cancel, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text('Material request ${request.requestNumber} rejected successfully'),
+                ],
+              ),
+              backgroundColor: Colors.orange,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+          _loadMaterialRequests();
+        }
+      } catch (e) {
+        if (mounted) {
+          Navigator.of(context).pop(); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.error, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Error rejecting request: $e')),
+                ],
+              ),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: 'Retry',
+                textColor: Colors.white,
+                onPressed: () => _showRejectDialog(request),
+              ),
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _showRevisionDialog(MaterialRequest request) async {
+    final TextEditingController remarksController = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Move to Revision'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Please provide remarks for revision:'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: remarksController,
+              decoration: const InputDecoration(
+                hintText: 'Enter revision remarks',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 3,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (remarksController.text.trim().isNotEmpty) {
+                Navigator.of(context).pop(true);
+              }
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.orange),
+            child: const Text('Move to Revision'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await MaterialRequestService.revision(
+          id: request.id,
+          remarks: remarksController.text.trim(),
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Material request moved to revision successfully'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+          _loadMaterialRequests();
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error moving material request to revision: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
   }
 
   String _formatDate(String dateString) {
