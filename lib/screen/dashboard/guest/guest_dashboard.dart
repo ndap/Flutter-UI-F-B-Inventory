@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../widgets/dashboard/sidebarguest.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
+import '../../../widgets/sidebarguest.dart';
+import '../../../widgets/top_nav_bar.dart';
 import '../../../services/auth_service.dart';
 
 class GuestDashboardPage extends StatefulWidget {

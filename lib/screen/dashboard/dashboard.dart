@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../widgets/dashboard/sidebar.dart';
-import '../../widgets/dashboard/task_card.dart';
-import '../../widgets/dashboard/top_nav_bar.dart';
+import '../../widgets/sidebar.dart';
+import '../../widgets/task_card.dart';
+import '../../widgets/top_nav_bar.dart';
 import '../../services/direct_purchase_service.dart';
 import '../../models/direct_purchase.dart';
 
@@ -30,7 +30,7 @@ class _DashboardPageState extends State<DashboardPage>
   bool _isLoadingDirectPurchases = false;
 
   // Expanded rows for desktop table
-  Set<String> _expandedRows = <String>{};
+  final Set<String> _expandedRows = <String>{};
 
   @override
   void initState() {
@@ -263,7 +263,8 @@ class _DashboardPageState extends State<DashboardPage>
     return LayoutBuilder(
       builder: (context, constraints) {
         bool isDesktop = constraints.maxWidth > 1024;
-        bool isTablet = constraints.maxWidth > 768 && constraints.maxWidth <= 1024;
+        bool isTablet =
+            constraints.maxWidth > 768 && constraints.maxWidth <= 1024;
         bool isMobile = constraints.maxWidth <= 768;
         bool showSidebar = isDesktop;
 
@@ -296,8 +297,10 @@ class _DashboardPageState extends State<DashboardPage>
                         child: RefreshIndicator(
                           onRefresh: _loadDirectPurchases,
                           color: const Color(0xFFE91E63),
-                                                  child: SingleChildScrollView(
-                          padding: EdgeInsets.all(isMobile ? 20 : (isTablet ? 32 : 40)),
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.all(
+                              isMobile ? 20 : (isTablet ? 32 : 40),
+                            ),
                             physics: const AlwaysScrollableScrollPhysics(),
                             child: FadeTransition(
                               opacity: _fadeAnimation,
@@ -315,7 +318,11 @@ class _DashboardPageState extends State<DashboardPage>
                                             color: Color(0xFF333333),
                                           ),
                                         ),
-                                  SizedBox(height: isMobile ? 32 : (isTablet ? 32 : 40)),
+                                  SizedBox(
+                                    height: isMobile
+                                        ? 32
+                                        : (isTablet ? 32 : 40),
+                                  ),
 
                                   // For mobile, stack the sections vertically
                                   if (isMobile) ...[
@@ -345,7 +352,11 @@ class _DashboardPageState extends State<DashboardPage>
                                         ),
                                       ],
                                     ),
-                                    SizedBox(height: isMobile ? 32 : (isTablet ? 32 : 40)),
+                                    SizedBox(
+                                      height: isMobile
+                                          ? 32
+                                          : (isTablet ? 32 : 40),
+                                    ),
                                   ],
 
                                   // Open Item List - Use responsive version
@@ -685,7 +696,7 @@ class _DashboardPageState extends State<DashboardPage>
   // Build tabular open item list with expandable rows
   Widget _buildTabularOpenItemList(List<Map<String, dynamic>> items) {
     if (_isLoadingDirectPurchases && _selectedDesktopTab == 'Direct Purchase') {
-      return Container(
+      return SizedBox(
         height: 500,
         child: const Center(
           child: Column(
@@ -907,7 +918,7 @@ class _DashboardPageState extends State<DashboardPage>
               itemCount: items.take(10).length,
               itemBuilder: (context, index) {
                 final item = items[index];
-                final itemId = item['id'] as String? ?? 'unknown_${index}';
+                final itemId = item['id'] as String? ?? 'unknown_$index';
                 final isExpanded = _expandedRows.contains(itemId);
                 final isLastItem = index == items.take(10).length - 1;
 
@@ -1263,7 +1274,7 @@ class _DashboardPageState extends State<DashboardPage>
           ),
 
           // Table Rows
-          Container(
+          SizedBox(
             height: 400,
             child: ListView.builder(
               itemCount: _directPurchases.take(10).length,

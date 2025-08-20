@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../widgets/dashboard/sidebar.dart';
-import '../../widgets/dashboard/top_nav_bar.dart';
-import '../../widgets/dashboard/mobile_drawer.dart';
+import '../../widgets/sidebar.dart';
+import '../../widgets/top_nav_bar.dart';
+import '../../widgets/mobile_drawer.dart';
 import '../../utils/responsive.dart';
 import '../../services/user_service.dart';
 

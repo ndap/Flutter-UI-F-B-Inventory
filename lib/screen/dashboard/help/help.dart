@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/dashboard/sidebar.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
-import '../../../widgets/dashboard/mobile_drawer.dart';
+import '../../../widgets/sidebar.dart';
+import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/mobile_drawer.dart';
 import '../../../utils/responsive.dart';
 
 class HelpPage extends StatefulWidget {

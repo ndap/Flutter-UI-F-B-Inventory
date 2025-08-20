@@ -1,18 +1,19 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
+import 'auth_service.dart';
 
 class RoleService {
   static Future<String?> _getAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
+    return await AuthService.getValidToken();
   }
 
   // Get all roles
   static Future<Map<String, dynamic>> getAllRoles() async {
     try {
-      final token = await _getAuthToken();
+      final token = await AuthService.getValidToken();
       if (token == null) {
         print('Error: No auth token found for getAllRoles');
         return {'success': false, 'message': 'No auth token found'};
@@ -165,7 +166,7 @@ class RoleService {
         };
       }
     } catch (e) {
-      print('Error in updateRole: $e');
+      debugPrint('Error in updateRole: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }

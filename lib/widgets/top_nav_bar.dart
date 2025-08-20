@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../services/profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import '../../../services/user_service.dart';
-import '../../services/Profile_service.dart';
-import '../Profilewidget.dart';
+import '../services/user_service.dart';
+import 'profile_widget.dart';
 
 class TopNavBar extends StatefulWidget {
   final bool isMobile;
@@ -67,7 +67,7 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
         });
       }
     } catch (e) {
-      print('Error loading global user data: $e');
+      debugPrint('Error loading global user data: $e');
     }
   }
 
@@ -357,7 +357,7 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
         }
       });
     } catch (e) {
-      print('Error getting position from SharedPreferences: $e');
+      debugPrint('Error getting position from SharedPreferences: $e');
     }
 
     // Fallback terakhir

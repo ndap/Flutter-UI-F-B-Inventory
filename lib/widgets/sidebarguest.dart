@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import '../../../services/auth_service.dart';
-import '../../../utils/navigation_helper.dart';
+import '../../services/auth_service.dart';
+import '../../utils/navigation_helper.dart';
 
 class SidebarGuest extends StatefulWidget {
   final String? currentRoute;
@@ -127,7 +127,7 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
                 mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
+                  SizedBox(
                     width: 50,
                     height: 60,
                     child: Image.asset(
@@ -528,7 +528,7 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
         });
       }
     } catch (e) {
-      print('Error loading user data: $e');
+      debugPrint('Error loading user data: $e');
       // Fallback ke data dari SharedPreferences jika terjadi error
       final prefs = await SharedPreferences.getInstance();
       final userString = prefs.getString('user');

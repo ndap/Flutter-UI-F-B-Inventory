@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../utils/responsive.dart';
-import '../../../widgets/dashboard/sidebar.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
-import '../../../widgets/dashboard/mobile_drawer.dart';
+import '../../../widgets/sidebar.dart';
+import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/mobile_drawer.dart';
 import '../../../services/user_service.dart';
 import '../../../models/user.dart';
 
@@ -1031,13 +1031,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                       ] else ...[
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text(
-                            'Close',
-                            style: TextStyle(
-                              color: Color(0xFF6B7280),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
                           style: TextButton.styleFrom(
                             backgroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
@@ -1047,6 +1040,13 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                             padding: const EdgeInsets.symmetric(
                               horizontal: 24,
                               vertical: 12,
+                            ),
+                          ),
+                          child: const Text(
+                            'Close',
+                            style: TextStyle(
+                              color: Color(0xFF6B7280),
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

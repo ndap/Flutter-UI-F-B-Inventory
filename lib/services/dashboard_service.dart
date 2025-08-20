@@ -1,312 +1,301 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
+import '../api.dart';
+import 'auth_service.dart';
+
+/// Service class for handling dashboard-related API operations
+/// 
+/// This service provides methods to fetch dashboard statistics, quick actions,
+/// and notifications from the backend API. All methods include proper error
+/// handling and authentication token management.
 class DashboardService {
-  // Get dashboard statistics
+  static const String _baseUrl = Api.baseUrl;
+  
+  /// Timeout duration for API requests
+  static const Duration _requestTimeout = Duration(seconds: 30);
+  
+  /// Get comprehensive dashboard statistics from the API
+  /// 
+  /// Returns a map containing:
+  /// - total_items: Total number of items in inventory
+  /// - low_stock_items: Number of items with low stock
+  /// - out_of_stock_items: Number of out-of-stock items
+  /// - total_value: Total inventory value
+  /// - pending_requests: Number of pending material requests
+  /// - pending_approvals: Number of items pending approval
+  /// - monthly_transfers: Number of transfers this month
+  /// - monthly_waste: Number of waste reports this month
+  /// - recent_activities: List of recent system activities
+  /// - top_items: List of top inventory items
+  /// - low_stock_items: List of items with low stock
+  /// - out_of_stock_items: List of out-of-stock items
+  /// - monthly_chart_data: Chart data for monthly trends
+  /// 
+  /// Throws [Exception] if the API request fails or returns an error
   static Future<Map<String, dynamic>> getDashboardStats() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    // Generate dummy dashboard statistics
-    final dummyStats = {
-      'total_items': 1250,
-      'low_stock_items': 15,
-      'out_of_stock_items': 3,
-      'total_value': '125000000',
-      'pending_requests': 8,
-      'pending_approvals': 12,
-      'monthly_transfers': 45,
-      'monthly_waste': 5,
-      'recent_activities': [
-        {
-          'id': 1,
-          'type': 'material_request',
-          'title': 'Material Request Approved',
-          'description': 'MR-2024-015 has been approved by Manager A',
-          'timestamp': '2024-01-17T14:30:00Z',
-          'user': 'John Doe',
-        },
-        {
-          'id': 2,
-          'type': 'direct_purchase',
-          'title': 'Direct Purchase Created',
-          'description': 'DP-2024-023 created by Jane Smith',
-          'timestamp': '2024-01-17T13:15:00Z',
-          'user': 'Jane Smith',
-        },
-        {
-          'id': 3,
-          'type': 'transfer',
-          'title': 'Transfer Completed',
-          'description': 'Transfer TI-2024-008 completed successfully',
-          'timestamp': '2024-01-17T12:45:00Z',
-          'user': 'Bob Wilson',
-        },
-        {
-          'id': 4,
-          'type': 'stock_opname',
-          'title': 'Stock Opname Started',
-          'description': 'Stock opname SO-2024-012 initiated',
-          'timestamp': '2024-01-17T11:20:00Z',
-          'user': 'Alice Johnson',
-        },
-        {
-          'id': 5,
-          'type': 'waste',
-          'title': 'Waste Report Submitted',
-          'description': 'Waste report WS-2024-009 submitted',
-          'timestamp': '2024-01-17T10:30:00Z',
-          'user': 'Charlie Brown',
-        },
-      ],
-      'top_items': [
-        {
-          'id': 1,
-          'item_code': 'ITM001',
-          'item_name': 'Kertas A4',
-          'current_stock': 50,
-          'min_stock': 10,
-          'unit': 'Rim',
-          'status': 'normal',
-        },
-        {
-          'id': 2,
-          'item_code': 'ITM002',
-          'item_name': 'Tinta Printer',
-          'current_stock': 25,
-          'min_stock': 5,
-          'unit': 'Botol',
-          'status': 'normal',
-        },
-        {
-          'id': 3,
-          'item_code': 'ITM003',
-          'item_name': 'Banner Spanduk',
-          'current_stock': 10,
-          'min_stock': 2,
-          'unit': 'Pcs',
-          'status': 'normal',
-        },
-        {
-          'id': 4,
-          'item_code': 'ITM004',
-          'item_name': 'Obeng Set',
-          'current_stock': 8,
-          'min_stock': 2,
-          'unit': 'Set',
-          'status': 'normal',
-        },
-        {
-          'id': 5,
-          'item_code': 'ITM005',
-          'item_name': 'Stapler',
-          'current_stock': 15,
-          'min_stock': 3,
-          'unit': 'Pcs',
-          'status': 'normal',
-        },
-      ],
-      'low_stock_items': [
-        {
-          'id': 6,
-          'item_code': 'ITM006',
-          'item_name': 'Kalkulator',
-          'current_stock': 2,
-          'min_stock': 2,
-          'unit': 'Pcs',
-          'status': 'low',
-        },
-        {
-          'id': 7,
-          'item_code': 'ITM007',
-          'item_name': 'Pulpen',
-          'current_stock': 3,
-          'min_stock': 5,
-          'unit': 'Box',
-          'status': 'low',
-        },
-        {
-          'id': 8,
-          'item_code': 'ITM008',
-          'item_name': 'Paper Clip',
-          'current_stock': 1,
-          'min_stock': 3,
-          'unit': 'Box',
-          'status': 'low',
-        },
-      ],
-      'out_of_stock_items': [
-        {
-          'id': 9,
-          'item_code': 'ITM009',
-          'item_name': 'Sticky Notes',
-          'current_stock': 0,
-          'min_stock': 2,
-          'unit': 'Pack',
-          'status': 'out_of_stock',
-        },
-        {
-          'id': 10,
-          'item_code': 'ITM010',
-          'item_name': 'Whiteboard Marker',
-          'current_stock': 0,
-          'min_stock': 5,
-          'unit': 'Pcs',
-          'status': 'out_of_stock',
-        },
-        {
-          'id': 11,
-          'item_code': 'ITM011',
-          'item_name': 'Scissors',
-          'current_stock': 0,
-          'min_stock': 2,
-          'unit': 'Pcs',
-          'status': 'out_of_stock',
-        },
-      ],
-      'monthly_chart_data': [
-        {'month': 'Jan', 'value': 1200000},
-        {'month': 'Feb', 'value': 1350000},
-        {'month': 'Mar', 'value': 1100000},
-        {'month': 'Apr', 'value': 1400000},
-        {'month': 'May', 'value': 1250000},
-        {'month': 'Jun', 'value': 1300000},
-        {'month': 'Jul', 'value': 1450000},
-        {'month': 'Aug', 'value': 1200000},
-        {'month': 'Sep', 'value': 1350000},
-        {'month': 'Oct', 'value': 1400000},
-        {'month': 'Nov', 'value': 1250000},
-        {'month': 'Dec', 'value': 1500000},
-      ],
-    };
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/dashboard/stats'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
 
-    return dummyStats;
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          return responseData['data'] as Map<String, dynamic>;
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch dashboard stats');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('DashboardService.getDashboardStats error: $e');
+      rethrow;
+    }
   }
 
-  // Get quick actions
+  /// Get available quick actions for the current user
+  /// 
+  /// Returns a list of quick action items that the user can perform,
+  /// filtered based on user permissions and role.
+  /// 
+  /// Each action contains:
+  /// - id: Unique identifier
+  /// - title: Display title
+  /// - description: Action description
+  /// - icon: Icon identifier
+  /// - route: Navigation route
+  /// - color: Theme color
+  /// - enabled: Whether the action is available to current user
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<List<Map<String, dynamic>>> getQuickActions() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 500));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    // Generate dummy quick actions
-    final dummyActions = [
-      {
-        'id': 1,
-        'title': 'Create Material Request',
-        'description': 'Request new materials',
-        'icon': 'add_shopping_cart',
-        'route': '/material_request',
-        'color': '#3B82F6',
-      },
-      {
-        'id': 2,
-        'title': 'Direct Purchase',
-        'description': 'Create direct purchase',
-        'icon': 'shopping_bag',
-        'route': '/direct_purchase',
-        'color': '#10B981',
-      },
-      {
-        'id': 3,
-        'title': 'Transfer Stock',
-        'description': 'Transfer between outlets',
-        'icon': 'swap_horiz',
-        'route': '/transfer_stock',
-        'color': '#F59E0B',
-      },
-      {
-        'id': 4,
-        'title': 'Stock Opname',
-        'description': 'Physical stock counting',
-        'icon': 'inventory',
-        'route': '/stock_opname',
-        'color': '#8B5CF6',
-      },
-      {
-        'id': 5,
-        'title': 'Waste Management',
-        'description': 'Report damaged/expired items',
-        'icon': 'delete',
-        'route': '/waste',
-        'color': '#EF4444',
-      },
-      {
-        'id': 6,
-        'title': 'GRPO',
-        'description': 'Goods Receipt PO',
-        'icon': 'receipt',
-        'route': '/grpo',
-        'color': '#06B6D4',
-      },
-    ];
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/dashboard/quick-actions'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
 
-    return dummyActions;
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          final List<dynamic> actionsData = responseData['data'];
+          return actionsData.cast<Map<String, dynamic>>();
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch quick actions');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('DashboardService.getQuickActions error: $e');
+      rethrow;
+    }
   }
 
-  // Get notifications
+  /// Get user notifications from the API
+  /// 
+  /// Returns a list of notifications for the current user, including:
+  /// - id: Notification ID
+  /// - title: Notification title
+  /// - message: Notification content
+  /// - type: Notification type (info, warning, error, success)
+  /// - timestamp: When the notification was created
+  /// - read: Whether the notification has been read
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<List<Map<String, dynamic>>> getNotifications() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    // Generate dummy notifications
-    final dummyNotifications = [
-      {
-        'id': 1,
-        'title': 'Low Stock Alert',
-        'message': 'Kalkulator stock is running low (2 remaining)',
-        'type': 'warning',
-        'timestamp': '2024-01-17T15:30:00Z',
-        'read': false,
-      },
-      {
-        'id': 2,
-        'title': 'Material Request Approved',
-        'message': 'Your material request MR-2024-015 has been approved',
-        'type': 'success',
-        'timestamp': '2024-01-17T14:30:00Z',
-        'read': false,
-      },
-      {
-        'id': 3,
-        'title': 'Transfer Completed',
-        'message': 'Transfer TI-2024-008 has been completed successfully',
-        'type': 'info',
-        'timestamp': '2024-01-17T13:45:00Z',
-        'read': true,
-      },
-      {
-        'id': 4,
-        'title': 'Out of Stock Alert',
-        'message': 'Sticky Notes is now out of stock',
-        'type': 'error',
-        'timestamp': '2024-01-17T12:15:00Z',
-        'read': false,
-      },
-      {
-        'id': 5,
-        'title': 'Waste Report Submitted',
-        'message': 'Waste report WS-2024-009 has been submitted for approval',
-        'type': 'info',
-        'timestamp': '2024-01-17T11:30:00Z',
-        'read': true,
-      },
-    ];
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/notifications'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
 
-    return dummyNotifications;
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          final List<dynamic> notificationsData = responseData['data'];
+          return notificationsData.cast<Map<String, dynamic>>();
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch notifications');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('DashboardService.getNotifications error: $e');
+      rethrow;
+    }
   }
 
-  // Mark notification as read
+  /// Mark a specific notification as read
+  /// 
+  /// [notificationId] The ID of the notification to mark as read
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> markNotificationAsRead(
     int notificationId,
   ) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    return {'success': true, 'message': 'Notification marked as read'};
+      final response = await http
+          .patch(
+            Uri.parse('$_baseUrl/notifications/$notificationId/read'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        return {
+          'success': responseData['success'] ?? true,
+          'message': responseData['message'] ?? 'Notification marked as read',
+        };
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('DashboardService.markNotificationAsRead error: $e');
+      rethrow;
+    }
   }
 
-  // Mark all notifications as read
+  /// Mark all notifications as read for the current user
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> markAllNotificationsAsRead() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 500));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    return {'success': true, 'message': 'All notifications marked as read'};
+      final response = await http
+          .patch(
+            Uri.parse('$_baseUrl/notifications/read-all'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        return {
+          'success': responseData['success'] ?? true,
+          'message': responseData['message'] ?? 'All notifications marked as read',
+        };
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('DashboardService.markAllNotificationsAsRead error: $e');
+      rethrow;
+    }
+  }
+
+  /// Get dashboard summary for quick overview
+  /// 
+  /// Returns a simplified version of dashboard stats for widgets
+  /// that need quick loading times.
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> getDashboardSummary() async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/dashboard/summary'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          return responseData['data'] as Map<String, dynamic>;
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch dashboard summary');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('DashboardService.getDashboardSummary error: $e');
+      rethrow;
+    }
   }
 }

@@ -100,7 +100,7 @@ class MaterialRequestUtils {
   }
 
   static Widget _buildRefreshButton(VoidCallback onPressed) {
-    return Container(
+    return SizedBox(
       height: 48,
       child: ElevatedButton(
         onPressed: onPressed,

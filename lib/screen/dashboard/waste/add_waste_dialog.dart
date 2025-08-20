@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../utils/responsive.dart';
 import 'waste_form_utils.dart';
@@ -25,7 +24,7 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
   bool _isUploading = false;
 
   // Waste items
-  List<WasteItem> _wasteItems = [];
+  final List<WasteItem> _wasteItems = [];
 
   // Sample data
   final List<String> _itemCodes = [

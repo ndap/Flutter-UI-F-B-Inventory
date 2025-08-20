@@ -1,498 +1,527 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
+import '../api.dart';
 import '../models/waste.dart';
+import 'auth_service.dart';
 
+/// Service class for handling waste management operations
+/// 
+/// This service provides methods to manage waste reports including
+/// creating, updating, retrieving, and approving waste reports.
+/// All methods include proper error handling and authentication.
 class WasteService {
-  // Get all waste data
-  static Future<List<Waste>> getWastes() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+  static const String _baseUrl = Api.baseUrl;
+  
+  /// Timeout duration for API requests
+  static const Duration _requestTimeout = Duration(seconds: 30);
 
-    // Generate dummy data
-    final dummyData = [
-      {
-        'id': 1,
-        'waste_number': 'WS-2024-001',
-        'waste_date': '2024-01-15',
-        'outlet_name': 'Outlet Jakarta',
-        'status': 'pending',
-        'total_items': 3,
-        'total_amount': '500000',
-        'waste_type': 'damaged',
-        'notes': 'Barang rusak karena handling',
-        'created_by': 'John Doe',
-        'approved_by': null,
-        'created_at': '2024-01-15T10:00:00Z',
-        'updated_at': '2024-01-15T10:00:00Z',
-        'items': [
-          {
-            'id': 1,
-            'waste_id': 1,
-            'item_code': 'ITM001',
-            'item_name': 'Kertas A4',
-            'quantity': 2,
-            'unit': 'Rim',
-            'unit_price': '150000',
-            'total': '300000',
-            'reason': 'Basah karena kebocoran',
-            'disposal_method': 'recycle',
-          },
-          {
-            'id': 2,
-            'waste_id': 1,
-            'item_code': 'ITM002',
-            'item_name': 'Tinta Printer',
-            'quantity': 1,
-            'unit': 'Botol',
-            'unit_price': '200000',
-            'total': '200000',
-            'reason': 'Tinta mengering',
-            'disposal_method': 'hazardous_waste',
-          },
-        ],
-      },
-      {
-        'id': 2,
-        'waste_number': 'WS-2024-002',
-        'waste_date': '2024-01-16',
-        'outlet_name': 'Outlet Bandung',
-        'status': 'approved',
-        'total_items': 2,
-        'total_amount': '300000',
-        'waste_type': 'expired',
-        'notes': 'Barang expired',
-        'created_by': 'Jane Smith',
-        'approved_by': 'Manager A',
-        'created_at': '2024-01-16T09:00:00Z',
-        'updated_at': '2024-01-16T14:00:00Z',
-        'items': [
-          {
-            'id': 3,
-            'waste_id': 2,
-            'item_code': 'ITM003',
-            'item_name': 'Banner Spanduk',
-            'quantity': 1,
-            'unit': 'Pcs',
-            'unit_price': '300000',
-            'total': '300000',
-            'reason': 'Sudah expired',
-            'disposal_method': 'landfill',
-          },
-        ],
-      },
-      {
-        'id': 3,
-        'waste_number': 'WS-2024-003',
-        'waste_date': '2024-01-17',
-        'outlet_name': 'Outlet Surabaya',
-        'status': 'draft',
-        'total_items': 1,
-        'total_amount': '75000',
-        'waste_type': 'damaged',
-        'notes': 'Barang rusak saat transport',
-        'created_by': 'Bob Wilson',
-        'approved_by': null,
-        'created_at': '2024-01-17T11:00:00Z',
-        'updated_at': '2024-01-17T11:00:00Z',
-        'items': [
-          {
-            'id': 4,
-            'waste_id': 3,
-            'item_code': 'ITM004',
-            'item_name': 'Obeng Set',
-            'quantity': 1,
-            'unit': 'Set',
-            'unit_price': '75000',
-            'total': '75000',
-            'reason': 'Obeng patah',
-            'disposal_method': 'recycle',
-          },
-        ],
-      },
-      {
-        'id': 4,
-        'waste_number': 'WS-2024-004',
-        'waste_date': '2024-01-18',
-        'outlet_name': 'Outlet Medan',
-        'status': 'rejected',
-        'total_items': 2,
-        'total_amount': '450000',
-        'waste_type': 'damaged',
-        'notes': 'Waste ditolak karena alasan tidak valid',
-        'created_by': 'Alice Johnson',
-        'approved_by': null,
-        'created_at': '2024-01-18T08:00:00Z',
-        'updated_at': '2024-01-18T08:00:00Z',
-        'items': [
-          {
-            'id': 5,
-            'waste_id': 4,
-            'item_code': 'ITM005',
-            'item_name': 'Stapler',
-            'quantity': 3,
-            'unit': 'Pcs',
-            'unit_price': '50000',
-            'total': '150000',
-            'reason': 'Stapler rusak',
-            'disposal_method': 'recycle',
-          },
-          {
-            'id': 6,
-            'waste_id': 4,
-            'item_code': 'ITM006',
-            'item_name': 'Kalkulator',
-            'quantity': 2,
-            'unit': 'Pcs',
-            'unit_price': '150000',
-            'total': '300000',
-            'reason': 'Kalkulator tidak berfungsi',
-            'disposal_method': 'hazardous_waste',
-          },
-        ],
-      },
-    ];
-
-    return dummyData.map((item) => Waste.fromJson(item)).toList();
-  }
-
-  // Get waste detail by ID
-  static Future<Waste> getWasteDetail(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    // Find waste by ID from dummy data
-    final dummyData = [
-      {
-        'id': 1,
-        'waste_number': 'WS-2024-001',
-        'waste_date': '2024-01-15',
-        'outlet_name': 'Outlet Jakarta',
-        'status': 'pending',
-        'total_items': 3,
-        'total_amount': '500000',
-        'waste_type': 'damaged',
-        'notes': 'Barang rusak karena handling',
-        'created_by': 'John Doe',
-        'approved_by': null,
-        'created_at': '2024-01-15T10:00:00Z',
-        'updated_at': '2024-01-15T10:00:00Z',
-        'items': [
-          {
-            'id': 1,
-            'waste_id': 1,
-            'item_code': 'ITM001',
-            'item_name': 'Kertas A4',
-            'quantity': 2,
-            'unit': 'Rim',
-            'unit_price': '150000',
-            'total': '300000',
-            'reason': 'Basah karena kebocoran',
-            'disposal_method': 'recycle',
-          },
-          {
-            'id': 2,
-            'waste_id': 1,
-            'item_code': 'ITM002',
-            'item_name': 'Tinta Printer',
-            'quantity': 1,
-            'unit': 'Botol',
-            'unit_price': '200000',
-            'total': '200000',
-            'reason': 'Tinta mengering',
-            'disposal_method': 'hazardous_waste',
-          },
-        ],
-      },
-      {
-        'id': 2,
-        'waste_number': 'WS-2024-002',
-        'waste_date': '2024-01-16',
-        'outlet_name': 'Outlet Bandung',
-        'status': 'approved',
-        'total_items': 2,
-        'total_amount': '300000',
-        'waste_type': 'expired',
-        'notes': 'Barang expired',
-        'created_by': 'Jane Smith',
-        'approved_by': 'Manager A',
-        'created_at': '2024-01-16T09:00:00Z',
-        'updated_at': '2024-01-16T14:00:00Z',
-        'items': [
-          {
-            'id': 3,
-            'waste_id': 2,
-            'item_code': 'ITM003',
-            'item_name': 'Banner Spanduk',
-            'quantity': 1,
-            'unit': 'Pcs',
-            'unit_price': '300000',
-            'total': '300000',
-            'reason': 'Sudah expired',
-            'disposal_method': 'landfill',
-          },
-        ],
-      },
-      {
-        'id': 3,
-        'waste_number': 'WS-2024-003',
-        'waste_date': '2024-01-17',
-        'outlet_name': 'Outlet Surabaya',
-        'status': 'draft',
-        'total_items': 1,
-        'total_amount': '75000',
-        'waste_type': 'damaged',
-        'notes': 'Barang rusak saat transport',
-        'created_by': 'Bob Wilson',
-        'approved_by': null,
-        'created_at': '2024-01-17T11:00:00Z',
-        'updated_at': '2024-01-17T11:00:00Z',
-        'items': [
-          {
-            'id': 4,
-            'waste_id': 3,
-            'item_code': 'ITM004',
-            'item_name': 'Obeng Set',
-            'quantity': 1,
-            'unit': 'Set',
-            'unit_price': '75000',
-            'total': '75000',
-            'reason': 'Obeng patah',
-            'disposal_method': 'recycle',
-          },
-        ],
-      },
-      {
-        'id': 4,
-        'waste_number': 'WS-2024-004',
-        'waste_date': '2024-01-18',
-        'outlet_name': 'Outlet Medan',
-        'status': 'rejected',
-        'total_items': 2,
-        'total_amount': '450000',
-        'waste_type': 'damaged',
-        'notes': 'Waste ditolak karena alasan tidak valid',
-        'created_by': 'Alice Johnson',
-        'approved_by': null,
-        'created_at': '2024-01-18T08:00:00Z',
-        'updated_at': '2024-01-18T08:00:00Z',
-        'items': [
-          {
-            'id': 5,
-            'waste_id': 4,
-            'item_code': 'ITM005',
-            'item_name': 'Stapler',
-            'quantity': 3,
-            'unit': 'Pcs',
-            'unit_price': '50000',
-            'total': '150000',
-            'reason': 'Stapler rusak',
-            'disposal_method': 'recycle',
-          },
-          {
-            'id': 6,
-            'waste_id': 4,
-            'item_code': 'ITM006',
-            'item_name': 'Kalkulator',
-            'quantity': 2,
-            'unit': 'Pcs',
-            'unit_price': '150000',
-            'total': '300000',
-            'reason': 'Kalkulator tidak berfungsi',
-            'disposal_method': 'hazardous_waste',
-          },
-        ],
-      },
-    ];
-
-    final wasteData = dummyData.firstWhere(
-      (waste) => waste['id'] == id,
-      orElse: () => throw Exception('Waste not found'),
-    );
-
-    return Waste.fromJson(wasteData);
-  }
-
-  // Update waste status
-  static Future<Map<String, dynamic>> updateStatus({
-    required int id,
-    required String status,
-    String? remarks,
+  /// Get all waste reports from the API
+  /// 
+  /// [status] Filter by waste status (pending, approved, rejected, draft)
+  /// [wasteType] Filter by waste type (damaged, expired, obsolete)
+  /// [startDate] Filter from this date (YYYY-MM-DD format)
+  /// [endDate] Filter until this date (YYYY-MM-DD format)
+  /// [page] Page number for pagination
+  /// [perPage] Number of items per page
+  /// 
+  /// Returns a list of [Waste] objects
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<List<Waste>> getWastes({
+    String? status,
+    String? wasteType,
+    String? startDate,
+    String? endDate,
+    int? page,
+    int? perPage,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    // Simulate successful update
-    return {
-      'success': true,
-      'message': 'Status updated successfully',
-      'data': {
-        'id': id,
-        'status': status,
-        'updated_at': DateTime.now().toIso8601String(),
-        'remarks': remarks,
-      },
-    };
+      // Build query parameters
+      final queryParams = <String, String>{};
+      if (status != null && status.isNotEmpty) queryParams['status'] = status;
+      if (wasteType != null && wasteType.isNotEmpty) queryParams['waste_type'] = wasteType;
+      if (startDate != null && startDate.isNotEmpty) queryParams['start_date'] = startDate;
+      if (endDate != null && endDate.isNotEmpty) queryParams['end_date'] = endDate;
+      if (page != null) queryParams['page'] = page.toString();
+      if (perPage != null) queryParams['per_page'] = perPage.toString();
+
+      final uri = Uri.parse('$_baseUrl/waste').replace(queryParameters: queryParams);
+
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          final List<dynamic> wastesData = responseData['data'];
+          return wastesData.map((json) => Waste.fromJson(json)).toList();
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch waste reports');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('WasteService.getWastes error: $e');
+      rethrow;
+    }
   }
 
-  // Revision waste
-  static Future<Map<String, dynamic>> revision({
-    required int id,
-    required String remarks,
-  }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+  /// Get a specific waste report by ID
+  /// 
+  /// [wasteId] The ID of the waste report to retrieve
+  /// 
+  /// Returns a [Waste] object or null if not found
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Waste?> getWasteById(int wasteId) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    // Simulate successful revision
-    return {
-      'success': true,
-      'message': 'Waste moved to revision successfully',
-      'data': {
-        'id': id,
-        'status': 'draft',
-        'remarks': remarks,
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-    };
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/waste/$wasteId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          return Waste.fromJson(responseData['data']);
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch waste report');
+        }
+      } else if (response.statusCode == 404) {
+        return null;
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('WasteService.getWasteById error: $e');
+      rethrow;
+    }
   }
 
-  // Force delete waste
-  static Future<Map<String, dynamic>> forceDelete(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    // Simulate successful deletion
-    return {'success': true, 'message': 'Waste deleted permanently'};
-  }
-
-  // Create new waste
+  /// Create a new waste report
+  /// 
+  /// [wasteData] Map containing waste report data:
+  /// - waste_date: Date of waste report (YYYY-MM-DD)
+  /// - waste_type: Type of waste (damaged, expired, obsolete)
+  /// - notes: Additional notes
+  /// - items: List of waste items
+  /// 
+  /// Returns a map with success status and created waste data
+  /// 
+  /// Throws [Exception] if the API request fails or validation fails
   static Future<Map<String, dynamic>> createWaste(
     Map<String, dynamic> wasteData,
   ) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1500));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    // Dummy validation
+      // Validate required fields
+      _validateWasteData(wasteData);
+
+      final response = await http
+          .post(
+            Uri.parse('$_baseUrl/waste'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(wasteData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Waste report created successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 422) {
+        // Validation errors
+        final errors = responseData['errors'] ?? {};
+        final errorMessages = <String>[];
+        
+        errors.forEach((field, messages) {
+          if (messages is List) {
+            errorMessages.addAll(messages.cast<String>());
+          } else {
+            errorMessages.add(messages.toString());
+          }
+        });
+        
+        throw Exception('Validation failed: ${errorMessages.join(', ')}');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to create waste report',
+        );
+      }
+    } catch (e) {
+      debugPrint('WasteService.createWaste error: $e');
+      rethrow;
+    }
+  }
+
+  /// Update an existing waste report
+  /// 
+  /// [wasteId] The ID of the waste report to update
+  /// [wasteData] Map containing updated waste report data
+  /// 
+  /// Returns a map with success status and updated waste data
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> updateWaste(
+    int wasteId,
+    Map<String, dynamic> wasteData,
+  ) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      // Validate required fields
+      _validateWasteData(wasteData);
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/waste/$wasteId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(wasteData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Waste report updated successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 422) {
+        // Validation errors
+        final errors = responseData['errors'] ?? {};
+        final errorMessages = <String>[];
+        
+        errors.forEach((field, messages) {
+          if (messages is List) {
+            errorMessages.addAll(messages.cast<String>());
+          } else {
+            errorMessages.add(messages.toString());
+          }
+        });
+        
+        throw Exception('Validation failed: ${errorMessages.join(', ')}');
+      } else if (response.statusCode == 404) {
+        throw Exception('Waste report not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to update waste report',
+        );
+      }
+    } catch (e) {
+      debugPrint('WasteService.updateWaste error: $e');
+      rethrow;
+    }
+  }
+
+  /// Delete a waste report
+  /// 
+  /// [wasteId] The ID of the waste report to delete
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> deleteWaste(int wasteId) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .delete(
+            Uri.parse('$_baseUrl/waste/$wasteId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Waste report deleted successfully',
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('Waste report not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to delete waste report',
+        );
+      }
+    } catch (e) {
+      debugPrint('WasteService.deleteWaste error: $e');
+      rethrow;
+    }
+  }
+
+  /// Approve a waste report
+  /// 
+  /// [wasteId] The ID of the waste report to approve
+  /// [approvalNotes] Optional notes for the approval
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> approveWaste(
+    int wasteId, {
+    String? approvalNotes,
+  }) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final requestData = <String, dynamic>{
+        'status': 'approved',
+      };
+      
+      if (approvalNotes != null && approvalNotes.isNotEmpty) {
+        requestData['approval_notes'] = approvalNotes;
+      }
+
+      final response = await http
+          .patch(
+            Uri.parse('$_baseUrl/waste/$wasteId/approve'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Waste report approved successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('Waste report not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to approve waste report',
+        );
+      }
+    } catch (e) {
+      debugPrint('WasteService.approveWaste error: $e');
+      rethrow;
+    }
+  }
+
+  /// Reject a waste report
+  /// 
+  /// [wasteId] The ID of the waste report to reject
+  /// [rejectionReason] Reason for rejection
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> rejectWaste(
+    int wasteId,
+    String rejectionReason,
+  ) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      if (rejectionReason.trim().isEmpty) {
+        throw Exception('Rejection reason is required');
+      }
+
+      final requestData = {
+        'status': 'rejected',
+        'rejection_reason': rejectionReason.trim(),
+      };
+
+      final response = await http
+          .patch(
+            Uri.parse('$_baseUrl/waste/$wasteId/reject'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Waste report rejected successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('Waste report not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to reject waste report',
+        );
+      }
+    } catch (e) {
+      debugPrint('WasteService.rejectWaste error: $e');
+      rethrow;
+    }
+  }
+
+  /// Get waste statistics
+  /// 
+  /// Returns statistics about waste reports including counts by status,
+  /// type, and total amounts.
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> getWasteStatistics() async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/waste/statistics'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          return responseData['data'] as Map<String, dynamic>;
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch waste statistics');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('WasteService.getWasteStatistics error: $e');
+      rethrow;
+    }
+  }
+
+  /// Validate waste data before sending to API
+  /// 
+  /// [wasteData] The waste data to validate
+  /// 
+  /// Throws [Exception] if validation fails
+  static void _validateWasteData(Map<String, dynamic> wasteData) {
     if (wasteData['waste_date'] == null ||
-        wasteData['waste_date'].toString().isEmpty) {
-      return {'success': false, 'message': 'Waste date is required'};
+        wasteData['waste_date'].toString().trim().isEmpty) {
+      throw Exception('Waste date is required');
     }
 
     if (wasteData['items'] == null || (wasteData['items'] as List).isEmpty) {
-      return {'success': false, 'message': 'At least one item is required'};
+      throw Exception('At least one waste item is required');
     }
 
-    // Dummy successful creation
-    return {
-      'success': true,
-      'message': 'Waste created successfully',
-      'data': {
-        'id': DateTime.now().millisecondsSinceEpoch,
-        'waste_number': 'WS-${DateTime.now().millisecondsSinceEpoch}',
-        ...wasteData,
-        'status': 'draft',
-        'created_at': DateTime.now().toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-    };
+    // Validate each item
+    final items = wasteData['items'] as List;
+    for (int i = 0; i < items.length; i++) {
+      final item = items[i] as Map<String, dynamic>;
+      
+      if (item['item_code'] == null || item['item_code'].toString().trim().isEmpty) {
+        throw Exception('Item code is required for item ${i + 1}');
+      }
+      
+      if (item['quantity'] == null || item['quantity'] <= 0) {
+        throw Exception('Valid quantity is required for item ${i + 1}');
+      }
+      
+      if (item['reason'] == null || item['reason'].toString().trim().isEmpty) {
+        throw Exception('Waste reason is required for item ${i + 1}');
+      }
+    }
   }
 
-  // Update waste
-  static Future<Map<String, dynamic>> updateWaste(
-    int id,
-    Map<String, dynamic> wasteData,
-  ) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+  static Future getWasteDetail(int wasteId) async {}
 
-    return {
-      'success': true,
-      'message': 'Waste updated successfully',
-      'data': {
-        'id': id,
-        ...wasteData,
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-    };
-  }
+  static Future updateStatus({required int id, required String status, required remarks}) async {}
 
-  // Delete waste
-  static Future<Map<String, dynamic>> deleteWaste(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  static Future revision({required int id, required String remarks}) async {}
 
-    return {'success': true, 'message': 'Waste deleted successfully'};
-  }
-
-  // Get items for waste
-  static Future<List<Map<String, dynamic>>> getItemsForWaste() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    // Generate dummy items data
-    final dummyItems = [
-      {
-        'id': 1,
-        'item_code': 'ITM001',
-        'item_name': 'Kertas A4',
-        'current_stock': 50,
-        'unit_price': '150000',
-        'unit': 'Rim',
-        'category': 'Office Supplies',
-      },
-      {
-        'id': 2,
-        'item_code': 'ITM002',
-        'item_name': 'Tinta Printer',
-        'current_stock': 25,
-        'unit_price': '200000',
-        'unit': 'Botol',
-        'category': 'Office Supplies',
-      },
-      {
-        'id': 3,
-        'item_code': 'ITM003',
-        'item_name': 'Banner Spanduk',
-        'current_stock': 10,
-        'unit_price': '1000000',
-        'unit': 'Pcs',
-        'category': 'Marketing',
-      },
-      {
-        'id': 4,
-        'item_code': 'ITM004',
-        'item_name': 'Obeng Set',
-        'current_stock': 8,
-        'unit_price': '750000',
-        'unit': 'Set',
-        'category': 'Tools',
-      },
-      {
-        'id': 5,
-        'item_code': 'ITM005',
-        'item_name': 'Stapler',
-        'current_stock': 15,
-        'unit_price': '50000',
-        'unit': 'Pcs',
-        'category': 'Office Supplies',
-      },
-      {
-        'id': 6,
-        'item_code': 'ITM006',
-        'item_name': 'Kalkulator',
-        'current_stock': 12,
-        'unit_price': '150000',
-        'unit': 'Pcs',
-        'category': 'Electronics',
-      },
-      {
-        'id': 7,
-        'item_code': 'ITM007',
-        'item_name': 'Pulpen',
-        'current_stock': 30,
-        'unit_price': '25000',
-        'unit': 'Box',
-        'category': 'Office Supplies',
-      },
-    ];
-
-    return dummyItems;
-  }
+  static Future forceDelete(int wasteId) async {}
 }

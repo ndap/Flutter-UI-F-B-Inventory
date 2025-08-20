@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../utils/responsive.dart';
-import '../../../widgets/dashboard/sidebar.dart';
-import '../../../widgets/dashboard/mobile_drawer.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
+import '../../../widgets/sidebar.dart';
+import '../../../widgets/mobile_drawer.dart';
+import '../../../widgets/top_nav_bar.dart';
 import 'add_direct_purchase_dialog.dart';
 import '../../../services/direct_purchase_service.dart';
 import '../../../models/direct_purchase.dart';

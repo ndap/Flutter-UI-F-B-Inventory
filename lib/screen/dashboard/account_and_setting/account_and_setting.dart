@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:haus/services/Profile_service.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
-import '../../../widgets/dashboard/sidebar.dart';
-import '../../../widgets/dashboard/mobile_drawer.dart';
+import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/sidebar.dart';
+import '../../../widgets/mobile_drawer.dart';
 import '../../../utils/responsive.dart';
 import '../../../services/user_service.dart';
-import '../../../services/Profile_service.dart';
-import '../../../widgets/Profilewidget.dart';
+import '../../../widgets/profile_widget.dart';
 import '../../../services/dropdown_service.dart';
 
 class AccountSettingsPage extends StatefulWidget {
@@ -43,10 +43,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
   dynamic _selectedImage; // File for native, Uint8List for web
   String? _imageUrl;
   final ImagePicker _imagePicker = ImagePicker();
+  
+  bool get hasProfileImage => _imageUrl != null && _imageUrl!.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
+    initProfileImageListener();
     _loadInitialData();
   }
 
@@ -104,14 +107,17 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
         // Load existing profile image if available
         final imagePath = userData['photo_profile']?.toString();
         if (imagePath != null && imagePath.isNotEmpty) {
+          final imageUrl = UserService.getProfileImageUrl(imagePath);
           setState(() {
-            _imageUrl = UserService.getProfileImageUrl(imagePath);
+            _imageUrl = imageUrl;
           });
+          updateProfileImage(imageUrl); // Update mixin state
           print('Profile image loaded: $_imageUrl');
         } else {
           setState(() {
             _imageUrl = null;
           });
+          updateProfileImage(null); // Update mixin state
           print('No profile image found');
         }
       } else {
@@ -409,6 +415,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
             _selectedImage = null; // Clear the selected image to show uploaded image
             _isImageLoading = false; // Ensure loading state is false
           });
+          updateProfileImage(newImageUrl); // Update mixin state
           
           print('Image state updated - should now display image instead of initials');
         }
@@ -448,6 +455,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
           _selectedImage = null;
           _isImageLoading = false;
         });
+        updateProfileImage(null); // Update mixin state
         
         // Reload user data
         await _loadUserData();

@@ -2,11 +2,110 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../api.dart';
 import 'user_service.dart';
 
 class AuthService {
+  static const String baseUrl = Api.baseUrl;
+
+  // Secure storage instance
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
+
+  // Storage keys
+  static const String _tokenKey = 'auth_token';
+  static const String _userDataKey = 'user_data';
+
+  // Secure storage helper methods
+  static Future<void> _saveToken(String token) async {
+    await _secureStorage.write(key: _tokenKey, value: token);
+  }
+
+  static Future<String?> _getToken() async {
+    return await _secureStorage.read(key: _tokenKey);
+  }
+
+  static Future<void> _saveUserData(Map<String, dynamic> userData) async {
+    await _secureStorage.write(key: _userDataKey, value: jsonEncode(userData));
+  }
+
+  static Future<Map<String, dynamic>?> _getUserData() async {
+    final userDataString = await _secureStorage.read(key: _userDataKey);
+    if (userDataString != null) {
+      return jsonDecode(userDataString);
+    }
+    return null;
+  }
+
+  static Future<void> _clearSecureStorage() async {
+    await _secureStorage.delete(key: _tokenKey);
+    await _secureStorage.delete(key: _userDataKey);
+  }
+
+  // Method untuk refresh token
+  static Future<bool> _refreshToken() async {
+    try {
+      final currentToken = await _getToken();
+      if (currentToken == null) {
+        debugPrint('AuthService: No token to refresh');
+        return false;
+      }
+
+      debugPrint('AuthService: Attempting token refresh...');
+      final response = await http
+          .post(
+            Uri.parse('${Api.baseUrl}/auth/refresh'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $currentToken',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        final newToken = responseData['token'];
+        final userData = responseData['user'];
+
+        if (newToken != null) {
+          // Save new token and user data
+          await _saveToken(newToken);
+          if (userData != null) {
+            await _saveUserData(userData);
+          }
+
+          // Also update SharedPreferences for backward compatibility
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('auth_token', newToken);
+          if (userData != null) {
+            await prefs.setString('user', jsonEncode(userData));
+          }
+
+          debugPrint('AuthService: Token refreshed successfully');
+          return true;
+        }
+      } else if (response.statusCode == 401) {
+        debugPrint('AuthService: Refresh token expired, clearing storage');
+        await _clearSecureStorage();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('auth_token');
+        await prefs.remove('user');
+      }
+
+      return false;
+    } catch (e) {
+      debugPrint('AuthService: Token refresh error: $e');
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> register({
     required String employeeId,
     required String name,
@@ -126,46 +225,66 @@ class AuthService {
         final token = responseData['token'];
         final userStatus = responseData['user_status'] ?? 'approved';
 
-        // Save to SharedPreferences dengan validasi
-        final prefs = await SharedPreferences.getInstance();
-        
-        // Clear existing data first
-        await prefs.remove('auth_token');
-        await prefs.remove('user');
-        
-        // Save new data
-        final tokenSaved = await prefs.setString('auth_token', token);
-        final userSaved = await prefs.setString('user', jsonEncode(user));
-        
-        // Force commit to storage
-        await prefs.reload();
-        
-        // Verify token was saved
-        final savedToken = prefs.getString('auth_token');
-        final savedUser = prefs.getString('user');
-        
-        print('DEBUG AuthService: Token save operation: $tokenSaved');
-        print('DEBUG AuthService: User save operation: $userSaved');
-        print('DEBUG AuthService: Token saved successfully: ${savedToken != null}');
-        print('DEBUG AuthService: User data saved successfully: ${savedUser != null}');
-        
-        if (savedToken != null) {
-          print('DEBUG AuthService: Saved token preview: ${savedToken.substring(0, savedToken.length > 20 ? 20 : savedToken.length)}...');
-          print('DEBUG AuthService: Token matches original: ${savedToken == token}');
-        } else {
-          print('DEBUG AuthService: ERROR - Token not saved properly!');
-          throw Exception('Failed to save authentication token');
+        // Save to secure storage with validation
+        SharedPreferences? prefs;
+        try {
+          // Clear existing data first
+          await _clearSecureStorage();
+
+          // Save new data to secure storage
+          await _saveToken(token);
+          await _saveUserData(user);
+
+          // Verify token was saved
+          final savedToken = await _getToken();
+          final savedUser = await _getUserData();
+
+          debugPrint(
+            'AuthService: Token saved successfully: ${savedToken != null}',
+          );
+          debugPrint(
+            'AuthService: User data saved successfully: ${savedUser != null}',
+          );
+
+          if (savedToken == null) {
+            debugPrint('AuthService: ERROR - Token not saved properly!');
+            throw Exception(
+              'Failed to save authentication token to secure storage',
+            );
+          }
+
+          if (savedUser == null) {
+            debugPrint('AuthService: ERROR - User data not saved properly!');
+            throw Exception('Failed to save user data to secure storage');
+          }
+
+          // Also save to SharedPreferences for backward compatibility
+          prefs = await SharedPreferences.getInstance();
+          await prefs.setString('auth_token', token);
+          await prefs.setString('user', jsonEncode(user));
+        } catch (storageError) {
+          debugPrint('AuthService: Storage error: $storageError');
+          return {
+            'success': false,
+            'message':
+                'Failed to save authentication data: ${storageError.toString()}',
+          };
         }
-        
-        print('DEBUG AuthService: SharedPreferences keys after save: ${prefs.getKeys()}');
-        
+
+        // Debug logging only if prefs is available
+        debugPrint(
+          'DEBUG AuthService: SharedPreferences keys after save: ${prefs.getKeys()}',
+        );
+
         // Additional verification - try to retrieve immediately
         final immediateToken = prefs.getString('auth_token');
         if (immediateToken == null) {
-          print('DEBUG AuthService: CRITICAL ERROR - Token disappeared after save!');
+          debugPrint(
+            'DEBUG AuthService: CRITICAL ERROR - Token disappeared after save!',
+          );
           throw Exception('Token storage failed - SharedPreferences issue');
         }
-
+      
         return {
           'success': true,
           'message': 'Login berhasil',
@@ -200,77 +319,100 @@ class AuthService {
     }
   }
 
-  // Method untuk memvalidasi token
+  // Method untuk memvalidasi token menggunakan secure storage
   static Future<bool> validateToken() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-      
+      final token = await _getAuthToken();
+
       if (token == null) {
-        print('DEBUG AuthService: No token to validate');
+        debugPrint('AuthService: No token to validate');
         return false;
       }
-      
-      print('DEBUG AuthService: Validating token...');
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/user'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(Duration(seconds: 10));
-      
+
+      debugPrint('AuthService: Validating token...');
+      final response = await http
+          .get(
+            Uri.parse('${Api.baseUrl}/user'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (response.statusCode == 200) {
-        print('DEBUG AuthService: Token is valid');
+        debugPrint('AuthService: Token is valid');
         return true;
       } else if (response.statusCode == 401) {
-        print('DEBUG AuthService: Token is invalid, clearing...');
+        debugPrint('AuthService: Token is invalid, clearing all storage...');
+        await _clearSecureStorage();
+        final prefs = await SharedPreferences.getInstance();
         await prefs.remove('auth_token');
         await prefs.remove('user');
         return false;
       } else {
-        print('DEBUG AuthService: Token validation failed with status: ${response.statusCode}');
+        debugPrint(
+          'AuthService: Token validation failed with status: ${response.statusCode}',
+        );
         return false;
       }
     } catch (e) {
-      print('DEBUG AuthService: Token validation error: $e');
+      debugPrint('AuthService: Token validation error: $e');
       return false;
     }
   }
-  
-  // Method untuk mendapatkan token yang valid (dengan auto-refresh jika perlu)
+
+  // Method untuk mendapatkan token yang valid dengan auto-refresh
   static Future<String?> getValidToken() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-      
+      final token = await _getAuthToken();
+
       if (token == null) {
-        print('DEBUG AuthService: No token available');
+        debugPrint('AuthService: No token found');
         return null;
       }
-      
-      // Validasi token
+
+      // Validasi token dengan server
       final isValid = await validateToken();
       if (isValid) {
         return token;
       } else {
-        print('DEBUG AuthService: Token invalid, user needs to login again');
-        return null;
+        debugPrint('AuthService: Token invalid, attempting refresh...');
+        // Attempt to refresh token
+        final refreshed = await _refreshToken();
+        if (refreshed) {
+          final newToken = await _getAuthToken();
+          debugPrint('AuthService: Token refreshed successfully');
+          return newToken;
+        } else {
+          debugPrint(
+            'AuthService: Token refresh failed, user needs to login again',
+          );
+          return null;
+        }
       }
     } catch (e) {
-      print('DEBUG AuthService: Error getting valid token: $e');
+      debugPrint('AuthService: Error getting valid token: $e');
       return null;
     }
   }
 
   Future<Map<String, dynamic>> logout() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
+      // Get token from secure storage first
+      String? token = await _getToken();
+
+      // Fallback to SharedPreferences if not found in secure storage
+      if (token == null) {
+        final prefs = await SharedPreferences.getInstance();
+        token = prefs.getString('auth_token');
+      }
 
       if (token == null) {
-        // If no token, just clear local data
+        // If no token, just clear all local data
+        await _clearSecureStorage();
+        final prefs = await SharedPreferences.getInstance();
         await prefs.remove('auth_token');
         await prefs.remove('user');
         return {'success': true, 'message': 'Logout successful'};
@@ -294,25 +436,24 @@ class AuthService {
       debugPrint('Logout response status: ${response.statusCode}');
       debugPrint('Logout response body: $responseData');
 
-      // Always remove local data regardless of API response
+      // Always remove local data from both storages regardless of API response
+      await _clearSecureStorage();
+      final prefs = await SharedPreferences.getInstance();
       await prefs.remove('auth_token');
       await prefs.remove('user');
 
       if (response.statusCode == 200) {
         return {
           'success': true,
-          'message': responseData['message'] ?? 'Logout successful'
+          'message': responseData['message'] ?? 'Logout successful',
         };
       } else {
         // Even if API fails, we still consider logout successful locally
-        return {
-          'success': true,
-          'message': 'Logout successful (local)'
-        };
+        return {'success': true, 'message': 'Logout successful (local)'};
       }
     } catch (e) {
       debugPrint('Logout error: $e');
-      
+
       // Always clear local data even if API call fails
       try {
         final prefs = await SharedPreferences.getInstance();
@@ -321,19 +462,41 @@ class AuthService {
       } catch (prefError) {
         debugPrint('Error clearing preferences: $prefError');
       }
-      
+
       // Return success even if API fails, as local logout is what matters most
-      return {
-        'success': true,
-        'message': 'Logout successful (local)'
-      };
+      return {'success': true, 'message': 'Logout successful (local)'};
     }
   }
 
-  // Helper untuk mendapatkan token dari SharedPreferences
+  // Helper untuk mendapatkan token dari secure storage dengan fallback ke SharedPreferences
   static Future<String?> _getAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
+    try {
+      // Try to get token from secure storage first
+      String? token = await _getToken();
+
+      if (token != null) {
+        return token;
+      }
+
+      // Fallback to SharedPreferences for backward compatibility
+      final prefs = await SharedPreferences.getInstance();
+      token = prefs.getString('auth_token');
+
+      // If found in SharedPreferences, migrate to secure storage
+      if (token != null) {
+        await _saveToken(token);
+        debugPrint(
+          'AuthService: Migrated token from SharedPreferences to secure storage',
+        );
+      }
+
+      return token;
+    } catch (e) {
+      debugPrint('AuthService: Error getting token: $e');
+      // Fallback to SharedPreferences if secure storage fails
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString('auth_token');
+    }
   }
 
   // Method untuk check apakah user sudah login
@@ -342,19 +505,45 @@ class AuthService {
     return token != null;
   }
 
-  // Get current user
+  // Get current user from secure storage with fallback to SharedPreferences
   Future<Map<String, dynamic>?> getCurrentUser() async {
     try {
+      // Try to get user data from secure storage first
+      Map<String, dynamic>? userData = await _getUserData();
+
+      if (userData != null) {
+        return userData;
+      }
+
+      // Fallback to SharedPreferences for backward compatibility
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString('user');
 
       if (userJson != null) {
-        return jsonDecode(userJson);
+        userData = jsonDecode(userJson);
+        // Migrate to secure storage
+        if (userData != null) {
+          await _saveUserData(userData);
+          debugPrint(
+            'AuthService: Migrated user data from SharedPreferences to secure storage',
+          );
+        }
+        return userData;
       }
 
       return null;
     } catch (e) {
       debugPrint('Get Current User Error: $e');
+      // Fallback to SharedPreferences if secure storage fails
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final userJson = prefs.getString('user');
+        if (userJson != null) {
+          return jsonDecode(userJson);
+        }
+      } catch (fallbackError) {
+        debugPrint('Fallback getCurrentUser error: $fallbackError');
+      }
       return null;
     }
   }
@@ -543,11 +732,10 @@ class AuthService {
     return {'success': false, 'message': 'No profile data found'};
   }
 
-  // Method untuk mendapatkan data user dari API
+  // Method untuk mendapatkan data user dari API menggunakan secure storage
   Future<Map<String, dynamic>> getUser() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
+      final token = await _getAuthToken();
 
       if (token == null) {
         return {'success': false, 'message': 'No authentication token found'};

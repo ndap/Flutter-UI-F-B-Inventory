@@ -1,382 +1,435 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 import '../models/grpo.dart';
+import '../api.dart';
+import 'auth_service.dart';
 
 class PurchaseOrderService {
-  static Future<List<PurchaseOrder>> fetchPendingPO() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+  static const Duration _timeout = Duration(seconds: 30);
 
-    print('Loading GRPO dummy data...');
-
-    // Generate dummy data yang sesuai dengan model PurchaseOrder
-    final dummyData = [
-      {
-        'id': 1,
-        'no_po': 'PO-2024-001',
-        'date': '2024-01-15',
-        'supplier': 'PT Supplier ABC',
-        'status': 'shipping',
-        'shipped_by': 'PT JNE Express',
-        'created_at': '2024-01-15T08:00:00Z',
-        'updated_at': '2024-01-20T10:30:00Z',
-        'items': [
-          {
-            'id': 1,
-            'purchase_order_id': '1',
-            'item_code': 'ITM-001',
-            'item_name': 'Kertas A4 80gsm',
-            'qty': '20',
-            'unit': 'Rim',
-            'created_at': '2024-01-15T08:00:00Z',
-            'updated_at': '2024-01-15T08:00:00Z',
-          },
-          {
-            'id': 2,
-            'purchase_order_id': '1',
-            'item_code': 'ITM-002',
-            'item_name': 'Tinta Printer HP',
-            'qty': '10',
-            'unit': 'Botol',
-            'created_at': '2024-01-15T08:00:00Z',
-            'updated_at': '2024-01-15T08:00:00Z',
-          },
-          {
-            'id': 3,
-            'purchase_order_id': '1',
-            'item_code': 'ITM-003',
-            'item_name': 'Stapler Besar',
-            'qty': '5',
-            'unit': 'Pcs',
-            'created_at': '2024-01-15T08:00:00Z',
-            'updated_at': '2024-01-15T08:00:00Z',
-          },
-        ],
-      },
-      {
-        'id': 2,
-        'no_po': 'PO-2024-002',
-        'date': '2024-01-16',
-        'supplier': 'PT Supplier XYZ',
-        'status': 'received',
-        'shipped_by': 'PT SiCepat',
-        'created_at': '2024-01-16T09:00:00Z',
-        'updated_at': '2024-01-25T14:20:00Z',
-        'items': [
-          {
-            'id': 4,
-            'purchase_order_id': '2',
-            'item_code': 'ITM-004',
-            'item_name': 'Banner Spanduk 3x1m',
-            'qty': '5',
-            'unit': 'Pcs',
-            'created_at': '2024-01-16T09:00:00Z',
-            'updated_at': '2024-01-16T09:00:00Z',
-          },
-          {
-            'id': 5,
-            'purchase_order_id': '2',
-            'item_code': 'ITM-005',
-            'item_name': 'X-Banner Stand',
-            'qty': '3',
-            'unit': 'Set',
-            'created_at': '2024-01-16T09:00:00Z',
-            'updated_at': '2024-01-16T09:00:00Z',
-          },
-        ],
-      },
-      {
-        'id': 3,
-        'no_po': 'PO-2024-003',
-        'date': '2024-01-17',
-        'supplier': 'PT Supplier DEF',
-        'status': 'pending',
-        'shipped_by': null,
-        'created_at': '2024-01-17T10:30:00Z',
-        'updated_at': '2024-01-17T10:30:00Z',
-        'items': [
-          {
-            'id': 6,
-            'purchase_order_id': '3',
-            'item_code': 'ITM-006',
-            'item_name': 'Obeng Set Lengkap',
-            'qty': '2',
-            'unit': 'Set',
-            'created_at': '2024-01-17T10:30:00Z',
-            'updated_at': '2024-01-17T10:30:00Z',
-          },
-          {
-            'id': 7,
-            'purchase_order_id': '3',
-            'item_code': 'ITM-007',
-            'item_name': 'Tang Ampere Digital',
-            'qty': '1',
-            'unit': 'Pcs',
-            'created_at': '2024-01-17T10:30:00Z',
-            'updated_at': '2024-01-17T10:30:00Z',
-          },
-        ],
-      },
-      {
-        'id': 4,
-        'no_po': 'PO-2024-004',
-        'date': '2024-01-18',
-        'supplier': 'PT Supplier GHI',
-        'status': 'shipping',
-        'shipped_by': 'PT Lion Parcel',
-        'created_at': '2024-01-18T11:15:00Z',
-        'updated_at': '2024-01-22T16:45:00Z',
-        'items': [
-          {
-            'id': 8,
-            'purchase_order_id': '4',
-            'item_code': 'ITM-008',
-            'item_name': 'Laptop Dell Inspiron',
-            'qty': '3',
-            'unit': 'Unit',
-            'created_at': '2024-01-18T11:15:00Z',
-            'updated_at': '2024-01-18T11:15:00Z',
-          },
-          {
-            'id': 9,
-            'purchase_order_id': '4',
-            'item_code': 'ITM-009',
-            'item_name': 'Mouse Wireless',
-            'qty': '5',
-            'unit': 'Pcs',
-            'created_at': '2024-01-18T11:15:00Z',
-            'updated_at': '2024-01-18T11:15:00Z',
-          },
-          {
-            'id': 10,
-            'purchase_order_id': '4',
-            'item_code': 'ITM-010',
-            'item_name': 'Keyboard Mechanical',
-            'qty': '3',
-            'unit': 'Pcs',
-            'created_at': '2024-01-18T11:15:00Z',
-            'updated_at': '2024-01-18T11:15:00Z',
-          },
-        ],
-      },
-      {
-        'id': 5,
-        'no_po': 'PO-2024-005',
-        'date': '2024-01-19',
-        'supplier': 'PT Supplier JKL',
-        'status': 'received',
-        'shipped_by': 'PT J&T Express',
-        'created_at': '2024-01-19T13:45:00Z',
-        'updated_at': '2024-01-28T09:15:00Z',
-        'items': [
-          {
-            'id': 11,
-            'purchase_order_id': '5',
-            'item_code': 'ITM-011',
-            'item_name': 'Printer Epson L3210',
-            'qty': '2',
-            'unit': 'Unit',
-            'created_at': '2024-01-19T13:45:00Z',
-            'updated_at': '2024-01-19T13:45:00Z',
-          },
-          {
-            'id': 12,
-            'purchase_order_id': '5',
-            'item_code': 'ITM-012',
-            'item_name': 'Scanner Canon',
-            'qty': '1',
-            'unit': 'Unit',
-            'created_at': '2024-01-19T13:45:00Z',
-            'updated_at': '2024-01-19T13:45:00Z',
-          },
-        ],
-      },
-      {
-        'id': 6,
-        'no_po': 'PO-2024-006',
-        'date': '2024-01-20',
-        'supplier': 'PT Supplier MNO',
-        'status': 'pending',
-        'shipped_by': null,
-        'created_at': '2024-01-20T15:20:00Z',
-        'updated_at': '2024-01-20T15:20:00Z',
-        'items': [
-          {
-            'id': 13,
-            'purchase_order_id': '6',
-            'item_code': 'ITM-013',
-            'item_name': 'Kursi Kantor Ergonomic',
-            'qty': '10',
-            'unit': 'Pcs',
-            'created_at': '2024-01-20T15:20:00Z',
-            'updated_at': '2024-01-20T15:20:00Z',
-          },
-          {
-            'id': 14,
-            'purchase_order_id': '6',
-            'item_code': 'ITM-014',
-            'item_name': 'Meja Kerja Minimalis',
-            'qty': '5',
-            'unit': 'Pcs',
-            'created_at': '2024-01-20T15:20:00Z',
-            'updated_at': '2024-01-20T15:20:00Z',
-          },
-        ],
-      },
-      {
-        'id': 7,
-        'no_po': 'PO-2024-007',
-        'date': '2024-01-21',
-        'supplier': 'PT Supplier PQR',
-        'status': 'shipping',
-        'shipped_by': 'PT Wahana Express',
-        'created_at': '2024-01-21T08:30:00Z',
-        'updated_at': '2024-01-23T11:45:00Z',
-        'items': [
-          {
-            'id': 15,
-            'purchase_order_id': '7',
-            'item_code': 'ITM-015',
-            'item_name': 'Monitor LED 24 inch',
-            'qty': '4',
-            'unit': 'Unit',
-            'created_at': '2024-01-21T08:30:00Z',
-            'updated_at': '2024-01-21T08:30:00Z',
-          },
-          {
-            'id': 16,
-            'purchase_order_id': '7',
-            'item_code': 'ITM-016',
-            'item_name': 'Webcam HD',
-            'qty': '6',
-            'unit': 'Pcs',
-            'created_at': '2024-01-21T08:30:00Z',
-            'updated_at': '2024-01-21T08:30:00Z',
-          },
-        ],
-      },
-      {
-        'id': 8,
-        'no_po': 'PO-2024-008',
-        'date': '2024-01-22',
-        'supplier': 'PT Supplier STU',
-        'status': 'received',
-        'shipped_by': 'PT Ninja Express',
-        'created_at': '2024-01-22T14:15:00Z',
-        'updated_at': '2024-01-29T16:30:00Z',
-        'items': [
-          {
-            'id': 17,
-            'purchase_order_id': '8',
-            'item_code': 'ITM-017',
-            'item_name': 'AC Split 1 PK',
-            'qty': '2',
-            'unit': 'Unit',
-            'created_at': '2024-01-22T14:15:00Z',
-            'updated_at': '2024-01-22T14:15:00Z',
-          },
-          {
-            'id': 18,
-            'purchase_order_id': '8',
-            'item_code': 'ITM-018',
-            'item_name': 'Kipas Angin Industrial',
-            'qty': '3',
-            'unit': 'Pcs',
-            'created_at': '2024-01-22T14:15:00Z',
-            'updated_at': '2024-01-22T14:15:00Z',
-          },
-        ],
-      },
-      {
-        'id': 9,
-        'no_po': 'PO-2024-009',
-        'date': '2024-01-23',
-        'supplier': 'PT Supplier VWX',
-        'status': 'pending',
-        'shipped_by': null,
-        'created_at': '2024-01-23T09:45:00Z',
-        'updated_at': '2024-01-23T09:45:00Z',
-        'items': [
-          {
-            'id': 19,
-            'purchase_order_id': '9',
-            'item_code': 'ITM-019',
-            'item_name': 'Proyektor Epson',
-            'qty': '1',
-            'unit': 'Unit',
-            'created_at': '2024-01-23T09:45:00Z',
-            'updated_at': '2024-01-23T09:45:00Z',
-          },
-          {
-            'id': 20,
-            'purchase_order_id': '9',
-            'item_code': 'ITM-020',
-            'item_name': 'Screen Proyektor 100 inch',
-            'qty': '1',
-            'unit': 'Pcs',
-            'created_at': '2024-01-23T09:45:00Z',
-            'updated_at': '2024-01-23T09:45:00Z',
-          },
-        ],
-      },
-      {
-        'id': 10,
-        'no_po': 'PO-2024-010',
-        'date': '2024-01-24',
-        'supplier': 'PT Supplier YZ',
-        'status': 'shipping',
-        'shipped_by': 'PT Anteraja',
-        'created_at': '2024-01-24T16:20:00Z',
-        'updated_at': '2024-01-26T13:10:00Z',
-        'items': [
-          {
-            'id': 21,
-            'purchase_order_id': '10',
-            'item_code': 'ITM-021',
-            'item_name': 'Server Rack 42U',
-            'qty': '1',
-            'unit': 'Unit',
-            'created_at': '2024-01-24T16:20:00Z',
-            'updated_at': '2024-01-24T16:20:00Z',
-          },
-          {
-            'id': 22,
-            'purchase_order_id': '10',
-            'item_code': 'ITM-022',
-            'item_name': 'UPS 2000VA',
-            'qty': '2',
-            'unit': 'Unit',
-            'created_at': '2024-01-24T16:20:00Z',
-            'updated_at': '2024-01-24T16:20:00Z',
-          },
-          {
-            'id': 23,
-            'purchase_order_id': '10',
-            'item_code': 'ITM-023',
-            'item_name': 'Kabel LAN Cat6',
-            'qty': '100',
-            'unit': 'Meter',
-            'created_at': '2024-01-24T16:20:00Z',
-            'updated_at': '2024-01-24T16:20:00Z',
-          },
-        ],
-      },
-    ];
-
-    print('Total dummy data: ${dummyData.length}');
-
-    final result = dummyData
-        .map((item) => PurchaseOrder.fromJson(item))
-        .toList();
-
-    print('Parsed data successfully. Total PO: ${result.length}');
-    print('Status breakdown:');
-    final statusCount = <String, int>{};
-    for (final po in result) {
-      statusCount[po.status] = (statusCount[po.status] ?? 0) + 1;
+  /// Get authentication token from storage
+  static Future<String?> _getAuthToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString('auth_token');
+    } catch (e) {
+      debugPrint('Error getting auth token: $e');
+      return null;
     }
-    statusCount.forEach((status, count) {
-      print('  $status: $count');
-    });
+  }
 
-    return result;
+  /// Get all purchase orders with optional filters
+  static Future<List<PurchaseOrder>> getPurchaseOrders({
+    String? status,
+    String? supplier,
+    String? startDate,
+    String? endDate,
+    int? page,
+    int? limit,
+  }) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final queryParams = <String, String>{};
+      if (status != null) queryParams['status'] = status;
+      if (supplier != null) queryParams['supplier'] = supplier;
+      if (startDate != null) queryParams['start_date'] = startDate;
+      if (endDate != null) queryParams['end_date'] = endDate;
+      if (page != null) queryParams['page'] = page.toString();
+      if (limit != null) queryParams['limit'] = limit.toString();
+
+      final uri = Uri.parse('${Api.baseUrl}/purchase-orders')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        throw Exception('Failed to load purchase orders: ${response.statusCode}');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to load purchase orders');
+      }
+
+      final List<dynamic> ordersData = data['data'];
+      return ordersData.map((json) => PurchaseOrder.fromJson(json)).toList();
+    } catch (e) {
+      debugPrint('Error getting purchase orders: $e');
+      rethrow;
+    }
+  }
+
+  /// Get purchase order by ID
+  static Future<PurchaseOrder?> getPurchaseOrderById(int id) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.get(
+        Uri.parse('${Api.baseUrl}/purchase-orders/$id'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode == 404) {
+        return null;
+      }
+
+      if (response.statusCode != 200) {
+        throw Exception('Failed to load purchase order: ${response.statusCode}');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to load purchase order');
+      }
+
+      return PurchaseOrder.fromJson(data['data']);
+    } catch (e) {
+      debugPrint('Error getting purchase order by ID: $e');
+      rethrow;
+    }
+  }
+
+  /// Create new purchase order
+  static Future<PurchaseOrder> createPurchaseOrder(Map<String, dynamic> purchaseOrderData) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      // Validate required fields
+      if (purchaseOrderData['supplier_id'] == null) {
+        throw Exception('Supplier is required');
+      }
+      if (purchaseOrderData['items'] == null || (purchaseOrderData['items'] as List).isEmpty) {
+        throw Exception('At least one item is required');
+      }
+
+      final response = await http.post(
+        Uri.parse('${Api.baseUrl}/purchase-orders'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode(purchaseOrderData),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 201) {
+        final errorData = json.decode(response.body);
+        throw Exception(errorData['message'] ?? 'Failed to create purchase order');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to create purchase order');
+      }
+
+      return PurchaseOrder.fromJson(data['data']);
+    } catch (e) {
+      debugPrint('Error creating purchase order: $e');
+      rethrow;
+    }
+  }
+
+  /// Update existing purchase order
+  static Future<PurchaseOrder> updatePurchaseOrder(int id, Map<String, dynamic> purchaseOrderData) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.put(
+        Uri.parse('${Api.baseUrl}/purchase-orders/$id'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode(purchaseOrderData),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        final errorData = json.decode(response.body);
+        throw Exception(errorData['message'] ?? 'Failed to update purchase order');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to update purchase order');
+      }
+
+      return PurchaseOrder.fromJson(data['data']);
+    } catch (e) {
+      debugPrint('Error updating purchase order: $e');
+      rethrow;
+    }
+  }
+
+  /// Delete purchase order
+  static Future<bool> deletePurchaseOrder(int id) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.delete(
+        Uri.parse('${Api.baseUrl}/purchase-orders/$id'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        final errorData = json.decode(response.body);
+        throw Exception(errorData['message'] ?? 'Failed to delete purchase order');
+      }
+
+      final data = json.decode(response.body);
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error deleting purchase order: $e');
+      rethrow;
+    }
+  }
+
+  /// Update purchase order status
+  static Future<PurchaseOrder> updatePurchaseOrderStatus(int id, String status) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.patch(
+        Uri.parse('${Api.baseUrl}/purchase-orders/$id/status'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode({'status': status}),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        final errorData = json.decode(response.body);
+        throw Exception(errorData['message'] ?? 'Failed to update purchase order status');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to update purchase order status');
+      }
+
+      return PurchaseOrder.fromJson(data['data']);
+    } catch (e) {
+      debugPrint('Error updating purchase order status: $e');
+      rethrow;
+    }
+  }
+
+  /// Mark purchase order as shipped
+  static Future<PurchaseOrder> markAsShipped(int id, Map<String, dynamic> shippingData) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.patch(
+        Uri.parse('${Api.baseUrl}/purchase-orders/$id/ship'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode(shippingData),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        final errorData = json.decode(response.body);
+        throw Exception(errorData['message'] ?? 'Failed to mark as shipped');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to mark as shipped');
+      }
+
+      return PurchaseOrder.fromJson(data['data']);
+    } catch (e) {
+      debugPrint('Error marking purchase order as shipped: $e');
+      rethrow;
+    }
+  }
+
+  /// Mark purchase order as received
+  static Future<PurchaseOrder> markAsReceived(int id, Map<String, dynamic> receivingData) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.patch(
+        Uri.parse('${Api.baseUrl}/purchase-orders/$id/receive'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode(receivingData),
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        final errorData = json.decode(response.body);
+        throw Exception(errorData['message'] ?? 'Failed to mark as received');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to mark as received');
+      }
+
+      return PurchaseOrder.fromJson(data['data']);
+    } catch (e) {
+      debugPrint('Error marking purchase order as received: $e');
+      rethrow;
+    }
+  }
+
+  /// Get purchase order statistics
+  static Future<Map<String, dynamic>> getPurchaseOrderStatistics() async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.get(
+        Uri.parse('${Api.baseUrl}/purchase-orders/statistics'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        throw Exception('Failed to load purchase order statistics: ${response.statusCode}');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to load purchase order statistics');
+      }
+
+      return data['data'];
+    } catch (e) {
+      debugPrint('Error getting purchase order statistics: $e');
+      rethrow;
+    }
+  }
+
+  /// Get suppliers list
+  static Future<List<Map<String, dynamic>>> getSuppliers() async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http.get(
+        Uri.parse('${Api.baseUrl}/suppliers'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(_timeout);
+
+      if (response.statusCode == 401) {
+        await AuthService().logout();
+        throw Exception('Session expired. Please login again.');
+      }
+
+      if (response.statusCode != 200) {
+        throw Exception('Failed to load suppliers: ${response.statusCode}');
+      }
+
+      final data = json.decode(response.body);
+      if (data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to load suppliers');
+      }
+
+      return List<Map<String, dynamic>>.from(data['data']);
+    } catch (e) {
+      debugPrint('Error getting suppliers: $e');
+      rethrow;
+    }
+  }
+
+  /// Fetch pending purchase orders (legacy method for backward compatibility)
+  static Future<List<PurchaseOrder>> fetchPendingPO() async {
+    return getPurchaseOrders(status: 'pending');
   }
 }

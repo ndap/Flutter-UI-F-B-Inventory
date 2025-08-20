@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../widgets/dashboard/sidebar.dart';
-import '../../../widgets/dashboard/mobile_drawer.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
+import '../../../widgets/sidebar.dart';
+import '../../../widgets/mobile_drawer.dart';
+import '../../../widgets/top_nav_bar.dart';
 import '../../../utils/responsive.dart';
 import 'add_grpo_dialog.dart';
 import 'grpo_utils.dart';

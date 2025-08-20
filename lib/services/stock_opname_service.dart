@@ -1,411 +1,585 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
+import '../api.dart';
 import '../models/stock_opname.dart';
+import 'auth_service.dart';
 
+/// Service class for handling stock opname operations
+/// 
+/// This service provides methods to manage stock opname including
+/// creating, updating, retrieving, and approving stock opname reports.
+/// All methods include proper error handling and authentication.
 class StockOpnameService {
-  // Get all stock opname data
-  static Future<List<StockOpname>> getStockOpnames() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+  static const String _baseUrl = Api.baseUrl;
+  
+  /// Timeout duration for API requests
+  static const Duration _requestTimeout = Duration(seconds: 30);
 
-    // Generate dummy data
-    final dummyData = [
-      {
-        'id': 1,
-        'opname_number': 'SO-2024-001',
-        'opname_date': '2024-01-15',
-        'outlet_name': 'HAUS Senopati',
-        'status': 'pending',
-        'total_items': 25,
-        'total_variance': 5,
-        'total_variance_amount': '250000',
-        'notes': 'Stock opname bulanan',
-        'created_by': 'John Doe',
-        'approved_by': null,
-        'created_at': '2024-01-15T10:00:00Z',
-        'updated_at': '2024-01-15T10:00:00Z',
-        'items': [
-          {
-            'id': 1,
-            'stock_opname_id': 1,
-            'item_code': 'ITM001',
-            'item_name': 'Kertas A4',
-            'system_qty': 50,
-            'actual_qty': 48,
-            'variance_qty': -2,
-            'unit_price': '150000',
-            'variance_amount': '-300000',
-            'unit': 'Rim',
-            'notes': 'Ada 2 rim yang rusak',
-          },
-          {
-            'id': 2,
-            'stock_opname_id': 1,
-            'item_code': 'ITM002',
-            'item_name': 'Tinta Printer',
-            'system_qty': 25,
-            'actual_qty': 25,
-            'variance_qty': 0,
-            'unit_price': '200000',
-            'variance_amount': '0',
-            'unit': 'Botol',
-            'notes': 'Stok sesuai sistem',
-          },
-          {
-            'id': 3,
-            'stock_opname_id': 1,
-            'item_code': 'ITM003',
-            'item_name': 'Banner Spanduk',
-            'system_qty': 10,
-            'actual_qty': 12,
-            'variance_qty': 2,
-            'unit_price': '1000000',
-            'variance_amount': '2000000',
-            'unit': 'Pcs',
-            'notes': 'Ada 2 pcs tambahan',
-          },
-        ],
-      },
-      {
-        'id': 2,
-        'opname_number': 'SO-2024-002',
-        'opname_date': '2024-01-16',
-        'outlet_name': 'HAUS Kemang',
-        'status': 'approved',
-        'total_items': 30,
-        'total_variance': 3,
-        'total_variance_amount': '150000',
-        'notes': 'Stock opname untuk audit',
-        'created_by': 'Jane Smith',
-        'approved_by': 'Manager A',
-        'created_at': '2024-01-16T09:00:00Z',
-        'updated_at': '2024-01-16T14:00:00Z',
-        'items': [
-          {
-            'id': 4,
-            'stock_opname_id': 2,
-            'item_code': 'ITM004',
-            'item_name': 'Obeng Set',
-            'system_qty': 8,
-            'actual_qty': 7,
-            'variance_qty': -1,
-            'unit_price': '750000',
-            'variance_amount': '-750000',
-            'unit': 'Set',
-            'notes': '1 set hilang',
-          },
-          {
-            'id': 5,
-            'stock_opname_id': 2,
-            'item_code': 'ITM005',
-            'item_name': 'Stapler',
-            'system_qty': 15,
-            'actual_qty': 16,
-            'variance_qty': 1,
-            'unit_price': '50000',
-            'variance_amount': '50000',
-            'unit': 'Pcs',
-            'notes': 'Ada 1 pcs tambahan',
-          },
-          {
-            'id': 6,
-            'stock_opname_id': 2,
-            'item_code': 'ITM006',
-            'item_name': 'Kalkulator',
-            'system_qty': 12,
-            'actual_qty': 12,
-            'variance_qty': 0,
-            'unit_price': '150000',
-            'variance_amount': '0',
-            'unit': 'Pcs',
-            'notes': 'Stok sesuai sistem',
-          },
-        ],
-      },
-      {
-        'id': 3,
-        'opname_number': 'SO-2024-003',
-        'opname_date': '2024-01-17',
-        'outlet_name': 'HAUS Tangerang',
-        'status': 'draft',
-        'total_items': 20,
-        'total_variance': 0,
-        'total_variance_amount': '0',
-        'notes': 'Stock opname rutin',
-        'created_by': 'Bob Wilson',
-        'approved_by': null,
-        'created_at': '2024-01-17T11:00:00Z',
-        'updated_at': '2024-01-17T11:00:00Z',
-        'items': [
-          {
-            'id': 7,
-            'stock_opname_id': 3,
-            'item_code': 'ITM007',
-            'item_name': 'Pulpen',
-            'system_qty': 30,
-            'actual_qty': 30,
-            'variance_qty': 0,
-            'unit_price': '25000',
-            'variance_amount': '0',
-            'unit': 'Box',
-            'notes': 'Stok sesuai sistem',
-          },
-          {
-            'id': 8,
-            'stock_opname_id': 3,
-            'item_code': 'ITM001',
-            'item_name': 'Kertas A4',
-            'system_qty': 40,
-            'actual_qty': 40,
-            'variance_qty': 0,
-            'unit_price': '150000',
-            'variance_amount': '0',
-            'unit': 'Rim',
-            'notes': 'Stok sesuai sistem',
-          },
-        ],
-      },
-      {
-        'id': 4,
-        'opname_number': 'SO-2024-004',
-        'opname_date': '2024-01-18',
-        'outlet_name': 'HAUS Senopati',
-        'status': 'rejected',
-        'total_items': 15,
-        'total_variance': 2,
-        'total_variance_amount': '100000',
-        'notes': 'Stock opname ditolak karena data tidak valid',
-        'created_by': 'Alice Johnson',
-        'approved_by': null,
-        'created_at': '2024-01-18T08:00:00Z',
-        'updated_at': '2024-01-18T08:00:00Z',
-        'items': [
-          {
-            'id': 9,
-            'stock_opname_id': 4,
-            'item_code': 'ITM008',
-            'item_name': 'Pensil',
-            'system_qty': 100,
-            'actual_qty': 98,
-            'variance_qty': -2,
-            'unit_price': '5000',
-            'variance_amount': '-10000',
-            'unit': 'Pcs',
-            'notes': '2 pcs hilang',
-          },
-          {
-            'id': 10,
-            'stock_opname_id': 4,
-            'item_code': 'ITM009',
-            'item_name': 'Penghapus',
-            'system_qty': 50,
-            'actual_qty': 52,
-            'variance_qty': 2,
-            'unit_price': '3000',
-            'variance_amount': '6000',
-            'unit': 'Pcs',
-            'notes': 'Ada 2 pcs tambahan',
-          },
-        ],
-      },
-    ];
+  /// Get all stock opname reports from the API
+  /// 
+  /// [status] Filter by status (pending, approved, rejected, draft)
+  /// [startDate] Filter from this date (YYYY-MM-DD format)
+  /// [endDate] Filter until this date (YYYY-MM-DD format)
+  /// [outletId] Filter by outlet ID
+  /// [page] Page number for pagination
+  /// [perPage] Number of items per page
+  /// 
+  /// Returns a list of [StockOpname] objects
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<List<StockOpname>> getStockOpnames({
+    String? status,
+    String? startDate,
+    String? endDate,
+    int? outletId,
+    int? page,
+    int? perPage,
+  }) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    return dummyData.map((item) => StockOpname.fromJson(item)).toList();
+      // Build query parameters
+      final queryParams = <String, String>{};
+      if (status != null && status.isNotEmpty) queryParams['status'] = status;
+      if (startDate != null && startDate.isNotEmpty) queryParams['start_date'] = startDate;
+      if (endDate != null && endDate.isNotEmpty) queryParams['end_date'] = endDate;
+      if (outletId != null) queryParams['outlet_id'] = outletId.toString();
+      if (page != null) queryParams['page'] = page.toString();
+      if (perPage != null) queryParams['per_page'] = perPage.toString();
+
+      final uri = Uri.parse('$_baseUrl/stock-opname').replace(queryParameters: queryParams);
+
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          final List<dynamic> stockOpnamesData = responseData['data'];
+          return stockOpnamesData.map((json) => StockOpname.fromJson(json)).toList();
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch stock opname reports');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.getStockOpnames error: $e');
+      rethrow;
+    }
   }
 
-  // Create new stock opname
+  /// Get a specific stock opname report by ID
+  /// 
+  /// [stockOpnameId] The ID of the stock opname report to retrieve
+  /// 
+  /// Returns a [StockOpname] object or null if not found
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<StockOpname?> getStockOpnameById(int stockOpnameId) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/stock-opname/$stockOpnameId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          return StockOpname.fromJson(responseData['data']);
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch stock opname report');
+        }
+      } else if (response.statusCode == 404) {
+        return null;
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.getStockOpnameById error: $e');
+      rethrow;
+    }
+  }
+
+  /// Create a new stock opname report
+  /// 
+  /// [stockOpnameData] Map containing stock opname data:
+  /// - opname_date: Date of stock opname (YYYY-MM-DD)
+  /// - outlet_id: ID of the outlet
+  /// - notes: Additional notes
+  /// - items: List of stock opname items
+  /// 
+  /// Returns a map with success status and created stock opname data
+  /// 
+  /// Throws [Exception] if the API request fails or validation fails
   static Future<Map<String, dynamic>> createStockOpname(
-    Map<String, dynamic> opnameData,
+    Map<String, dynamic> stockOpnameData,
   ) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1500));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    // Dummy validation
-    if (opnameData['opname_date'] == null ||
-        opnameData['opname_date'].toString().isEmpty) {
-      return {'success': false, 'message': 'Opname date is required'};
+      // Validate required fields
+      _validateStockOpnameData(stockOpnameData);
+
+      final response = await http
+          .post(
+            Uri.parse('$_baseUrl/stock-opname'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(stockOpnameData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Stock opname created successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 422) {
+        // Validation errors
+        final errors = responseData['errors'] ?? {};
+        final errorMessages = <String>[];
+        
+        errors.forEach((field, messages) {
+          if (messages is List) {
+            errorMessages.addAll(messages.cast<String>());
+          } else {
+            errorMessages.add(messages.toString());
+          }
+        });
+        
+        throw Exception('Validation failed: ${errorMessages.join(', ')}');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to create stock opname',
+        );
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.createStockOpname error: $e');
+      rethrow;
     }
-
-    if (opnameData['items'] == null || (opnameData['items'] as List).isEmpty) {
-      return {'success': false, 'message': 'At least one item is required'};
-    }
-
-    // Dummy successful creation
-    return {
-      'success': true,
-      'message': 'Stock opname created successfully',
-      'data': {
-        'id': DateTime.now().millisecondsSinceEpoch,
-        'opname_number': 'SO-${DateTime.now().millisecondsSinceEpoch}',
-        ...opnameData,
-        'status': 'draft',
-        'created_at': DateTime.now().toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-    };
   }
 
-  // Update stock opname
+  /// Update an existing stock opname report
+  /// 
+  /// [stockOpnameId] The ID of the stock opname report to update
+  /// [stockOpnameData] Map containing updated stock opname data
+  /// 
+  /// Returns a map with success status and updated stock opname data
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> updateStockOpname(
-    int id,
-    Map<String, dynamic> opnameData,
+    int stockOpnameId,
+    Map<String, dynamic> stockOpnameData,
   ) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    return {
-      'success': true,
-      'message': 'Stock opname updated successfully',
-      'data': {
-        'id': id,
-        ...opnameData,
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-    };
+      // Validate required fields
+      _validateStockOpnameData(stockOpnameData);
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/stock-opname/$stockOpnameId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(stockOpnameData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Stock opname updated successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 422) {
+        // Validation errors
+        final errors = responseData['errors'] ?? {};
+        final errorMessages = <String>[];
+        
+        errors.forEach((field, messages) {
+          if (messages is List) {
+            errorMessages.addAll(messages.cast<String>());
+          } else {
+            errorMessages.add(messages.toString());
+          }
+        });
+        
+        throw Exception('Validation failed: ${errorMessages.join(', ')}');
+      } else if (response.statusCode == 404) {
+        throw Exception('Stock opname not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to update stock opname',
+        );
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.updateStockOpname error: $e');
+      rethrow;
+    }
   }
 
-  // Delete stock opname
-  static Future<Map<String, dynamic>> deleteStockOpname(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  /// Delete a stock opname report
+  /// 
+  /// [stockOpnameId] The ID of the stock opname report to delete
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> deleteStockOpname(int stockOpnameId) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    return {'success': true, 'message': 'Stock opname deleted successfully'};
+      final response = await http
+          .delete(
+            Uri.parse('$_baseUrl/stock-opname/$stockOpnameId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Stock opname deleted successfully',
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('Stock opname not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to delete stock opname',
+        );
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.deleteStockOpname error: $e');
+      rethrow;
+    }
   }
 
-  // Get items for stock opname
-  static Future<List<Map<String, dynamic>>> getItemsForOpname() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    // Generate dummy items data
-    final dummyItems = [
-      {
-        'id': 1,
-        'item_code': 'ITM001',
-        'item_name': 'Kertas A4',
-        'system_qty': 50,
-        'unit_price': '150000',
-        'unit': 'Rim',
-        'category': 'Office Supplies',
-      },
-      {
-        'id': 2,
-        'item_code': 'ITM002',
-        'item_name': 'Tinta Printer',
-        'system_qty': 25,
-        'unit_price': '200000',
-        'unit': 'Botol',
-        'category': 'Office Supplies',
-      },
-      {
-        'id': 3,
-        'item_code': 'ITM003',
-        'item_name': 'Banner Spanduk',
-        'system_qty': 10,
-        'unit_price': '1000000',
-        'unit': 'Pcs',
-        'category': 'Marketing',
-      },
-      {
-        'id': 4,
-        'item_code': 'ITM004',
-        'item_name': 'Obeng Set',
-        'system_qty': 8,
-        'unit_price': '750000',
-        'unit': 'Set',
-        'category': 'Tools',
-      },
-      {
-        'id': 5,
-        'item_code': 'ITM005',
-        'item_name': 'Stapler',
-        'system_qty': 15,
-        'unit_price': '50000',
-        'unit': 'Pcs',
-        'category': 'Office Supplies',
-      },
-      {
-        'id': 6,
-        'item_code': 'ITM006',
-        'item_name': 'Kalkulator',
-        'system_qty': 12,
-        'unit_price': '150000',
-        'unit': 'Pcs',
-        'category': 'Electronics',
-      },
-      {
-        'id': 7,
-        'item_code': 'ITM007',
-        'item_name': 'Pulpen',
-        'system_qty': 30,
-        'unit_price': '25000',
-        'unit': 'Box',
-        'category': 'Office Supplies',
-      },
-    ];
-
-    return dummyItems;
-  }
-
-  // Get stock opname detail by ID
-  static Future<StockOpname> getStockOpnameDetail(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
-
-    // Find the stock opname by ID from dummy data
-    final allOpnames = await getStockOpnames();
-    final opname = allOpnames.firstWhere(
-      (opname) => opname.id == id,
-      orElse: () => throw Exception('Stock opname not found'),
-    );
-
-    return opname;
-  }
-
-  // Update status
-  static Future<Map<String, dynamic>> updateStatus({
-    required int id,
-    required String status,
-    String? remarks,
+  /// Approve a stock opname report
+  /// 
+  /// [stockOpnameId] The ID of the stock opname report to approve
+  /// [approvalNotes] Optional notes for the approval
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> approveStockOpname(
+    int stockOpnameId, {
+    String? approvalNotes,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    return {
-      'success': true,
-      'message': 'Status updated successfully',
-      'data': {
-        'id': id,
-        'status': status,
-        'remarks': remarks,
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-    };
+      final requestData = <String, dynamic>{
+        'status': 'approved',
+      };
+      
+      if (approvalNotes != null && approvalNotes.isNotEmpty) {
+        requestData['approval_notes'] = approvalNotes;
+      }
+
+      final response = await http
+          .patch(
+            Uri.parse('$_baseUrl/stock-opname/$stockOpnameId/approve'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Stock opname approved successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('Stock opname not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to approve stock opname',
+        );
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.approveStockOpname error: $e');
+      rethrow;
+    }
   }
 
-  // Revision
-  static Future<Map<String, dynamic>> revision({
-    required int id,
-    required String remarks,
+  /// Reject a stock opname report
+  /// 
+  /// [stockOpnameId] The ID of the stock opname report to reject
+  /// [rejectionReason] Reason for rejection
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> rejectStockOpname(
+    int stockOpnameId,
+    String rejectionReason,
+  ) async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      if (rejectionReason.trim().isEmpty) {
+        throw Exception('Rejection reason is required');
+      }
+
+      final requestData = {
+        'status': 'rejected',
+        'rejection_reason': rejectionReason.trim(),
+      };
+
+      final response = await http
+          .patch(
+            Uri.parse('$_baseUrl/stock-opname/$stockOpnameId/reject'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Stock opname rejected successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('Stock opname not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to reject stock opname',
+        );
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.rejectStockOpname error: $e');
+      rethrow;
+    }
+  }
+
+  /// Get stock opname statistics
+  /// 
+  /// Returns statistics about stock opname including counts by status,
+  /// variance summaries, and total amounts.
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> getStockOpnameStatistics() async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/stock-opname/statistics'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          return responseData['data'] as Map<String, dynamic>;
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to fetch stock opname statistics');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.getStockOpnameStatistics error: $e');
+      rethrow;
+    }
+  }
+
+  /// Generate stock opname template for an outlet
+  /// 
+  /// [outletId] The ID of the outlet to generate template for
+  /// [includeZeroStock] Whether to include items with zero stock
+  /// 
+  /// Returns a map with success status and template data
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> generateStockOpnameTemplate(
+    int outletId, {
+    bool includeZeroStock = false,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
 
-    return {
-      'success': true,
-      'message': 'Moved to revision successfully',
-      'data': {
-        'id': id,
-        'status': 'draft',
-        'remarks': remarks,
-        'updated_at': DateTime.now().toIso8601String(),
-      },
-    };
+      final queryParams = {
+        'outlet_id': outletId.toString(),
+        'include_zero_stock': includeZeroStock.toString(),
+      };
+
+      final uri = Uri.parse('$_baseUrl/stock-opname/template')
+          .replace(queryParameters: queryParams);
+
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true) {
+          return {
+            'success': true,
+            'message': 'Template generated successfully',
+            'data': responseData['data'],
+          };
+        } else {
+          throw Exception(responseData['message'] ?? 'Failed to generate template');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('StockOpnameService.generateStockOpnameTemplate error: $e');
+      rethrow;
+    }
   }
 
-  // Force delete
-  static Future<Map<String, dynamic>> forceDelete(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  /// Validate stock opname data before sending to API
+  /// 
+  /// [stockOpnameData] The stock opname data to validate
+  /// 
+  /// Throws [Exception] if validation fails
+  static void _validateStockOpnameData(Map<String, dynamic> stockOpnameData) {
+    if (stockOpnameData['opname_date'] == null ||
+        stockOpnameData['opname_date'].toString().trim().isEmpty) {
+      throw Exception('Stock opname date is required');
+    }
 
-    return {'success': true, 'message': 'Stock opname deleted permanently'};
+    if (stockOpnameData['outlet_id'] == null) {
+      throw Exception('Outlet ID is required');
+    }
+
+    if (stockOpnameData['items'] == null || (stockOpnameData['items'] as List).isEmpty) {
+      throw Exception('At least one stock opname item is required');
+    }
+
+    // Validate each item
+    final items = stockOpnameData['items'] as List;
+    for (int i = 0; i < items.length; i++) {
+      final item = items[i] as Map<String, dynamic>;
+      
+      if (item['item_code'] == null || item['item_code'].toString().trim().isEmpty) {
+        throw Exception('Item code is required for item ${i + 1}');
+      }
+      
+      if (item['system_qty'] == null || item['system_qty'] < 0) {
+        throw Exception('Valid system quantity is required for item ${i + 1}');
+      }
+      
+      if (item['actual_qty'] == null || item['actual_qty'] < 0) {
+        throw Exception('Valid actual quantity is required for item ${i + 1}');
+      }
+    }
   }
+
+  static Future getStockOpnameDetail(int opnameId) async {}
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/dashboard/sidebar.dart';
-import '../../../widgets/dashboard/mobile_drawer.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
+import '../../../widgets/sidebar.dart';
+import '../../../widgets/mobile_drawer.dart';
+import '../../../widgets/top_nav_bar.dart';
 import '../../../utils/responsive.dart';
 import 'add_stock_opname_dialog.dart';
 import 'stock_opname_utils.dart';

@@ -11,11 +11,11 @@ class GRPODetailDialog extends StatefulWidget {
 }
 
 class _GRPODetailDialogState extends State<GRPODetailDialog> {
-  bool _loading = false;
+  final bool _loading = false;
   String? _error;
-  String _currentUserPosition =
+  final String _currentUserPosition =
       'area manager'; // Ganti dengan posisi user dari session jika ada
-  bool _isUpdatingStatus = false;
+  final bool _isUpdatingStatus = false;
 
   @override
   Widget build(BuildContext context) {
