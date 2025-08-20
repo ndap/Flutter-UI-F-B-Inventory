@@ -12,7 +12,6 @@ class Responsive extends StatelessWidget {
     required this.desktop,
   });
 
-  // Screen sizes
   static bool isMobile(BuildContext context) =>
       MediaQuery.of(context).size.width < 768;
 
@@ -25,18 +24,13 @@ class Responsive extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.of(context).size;
+    final size = MediaQuery.of(context).size;
 
-    // Desktop layout
     if (size.width >= 1200) {
       return desktop;
-    }
-    // Tablet layout
-    else if (size.width >= 768 && tablet != null) {
+    } else if (size.width >= 768 && tablet != null) {
       return tablet!;
-    }
-    // Mobile layout
-    else {
+    } else {
       return mobile;
     }
   }

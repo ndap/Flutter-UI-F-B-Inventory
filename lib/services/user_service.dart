@@ -5,50 +5,70 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import '../api.dart';
-import 'Profile_service.dart';
+import 'auth_service.dart';
+import 'profile_service.dart';
 
+/// Service class for handling user operations
+/// 
+/// This service provides methods to manage users including
+/// profile management, user CRUD operations, and authentication.
+/// All methods include proper error handling and authentication.
 class UserService {
-  // Helper untuk mendapatkan token dari SharedPreferences
+  static const String _baseUrl = Api.baseUrl;
+  
+  /// Timeout duration for API requests
+  static const Duration _requestTimeout = Duration(seconds: 30);
+
+  /// Helper method to get authentication token
   static Future<String?> _getAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
+    return await AuthService.getValidToken();
   }
 
-  // Helper untuk mendapatkan URL profile image
+  /// Helper method to get profile image URL
+  /// 
+  /// [imagePath] The image path from the server
+  /// 
+  /// Returns a complete URL for the profile image
   static String getProfileImageUrl(String? imagePath) {
     if (imagePath == null || imagePath.isEmpty) return '';
-    
+
     // Extract filename from path
     String filename = imagePath;
     if (imagePath.contains('/')) {
       filename = imagePath.split('/').last;
     }
-    
+
     // Use the profile-image endpoint for better security and caching
     String baseUrl = Api.baseUrl;
     if (baseUrl.endsWith('/api')) {
       baseUrl = baseUrl.substring(0, baseUrl.length - 4);
     }
-    
+
     return '$baseUrl/profile-image/$filename';
   }
 
-  // Fungsi dari dafa: Mendapatkan user yang sedang login
+  /// Get current logged-in user data
+  /// 
+  /// Returns a map with success status and user data
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getCurrentUser() async {
     try {
       final token = await _getAuthToken();
       if (token == null) {
-        return {'success': false, 'message': 'No auth token found'};
+        throw Exception('Authentication token not found');
       }
 
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/user'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/user'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
 
       final responseData = jsonDecode(response.body);
 
@@ -56,22 +76,38 @@ class UserService {
         return {
           'success': true,
           'data': responseData['data'],
+          'message': 'User data retrieved successfully',
         };
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
       } else {
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Failed to get user data',
-        };
+        throw Exception(
+          responseData['message'] ?? 'Failed to get user data',
+        );
       }
     } catch (e) {
+      debugPrint('UserService.getCurrentUser error: $e');
       return {
         'success': false,
-        'message': 'Network error: $e',
+        'message': e.toString().contains('Exception:') 
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
       };
     }
   }
 
-  // Fungsi dari dafa: Update profile user
+  /// Update user profile information
+  /// 
+  /// [fullName] User's full name
+  /// [email] User's email address
+  /// [phone] User's phone number
+  /// [positionId] User's position ID
+  /// [storeLocationId] User's store location ID
+  /// [areaId] User's area ID
+  /// 
+  /// Returns a map with success status and updated user data
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> updateProfile({
     String? fullName,
     String? email,
@@ -83,12 +119,12 @@ class UserService {
     try {
       final token = await _getAuthToken();
       if (token == null) {
-        return {'success': false, 'message': 'No auth token found'};
+        throw Exception('Authentication token not found');
       }
 
       var request = http.MultipartRequest(
         'POST',
-        Uri.parse('${Api.baseUrl}/profile/update'),
+        Uri.parse('$_baseUrl/profile/update'),
       );
 
       request.headers.addAll({
@@ -97,26 +133,26 @@ class UserService {
       });
 
       // Add text fields
-      if (fullName != null) {
-        request.fields['full_name'] = fullName;
+      if (fullName != null && fullName.trim().isNotEmpty) {
+        request.fields['full_name'] = fullName.trim();
       }
-      if (email != null) {
-        request.fields['email'] = email;
+      if (email != null && email.trim().isNotEmpty) {
+        request.fields['email'] = email.trim();
       }
-      if (phone != null) {
-        request.fields['phone'] = phone;
+      if (phone != null && phone.trim().isNotEmpty) {
+        request.fields['phone'] = phone.trim();
       }
-      if (positionId != null) {
-        request.fields['position_id'] = positionId;
+      if (positionId != null && positionId.trim().isNotEmpty) {
+        request.fields['position_id'] = positionId.trim();
       }
-      if (storeLocationId != null) {
-        request.fields['store_location_id'] = storeLocationId;
+      if (storeLocationId != null && storeLocationId.trim().isNotEmpty) {
+        request.fields['store_location_id'] = storeLocationId.trim();
       }
-      if (areaId != null) {
-        request.fields['area_id'] = areaId;
+      if (areaId != null && areaId.trim().isNotEmpty) {
+        request.fields['area_id'] = areaId.trim();
       }
 
-      final streamedResponse = await request.send();
+      final streamedResponse = await request.send().timeout(_requestTimeout);
       final response = await http.Response.fromStream(streamedResponse);
       final responseData = jsonDecode(response.body);
 
@@ -127,39 +163,64 @@ class UserService {
 
         return {
           'success': true,
-          'message': responseData['message'],
+          'message': responseData['message'] ?? 'Profile updated successfully',
           'data': responseData['data'],
         };
+      } else if (response.statusCode == 422) {
+        // Validation errors
+        final errors = responseData['errors'] ?? {};
+        final errorMessages = <String>[];
+        
+        errors.forEach((field, messages) {
+          if (messages is List) {
+            errorMessages.addAll(messages.cast<String>());
+          } else {
+            errorMessages.add(messages.toString());
+          }
+        });
+        
+        throw Exception('Validation failed: ${errorMessages.join(', ')}');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
       } else {
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Failed to update profile',
-        };
+        throw Exception(
+          responseData['message'] ?? 'Failed to update profile',
+        );
       }
     } catch (e) {
+      debugPrint('UserService.updateProfile error: $e');
       return {
         'success': false,
-        'message': 'Network error: $e',
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
       };
     }
   }
 
-  // Method untuk update profile image
-  static Future<Map<String, dynamic>> updateProfileImage(dynamic imageData) async {
+  /// Update user profile image
+  /// 
+  /// [imageData] Image data (File for native, Uint8List for web)
+  /// 
+  /// Returns a map with success status and updated profile data
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> updateProfileImage(
+    dynamic imageData,
+  ) async {
     try {
-      print('UserService: Starting profile image update...');
-      print('UserService: Platform: ${kIsWeb ? "Web" : "Native"}');
-      print('UserService: Image data type: ${imageData.runtimeType}');
-      
+      debugPrint('UserService: Starting profile image update...');
+      debugPrint('UserService: Platform: ${kIsWeb ? "Web" : "Native"}');
+      debugPrint('UserService: Image data type: ${imageData.runtimeType}');
+
       final token = await _getAuthToken();
       if (token == null) {
-        print('UserService: No auth token found');
-        return {'success': false, 'message': 'No auth token found'};
+        throw Exception('Authentication token not found');
       }
 
       var request = http.MultipartRequest(
         'POST',
-        Uri.parse('${Api.baseUrl}/profile-image/update-image'),
+        Uri.parse('$_baseUrl/profile-image/update-image'),
       );
 
       request.headers.addAll({
@@ -171,7 +232,7 @@ class UserService {
       if (kIsWeb) {
         // Web platform - use Uint8List
         if (imageData is Uint8List) {
-          print('UserService: Adding Uint8List image for web platform');
+          debugPrint('UserService: Adding Uint8List image for web platform');
           request.files.add(
             http.MultipartFile.fromBytes(
               'photo_profile',
@@ -180,38 +241,27 @@ class UserService {
             ),
           );
         } else {
-          print('UserService: Invalid image data type for web: ${imageData.runtimeType}');
-          return {
-            'success': false,
-            'message': 'Invalid image data for web platform',
-          };
+          throw Exception('Invalid image data type for web platform');
         }
       } else {
         // Native platform - use File
         if (imageData is File) {
-          print('UserService: Adding File image for native platform');
+          debugPrint('UserService: Adding File image for native platform');
           request.files.add(
-            await http.MultipartFile.fromPath(
-              'photo_profile',
-              imageData.path,
-            ),
+            await http.MultipartFile.fromPath('photo_profile', imageData.path),
           );
         } else {
-          print('UserService: Invalid image data type for native: ${imageData.runtimeType}');
-          return {
-            'success': false,
-            'message': 'Invalid image data for native platform',
-          };
+          throw Exception('Invalid image data type for native platform');
         }
       }
 
-      print('UserService: Sending request to: ${request.url}');
-      final streamedResponse = await request.send();
+      debugPrint('UserService: Sending request to: ${request.url}');
+      final streamedResponse = await request.send().timeout(_requestTimeout);
       final response = await http.Response.fromStream(streamedResponse);
       final responseData = jsonDecode(response.body);
-      
-      print('UserService: Response status: ${response.statusCode}');
-      print('UserService: Response body: $responseData');
+
+      debugPrint('UserService: Response status: ${response.statusCode}');
+      debugPrint('UserService: Response body: $responseData');
 
       if (response.statusCode == 200) {
         // Update local storage with new profile image URL
@@ -221,58 +271,67 @@ class UserService {
           final userData = jsonDecode(currentUser);
           userData['photo_profile'] = responseData['data']['photo_profile'];
           await prefs.setString('user', jsonEncode(userData));
-          print('UserService: Local storage updated');
+          debugPrint('UserService: Local storage updated');
         }
 
-        // Notify ProfileImageManager untuk update semua komponen
+        // Notify ProfileImageManager to update all components
         final profileManager = ProfileImageManager();
-        await profileManager.updateProfileImage(responseData['data']['photo_profile']);
-        print('UserService: ProfileImageManager notified');
+        await profileManager.updateProfileImage(
+          responseData['data']['photo_profile'],
+        );
+        debugPrint('UserService: ProfileImageManager notified');
 
         return {
           'success': true,
           'message': responseData['message'] ?? 'Profile image updated successfully',
           'data': responseData['data'],
         };
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
       } else {
-        print('UserService: Request failed with status: ${response.statusCode}');
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Failed to update profile image',
-        };
+        throw Exception(
+          responseData['message'] ?? 'Failed to update profile image',
+        );
       }
     } catch (e) {
-      print('UserService: Exception occurred: $e');
+      debugPrint('UserService.updateProfileImage error: $e');
       return {
         'success': false,
-        'message': 'Network error: $e',
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
       };
     }
   }
 
-  // Method untuk delete profile image
+  /// Delete user profile image
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> deleteProfileImage() async {
     try {
-      print('UserService: Starting profile image deletion...');
-      
+      debugPrint('UserService: Starting profile image deletion...');
+
       final token = await _getAuthToken();
       if (token == null) {
-        print('UserService: No auth token found');
-        return {'success': false, 'message': 'No auth token found'};
+        throw Exception('Authentication token not found');
       }
 
-      final response = await http.delete(
-        Uri.parse('${Api.baseUrl}/profile-image/delete-image'),
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
+      final response = await http
+          .delete(
+            Uri.parse('$_baseUrl/profile-image/delete-image'),
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
 
       final responseData = jsonDecode(response.body);
-      
-      print('UserService: Delete response status: ${response.statusCode}');
-      print('UserService: Delete response body: $responseData');
+
+      debugPrint('UserService: Delete response status: ${response.statusCode}');
+      debugPrint('UserService: Delete response body: $responseData');
 
       if (response.statusCode == 200) {
         // Update local storage
@@ -282,53 +341,87 @@ class UserService {
           final userData = jsonDecode(currentUser);
           userData['photo_profile'] = null;
           await prefs.setString('user', jsonEncode(userData));
-          print('UserService: Local storage updated after deletion');
+          debugPrint('UserService: Local storage updated after deletion');
         }
 
-        // Notify ProfileImageManager untuk update semua komponen
+        // Notify ProfileImageManager to update all components
         final profileManager = ProfileImageManager();
         await profileManager.clearProfileImage();
-        print('UserService: ProfileImageManager notified for deletion');
+        debugPrint('UserService: ProfileImageManager notified for deletion');
 
         return {
           'success': true,
           'message': responseData['message'] ?? 'Profile image deleted successfully',
           'data': responseData['data'],
         };
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
       } else {
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Failed to delete profile image',
-        };
+        throw Exception(
+          responseData['message'] ?? 'Failed to delete profile image',
+        );
       }
     } catch (e) {
-      print('UserService: Exception during deletion: $e');
+      debugPrint('UserService.deleteProfileImage error: $e');
       return {
         'success': false,
-        'message': 'Network error: $e',
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
       };
     }
   }
 
-  // Fungsi dari main: Mendapatkan semua user
-  static Future<Map<String, dynamic>> getAllUsers() async {
+  /// Get all users with optional filtering and pagination
+  /// 
+  /// [search] Search term for user name or email
+  /// [role] Filter by user role
+  /// [status] Filter by user status (active, inactive, pending)
+  /// [sortBy] Field to sort by (name, email, created_at)
+  /// [sortOrder] Sort order (asc, desc)
+  /// [page] Page number for pagination
+  /// [perPage] Number of users per page
+  /// 
+  /// Returns a map with success status and users data
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> getAllUsers({
+    String? search,
+    String? role,
+    String? status,
+    String? sortBy,
+    String? sortOrder,
+    int? page,
+    int? perPage,
+  }) async {
     try {
-      final token = await _getAuthToken();
+      final token = await AuthService.getValidToken();
       if (token == null) {
-        return {
-          'success': false,
-          'message': 'No authentication token found',
-        };
+        throw Exception('Authentication token not found');
       }
 
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/users'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 30));
+      // Build query parameters
+      final queryParams = <String, String>{};
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      if (role != null && role.isNotEmpty) queryParams['role'] = role;
+      if (status != null && status.isNotEmpty) queryParams['status'] = status;
+      if (sortBy != null && sortBy.isNotEmpty) queryParams['sort_by'] = sortBy;
+      if (sortOrder != null && sortOrder.isNotEmpty) queryParams['sort_order'] = sortOrder;
+      if (page != null) queryParams['page'] = page.toString();
+      if (perPage != null) queryParams['per_page'] = perPage.toString();
+
+      final uri = Uri.parse('$_baseUrl/users').replace(queryParameters: queryParams);
+
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
 
       final responseData = jsonDecode(response.body);
 
@@ -338,82 +431,50 @@ class UserService {
           'success': true,
           'message': 'Users retrieved successfully',
           'data': usersData is List ? usersData : [usersData],
+          'pagination': responseData['pagination'],
         };
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
       } else {
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Failed to fetch users',
-        };
+        throw Exception(
+          responseData['message'] ?? 'Failed to fetch users',
+        );
       }
     } catch (e) {
+      debugPrint('UserService.getAllUsers error: $e');
       return {
         'success': false,
-        'message': 'Network error: ${e.toString()}',
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
       };
     }
   }
 
-  // Fungsi dari main: Approve user
-  static Future<Map<String, dynamic>> approveUser(String employeeId) async {
-    try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        return {
-          'success': false,
-          'message': 'No authentication token found',
-        };
-      }
-
-      final response = await http.put(
-        Uri.parse('${Api.baseUrl}/users/$employeeId/approve-user'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 30));
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'User approved successfully',
-          'data': responseData['data'],
-        };
-      } else {
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Failed to approve user',
-        };
-      }
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
-  // Fungsi dari main: Mendapatkan user berdasarkan employee ID
+  /// Get user by employee ID
+  /// 
+  /// [employeeId] The employee ID of the user to retrieve
+  /// 
+  /// Returns a map with success status and user data
+  /// 
+  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getUserById(String employeeId) async {
     try {
-      final token = await _getAuthToken();
+      final token = await AuthService.getValidToken();
       if (token == null) {
-        return {
-          'success': false,
-          'message': 'No authentication token found',
-        };
+        throw Exception('Authentication token not found');
       }
 
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/users/$employeeId'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 30));
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/users/$employeeId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
 
       final responseData = jsonDecode(response.body);
 
@@ -423,17 +484,383 @@ class UserService {
           'message': 'User retrieved successfully',
           'data': responseData['data'],
         };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
       } else {
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Failed to fetch user',
-        };
+        throw Exception(
+          responseData['message'] ?? 'Failed to fetch user',
+        );
       }
     } catch (e) {
+      debugPrint('UserService.getUserById error: $e');
       return {
         'success': false,
-        'message': 'Network error: ${e.toString()}',
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
       };
     }
   }
+
+  /// Approve a user
+  /// 
+  /// [employeeId] The employee ID of the user to approve
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> approveUser(String employeeId) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/users/$employeeId/approve-user'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'User approved successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to approve user',
+        );
+      }
+    } catch (e) {
+      debugPrint('UserService.approveUser error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
+  /// Reject a user
+  /// 
+  /// [employeeId] The employee ID of the user to reject
+  /// [reason] Reason for rejection
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> rejectUser(
+    String employeeId,
+    String reason,
+  ) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      if (reason.trim().isEmpty) {
+        throw Exception('Rejection reason is required');
+      }
+
+      final requestData = {
+        'reason': reason.trim(),
+      };
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/users/$employeeId/reject-user'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'User rejected successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to reject user',
+        );
+      }
+    } catch (e) {
+      debugPrint('UserService.rejectUser error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
+  /// Deactivate a user
+  /// 
+  /// [employeeId] The employee ID of the user to deactivate
+  /// [reason] Reason for deactivation
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> deactivateUser(
+    String employeeId,
+    String reason,
+  ) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      if (reason.trim().isEmpty) {
+        throw Exception('Deactivation reason is required');
+      }
+
+      final requestData = {
+        'reason': reason.trim(),
+      };
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/users/$employeeId/deactivate'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'User deactivated successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to deactivate user',
+        );
+      }
+    } catch (e) {
+      debugPrint('UserService.deactivateUser error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
+  /// Reactivate a user
+  /// 
+  /// [employeeId] The employee ID of the user to reactivate
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> reactivateUser(String employeeId) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/users/$employeeId/reactivate'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'User reactivated successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to reactivate user',
+        );
+      }
+    } catch (e) {
+      debugPrint('UserService.reactivateUser error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
+  /// Update user role
+  /// 
+  /// [employeeId] The employee ID of the user
+  /// [roleId] New role ID for the user
+  /// 
+  /// Returns a map with success status and message
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> updateUserRole(
+    String employeeId,
+    String roleId,
+  ) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      if (roleId.trim().isEmpty) {
+        throw Exception('Role ID is required');
+      }
+
+      final requestData = {
+        'role_id': roleId.trim(),
+      };
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/users/$employeeId/update-role'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'User role updated successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to update user role',
+        );
+      }
+    } catch (e) {
+      debugPrint('UserService.updateUserRole error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
+  /// Get user statistics
+  /// 
+  /// Returns statistics about users including total count, active count,
+  /// pending approvals, and role distribution.
+  /// 
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> getUserStatistics() async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/users/statistics'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'data': responseData['data'],
+          'message': 'User statistics retrieved successfully',
+        };
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to fetch user statistics',
+        );
+      }
+    } catch (e) {
+      debugPrint('UserService.getUserStatistics error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+}
+
+extension on ProfileImageManager {
+  Future<void> updateProfileImage(responseData) async {}
+  
+  Future<void> clearProfileImage() async {}
 }

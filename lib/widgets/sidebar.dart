@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import '../services/profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:async'; // Added for Timer
-import '../../../services/auth_service.dart';
-import '../../../services/user_service.dart';
-import '../../services/Profile_service.dart';
-import '../Profilewidget.dart';
-import '../../../utils/navigation_helper.dart';
+import '../services/auth_service.dart';
+import '../services/user_service.dart';
+import 'profile_widget.dart';
+import '../utils/navigation_helper.dart';
 
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
@@ -18,9 +18,11 @@ class Sidebar extends StatefulWidget {
   State<Sidebar> createState() => _SidebarState();
 }
 
-
-class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, ProfileImageListenerMixin, NavigationOptimizer {
-
+class _SidebarState extends State<Sidebar>
+    with
+        TickerProviderStateMixin,
+        ProfileImageListenerMixin,
+        NavigationOptimizer {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
@@ -212,7 +214,8 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
   }) async {
     if (!mounted) return;
 
-    final String? currentRoute = ModalRoute.of(context)?.settings.name ?? widget.currentRoute;
+    final String? currentRoute =
+        ModalRoute.of(context)?.settings.name ?? widget.currentRoute;
     if (currentRoute == route) return;
 
     await navigateOptimized(
@@ -356,7 +359,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
                 mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
+                  SizedBox(
                     width: 50,
                     height: 60,
                     child: Image.asset(
@@ -646,7 +649,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
                       title: 'Help',
                       isActive: _isMainMenuActive('Help'),
                       onTap: () {
-                        // Placeholder for future implementation
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Help page not implemented yet'),
@@ -1149,7 +1151,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
     if (success && mounted) {
       // Show success dialog
       await _showLogoutSuccessDialog(rootContext);
-      
+
       // Navigate to login after success dialog
       if (mounted) {
         Navigator.of(
@@ -1221,9 +1223,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
             return Center(
               child: Container(
                 width: dialogWidth,
-                margin: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 16.0 : 0.0,
-                ),
+                margin: EdgeInsets.symmetric(horizontal: isMobile ? 16.0 : 0.0),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -1300,7 +1300,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          borderRadius: BorderRadius.circular(buttonBorderRadius),
+                          borderRadius: BorderRadius.circular(
+                            buttonBorderRadius,
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.green.withOpacity(0.3),
@@ -1312,7 +1314,9 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(buttonBorderRadius),
+                            borderRadius: BorderRadius.circular(
+                              buttonBorderRadius,
+                            ),
                             onTap: () => Navigator.of(context).pop(),
                             child: Center(
                               child: Text(
@@ -1348,7 +1352,7 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
         setState(() {
           _userData = result['data'];
         });
-        print('Sidebar: User data loaded from API');
+        debugPrint('Sidebar: User data loaded from API');
       } else {
         // Fallback ke data dari SharedPreferences jika API gagal
         final prefs = await SharedPreferences.getInstance();
@@ -1357,15 +1361,12 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
         setState(() {
           if (userString != null) {
             _userData = json.decode(userString);
-            print('Sidebar: User data loaded from SharedPreferences');
+            debugPrint('Sidebar: User data loaded from SharedPreferences');
           }
         });
       }
-      
-      // Setelah load data, start listening untuk updates
-      // _updateService.startListening() sudah dipanggil di _initializeServices
     } catch (e) {
-      print('Error loading user data: $e');
+      debugPrint('Error loading user data: $e');
       // Fallback ke data dari SharedPreferences jika terjadi error
       final prefs = await SharedPreferences.getInstance();
       final userString = prefs.getString('user');
@@ -1526,8 +1527,6 @@ class _SidebarState extends State<Sidebar> with TickerProviderStateMixin, Profil
       ),
     );
   }
-
-
 
   // Method untuk mendapatkan inisial dari nama
   String _getInitials(String name) {

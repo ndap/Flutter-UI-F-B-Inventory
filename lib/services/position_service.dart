@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
+import 'auth_service.dart';
 
 class PositionService {
-  // Helper untuk mendapatkan token dari SharedPreferences
+  // Helper untuk mendapatkan token yang valid menggunakan AuthService
   static Future<String?> _getAuthToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
+    return await AuthService.getValidToken();
   }
 
   // Get all positions (optional authentication)
@@ -21,7 +21,7 @@ class PositionService {
       };
 
       if (requireAuth) {
-        final token = await _getAuthToken();
+        final token = await AuthService.getValidToken();
         if (token == null) {
           print('Error: No auth token found for getAllPositions');
           return {'success': false, 'message': 'No auth token found'};

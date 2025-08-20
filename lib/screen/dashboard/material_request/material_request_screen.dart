@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../widgets/dashboard/sidebar.dart';
-import '../../../widgets/dashboard/mobile_drawer.dart';
-import '../../../widgets/dashboard/top_nav_bar.dart';
+import '../../../widgets/sidebar.dart';
+import '../../../widgets/mobile_drawer.dart';
+import '../../../widgets/top_nav_bar.dart';
 import '../../../utils/responsive.dart';
 import 'add_material_request_dialog.dart';
 import 'material_request_utils.dart';
@@ -1397,7 +1397,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
 
   Future<void> _showRejectDialog(MaterialRequest request) async {
     final TextEditingController reasonController = TextEditingController();
-
+  
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1434,7 +1434,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
         ],
       ),
     );
-
+  
     if (confirmed == true) {
       // Show loading dialog
       showDialog(
@@ -1451,11 +1451,11 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
           ),
         ),
       );
-
+  
       try {
         await MaterialRequestService.rejectMaterialRequest(
-          id: request.id,
-          rejectedReason: reasonController.text.trim(),
+          request.id,
+          reasonController.text.trim(), id: request.id, rejectedReason: reasonController.text.trim(),
         );
         if (mounted) {
           Navigator.of(context).pop(); // Close loading dialog

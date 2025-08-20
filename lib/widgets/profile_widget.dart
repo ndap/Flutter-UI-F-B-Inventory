@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../services/Profile_service.dart';
+import '../services/profile_service.dart';
 
-/// ProfileImageWidget - Universal widget untuk profile image
-/// Bisa digunakan di semua komponen dengan mudah
 class ProfileImageWidget extends StatefulWidget {
   final double radius;
   final String? imagePath;
@@ -38,13 +36,12 @@ class ProfileImageWidget extends StatefulWidget {
   State<ProfileImageWidget> createState() => _ProfileImageWidgetState();
 }
 
-class _ProfileImageWidgetState extends State<ProfileImageWidget> 
+class _ProfileImageWidgetState extends State<ProfileImageWidget>
     with ProfileImageListenerMixin {
-  
   @override
   void initState() {
     super.initState();
-    
+
     // Enable auto-update jika diminta
     if (widget.enableAutoUpdate) {
       ProfileImageManager().enableAutoRefresh();
@@ -56,7 +53,7 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget>
     // Gunakan imagePath dari widget atau dari mixin
     final imagePath = widget.imagePath ?? currentProfileImage;
     final profileImageUrl = ProfileImageManager().getProfileImageUrl(imagePath);
-    
+
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(
@@ -91,8 +88,7 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget>
               placeholder: (context, url) => _buildLoadingPlaceholder(),
               errorWidget: (context, url, error) => _buildFallbackContent(),
             ),
-            if (widget.overlay != null)
-              Positioned.fill(child: widget.overlay!),
+            if (widget.overlay != null) Positioned.fill(child: widget.overlay!),
           ],
         ),
       );
@@ -133,10 +129,7 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget>
   }
 }
 
-/// Quick ProfileImageWidget builders untuk berbagai use case
 class ProfileImageBuilder {
-  
-  /// Build small profile image untuk sidebar
   static Widget sidebar({
     double radius = 18,
     String? imagePath,
@@ -156,7 +149,6 @@ class ProfileImageBuilder {
     );
   }
 
-  /// Build medium profile image untuk top nav bar
   static Widget topNavBar({
     double radius = 20,
     String? imagePath,
@@ -174,7 +166,6 @@ class ProfileImageBuilder {
     );
   }
 
-  /// Build large profile image untuk account settings
   static Widget accountSettings({
     double radius = 50,
     String? imagePath,
@@ -197,22 +188,16 @@ class ProfileImageBuilder {
     );
   }
 
-  /// Build profile image dengan edit overlay
   static Widget _buildEditOverlay() {
     return Container(
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.3),
         shape: BoxShape.circle,
       ),
-      child: const Icon(
-        Icons.camera_alt,
-        color: Colors.white,
-        size: 24,
-      ),
+      child: const Icon(Icons.camera_alt, color: Colors.white, size: 24),
     );
   }
 
-  /// Build profile image dengan custom styling
   static Widget custom({
     required double radius,
     String? imagePath,
@@ -242,9 +227,4 @@ class ProfileImageBuilder {
       overlay: overlay,
     );
   }
-}
-
-/// Extension untuk memudahkan penggunaan ProfileImageBuilder
-extension ProfileImageBuilderExtension on BuildContext {
-  ProfileImageBuilder get profileImage => ProfileImageBuilder();
 }

@@ -35,24 +35,30 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
   }
 
   void _initializeData() {
-    // Initialize form controllers with existing data
-    _requestDateController.text = widget.materialRequest.requestDate;
-    _dueDateController.text = widget.materialRequest.dueDate;
-    _requestReasonController.text = widget.materialRequest.requestReason ?? '';
+    try {
+      // Initialize form controllers with existing data
+      _requestDateController.text = widget.materialRequest.requestDate;
+      _dueDateController.text = widget.materialRequest.dueDate;
+      _requestReasonController.text = widget.materialRequest.requestReason ?? '';
 
-    // Initialize items with existing data
-    _items = widget.materialRequest.items.map((item) {
-      return {
-        'itemCode': item.itemCode,
-        'itemName': item.itemName,
-        'qty': item.itemQty.toString(),
-        'unit': item.unit,
-      };
-    }).toList();
+      // Initialize items with existing data dengan null safety
+      _items = widget.materialRequest.items.map((item) {
+        return {
+          'itemCode': item.itemCode,
+          'itemName': item.itemName,
+          'qty': (item.itemQty).toString(),
+          'unit': item.unit,
+        };
+      }).toList();
 
-    // Add at least one item if none exist
-    if (_items.isEmpty) {
-      _items.add({'itemCode': '', 'itemName': '', 'qty': '', 'unit': 'PCS'});
+      // Add at least one item if none exist
+      if (_items.isEmpty) {
+        _items.add({'itemCode': '', 'itemName': '', 'qty': '1', 'unit': 'PCS'});
+      }
+    } catch (e) {
+      print('DEBUG EditMaterialRequestDialog: Error initializing data: $e');
+      // Fallback initialization
+      _items = [{'itemCode': '', 'itemName': '', 'qty': '1', 'unit': 'PCS'}];
     }
   }
 
@@ -119,21 +125,35 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
       return false;
     }
 
-    for (var item in _items) {
-      if (item['itemCode'].isEmpty) {
-        _showErrorSnackBar('Please select item code for all items');
+    // Validasi items dengan lebih detail
+    for (int i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      
+      if (item['itemCode'] == null || item['itemCode'].toString().isEmpty) {
+        _showErrorSnackBar('Please select item code for item ${i + 1}');
         return false;
       }
-      if (item['itemName'].isEmpty) {
-        _showErrorSnackBar('Please select item name for all items');
+      
+      if (item['itemName'] == null || item['itemName'].toString().isEmpty) {
+        _showErrorSnackBar('Please select item name for item ${i + 1}');
         return false;
       }
-      if (item['qty'].isEmpty) {
-        _showErrorSnackBar('Please enter quantity for all items');
+      
+      if (item['qty'] == null || item['qty'].toString().isEmpty) {
+        _showErrorSnackBar('Please enter quantity for item ${i + 1}');
         return false;
       }
-      if (item['unit'].isEmpty) {
-        _showErrorSnackBar('Please select unit for all items');
+      
+      // Validasi quantity adalah angka yang valid
+      final qtyString = item['qty'].toString();
+      final qty = int.tryParse(qtyString);
+      if (qty == null || qty <= 0) {
+        _showErrorSnackBar('Please enter a valid quantity for item ${i + 1}');
+        return false;
+      }
+      
+      if (item['unit'] == null || item['unit'].toString().isEmpty) {
+        _showErrorSnackBar('Please select unit for item ${i + 1}');
         return false;
       }
     }
@@ -151,32 +171,67 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
     if (!_validateForm()) {
       return;
     }
-
+  
     setState(() {
       _isSubmitting = true;
     });
-
+  
     try {
-      // Prepare items data
-      final List<Map<String, dynamic>> itemsData = _items.map((item) {
-        return {
-          'item_id': int.tryParse(item['itemCode']) ?? 0,
-          'item_code': item['itemCode'],
-          'item_name': item['itemName'],
-          'item_qty': int.parse(item['qty'].toString()),
-          'unit': item['unit'],
-        };
-      }).toList();
-
+      // Prepare items data dengan error handling yang lebih baik
+      final List<Map<String, dynamic>> itemsData = [];
+      
+      for (var item in _items) {
+        try {
+          // Validasi dan parsing yang lebih aman
+          final itemCode = item['itemCode']?.toString() ?? '';
+          final itemName = item['itemName']?.toString() ?? '';
+          final qtyString = item['qty']?.toString() ?? '0';
+          final unit = item['unit']?.toString() ?? 'PCS';
+          
+          // Parse item_id dengan validasi
+          int itemId = 0;
+          if (itemCode.isNotEmpty) {
+            itemId = int.tryParse(itemCode) ?? 0;
+          }
+          
+          // Parse quantity dengan validasi
+          int quantity = 0;
+          if (qtyString.isNotEmpty) {
+            quantity = int.tryParse(qtyString) ?? 0;
+          }
+          
+          if (quantity <= 0) {
+            throw Exception('Invalid quantity for item: $itemName');
+          }
+          
+          itemsData.add({
+            'item_id': itemId,
+            'item_code': itemCode,
+            'item_name': itemName,
+            'item_qty': quantity,
+            'unit': unit,
+          });
+        } catch (e) {
+          throw Exception('Error processing item data: $e');
+        }
+      }
+  
+      // Validasi bahwa ada item yang valid
+      if (itemsData.isEmpty) {
+        throw Exception('No valid items to submit');
+      }
+  
       // Update material request
-      await MaterialRequestService.updateMaterialRequest(
-        id: widget.materialRequest.id,
-        requestedDate: widget.materialRequest.requestDate,
-        dueDate: _dueDateController.text,
-        reason: _requestReasonController.text.trim(),
-        details: itemsData,
+     await MaterialRequestService.updateMaterialRequest(
+        widget.materialRequest.id,
+        {
+          'requested_date': widget.materialRequest.requestDate,
+          'due_date': _dueDateController.text,
+          'reason': _requestReasonController.text.trim(),
+          'details': itemsData,
+        },
       );
-
+  
       if (mounted) {
         Navigator.of(context).pop(true); // Return true to indicate success
         ScaffoldMessenger.of(context).showSnackBar(
@@ -189,11 +244,13 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
         );
       }
     } catch (e) {
+      print('DEBUG EditMaterialRequestDialog: Error updating material request: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error updating material request: $e'),
+            content: Text('Error updating material request: ${e.toString()}'),
             backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
           ),
         );
       }
@@ -397,8 +454,4 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
       ),
     );
   }
-}
-
-extension on String {
-  toIso8601String() {}
 }
