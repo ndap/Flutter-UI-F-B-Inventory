@@ -371,7 +371,7 @@ class _WasteScreenState extends State<WasteScreen>
             Icon(Icons.delete_outline, size: 80, color: Colors.grey[400]),
             const SizedBox(height: 24),
             Text(
-              'No ${type} waste requests',
+              'No $type waste requests',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,

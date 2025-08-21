@@ -26,7 +26,6 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   }
 
   Future<void> _checkAuthAndLoadUserData() async {
-    // Check if user is authenticated first
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
 
@@ -45,10 +44,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     setState(() {
       _isLoading = true;
     });
-    
+
     try {
       final result = await UserService.getCurrentUser();
-      
+
       if (result['success']) {
         setState(() {
           _userData = result['data'];
@@ -168,11 +167,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: 64,
-                color: Colors.grey[400],
-              ),
+              Icon(Icons.lock_outline, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
               Text(
                 _errorMessage!,
@@ -191,7 +186,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: 12,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -240,16 +238,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     },
                     isMobile: isMobile,
                   ),
-                  const SizedBox(height: 16),
-                  _buildSettingCard(
-                    icon: Icons.admin_panel_settings,
-                    title: 'Manage Role',
-                    description: 'Configure user roles and permissions',
-                    onTap: () {
-                      Navigator.pushNamed(context, '/manage_role');
-                    },
-                    isMobile: isMobile,
-                  ),
+
                   const SizedBox(height: 16),
                   _buildSettingCard(
                     icon: Icons.work_outline,
@@ -257,6 +246,18 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     description: 'Set up and manage job positions',
                     onTap: () {
                       Navigator.pushNamed(context, '/manage_position');
+                    },
+                    isMobile: isMobile,
+                  ),
+
+                  const SizedBox(height: 16),
+                  _buildSettingCard(
+                    icon: Icons.store,
+                    title: 'Area Store Outlet',
+                    description: 'Manage area store outlets',
+                    onTap: () {
+                      Navigator.pushNamed(context, '/manage_area_outlets');
+
                     },
                     isMobile: isMobile,
                   ),

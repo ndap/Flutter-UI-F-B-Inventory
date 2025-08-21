@@ -40,6 +40,7 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
   String? _globalUserName;
   String? _globalUserInitials;
   String? _globalProfilePictureUrl;
+  dynamic _globalUserPosition; // Bisa String atau Map
 
   // Helper method untuk mendeteksi ukuran layar
   bool get isMobile => MediaQuery.of(context).size.width < 768;
@@ -51,6 +52,7 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
   @override
   void initState() {
     super.initState();
+    initProfileImageListener();
     _loadGlobalUserData();
   }
 
@@ -64,6 +66,14 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
           _globalUserName = userData['full_name'] ?? userData['name'];
           _globalUserInitials = _getInitials(_globalUserName ?? '');
           _globalProfilePictureUrl = userData['photo_profile'];
+          _globalUserPosition = userData['position'];
+          
+          // Update profile image from mixin
+          if (userData['photo_profile'] != null && userData['photo_profile'].toString().isNotEmpty) {
+            currentProfileImage = userData['photo_profile'];
+          } else {
+            currentProfileImage = null;
+          }
         });
       }
     } catch (e) {
@@ -330,38 +340,72 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
 
   // Method untuk mendapatkan posisi user yang konsisten
   String _getRealUserPosition() {
+    // Jika tidak ada userData atau data global, langsung return Guest
+    if (widget.userData == null && _globalUserName == null) {
+      return 'Guest';
+    }
+
     // Prioritas pertama: gunakan userData parameter
     if (widget.userData != null) {
-      if (widget.userData!['position'] != null) {
-        final position = widget.userData!['position'];
-        if (position is String && position.isNotEmpty) return position;
-      }
+      final positionResult = _extractPositionFromData(widget.userData!);
+      if (positionResult != null) return positionResult;
+      
       // Cek dari nested data jika ada
-      if (widget.userData!['data'] != null &&
-          widget.userData!['data']['position'] != null) {
-        final position = widget.userData!['data']['position'];
-        if (position is String && position.isNotEmpty) return position;
+      if (widget.userData!['data'] != null) {
+        final nestedPositionResult = _extractPositionFromData(widget.userData!['data']);
+        if (nestedPositionResult != null) return nestedPositionResult;
       }
     }
 
-    // Prioritas kedua: gunakan data global dari SharedPreferences
-    try {
-      final prefs = SharedPreferences.getInstance();
-      prefs.then((prefs) {
-        final userString = prefs.getString('user');
-        if (userString != null) {
-          final userData = json.decode(userString);
-          if (userData['position'] != null) {
-            return userData['position'];
-          }
-        }
-      });
-    } catch (e) {
-      debugPrint('Error getting position from SharedPreferences: $e');
+    // Prioritas kedua: gunakan data global yang sudah di-load
+    if (_globalUserName != null && _globalUserName!.isNotEmpty) {
+      try {
+        return _getPositionFromGlobalData();
+      } catch (e) {
+        debugPrint('Error getting position from global data: $e');
+      }
     }
 
     // Fallback terakhir
     return 'Guest';
+  }
+
+  // Helper method untuk extract position dari data object
+  String? _extractPositionFromData(Map<String, dynamic> data) {
+    if (data['position'] != null) {
+      if (data['position'] is Map) {
+        // Position adalah object dengan field position_name
+        final positionObj = data['position'] as Map<String, dynamic>;
+        if (positionObj['position_name'] != null) {
+          return positionObj['position_name'] as String;
+        }
+      } else if (data['position'] is String) {
+        // Position adalah string langsung
+        final position = data['position'] as String;
+        if (position.isNotEmpty) return position;
+      }
+    }
+    return null;
+  }
+
+  // Helper method untuk mendapatkan posisi dari data global
+  String _getPositionFromGlobalData() {
+    // Gunakan posisi yang sudah di-load dari SharedPreferences
+    if (_globalUserPosition != null) {
+      if (_globalUserPosition is Map) {
+        final positionObj = _globalUserPosition as Map<String, dynamic>;
+        if (positionObj['position_name'] != null) {
+          return positionObj['position_name'] as String;
+        }
+      } else if (_globalUserPosition is String) {
+        final positionStr = _globalUserPosition as String;
+        if (positionStr.isNotEmpty) {
+          return positionStr;
+        }
+      }
+    }
+    // Jika ada user tapi tidak ada posisi, return default user position
+    return 'User';
   }
 
   // Method untuk mendapatkan inisial user yang konsisten
