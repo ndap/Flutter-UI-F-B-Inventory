@@ -119,7 +119,6 @@ class _SidebarState extends State<Sidebar>
 
     switch (currentRoute) {
       case '/dashboard':
-      case '/guest_dashboard':
         activeMenuItem = 'Dashboard';
         break;
       case '/direct_purchase':
@@ -245,7 +244,6 @@ class _SidebarState extends State<Sidebar>
           activeSubmenuItem = null;
           switch (route) {
             case '/dashboard':
-            case '/guest_dashboard':
               activeMenuItem = 'Dashboard';
               break;
             case '/account_settings':
@@ -1412,7 +1410,7 @@ class _SidebarState extends State<Sidebar>
 
     // Jika ada nama outlet, format sebagai "HAUS [outlet_name]"
     if (outletName.isNotEmpty) {
-      return 'HAUS $outletName';
+      return outletName;
     }
 
     // Fallback ke default
@@ -1590,7 +1588,6 @@ class _SidebarState extends State<Sidebar>
       }
     }
 
-    // Cek dari nested data jika ada
     if (_userData!['data'] != null && _userData!['data']['position'] != null) {
       if (_userData!['data']['position'] is Map) {
         final positionObj =

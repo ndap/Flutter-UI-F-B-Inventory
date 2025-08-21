@@ -16,7 +16,7 @@ class Routes {
   // Admin routes
   static const String adminSettings = '/admin_settings';
   static const String approveUser = '/approve_user';
-  static const String manageRole = '/manage_role';
+
   static const String managePosition = '/manage_position';
 
   // Other routes

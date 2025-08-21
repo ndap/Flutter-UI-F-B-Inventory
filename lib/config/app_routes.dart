@@ -17,7 +17,9 @@ import '../screen/dashboard/guest/index.dart';
 import '../screen/admin_settings/index.dart';
 import '../screen/admin_settings/approveUser/approve_user_page.dart';
 import '../screen/admin_settings/managePosition/manage_position_page.dart';
-import '../screen/admin_settings/manageRole/manage_role_page.dart';
+import '../screen/admin_settings/manageAreaOutlets/manage_area_outlets.dart';
+
+
 
 class AppRoutes {
   static const String splash = '/';
@@ -34,7 +36,8 @@ class AppRoutes {
   static const String adminSettings = '/admin_settings';
   static const String approveUser = '/approve_user';
   static const String managePosition = '/manage_position';
-  static const String manageRole = '/manage_role';
+  static const String manageAreaOutlets = '/manage_area_outlets';
+
   static const String inboundMtp = '/inbound_mtp';
   static const String materialCalculate = '/material_calculate';
   static const String inventoryReport = '/inventory_report';
@@ -56,7 +59,8 @@ class AppRoutes {
       adminSettings: (context) => const AdminSettingsPage(),
       approveUser: (context) => const ApproveUserPage(),
       managePosition: (context) => const ManagePositionPage(),
-      manageRole: (context) => const ManageRolePage(),
+      manageAreaOutlets: (context) => const ManageAreOutletsPage(),
+
       inboundMtp: (context) => const InboundMTP(),
       materialCalculate: (context) => const MaterialCalculatePage(),
       inventoryReport: (context) => const InventoryReportPage(),

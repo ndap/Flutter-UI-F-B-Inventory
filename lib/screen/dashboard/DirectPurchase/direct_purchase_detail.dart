@@ -122,19 +122,28 @@ class _DirectPurchaseDetailDialogState
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           title: const Text(
             'Konfirmasi Reject',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
           ),
-          content: const Text('Apakah Anda yakin ingin menolak (reject) Direct Purchase ini? Data akan berpindah ke tab Rejected.'),
+          content: const Text(
+            'Apakah Anda yakin ingin menolak (reject) Direct Purchase ini? Data akan berpindah ke tab Rejected.',
+          ),
           actions: [
             OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF6B7280),
                 side: const BorderSide(color: Color(0xFFE5E7EB)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: const Text('Batal'),
             ),
@@ -143,7 +152,9 @@ class _DirectPurchaseDetailDialogState
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: const Text('Reject'),
             ),
@@ -254,7 +265,8 @@ class _DirectPurchaseDetailDialogState
             child: TextFormField(
               controller: controller,
               decoration: InputDecoration(
-                hintText: 'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
+                hintText:
+                    'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -356,9 +368,7 @@ class _DirectPurchaseDetailDialogState
     final result = await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => EditDirectPurchaseDialog(
-        directPurchase: _detail!,
-      ),
+      builder: (context) => EditDirectPurchaseDialog(directPurchase: _detail!),
     );
     if (result == true) {
       // Refresh detail setelah edit
@@ -373,16 +383,23 @@ class _DirectPurchaseDetailDialogState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: const Text(
           'Hapus Permanen',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF111827),
+          ),
         ),
-        content: const Text('Data yang dihapus permanen tidak dapat dikembalikan. Lanjutkan?'),
+        content: const Text(
+          'Data yang dihapus permanen tidak dapat dikembalikan. Lanjutkan?',
+        ),
         actions: [
           OutlinedButton(
             onPressed: () => Navigator.pop(context, false),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF6B7280),
               side: const BorderSide(color: Color(0xFFE5E7EB)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: const Text('Batal'),
           ),
@@ -391,7 +408,9 @@ class _DirectPurchaseDetailDialogState
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             child: const Text('Hapus Permanen'),
           ),
@@ -457,92 +476,109 @@ class _DirectPurchaseDetailDialogState
               child: _loading
                   ? _buildLoadingState()
                   : _error != null
-                      ? _buildErrorState()
-                      : _detail == null
-                          ? _buildNotFoundState()
-                          : SingleChildScrollView(
-                              padding: EdgeInsets.all(isMobile ? 20 : 32),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // --- Tombol Edit untuk status draft ---
-                                  if (_detail!.status.toLowerCase() == 'draft')
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 16),
-                                      child: ElevatedButton.icon(
-                                        icon: const Icon(Icons.edit, size: 18),
-                                        label: const Text('Edit'),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.blue,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                        ),
-                                        onPressed: _isUpdatingStatus ? null : _showEditDialog,
-                                      ),
-                                    ),
-
-                                  // --- Tombol Revision untuk status pending ---
-                                  if (_detail!.status.toLowerCase() == 'pending')
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 16),
-                                      child: ElevatedButton.icon(
-                                        icon: const Icon(Icons.edit, size: 18),
-                                        label: const Text('Revision'),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.orange,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                        ),
-                                        onPressed: _isUpdatingStatus
-                                            ? null
-                                            : () => _handleRevision(),
-                                      ),
-                                    ),
-
-                                  // Purchase Info
-                                  _buildPurchaseInfo(isMobile),
-                                  const SizedBox(height: 24),
-
-                                  // Items Section
-                                  _buildItemsList(isMobile),
-
-                                  // User Info Section
-                                  if (_detail!.user != null) ...[
-                                    const SizedBox(height: 24),
-                                    _buildUserInfo(isMobile),
-                                  ],
-
-                                  // Tombol Hapus Permanen untuk status rejected
-                                  if (_detail!.status.toLowerCase() == 'rejected' &&
-                                      (_currentUserPosition == 'area manager' || _currentUserPosition == 'accounting'))
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 24),
-                                      child: SizedBox(
-                                        width: double.infinity,
-                                        child: ElevatedButton.icon(
-                                          icon: const Icon(Icons.delete_forever, size: 18),
-                                          label: const Text('Hapus Permanen'),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.red,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                          ),
-                                          onPressed: _isUpdatingStatus ? null : _handleForceDelete,
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                  ? _buildErrorState()
+                  : _detail == null
+                  ? _buildNotFoundState()
+                  : SingleChildScrollView(
+                      padding: EdgeInsets.all(isMobile ? 20 : 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // --- Tombol Edit untuk status draft ---
+                          if (_detail!.status.toLowerCase() == 'draft')
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: ElevatedButton.icon(
+                                icon: const Icon(Icons.edit, size: 18),
+                                label: const Text('Edit'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                onPressed: _isUpdatingStatus
+                                    ? null
+                                    : _showEditDialog,
                               ),
                             ),
+
+                          // --- Tombol Revision untuk status pending ---
+                          if (_detail!.status.toLowerCase() == 'pending')
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: ElevatedButton.icon(
+                                icon: const Icon(Icons.edit, size: 18),
+                                label: const Text('Revision'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.orange,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                onPressed: _isUpdatingStatus
+                                    ? null
+                                    : () => _handleRevision(),
+                              ),
+                            ),
+
+                          // Purchase Info
+                          _buildPurchaseInfo(isMobile),
+                          const SizedBox(height: 24),
+
+                          // Items Section
+                          _buildItemsList(isMobile),
+
+                          // User Info Section
+                          if (_detail!.user != null) ...[
+                            const SizedBox(height: 24),
+                            _buildUserInfo(isMobile),
+                          ],
+
+                          // Tombol Hapus Permanen untuk status rejected
+                          if (_detail!.status.toLowerCase() == 'rejected' &&
+                              (_currentUserPosition == 'area manager' ||
+                                  _currentUserPosition == 'accounting'))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 24),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  icon: const Icon(
+                                    Icons.delete_forever,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Hapus Permanen'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  onPressed: _isUpdatingStatus
+                                      ? null
+                                      : _handleForceDelete,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
             ),
             if (_detail != null) _buildActionButtons(context, isMobile),
           ],
@@ -590,9 +626,9 @@ class _DirectPurchaseDetailDialogState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _detail != null 
-                    ? 'DP-${DateTime.now().year}-${_detail!.id?.toString().padLeft(4, '0') ?? '0000'}'
-                    : 'DP-${DateTime.now().year}-${widget.purchaseId.toString().padLeft(4, '0')}',
+                  _detail != null
+                      ? 'DP-${DateTime.now().year}-${_detail!.id?.toString().padLeft(4, '0') ?? '0000'}'
+                      : 'DP-${DateTime.now().year}-${widget.purchaseId.toString().padLeft(4, '0')}',
                   style: TextStyle(
                     fontSize: isMobile ? 14 : 16,
                     color: Colors.white.withOpacity(0.9),
@@ -634,10 +670,7 @@ class _DirectPurchaseDetailDialogState
             SizedBox(height: 16),
             Text(
               'Memuat detail...',
-              style: TextStyle(
-                color: Color(0xFF6B7280),
-                fontSize: 14,
-              ),
+              style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
             ),
           ],
         ),
@@ -743,7 +776,9 @@ class _DirectPurchaseDetailDialogState
                 _buildInfoItem('Supplier', _detail!.supplier),
                 _buildInfoItem(
                   'Tanggal',
-                  DateFormat('dd MMMM yyyy').format(DateTime.parse(_detail!.purchaseDate)),
+                  DateFormat(
+                    'dd MMMM yyyy',
+                  ).format(DateTime.parse(_detail!.purchaseDate)),
                 ),
                 _buildInfoItem('Tipe', _detail!.expenseType),
                 _buildInfoItem('Status', '', isStatus: true),
@@ -775,7 +810,9 @@ class _DirectPurchaseDetailDialogState
                     Expanded(
                       child: _buildInfoItem(
                         'Tanggal',
-                        DateFormat('dd MMMM yyyy').format(DateTime.parse(_detail!.purchaseDate)),
+                        DateFormat(
+                          'dd MMMM yyyy',
+                        ).format(DateTime.parse(_detail!.purchaseDate)),
                       ),
                     ),
                   ],
@@ -810,7 +847,8 @@ class _DirectPurchaseDetailDialogState
                     ),
                   ],
                 ),
-                if (_detail!.remarks != null && _detail!.remarks!.isNotEmpty) ...[
+                if (_detail!.remarks != null &&
+                    _detail!.remarks!.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   _buildInfoItem('Remarks', _detail!.remarks!),
                 ],
@@ -885,9 +923,10 @@ class _DirectPurchaseDetailDialogState
         icon = Icons.help_outline;
     }
 
-    String displayText = status.toLowerCase() == 'approved' && 
-                        _detail!.approvedByUser != null && 
-                        _detail!.approvedByUser!['position'] != null
+    String displayText =
+        status.toLowerCase() == 'approved' &&
+            _detail!.approvedByUser != null &&
+            _detail!.approvedByUser!['position'] != null
         ? 'APPROVED by ${_detail!.approvedByUser!['position'].toString().replaceFirstMapped(RegExp(r'^\w'), (m) => m[0]!.toUpperCase())}'
         : status[0].toUpperCase() + status.substring(1);
 
@@ -1019,17 +1058,17 @@ class _DirectPurchaseDetailDialogState
             const SizedBox(height: 8),
             Text(
               item.description,
-              style: const TextStyle(
-                color: Color(0xFF64748B),
-                fontSize: 14,
-              ),
+              style: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
             ),
           ],
           const SizedBox(height: 12),
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF10B981).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -1045,7 +1084,10 @@ class _DirectPurchaseDetailDialogState
               ),
               const SizedBox(width: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF3B82F6).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -1080,7 +1122,9 @@ class _DirectPurchaseDetailDialogState
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFE91E63),
                   side: const BorderSide(color: Color(0xFFE91E63)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
@@ -1146,7 +1190,9 @@ class _DirectPurchaseDetailDialogState
   Widget _buildActionButtons(BuildContext context, bool isMobile) {
     final isPending = _detail?.status.toLowerCase() == 'pending';
     final canApprove = _canApprove();
-    final canReject = (_currentUserPosition == 'area manager' || _currentUserPosition == 'accounting');
+    final canReject =
+        (_currentUserPosition == 'area manager' ||
+        _currentUserPosition == 'accounting');
 
     return Container(
       padding: EdgeInsets.all(isMobile ? 20 : 32),
@@ -1178,7 +1224,7 @@ class _DirectPurchaseDetailDialogState
               ),
             ),
           ),
-          
+
           // Action buttons for pending status
           if (isPending && (canApprove || canReject)) ...[
             const SizedBox(width: 12),
@@ -1202,7 +1248,9 @@ class _DirectPurchaseDetailDialogState
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Text(
@@ -1232,7 +1280,9 @@ class _DirectPurchaseDetailDialogState
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Text(

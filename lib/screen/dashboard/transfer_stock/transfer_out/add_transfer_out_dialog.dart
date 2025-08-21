@@ -23,7 +23,7 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
   final TextEditingController _notesController = TextEditingController();
 
   // Item list for form
-  List<Map<String, dynamic>> _formItems = [];
+  final List<Map<String, dynamic>> _formItems = [];
 
   // File picker state
   final List<PlatformFile> _uploadedFiles = [];

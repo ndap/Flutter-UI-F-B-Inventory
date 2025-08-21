@@ -20,7 +20,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
   bool _loading = true;
   String? _error;
   String _currentUserPosition = '';
-  bool _isUpdatingStatus = false;
+  final bool _isUpdatingStatus = false;
 
   @override
   void initState() {
