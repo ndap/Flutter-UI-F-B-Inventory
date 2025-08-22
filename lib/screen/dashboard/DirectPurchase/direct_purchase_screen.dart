@@ -165,7 +165,13 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
           ),
-          Expanded(child: _buildDirectPurchaseContent(false, true)),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _loadDirectPurchases,
+              color: const Color(0xFFE91E63),
+              child: _buildDirectPurchaseContent(false, true),
+            ),
+          ),
         ],
       ),
     );
@@ -184,7 +190,13 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                 ),
-                Expanded(child: _buildDirectPurchaseContent(false, false)),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadDirectPurchases,
+                    color: const Color(0xFFE91E63),
+                    child: _buildDirectPurchaseContent(false, false),
+                  ),
+                ),
               ],
             ),
           ),
@@ -204,216 +216,220 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       return _buildErrorState();
     }
 
-    return NestedScrollView(
-      headerSliverBuilder: (context, innerBoxIsScrolled) {
-        return [
-          SliverToBoxAdapter(
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE91E63),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFE91E63).withOpacity(0.2),
-                    blurRadius: 15,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Title row dengan search button
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          "Direct Purchase",
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+    return RefreshIndicator(
+      onRefresh: _loadDirectPurchases,
+      color: const Color(0xFFE91E63),
+      child: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) {
+          return [
+            SliverToBoxAdapter(
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE91E63),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFE91E63).withOpacity(0.2),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    // Title row dengan search button
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "Direct Purchase",
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: IconButton(
+                            onPressed: () {
+                              showSearch(
+                                context: context,
+                                delegate: DirectPurchaseSearchDelegate(
+                                  _allPurchases,
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.search_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
-                        child: IconButton(
-                          onPressed: () {
-                            showSearch(
-                              context: context,
-                              delegate: DirectPurchaseSearchDelegate(
-                                _allPurchases,
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    // Tabs
+                    Container(
+                      margin: EdgeInsets.zero,
+                      padding: EdgeInsets.zero,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TabBar(
+                          isScrollable: true,
+                          controller: _tabController,
+                          labelColor: Colors.white,
+                          unselectedLabelColor: Colors.white70,
+                          indicatorColor: Colors.white,
+                          indicatorWeight: 3,
+                          indicatorPadding: EdgeInsets.zero,
+                          labelPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                          ), // tab lebih rapat
+                          labelStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          tabs: [
+                            Tab(
+                              child: Row(
+                                children: [
+                                  const Text('Draft'),
+                                  const SizedBox(width: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      _draftPurchases.length.toString(),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFFE91E63),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.search_rounded,
-                            color: Colors.white,
-                          ),
+                            ),
+                            Tab(
+                              child: Row(
+                                children: [
+                                  const Text('Pending'),
+                                  const SizedBox(width: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      _pendingPurchases.length.toString(),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFFE91E63),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Tab(
+                              child: Row(
+                                children: [
+                                  const Text('Approved'),
+                                  const SizedBox(width: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      _approvedPurchases.length.toString(),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFFE91E63),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Tab(
+                              child: Row(
+                                children: [
+                                  const Text('Rejected'),
+                                  const SizedBox(width: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      _rejectedPurchases.length.toString(),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFFE91E63),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // Tabs
-                  Container(
-                    margin: EdgeInsets.zero,
-                    padding: EdgeInsets.zero,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: TabBar(
-                        isScrollable: true,
-                        controller: _tabController,
-                        labelColor: Colors.white,
-                        unselectedLabelColor: Colors.white70,
-                        indicatorColor: Colors.white,
-                        indicatorWeight: 3,
-                        indicatorPadding: EdgeInsets.zero,
-                        labelPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                        ), // tab lebih rapat
-                        labelStyle: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        tabs: [
-                          Tab(
-                            child: Row(
-                              children: [
-                                const Text('Draft'),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    _draftPurchases.length.toString(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFFE91E63),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Tab(
-                            child: Row(
-                              children: [
-                                const Text('Pending'),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    _pendingPurchases.length.toString(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFFE91E63),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Tab(
-                            child: Row(
-                              children: [
-                                const Text('Approved'),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    _approvedPurchases.length.toString(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFFE91E63),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Tab(
-                            child: Row(
-                              children: [
-                                const Text('Rejected'),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    _rejectedPurchases.length.toString(),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFFE91E63),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ];
-      },
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _draftPurchases.isEmpty
-              ? _buildEmptyState('No draft purchases')
-              : _buildScrollablePurchasesList(_draftPurchases),
-          _pendingPurchases.isEmpty
-              ? _buildEmptyState('No pending purchases')
-              : _buildScrollablePurchasesList(_pendingPurchases),
-          _approvedPurchases.isEmpty
-              ? _buildEmptyState('No approved purchases')
-              : _buildScrollablePurchasesList(_approvedPurchases),
-          _rejectedPurchases.isEmpty
-              ? _buildEmptyState('No rejected purchases')
-              : _buildScrollablePurchasesList(_rejectedPurchases),
-        ],
+          ];
+        },
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _draftPurchases.isEmpty
+                ? _buildEmptyState('No draft purchases')
+                : _buildScrollablePurchasesList(_draftPurchases),
+            _pendingPurchases.isEmpty
+                ? _buildEmptyState('No pending purchases')
+                : _buildScrollablePurchasesList(_pendingPurchases),
+            _approvedPurchases.isEmpty
+                ? _buildEmptyState('No approved purchases')
+                : _buildScrollablePurchasesList(_approvedPurchases),
+            _rejectedPurchases.isEmpty
+                ? _buildEmptyState('No rejected purchases')
+                : _buildScrollablePurchasesList(_rejectedPurchases),
+          ],
+        ),
       ),
     );
   }
@@ -838,300 +854,308 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   }
 
   Widget _buildDirectPurchaseContent(bool isMobile, bool isTablet) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 12 : 24),
-      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Title
-          Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: Text(
-              "Direct Purchase",
-              style: TextStyle(
-                fontSize: isMobile ? 24 : 28,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF111827),
-              ),
+    return RefreshIndicator(
+      onRefresh: _loadDirectPurchases,
+      color: const Color(0xFFE91E63),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(isMobile ? 12 : 24),
+        margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-          ),
-
-          // Header with Search and Actions
-          Container(
-            padding: EdgeInsets.all(isMobile ? 12 : 24),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-              ),
-            ),
-            child: Column(
-              children: [
-                if (isMobile) ...[
-                  // Mobile: Stack vertically
-                  Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8F9FA),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: _searchController.text.isNotEmpty
-                            ? const Color(0xFFE91E63)
-                            : const Color(0xFFE5E7EB),
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: 'Search purchases...',
-                        hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                        prefixIcon: Icon(
-                          Icons.search,
-                          color: _searchController.text.isNotEmpty
-                              ? const Color(0xFFE91E63)
-                              : const Color(0xFF9CA3AF),
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(
-                                  Icons.clear,
-                                  color: Color(0xFF9CA3AF),
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _searchPurchases('');
-                                },
-                              )
-                            : null,
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 15,
-                        ),
-                      ),
-                      onChanged: _searchPurchases,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(child: _buildFilterButton()),
-                      const SizedBox(width: 16),
-                      Expanded(flex: 2, child: _buildAddButton(isMobile)),
-                    ],
-                  ),
-                ] else ...[
-                  // Desktop & Tablet: Single row
-                  Row(
-                    children: [
-                      // Search Field
-                      Expanded(
-                        child: Container(
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8F9FA),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _searchController.text.isNotEmpty
-                                  ? const Color(0xFFE91E63)
-                                  : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          child: TextField(
-                            controller: _searchController,
-                            decoration: InputDecoration(
-                              hintText:
-                                  'Search by ID, supplier, items, status...',
-                              hintStyle: const TextStyle(
-                                color: Color(0xFF9CA3AF),
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search,
-                                color: _searchController.text.isNotEmpty
-                                    ? const Color(0xFFE91E63)
-                                    : const Color(0xFF9CA3AF),
-                              ),
-                              suffixIcon: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(
-                                        Icons.clear,
-                                        color: Color(0xFF9CA3AF),
-                                      ),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        _searchPurchases('');
-                                      },
-                                    )
-                                  : null,
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 15,
-                              ),
-                            ),
-                            onChanged: _searchPurchases,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-
-                      // Add New Direct Purchase Button
-                      _buildAddButton(isMobile),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          // Search Results Indicator
-          if (_searchController.text.isNotEmpty)
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 12 : 24,
-                vertical: 12,
-              ),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF3F4F6),
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Title
+            Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Text(
+                "Direct Purchase",
+                style: TextStyle(
+                  fontSize: isMobile ? 24 : 28,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF111827),
                 ),
               ),
-              child: Row(
+            ),
+
+            // Header with Search and Actions
+            Container(
+              padding: EdgeInsets.all(isMobile ? 12 : 24),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+                ),
+              ),
+              child: Column(
                 children: [
-                  const Icon(Icons.search, size: 16, color: Color(0xFF6B7280)),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Search results for "${_searchController.text}"',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE91E63),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${_filteredPurchases.length} found',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
+                  if (isMobile) ...[
+                    // Mobile: Stack vertically
+                    Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8F9FA),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: _searchController.text.isNotEmpty
+                              ? const Color(0xFFE91E63)
+                              : const Color(0xFFE5E7EB),
+                        ),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: 'Search purchases...',
+                          hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: _searchController.text.isNotEmpty
+                                ? const Color(0xFFE91E63)
+                                : const Color(0xFF9CA3AF),
+                          ),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.clear,
+                                    color: Color(0xFF9CA3AF),
+                                  ),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _searchPurchases('');
+                                  },
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 15,
+                          ),
+                        ),
+                        onChanged: _searchPurchases,
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(child: _buildFilterButton()),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 2, child: _buildAddButton(isMobile)),
+                      ],
+                    ),
+                  ] else ...[
+                    // Desktop & Tablet: Single row
+                    Row(
+                      children: [
+                        // Search Field
+                        Expanded(
+                          child: Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8F9FA),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: _searchController.text.isNotEmpty
+                                    ? const Color(0xFFE91E63)
+                                    : const Color(0xFFE5E7EB),
+                              ),
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Search by ID, supplier, items, status...',
+                                hintStyle: const TextStyle(
+                                  color: Color(0xFF9CA3AF),
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.search,
+                                  color: _searchController.text.isNotEmpty
+                                      ? const Color(0xFFE91E63)
+                                      : const Color(0xFF9CA3AF),
+                                ),
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(
+                                          Icons.clear,
+                                          color: Color(0xFF9CA3AF),
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          _searchPurchases('');
+                                        },
+                                      )
+                                    : null,
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 15,
+                                ),
+                              ),
+                              onChanged: _searchPurchases,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+
+                        // Add New Direct Purchase Button
+                        _buildAddButton(isMobile),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            // Search Results Indicator
+            if (_searchController.text.isNotEmpty)
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 12 : 24,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3F4F6),
+                  border: Border(
+                    bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1),
                   ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      _searchPurchases('');
-                    },
-                    child: const Text(
-                      'Clear',
-                      style: TextStyle(
-                        color: Color(0xFFE91E63),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search,
+                      size: 16,
+                      color: Color(0xFF6B7280),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Search results for "${_searchController.text}"',
+                      style: const TextStyle(
                         fontSize: 14,
+                        color: Color(0xFF6B7280),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE91E63),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${_filteredPurchases.length} found',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        _searchPurchases('');
+                      },
+                      child: const Text(
+                        'Clear',
+                        style: TextStyle(
+                          color: Color(0xFFE91E63),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            // Tabs
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+                ),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                labelColor: const Color(0xFFE91E63),
+                unselectedLabelColor: const Color(0xFF6B7280),
+                indicatorColor: const Color(0xFFE91E63),
+                indicatorWeight: 3,
+                tabs: [
+                  Tab(text: 'Draft (${_draftPurchases.length})'),
+                  Tab(text: 'Pending (${_pendingPurchases.length})'),
+                  Tab(text: 'Approved (${_approvedPurchases.length})'),
+                  Tab(text: 'Rejected (${_rejectedPurchases.length})'),
                 ],
               ),
             ),
 
-          // Tabs
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-              ),
-            ),
-            child: TabBar(
-              controller: _tabController,
-              labelColor: const Color(0xFFE91E63),
-              unselectedLabelColor: const Color(0xFF6B7280),
-              indicatorColor: const Color(0xFFE91E63),
-              indicatorWeight: 3,
-              tabs: [
-                Tab(text: 'Draft (${_draftPurchases.length})'),
-                Tab(text: 'Pending (${_pendingPurchases.length})'),
-                Tab(text: 'Approved (${_approvedPurchases.length})'),
-                Tab(text: 'Rejected (${_rejectedPurchases.length})'),
-              ],
-            ),
-          ),
-
-          // Tab Content
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? _buildErrorState()
-                : Column(
-                    children: [
-                      Expanded(
-                        child: TabBarView(
-                          controller: _tabController,
-                          children: [
-                            // Draft Tab
-                            _draftPurchases.isEmpty
-                                ? _buildEmptyState('No draft purchases')
-                                : _buildRequestTable(
-                                    _draftPurchases,
-                                    isMobile,
-                                    isTablet,
-                                  ),
-                            // Pending Tab
-                            _pendingPurchases.isEmpty
-                                ? _buildEmptyState('No pending purchases')
-                                : _buildRequestTable(
-                                    _pendingPurchases,
-                                    isMobile,
-                                    isTablet,
-                                  ),
-                            // Approved Tab
-                            _approvedPurchases.isEmpty
-                                ? _buildEmptyState('No approved purchases')
-                                : _buildRequestTable(
-                                    _approvedPurchases,
-                                    isMobile,
-                                    isTablet,
-                                  ),
-                            // Rejected Tab
-                            _rejectedPurchases.isEmpty
-                                ? _buildEmptyState('No rejected purchases')
-                                : _buildRequestTable(
-                                    _rejectedPurchases,
-                                    isMobile,
-                                    isTablet,
-                                  ),
-                          ],
+            // Tab Content
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? _buildErrorState()
+                  : Column(
+                      children: [
+                        Expanded(
+                          child: TabBarView(
+                            controller: _tabController,
+                            children: [
+                              // Draft Tab
+                              _draftPurchases.isEmpty
+                                  ? _buildEmptyState('No draft purchases')
+                                  : _buildRequestTable(
+                                      _draftPurchases,
+                                      isMobile,
+                                      isTablet,
+                                    ),
+                              // Pending Tab
+                              _pendingPurchases.isEmpty
+                                  ? _buildEmptyState('No pending purchases')
+                                  : _buildRequestTable(
+                                      _pendingPurchases,
+                                      isMobile,
+                                      isTablet,
+                                    ),
+                              // Approved Tab
+                              _approvedPurchases.isEmpty
+                                  ? _buildEmptyState('No approved purchases')
+                                  : _buildRequestTable(
+                                      _approvedPurchases,
+                                      isMobile,
+                                      isTablet,
+                                    ),
+                              // Rejected Tab
+                              _rejectedPurchases.isEmpty
+                                  ? _buildEmptyState('No rejected purchases')
+                                  : _buildRequestTable(
+                                      _rejectedPurchases,
+                                      isMobile,
+                                      isTablet,
+                                    ),
+                            ],
+                          ),
                         ),
-                      ),
-                      // ...pagination jika perlu...
-                    ],
-                  ),
-          ),
-        ],
+                        // ...pagination jika perlu...
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

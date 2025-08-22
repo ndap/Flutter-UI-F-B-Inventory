@@ -69,7 +69,7 @@ class _LoginPageState extends State<LoginPage> {
                 Navigator.of(context).pop(); // Close dialog
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (_) => const DashboardPage()),
+                  MaterialPageRoute(builder: (_) => const DashboardPageRefactored()),
                 );
               },
             );
