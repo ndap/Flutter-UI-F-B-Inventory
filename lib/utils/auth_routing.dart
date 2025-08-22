@@ -28,7 +28,7 @@ class AuthRouting {
       if (!context.mounted) return;
 
       final targetPage = isActive
-          ? const DashboardPage()
+          ? const DashboardPageRefactored()
           : const GuestDashboardPage();
 
       Navigator.pushReplacement(
@@ -39,7 +39,7 @@ class AuthRouting {
       if (context.mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const DashboardPage()),
+          MaterialPageRoute(builder: (_) => const DashboardPageRefactored()),
         );
       }
     }
@@ -58,9 +58,9 @@ class AuthRouting {
       final user = await authService.getCurrentUser();
       final isActive = _isUserActiveFromData(user?['isActive']);
 
-      return isActive ? const DashboardPage() : const GuestDashboardPage();
+      return isActive ? const DashboardPageRefactored() : const GuestDashboardPage();
     } catch (e) {
-      return const DashboardPage();
+      return const DashboardPageRefactored();
     }
   }
 

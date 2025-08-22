@@ -241,7 +241,7 @@ class DirectPurchaseUtils {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: const Text(
-                  '1', 
+                  '1',
                   style: TextStyle(fontSize: 14, color: Color(0xFF374151)),
                 ),
               ),
