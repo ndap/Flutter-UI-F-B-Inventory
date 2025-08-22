@@ -5,11 +5,7 @@ class PositionDialog extends StatefulWidget {
   final Map<String, dynamic>? position;
   final VoidCallback onSuccess;
 
-  const PositionDialog({
-    super.key,
-    this.position,
-    required this.onSuccess,
-  });
+  const PositionDialog({super.key, this.position, required this.onSuccess});
 
   @override
   State<PositionDialog> createState() => _PositionDialogState();
@@ -18,7 +14,18 @@ class PositionDialog extends StatefulWidget {
 class _PositionDialogState extends State<PositionDialog> {
   late TextEditingController _nameController;
   late bool _isActive;
+  late String _selectedRole;
   bool _isLoading = false;
+
+  // List role yang tersedia
+  final List<String> _availableRoles = [
+    'Admin',
+    'Manager',
+    'Supervisor',
+    'Staff',
+    'Operator',
+    'Viewer',
+  ];
 
   @override
   void initState() {
@@ -28,6 +35,7 @@ class _PositionDialogState extends State<PositionDialog> {
       text: isEdit ? widget.position!['name'] : '',
     );
     _isActive = isEdit ? widget.position!['isActive'] == true : true;
+    _selectedRole = isEdit ? (widget.position!['role'] ?? 'Staff') : 'Staff';
   }
 
   @override
@@ -41,9 +49,7 @@ class _PositionDialogState extends State<PositionDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 8,
       child: Container(
         width: 400,
@@ -96,13 +102,8 @@ class _PositionDialogState extends State<PositionDialog> {
                 ),
               ),
               Text(
-                isEdit
-                    ? 'Update position details'
-                    : 'Create a new position',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[600],
-                ),
+                isEdit ? 'Update position details' : 'Create a new position',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
               ),
             ],
           ),
@@ -126,6 +127,8 @@ class _PositionDialogState extends State<PositionDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildNameField(),
+        const SizedBox(height: 20),
+        _buildRoleField(),
         const SizedBox(height: 20),
         _buildStatusField(),
       ],
@@ -160,10 +163,7 @@ class _PositionDialogState extends State<PositionDialog> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: Color(0xFFE91E63),
-                width: 2,
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
             ),
             filled: true,
             fillColor: Colors.grey[50],
@@ -171,6 +171,63 @@ class _PositionDialogState extends State<PositionDialog> {
               horizontal: 16,
               vertical: 12,
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoleField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Role',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: DropdownButtonFormField<String>(
+            value: _selectedRole,
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+            ),
+            items: _availableRoles.map((String role) {
+              return DropdownMenuItem<String>(
+                value: role,
+                child: Text(
+                  role,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF374151),
+                  ),
+                ),
+              );
+            }).toList(),
+            onChanged: (String? newValue) {
+              setState(() {
+                _selectedRole = newValue!;
+              });
+            },
+            icon: const Icon(
+              Icons.keyboard_arrow_down,
+              color: Color(0xFF6B7280),
+            ),
+            dropdownColor: Colors.white,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
           ),
         ),
       ],
@@ -209,9 +266,7 @@ class _PositionDialogState extends State<PositionDialog> {
                 ),
                 child: Icon(
                   _isActive ? Icons.check_circle : Icons.cancel,
-                  color: _isActive
-                      ? const Color(0xFF10B981)
-                      : Colors.grey[600],
+                  color: _isActive ? const Color(0xFF10B981) : Colors.grey[600],
                   size: 16,
                 ),
               ),
@@ -234,10 +289,7 @@ class _PositionDialogState extends State<PositionDialog> {
                       _isActive
                           ? 'Position is available for use'
                           : 'Position is disabled',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[500],
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                     ),
                   ],
                 ),
@@ -312,9 +364,7 @@ class _PositionDialogState extends State<PositionDialog> {
                       const SizedBox(width: 8),
                       Text(
                         isEdit ? 'Update Position' : 'Add Position',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -347,11 +397,12 @@ class _PositionDialogState extends State<PositionDialog> {
           positionId: widget.position!['id'].toString(),
           positionName: _nameController.text.trim(),
           isActive: _isActive,
+          role: _selectedRole,
         );
       } else {
         result = await PositionService.createPosition(
           positionName: _nameController.text.trim(),
-          roles: [],
+          roles: [_selectedRole],
         );
       }
 
@@ -359,12 +410,13 @@ class _PositionDialogState extends State<PositionDialog> {
         if (mounted) {
           Navigator.of(context).pop();
           widget.onSuccess();
-          
+
           if (!isEdit) {
             _showSuccessDialog(
               context,
               title: 'Position Created Successfully!',
-              message: 'Position "${_nameController.text.trim()}" has been created and is now available.',
+              message:
+                  'Position "${_nameController.text.trim()}" has been created and is now available.',
               icon: Icons.check_circle,
             );
           } else {
