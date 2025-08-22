@@ -29,7 +29,9 @@ class PositionService {
         headers['Authorization'] = 'Bearer $token';
       }
 
-      print('Making request to: ${Api.baseUrl}/positions (requireAuth: $requireAuth)');
+      print(
+        'Making request to: ${Api.baseUrl}/positions (requireAuth: $requireAuth)',
+      );
 
       final response = await http.get(
         Uri.parse('${Api.baseUrl}/positions'),
@@ -42,10 +44,7 @@ class PositionService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        return {
-          'success': true, 
-          'data': responseData['data'] ?? responseData
-        };
+        return {'success': true, 'data': responseData['data'] ?? responseData};
       } else {
         return {
           'success': false,
@@ -79,10 +78,7 @@ class PositionService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'data': responseData['data'] ?? responseData,
-        };
+        return {'success': true, 'data': responseData['data'] ?? responseData};
       } else {
         return {
           'success': false,
@@ -90,10 +86,7 @@ class PositionService {
         };
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: $e',
-      };
+      return {'success': false, 'message': 'Network error: $e'};
     }
   }
 
@@ -167,10 +160,7 @@ class PositionService {
       }
     } catch (e) {
       print('Error in createPosition: $e');
-      return {
-        'success': false,
-        'message': 'Network error: $e',
-      };
+      return {'success': false, 'message': 'Network error: $e'};
     }
   }
 
@@ -179,6 +169,7 @@ class PositionService {
     required String positionId,
     String? positionName,
     bool? isActive,
+    String? role,
   }) async {
     try {
       final token = await _getAuthToken();
@@ -189,6 +180,7 @@ class PositionService {
       final requestData = <String, dynamic>{};
       if (positionName != null) requestData['position_name'] = positionName;
       if (isActive != null) requestData['isActive'] = isActive;
+      if (role != null) requestData['role'] = role;
 
       print('Updating position $positionId with data: $requestData');
 
@@ -222,10 +214,7 @@ class PositionService {
       }
     } catch (e) {
       print('Error in updatePosition: $e');
-      return {
-        'success': false,
-        'message': 'Network error: $e',
-      };
+      return {'success': false, 'message': 'Network error: $e'};
     }
   }
 
@@ -259,7 +248,8 @@ class PositionService {
         return {
           'success': true,
           'data': responseData['data'] ?? responseData,
-          'message': responseData['message'] ?? 'Position deactivated successfully',
+          'message':
+              responseData['message'] ?? 'Position deactivated successfully',
         };
       } else {
         return {
@@ -270,10 +260,7 @@ class PositionService {
       }
     } catch (e) {
       print('Error in deactivatePosition: $e');
-      return {
-        'success': false,
-        'message': 'Network error: $e',
-      };
+      return {'success': false, 'message': 'Network error: $e'};
     }
   }
 
@@ -284,10 +271,7 @@ class PositionService {
   }) async {
     if (isActive) {
       // For activation, use update method
-      return updatePosition(
-        positionId: positionId,
-        isActive: true,
-      );
+      return updatePosition(positionId: positionId, isActive: true);
     } else {
       // For deactivation, use deactivate method
       return deactivatePosition(positionId: positionId);
@@ -314,10 +298,7 @@ class PositionService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'data': responseData['data'] ?? responseData,
-        };
+        return {'success': true, 'data': responseData['data'] ?? responseData};
       } else {
         return {
           'success': false,
@@ -325,10 +306,7 @@ class PositionService {
         };
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: $e',
-      };
+      return {'success': false, 'message': 'Network error: $e'};
     }
   }
 }

@@ -59,7 +59,7 @@ class AppRoutes {
       adminSettings: (context) => const AdminSettingsPage(),
       approveUser: (context) => const ApproveUserPage(),
       managePosition: (context) => const ManagePositionPage(),
-      manageAreaOutlets: (context) => const ManageAreOutletsPage(),
+      manageAreaOutlets: (context) => const ManageAreaOutletsPage(),
 
       inboundMtp: (context) => const InboundMTP(),
       materialCalculate: (context) => const MaterialCalculatePage(),
