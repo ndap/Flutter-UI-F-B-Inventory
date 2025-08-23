@@ -4,13 +4,11 @@ import 'position_status_chip.dart';
 class MobilePositionCard extends StatelessWidget {
   final Map<String, dynamic> position;
   final VoidCallback onEdit;
-  final VoidCallback onToggleStatus;
 
   const MobilePositionCard({
     super.key,
     required this.position,
     required this.onEdit,
-    required this.onToggleStatus,
   });
 
   @override
@@ -64,9 +62,7 @@ class MobilePositionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                PositionStatusChip(
-                  status: position['isActive'] == true ? 'active' : 'inactive',
-                ),
+                PositionStatusChip(isActive: position['isActive'] == 1 ? 1 : 0),
               ],
             ),
             const SizedBox(height: 12),
@@ -93,23 +89,6 @@ class MobilePositionCard extends StatelessWidget {
                   label: const Text('Edit'),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF3B82F6),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: onToggleStatus,
-                  icon: Icon(
-                    position['isActive'] == true
-                        ? Icons.toggle_on
-                        : Icons.toggle_off,
-                    size: 16,
-                  ),
-                  label: Text(
-                    position['isActive'] == true ? 'Deactivate' : 'Activate',
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: position['isActive'] == true
-                        ? const Color(0xFFEF4444)
-                        : const Color(0xFF10B981),
                   ),
                 ),
               ],

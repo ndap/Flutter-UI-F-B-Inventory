@@ -6,6 +6,7 @@ import '../../../widgets/top_nav_bar.dart';
 import '../../../widgets/mobile_drawer.dart';
 import '../../../services/position_service.dart';
 import '../../../services/user_service.dart';
+import '../../../models/position.dart';
 import 'widgets/position_search_bar.dart';
 import 'widgets/position_stats_cards.dart';
 import 'widgets/position_tab_bar.dart';
@@ -13,6 +14,7 @@ import 'widgets/mobile_position_card.dart';
 import 'widgets/desktop_position_table.dart';
 import 'widgets/position_dialog.dart';
 import 'widgets/position_status_chip.dart';
+import 'widgets/position_detail_dialog.dart';
 
 class ManagePositionPage extends StatefulWidget {
   const ManagePositionPage({super.key});
@@ -27,9 +29,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   late TabController _tabController;
-  List<Map<String, dynamic>> _activePositions = [];
-  List<Map<String, dynamic>> _inactivePositions = [];
-  List<Map<String, dynamic>> _allPositions = [];
+  List<Position> _activePositions = [];
+  List<Position> _inactivePositions = [];
+  List<Position> _allPositions = [];
   bool _isLoading = true;
   String? _errorMessage;
   Map<String, dynamic>? _userData;
@@ -96,28 +98,23 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     });
 
     try {
-      final result = await PositionService.getAllPositions();
+      final result = await PositionService.getAllPositions(
+        search: _searchQuery.isNotEmpty ? _searchQuery : null,
+        perPage: 100, // Load more positions
+      );
 
       if (result['success']) {
-        final List<dynamic> positionsData = result['data'];
-        _allPositions = positionsData
-            .map(
-              (position) => {
-                'id': position['position_id'],
-                'name': position['position_name'],
-                'isActive': position['isActive'] ?? false,
-                'createdBy': position['created_by_user'] ?? 'System',
-                'createdAt': position['created_at'] ?? '',
-              },
-            )
-            .toList();
+        final List<Position> positionsData = result['data'];
+        _allPositions = positionsData;
 
         _initializePositions();
       } else {
         _errorMessage = result['message'] ?? 'Failed to load positions';
+        print('API Error: ${result['message']}');
       }
     } catch (e) {
       _errorMessage = 'Error loading positions: ${e.toString()}';
+      print('Error in _loadPositions: $e');
     } finally {
       setState(() {
         _isLoading = false;
@@ -125,25 +122,37 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     }
   }
 
+  // Search positions with debounce
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchQuery = value;
+    });
+
+    // Debounce search to avoid too many API calls
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (_searchQuery == value) {
+        _loadPositions();
+      }
+    });
+  }
+
   void _initializePositions() {
     _activePositions = _allPositions
-        .where((position) => position['isActive'] == true)
+        .where((position) => position.isActive == 1)
         .toList();
     _inactivePositions = _allPositions
-        .where((position) => position['isActive'] == false)
+        .where((position) => position.isActive == 0)
         .toList();
   }
 
-  List<Map<String, dynamic>> _getFilteredPositions(
-    List<Map<String, dynamic>> positions,
-  ) {
+  List<Position> _getFilteredPositions(List<Position> positions) {
     if (_searchQuery.isEmpty) return positions;
 
     return positions.where((position) {
-      return position['name'].toString().toLowerCase().contains(
+      return position.positionName.toLowerCase().contains(
             _searchQuery.toLowerCase(),
           ) ||
-          position['createdBy'].toString().toLowerCase().contains(
+          (position.createdByUser ?? '').toLowerCase().contains(
             _searchQuery.toLowerCase(),
           );
     }).toList();
@@ -171,14 +180,69 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: _loadPositions,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ElevatedButton(
+                onPressed: _loadPositions,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE91E63),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                ),
+                child: const Text('Retry'),
+              ),
+              const SizedBox(width: 16),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _errorMessage = null;
+                    _isLoading = true;
+                  });
+                  _loadPositions();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.grey[600],
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                ),
+                child: const Text('Refresh'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingWidget() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Loading Positions...',
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey[600],
+              fontWeight: FontWeight.w500,
             ),
-            child: const Text('Retry'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Please wait while we fetch the latest data',
+            style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -290,9 +354,8 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               ElevatedButton.icon(
                 onPressed: () => showDialog(
                   context: context,
-                  builder: (context) => PositionDialog(
-                    onSuccess: _loadPositions,
-                  ),
+                  builder: (context) =>
+                      PositionDialog(onSuccess: _loadPositions),
                 ),
                 icon: const Icon(Icons.add, size: 20),
                 label: Text(isMobile ? 'Add' : 'Add Position'),
@@ -318,11 +381,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
           // Search Bar
           PositionSearchBar(
             controller: _searchController,
-            onChanged: (value) {
-              setState(() {
-                _searchQuery = value;
-              });
-            },
+            onChanged: _onSearchChanged,
             isMobile: isMobile,
           ),
           const SizedBox(height: 24),
@@ -347,7 +406,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
           // Positions Table/List
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? _buildLoadingWidget()
                 : _errorMessage != null
                 ? _buildErrorWidget()
                 : RefreshIndicator(
@@ -373,16 +432,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     );
   }
 
-
-
-
-
-
-
-  Widget _buildPositionsWidget(
-    bool isMobile,
-    List<Map<String, dynamic>> positions,
-  ) {
+  Widget _buildPositionsWidget(bool isMobile, List<Position> positions) {
     final filteredPositions = _getFilteredPositions(positions);
 
     if (filteredPositions.isEmpty) {
@@ -401,46 +451,99 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         itemBuilder: (context, index) {
           final position = filteredPositions[index];
           return MobilePositionCard(
-            position: position,
+            position: _convertPositionToMap(position),
             onEdit: () => showDialog(
               context: context,
               builder: (context) => PositionDialog(
-                position: position,
+                position: _convertPositionToMap(position),
                 onSuccess: _loadPositions,
               ),
             ),
-            onToggleStatus: () => _togglePositionStatus(position),
           );
         },
       );
     } else {
       return DesktopPositionTable(
-        positions: filteredPositions,
+        positions: filteredPositions.map(_convertPositionToMap).toList(),
         onEdit: (position) => showDialog(
           context: context,
-          builder: (context) => PositionDialog(
-            position: position,
-            onSuccess: _loadPositions,
-          ),
+          builder: (context) =>
+              PositionDialog(position: position, onSuccess: _loadPositions),
         ),
-        onToggleStatus: (position) => _togglePositionStatus(position),
+        onToggleStatus: (position) =>
+            _togglePositionStatus(_convertMapToPosition(position)),
+        onDetail: (position) => showDialog(
+          context: context,
+          builder: (context) => PositionDetailDialog(position: position),
+        ),
       );
     }
   }
 
+  // Helper method to convert Position to Map for backward compatibility
+  Map<String, dynamic> _convertPositionToMap(Position position) {
+    // Extract role information from position_role_trans if available
+    String? roleId;
+    List<Map<String, dynamic>>? roleTransList;
 
+    if (position.positionRoleTrans != null &&
+        position.positionRoleTrans!.isNotEmpty) {
+      final firstRoleTrans = position.positionRoleTrans!.first;
+      if (firstRoleTrans.role != null) {
+        roleId = firstRoleTrans.role!.roleId;
+        print('DEBUG: Found role ID from position_role_trans: $roleId');
+      }
 
+      // Convert position_role_trans to proper format
+      roleTransList = position.positionRoleTrans!
+          .map(
+            (trans) => {
+              'role_id': trans.roleId,
+              'is_allowed': trans.isAllowed,
+              'role': trans.role?.toJson(),
+            },
+          )
+          .toList();
+    }
 
+    final convertedMap = {
+      'id': position.positionId,
+      'position_id': position.positionId, // Add both for compatibility
+      'name': position.positionName,
+      'position_name': position.positionName, // Add both for compatibility
+      'isActive': position.isActive,
+      'is_active': position.isActive, // Add both for compatibility
+      'roleId': roleId, // Add role ID for dialog
+      'role_id': roleId, // Add both for compatibility
+      'position_role_trans': roleTransList,
+      'createdBy': position.createdByUser ?? 'System',
+      'createdAt': position.createdAt?.toIso8601String() ?? '',
+    };
 
+    print('DEBUG: Converted position to map: $convertedMap');
+    return convertedMap;
+  }
 
+  // Helper method to convert Map to Position
+  Position _convertMapToPosition(Map<String, dynamic> map) {
+    return Position(
+      positionId: map['id']?.toString() ?? '',
+      positionName: map['name']?.toString() ?? '',
+      isActive: map['isActive'] == 1 ? 1 : 0,
+      createdByUser: map['createdBy']?.toString(),
+      createdAt: map['createdAt'] != null
+          ? DateTime.tryParse(map['createdAt'])
+          : null,
+    );
+  }
 
-  Future<void> _togglePositionStatus(Map<String, dynamic> position) async {
+  Future<void> _togglePositionStatus(Position position) async {
     try {
-      final currentStatus = position['isActive'] == true;
-      final newStatus = !currentStatus;
+      final currentStatus = position.isActive == 1;
+      final newStatus = currentStatus ? 0 : 1;
 
       final result = await PositionService.togglePositionStatus(
-        positionId: position['id'].toString(),
+        positionId: position.positionId,
         isActive: newStatus,
       );
 
@@ -452,7 +555,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Position ${newStatus ? "activated" : "deactivated"} successfully',
+                'Position ${newStatus == 1 ? "activated" : "deactivated"} successfully',
               ),
               backgroundColor: const Color(0xFF10B981),
             ),
