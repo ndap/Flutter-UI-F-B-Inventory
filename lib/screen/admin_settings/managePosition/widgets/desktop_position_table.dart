@@ -24,7 +24,7 @@ class DesktopPositionTable extends StatelessWidget {
         children: [
           // Table Header
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             decoration: const BoxDecoration(
               color: Color(0xFFF9FAFB),
               borderRadius: BorderRadius.only(
@@ -32,46 +32,66 @@ class DesktopPositionTable extends StatelessWidget {
                 topRight: Radius.circular(8),
               ),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Expanded(
                   flex: 2,
                   child: Text(
                     'Position ID',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.left,
                   ),
                 ),
                 Expanded(
                   flex: 4,
                   child: Text(
                     'Position Name',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.left,
                   ),
                 ),
                 Expanded(
                   flex: 2,
                   child: Text(
                     'Status',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ),
                 Expanded(
                   flex: 3,
                   child: Text(
                     'Created By',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.left,
                   ),
                 ),
                 Expanded(
                   flex: 2,
                   child: Text(
                     'Actions',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ],
@@ -113,20 +133,28 @@ class DesktopPositionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // Position ID
           Expanded(
             flex: 2,
             child: Text(
               position['id'].toString(),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF374151),
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.left,
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          // Position Name
           Expanded(
             flex: 4,
             child: Text(
@@ -136,42 +164,70 @@ class DesktopPositionRow extends StatelessWidget {
                 fontWeight: FontWeight.w500,
                 color: Color(0xFF111827),
               ),
+              textAlign: TextAlign.left,
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          // Status
           Expanded(
             flex: 2,
-            child: PositionStatusChip(
-              status: position['isActive'] == true ? 'active' : 'inactive',
+            child: Center(
+              child: PositionStatusChip(
+                status: position['isActive'] == true ? 'active' : 'inactive',
+                fontSize: 11,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+              ),
             ),
           ),
+          // Created By
           Expanded(
             flex: 3,
             child: Text(
               position['createdBy'],
-              style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF374151),
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.left,
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          // Actions
           Expanded(
             flex: 2,
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                   child: IconButton(
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit, size: 16),
                     color: const Color(0xFF3B82F6),
                     tooltip: 'Edit',
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.all(8),
                     constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
+                      minWidth: 36,
+                      minHeight: 36,
                     ),
                   ),
                 ),
-                Flexible(
+                const SizedBox(width: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: position['isActive'] == true
+                        ? Colors.red.withOpacity(0.1)
+                        : Colors.green.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                   child: IconButton(
                     onPressed: onToggleStatus,
                     icon: Icon(
@@ -186,10 +242,10 @@ class DesktopPositionRow extends StatelessWidget {
                     tooltip: position['isActive'] == true
                         ? 'Deactivate'
                         : 'Activate',
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.all(8),
                     constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
+                      minWidth: 36,
+                      minHeight: 36,
                     ),
                   ),
                 ),

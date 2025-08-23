@@ -9,49 +9,45 @@ import 'widgets/mobile_outlet_location_card.dart';
 import 'widgets/desktop_outlet_location_table.dart';
 import 'widgets/outlet_location_dialog.dart';
 
-class OutletLocationsPage extends StatefulWidget {
+class StoreLocationsPage extends StatefulWidget {
   final Map<String, dynamic> areaOutlet;
 
-  const OutletLocationsPage({super.key, required this.areaOutlet});
+  const StoreLocationsPage({super.key, required this.areaOutlet});
 
   @override
-  State<OutletLocationsPage> createState() => _OutletLocationsPageState();
+  State<StoreLocationsPage> createState() => _StoreLocationsPageState();
 }
 
-class _OutletLocationsPageState extends State<OutletLocationsPage> {
+class _StoreLocationsPageState extends State<StoreLocationsPage> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  List<Map<String, dynamic>> _outletLocations = [];
-  List<Map<String, dynamic>> _allOutletLocations = [];
+  List<Map<String, dynamic>> _storeLocations = [];
+  List<Map<String, dynamic>> _allStoreLocations = [];
   bool _isLoading = true;
   String? _errorMessage;
   Map<String, dynamic>? _userData;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Data dummy untuk outlet locations berdasarkan area
-  late final List<Map<String, dynamic>> _dummyOutletLocations;
+  // Data dummy untuk store locations berdasarkan area
+  late final List<Map<String, dynamic>> _dummyStoreLocations;
 
   @override
   void initState() {
     super.initState();
     _initializeDummyData();
-    _checkAuthAndLoadOutletLocations();
+    _checkAuthAndLoadStoreLocations();
   }
 
   void _initializeDummyData() {
     // Data dummy berdasarkan area outlet yang dipilih
     switch (widget.areaOutlet['code']) {
       case 'JKT-CENT':
-        _dummyOutletLocations = [
+        _dummyStoreLocations = [
           {
             'id': '1',
             'name': 'Menteng Plaza',
             'address': 'Jl. Menteng Raya No. 25, Menteng, Jakarta Pusat',
-            'phone': '+62-21-1234-5678',
-            'email': 'menteng@outlet.com',
-            'manager': 'Budi Santoso',
             'status': 'active',
-            'opening_hours': '08:00 - 22:00',
             'created_at': '2024-01-15',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -60,11 +56,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '2',
             'name': 'Tanah Abang Center',
             'address': 'Jl. Tanah Abang I No. 15, Tanah Abang, Jakarta Pusat',
-            'phone': '+62-21-1234-5679',
-            'email': 'tanahabang@outlet.com',
-            'manager': 'Siti Nurhaliza',
             'status': 'active',
-            'opening_hours': '09:00 - 21:00',
             'created_at': '2024-01-16',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -73,11 +65,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '3',
             'name': 'Gambir Station Mall',
             'address': 'Jl. Stasiun Gambir No. 8, Gambir, Jakarta Pusat',
-            'phone': '+62-21-1234-5680',
-            'email': 'gambir@outlet.com',
-            'manager': 'Ahmad Rizki',
             'status': 'active',
-            'opening_hours': '07:00 - 23:00',
             'created_at': '2024-01-17',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -86,11 +74,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '4',
             'name': 'Senen Market',
             'address': 'Jl. Senen Raya No. 45, Senen, Jakarta Pusat',
-            'phone': '+62-21-1234-5681',
-            'email': 'senen@outlet.com',
-            'manager': 'Rina Marlina',
             'status': 'active',
-            'opening_hours': '08:30 - 21:30',
             'created_at': '2024-01-18',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -99,11 +83,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '5',
             'name': 'Cikini Plaza',
             'address': 'Jl. Cikini Raya No. 12, Cikini, Jakarta Pusat',
-            'phone': '+62-21-1234-5682',
-            'email': 'cikini@outlet.com',
-            'manager': 'Dewi Sartika',
             'status': 'active',
-            'opening_hours': '09:00 - 22:00',
             'created_at': '2024-01-19',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -112,11 +92,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '6',
             'name': 'Kemayoran Center',
             'address': 'Jl. Kemayoran Gempol No. 30, Kemayoran, Jakarta Pusat',
-            'phone': '+62-21-1234-5683',
-            'email': 'kemayoran@outlet.com',
-            'manager': 'Rudi Hartono',
             'status': 'active',
-            'opening_hours': '08:00 - 21:00',
             'created_at': '2024-01-20',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -125,11 +101,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '7',
             'name': 'Pasar Baru Mall',
             'address': 'Jl. Pasar Baru No. 22, Pasar Baru, Jakarta Pusat',
-            'phone': '+62-21-1234-5684',
-            'email': 'pasar baru@outlet.com',
-            'manager': 'Wayan Suteja',
             'status': 'active',
-            'opening_hours': '09:30 - 21:30',
             'created_at': '2024-01-21',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -138,11 +110,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '8',
             'name': 'Mangga Dua Square',
             'address': 'Jl. Mangga Dua Raya No. 18, Mangga Dua, Jakarta Utara',
-            'phone': '+62-21-1234-5685',
-            'email': 'mangga dua@outlet.com',
-            'manager': 'Budi Santoso',
             'status': 'active',
-            'opening_hours': '08:00 - 22:00',
             'created_at': '2024-01-22',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -151,11 +119,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '9',
             'name': 'Kota Tua Heritage',
             'address': 'Jl. Taman Fatahillah No. 5, Kota Tua, Jakarta Barat',
-            'phone': '+62-21-1234-5686',
-            'email': 'kotatua@outlet.com',
-            'manager': 'Siti Nurhaliza',
             'status': 'active',
-            'opening_hours': '10:00 - 20:00',
             'created_at': '2024-01-23',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -164,11 +128,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '10',
             'name': 'Monas Park Mall',
             'address': 'Jl. Medan Merdeka No. 12, Gambir, Jakarta Pusat',
-            'phone': '+62-21-1234-5687',
-            'email': 'monas@outlet.com',
-            'manager': 'Ahmad Rizki',
             'status': 'active',
-            'opening_hours': '08:00 - 23:00',
             'created_at': '2024-01-24',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -177,11 +137,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '11',
             'name': 'Thamrin Business Center',
             'address': 'Jl. M.H. Thamrin No. 28, Thamrin, Jakarta Pusat',
-            'phone': '+62-21-1234-5688',
-            'email': 'thamrin@outlet.com',
-            'manager': 'Rina Marlina',
             'status': 'active',
-            'opening_hours': '07:30 - 22:30',
             'created_at': '2024-01-25',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -190,11 +146,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '12',
             'name': 'Sudirman Central Business District',
             'address': 'Jl. Jend. Sudirman No. 52, Sudirman, Jakarta Pusat',
-            'phone': '+62-21-1234-5689',
-            'email': 'sudirman@outlet.com',
-            'manager': 'Dewi Sartika',
             'status': 'active',
-            'opening_hours': '08:00 - 23:00',
             'created_at': '2024-01-26',
             'area_code': 'JKT-CENT',
             'area_name': 'Jakarta Central',
@@ -202,16 +154,12 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
         ];
         break;
       case 'JKT-SOUTH':
-        _dummyOutletLocations = [
+        _dummyStoreLocations = [
           {
             'id': '13',
             'name': 'Blok M Plaza',
             'address': 'Jl. Bulungan No. 76, Blok M, Jakarta Selatan',
-            'phone': '+62-21-1234-5690',
-            'email': 'blokm@outlet.com',
-            'manager': 'Siti Nurhaliza',
             'status': 'active',
-            'opening_hours': '09:00 - 22:00',
             'created_at': '2024-01-27',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -220,11 +168,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '14',
             'name': 'Mall Taman Anggrek',
             'address': 'Jl. Letjen S. Parman No. 1, Grogol, Jakarta Barat',
-            'phone': '+62-21-1234-5691',
-            'email': 'tamananggrek@outlet.com',
-            'manager': 'Budi Santoso',
             'status': 'active',
-            'opening_hours': '08:00 - 23:00',
             'created_at': '2024-01-28',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -233,11 +177,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '15',
             'name': 'Central Park Mall',
             'address': 'Jl. Letjen S. Parman No. 28, Grogol, Jakarta Barat',
-            'phone': '+62-21-1234-5692',
-            'email': 'centralpark@outlet.com',
-            'manager': 'Ahmad Rizki',
             'status': 'active',
-            'opening_hours': '08:00 - 23:00',
             'created_at': '2024-01-29',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -247,11 +187,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'name': 'Mall Kelapa Gading',
             'address':
                 'Jl. Boulevard Kelapa Gading No. 1, Kelapa Gading, Jakarta Utara',
-            'phone': '+62-21-1234-5693',
-            'email': 'kelapagading@outlet.com',
-            'manager': 'Rina Marlina',
             'status': 'active',
-            'opening_hours': '09:00 - 22:00',
             'created_at': '2024-01-30',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -261,11 +197,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'name': 'Mall Artha Gading',
             'address':
                 'Jl. Boulevard Artha Gading No. 1, Kelapa Gading, Jakarta Utara',
-            'phone': '+62-21-1234-5694',
-            'email': 'arthagading@outlet.com',
-            'manager': 'Dewi Sartika',
             'status': 'active',
-            'opening_hours': '09:00 - 22:00',
             'created_at': '2024-01-31',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -274,11 +206,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '18',
             'name': 'Mall Taman Palem',
             'address': 'Jl. Outer Ring Road No. 45, Cengkareng, Jakarta Barat',
-            'phone': '+62-21-1234-5695',
-            'email': 'tamanpalem@outlet.com',
-            'manager': 'Rudi Hartono',
             'status': 'active',
-            'opening_hours': '08:00 - 21:00',
             'created_at': '2024-02-01',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -287,11 +215,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '19',
             'name': 'Mall Puri Indah',
             'address': 'Jl. Puri Indah Raya No. 15, Kembangan, Jakarta Barat',
-            'phone': '+62-21-1234-5696',
-            'email': 'puriindah@outlet.com',
-            'manager': 'Wayan Suteja',
             'status': 'active',
-            'opening_hours': '09:00 - 22:00',
             'created_at': '2024-02-02',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -300,11 +224,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             'id': '20',
             'name': 'Mall Taman Sari',
             'address': 'Jl. Taman Sari Raya No. 8, Taman Sari, Jakarta Barat',
-            'phone': '+62-21-1234-5697',
-            'email': 'tamansari@outlet.com',
-            'manager': 'Budi Santoso',
             'status': 'active',
-            'opening_hours': '08:30 - 21:30',
             'created_at': '2024-02-03',
             'area_code': 'JKT-SOUTH',
             'area_name': 'Jakarta South',
@@ -312,16 +232,12 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
         ];
         break;
       default:
-        _dummyOutletLocations = [
+        _dummyStoreLocations = [
           {
             'id': '1',
-            'name': 'Sample Outlet',
+            'name': 'Sample Store',
             'address': 'Jl. Sample No. 1, Sample Area',
-            'phone': '+62-21-1234-5000',
-            'email': 'sample@outlet.com',
-            'manager': 'Sample Manager',
             'status': 'active',
-            'opening_hours': '08:00 - 22:00',
             'created_at': '2024-01-15',
             'area_code': widget.areaOutlet['code'],
             'area_name': widget.areaOutlet['name'],
@@ -336,7 +252,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
     super.dispose();
   }
 
-  Future<void> _checkAuthAndLoadOutletLocations() async {
+  Future<void> _checkAuthAndLoadStoreLocations() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final authToken = prefs.getString('auth_token');
@@ -349,7 +265,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
         return;
       }
 
-      await _loadOutletLocations();
+      await _loadStoreLocations();
     } catch (e) {
       setState(() {
         _errorMessage = 'Error checking authentication: $e';
@@ -358,7 +274,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
     }
   }
 
-  Future<void> _loadOutletLocations() async {
+  Future<void> _loadStoreLocations() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -369,13 +285,13 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
       await Future.delayed(const Duration(seconds: 1));
 
       setState(() {
-        _allOutletLocations = List.from(_dummyOutletLocations);
-        _outletLocations = List.from(_dummyOutletLocations);
+        _allStoreLocations = List.from(_dummyStoreLocations);
+        _storeLocations = List.from(_dummyStoreLocations);
         _isLoading = false;
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Failed to load outlet locations: $e';
+        _errorMessage = 'Failed to load store locations: $e';
         _isLoading = false;
       });
     }
@@ -384,7 +300,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
   void _handleSearch(String query) {
     setState(() {
       _searchQuery = query;
-      _outletLocations = _getFilteredOutletLocations(_allOutletLocations);
+      _storeLocations = _getFilteredStoreLocations(_allStoreLocations);
     });
   }
 
@@ -392,47 +308,44 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
     setState(() {
       _searchQuery = '';
       _searchController.clear();
-      _outletLocations = List.from(_allOutletLocations);
+      _storeLocations = List.from(_allStoreLocations);
     });
   }
 
-  List<Map<String, dynamic>> _getFilteredOutletLocations(
-    List<Map<String, dynamic>> outletLocations,
+  List<Map<String, dynamic>> _getFilteredStoreLocations(
+    List<Map<String, dynamic>> storeLocations,
   ) {
-    if (_searchQuery.isEmpty) return outletLocations;
+    if (_searchQuery.isEmpty) return storeLocations;
 
-    return outletLocations.where((outlet) {
+    return storeLocations.where((store) {
       final query = _searchQuery.toLowerCase();
-      return outlet['name'].toString().toLowerCase().contains(query) ||
-          outlet['address'].toString().toLowerCase().contains(query) ||
-          outlet['manager'].toString().toLowerCase().contains(query) ||
-          outlet['phone'].toString().toLowerCase().contains(query) ||
-          outlet['email'].toString().toLowerCase().contains(query);
+      return store['name'].toString().toLowerCase().contains(query) ||
+          store['address'].toString().toLowerCase().contains(query);
     }).toList();
   }
 
-  void _showAddEditDialog({Map<String, dynamic>? outletLocation}) {
+  void _showAddEditDialog({Map<String, dynamic>? storeLocation}) {
     showDialog(
       context: context,
       builder: (context) => OutletLocationDialog(
-        outletLocation: outletLocation,
+        outletLocation: storeLocation,
         areaOutlet: widget.areaOutlet,
-        isEditing: outletLocation != null,
+        isEditing: storeLocation != null,
       ),
     ).then((result) {
       if (result != null) {
-        if (outletLocation != null) {
-          _updateOutletLocation(outletLocation['id'], result);
+        if (storeLocation != null) {
+          _updateStoreLocation(storeLocation['id'], result);
         } else {
-          _createOutletLocation(result);
+          _createStoreLocation(result);
         }
       }
     });
   }
 
-  void _createOutletLocation(Map<String, dynamic> data) {
-    final newId = (_allOutletLocations.length + 1).toString();
-    final newOutletLocation = {
+  void _createStoreLocation(Map<String, dynamic> data) {
+    final newId = (_allStoreLocations.length + 1).toString();
+    final newStoreLocation = {
       ...data,
       'id': newId,
       'status': 'active',
@@ -442,32 +355,30 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
     };
 
     setState(() {
-      _allOutletLocations.add(newOutletLocation);
-      _outletLocations = _getFilteredOutletLocations(_allOutletLocations);
+      _allStoreLocations.add(newStoreLocation);
+      _storeLocations = _getFilteredStoreLocations(_allStoreLocations);
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Outlet location "${data['name']}" created successfully'),
+        content: Text('Store location "${data['name']}" created successfully'),
         backgroundColor: Colors.green,
       ),
     );
   }
 
-  void _updateOutletLocation(String id, Map<String, dynamic> data) {
-    final index = _allOutletLocations.indexWhere(
-      (outlet) => outlet['id'] == id,
-    );
+  void _updateStoreLocation(String id, Map<String, dynamic> data) {
+    final index = _allStoreLocations.indexWhere((store) => store['id'] == id);
     if (index != -1) {
       setState(() {
-        _allOutletLocations[index] = {..._allOutletLocations[index], ...data};
-        _outletLocations = _getFilteredOutletLocations(_allOutletLocations);
+        _allStoreLocations[index] = {..._allStoreLocations[index], ...data};
+        _storeLocations = _getFilteredStoreLocations(_allStoreLocations);
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Outlet location "${data['name']}" updated successfully',
+            'Store location "${data['name']}" updated successfully',
           ),
           backgroundColor: Colors.green,
         ),
@@ -475,7 +386,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
     }
   }
 
-  void _viewOutletLocationDetails(Map<String, dynamic> outletLocation) {
+  void _viewStoreLocationDetails(Map<String, dynamic> storeLocation) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -485,7 +396,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                outletLocation['name'] ?? 'N/A',
+                storeLocation['name'] ?? 'N/A',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -501,20 +412,13 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildDetailRow('Name', outletLocation['name'] ?? 'N/A'),
-              _buildDetailRow('Address', outletLocation['address'] ?? 'N/A'),
-              _buildDetailRow('Phone', outletLocation['phone'] ?? 'N/A'),
-              _buildDetailRow('Email', outletLocation['email'] ?? 'N/A'),
-              _buildDetailRow('Manager', outletLocation['manager'] ?? 'N/A'),
-              _buildDetailRow('Status', outletLocation['status'] ?? 'N/A'),
-              _buildDetailRow(
-                'Opening Hours',
-                outletLocation['opening_hours'] ?? 'N/A',
-              ),
-              _buildDetailRow('Area', outletLocation['area_name'] ?? 'N/A'),
+              _buildDetailRow('Name', storeLocation['name'] ?? 'N/A'),
+              _buildDetailRow('Address', storeLocation['address'] ?? 'N/A'),
+              _buildDetailRow('Status', storeLocation['status'] ?? 'N/A'),
+              _buildDetailRow('Area', storeLocation['area_name'] ?? 'N/A'),
               _buildDetailRow(
                 'Created At',
-                outletLocation['created_at'] ?? 'N/A',
+                storeLocation['created_at'] ?? 'N/A',
               ),
             ],
           ),
@@ -565,7 +469,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
           ),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: _loadOutletLocations,
+            onPressed: _loadStoreLocations,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE91E63),
               foregroundColor: Colors.white,
@@ -598,7 +502,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Outlet Locations',
+                        'Store Locations',
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
@@ -619,7 +523,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
                 ElevatedButton.icon(
                   onPressed: () => _showAddEditDialog(),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add New Outlet'),
+                  label: const Text('Add New Store'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE91E63),
                     foregroundColor: Colors.white,
@@ -631,7 +535,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
                 ),
                 const SizedBox(width: 16),
                 IconButton(
-                  onPressed: _loadOutletLocations,
+                  onPressed: _loadStoreLocations,
                   icon: const Icon(Icons.refresh),
                   tooltip: 'Refresh',
                 ),
@@ -643,7 +547,7 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: OutletLocationStatsCards(
-              totalOutlets: _allOutletLocations.length,
+              totalOutlets: _allStoreLocations.length,
               isMobile: !Responsive.isDesktop(context),
             ),
           ),
@@ -671,8 +575,8 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
                   : _errorMessage != null
                   ? _buildErrorWidget()
                   : RefreshIndicator(
-                      onRefresh: _loadOutletLocations,
-                      child: _buildOutletLocationsList(
+                      onRefresh: _loadStoreLocations,
+                      child: _buildStoreLocationsList(
                         !Responsive.isDesktop(context),
                       ),
                     ),
@@ -683,27 +587,27 @@ class _OutletLocationsPageState extends State<OutletLocationsPage> {
     );
   }
 
-  Widget _buildOutletLocationsList(bool isMobile) {
+  Widget _buildStoreLocationsList(bool isMobile) {
     if (isMobile) {
       return ListView.builder(
-        itemCount: _outletLocations.length,
+        itemCount: _storeLocations.length,
         physics: const BouncingScrollPhysics(),
         itemBuilder: (context, index) {
-          final outletLocation = _outletLocations[index];
+          final storeLocation = _storeLocations[index];
           return MobileOutletLocationCard(
-            outletLocation: outletLocation,
-            onEdit: () => _showAddEditDialog(outletLocation: outletLocation),
-            onViewDetails: () => _viewOutletLocationDetails(outletLocation),
+            outletLocation: storeLocation,
+            onEdit: () => _showAddEditDialog(storeLocation: storeLocation),
+            onViewDetails: () => _viewStoreLocationDetails(storeLocation),
           );
         },
       );
     } else {
-      return DesktopOutletLocationTable(
-        outletLocations: _outletLocations,
-        onEdit: (outletLocation) =>
-            _showAddEditDialog(outletLocation: outletLocation),
-        onViewDetails: (outletLocation) =>
-            _viewOutletLocationDetails(outletLocation),
+      return DesktopStoreLocationTable(
+        storeLocations: _storeLocations,
+        onEdit: (storeLocation) =>
+            _showAddEditDialog(storeLocation: storeLocation),
+        onViewDetails: (storeLocation) =>
+            _viewStoreLocationDetails(storeLocation),
         onAddNew: () => _showAddEditDialog(),
       );
     }
