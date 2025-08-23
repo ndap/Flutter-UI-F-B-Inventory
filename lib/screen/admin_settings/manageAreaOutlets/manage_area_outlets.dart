@@ -329,7 +329,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
   void _navigateToOutletLocations(Map<String, dynamic> areaOutlet) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => OutletLocationsPage(areaOutlet: areaOutlet),
+        builder: (context) => StoreLocationsPage(areaOutlet: areaOutlet),
       ),
     );
   }
@@ -549,7 +549,6 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
     return DesktopAreaOutletTable(
       areaOutlets: areaOutlets,
       onEdit: (areaOutlet) => _showAddEditDialog(areaOutlet: areaOutlet),
-      onViewDetails: (areaOutlet) => _viewAreaOutletDetails(areaOutlet),
       onViewOutlets: (areaOutlet) => _navigateToOutletLocations(areaOutlet),
       onAddNew: () => _showAddEditDialog(),
     );
