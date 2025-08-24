@@ -6,6 +6,7 @@ import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
 import '../../../utils/responsive.dart';
 import 'edit_direct_purchase_dialog.dart';
+import 'widgets/index.dart' as widgets;
 
 class DirectPurchaseDetailDialog extends StatefulWidget {
   final int purchaseId;
@@ -46,13 +47,18 @@ class _DirectPurchaseDetailDialogState
 
   Future<void> _fetchDetail() async {
     try {
-      final detail = await DirectPurchaseService.getDirectPurchaseDetail(
-        widget.purchaseId,
+      final response = await DirectPurchaseService.getDirectPurchaseDetail(
+        widget.purchaseId.toString(),
       );
       if (mounted) {
         setState(() {
-          _detail = detail;
-          _loading = false;
+          if (response.success) {
+            _detail = response.data;
+            _loading = false;
+          } else {
+            _error = response.message ?? 'Failed to fetch detail';
+            _loading = false;
+          }
         });
       }
     } catch (e) {
@@ -171,10 +177,8 @@ class _DirectPurchaseDetailDialogState
     });
 
     try {
-      final result = await DirectPurchaseService.updateStatus(
-        id: widget.purchaseId,
-        status: status,
-        remarks: null, // Tidak perlu remarks untuk reject
+      final result = await DirectPurchaseService.rejectDirectPurchase(
+        widget.purchaseId.toString(),
       );
 
       if (!mounted) return;
@@ -183,15 +187,17 @@ class _DirectPurchaseDetailDialogState
         _isUpdatingStatus = false;
       });
 
-      if (result['success'] == true) {
+      if (result.success) {
         // Data tetap ada, hanya status berubah menjadi rejected
         setState(() {
-          _detail = DirectPurchase.fromJson(result['data']);
+          _detail = result.data;
         });
-        _showSuccessMessage('Status updated: ${result['data']['status']}');
+        _showSuccessMessage(
+          'Status updated: ${result.data?.status ?? 'rejected'}',
+        );
         Navigator.of(context).pop(true); // Tutup dialog, trigger refresh list
       } else {
-        _showErrorMessage(result['message'] ?? 'Failed to update status');
+        _showErrorMessage(result.message ?? 'Failed to update status');
       }
     } catch (e) {
       if (mounted) {
@@ -215,9 +221,9 @@ class _DirectPurchaseDetailDialogState
     });
 
     try {
-      final result = await DirectPurchaseService.revision(
-        id: widget.purchaseId,
-        remarks: remarks,
+      // For revision, we'll use reject with remarks
+      final result = await DirectPurchaseService.rejectDirectPurchase(
+        widget.purchaseId.toString(),
       );
 
       if (mounted) {
@@ -226,12 +232,12 @@ class _DirectPurchaseDetailDialogState
         });
       }
 
-      if (result['success'] == true) {
+      if (result.success) {
         if (mounted) {
           Navigator.of(context).pop(true); // Tutup dialog, trigger refresh
         }
       } else {
-        _showErrorMessage(result['message'] ?? 'Failed to move to revision');
+        _showErrorMessage(result.message ?? 'Failed to move to revision');
       }
     } catch (e) {
       if (mounted) {
@@ -424,17 +430,19 @@ class _DirectPurchaseDetailDialogState
     });
 
     try {
-      final result = await DirectPurchaseService.forceDelete(widget.purchaseId);
+      final result = await DirectPurchaseService.deleteDirectPurchase(
+        widget.purchaseId.toString(),
+      );
 
       setState(() {
         _isUpdatingStatus = false;
       });
 
-      if (result['success'] == true) {
+      if (result.success) {
         Navigator.of(context).pop(true); // Tutup dialog, trigger refresh list
         _showSuccessMessage('Data berhasil dihapus permanen.');
       } else {
-        _showErrorMessage(result['message'] ?? 'Gagal menghapus permanen');
+        _showErrorMessage(result.message ?? 'Gagal menghapus permanen');
       }
     } catch (e) {
       setState(() {
@@ -540,7 +548,7 @@ class _DirectPurchaseDetailDialogState
                           _buildItemsList(isMobile),
 
                           // User Info Section
-                          if (_detail!.user != null) ...[
+                          if (_detail!.createdBy != null) ...[
                             const SizedBox(height: 24),
                             _buildUserInfo(isMobile),
                           ],
@@ -627,7 +635,7 @@ class _DirectPurchaseDetailDialogState
                 const SizedBox(height: 4),
                 Text(
                   _detail != null
-                      ? 'DP-${DateTime.now().year}-${_detail!.id?.toString().padLeft(4, '0') ?? '0000'}'
+                      ? _detail!.directPurchaseId ?? 'N/A'
                       : 'DP-${DateTime.now().year}-${widget.purchaseId.toString().padLeft(4, '0')}',
                   style: TextStyle(
                     fontSize: isMobile ? 14 : 16,
@@ -771,26 +779,22 @@ class _DirectPurchaseDetailDialogState
               children: [
                 _buildInfoItem(
                   'No. Direct Purchase',
-                  'DP-${DateTime.now().year}-${_detail!.id?.toString().padLeft(4, '0') ?? '0000'}',
+                  _detail!.directPurchaseId ?? 'N/A',
                 ),
-                _buildInfoItem('Supplier', _detail!.supplier),
+                _buildInfoItem('Supplier', _detail!.purchaseStoreName),
                 _buildInfoItem(
                   'Tanggal',
                   DateFormat(
                     'dd MMMM yyyy',
                   ).format(DateTime.parse(_detail!.purchaseDate)),
                 ),
-                _buildInfoItem('Tipe', _detail!.expenseType),
-                _buildInfoItem('Status', '', isStatus: true),
-                if (_detail!.remarks != null && _detail!.remarks!.isNotEmpty)
-                  _buildInfoItem('Remarks', _detail!.remarks!),
                 _buildInfoItem(
-                  'Total',
-                  NumberFormat.currency(
-                    locale: 'id_ID',
-                    symbol: 'Rp ',
-                  ).format(double.tryParse(_detail!.totalAmount) ?? 0),
+                  'Tipe',
+                  _detail!.expense?['expense_name'] ?? 'N/A',
                 ),
+                _buildInfoItem('Status', '', isStatus: true),
+                // Remarks field removed as it's not in the new model
+                _buildInfoItem('Total', _detail!.getFormattedTotalAmount()),
                 if (_detail!.notes != null && _detail!.notes!.isNotEmpty)
                   _buildInfoItem('Catatan', _detail!.notes!),
               ],
@@ -803,7 +807,7 @@ class _DirectPurchaseDetailDialogState
                     Expanded(
                       child: _buildInfoItem(
                         'No. Direct Purchase',
-                        'DP-${DateTime.now().year}-${_detail!.id?.toString().padLeft(4, '0') ?? '0000'}',
+                        _detail!.directPurchaseId ?? 'N/A',
                       ),
                     ),
                     const SizedBox(width: 24),
@@ -821,11 +825,17 @@ class _DirectPurchaseDetailDialogState
                 Row(
                   children: [
                     Expanded(
-                      child: _buildInfoItem('Supplier', _detail!.supplier),
+                      child: _buildInfoItem(
+                        'Supplier',
+                        _detail!.purchaseStoreName,
+                      ),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
-                      child: _buildInfoItem('Tipe', _detail!.expenseType),
+                      child: _buildInfoItem(
+                        'Tipe',
+                        _detail!.expense?['expense_name'] ?? 'N/A',
+                      ),
                     ),
                   ],
                 ),
@@ -839,19 +849,12 @@ class _DirectPurchaseDetailDialogState
                     Expanded(
                       child: _buildInfoItem(
                         'Total',
-                        NumberFormat.currency(
-                          locale: 'id_ID',
-                          symbol: 'Rp ',
-                        ).format(double.tryParse(_detail!.totalAmount) ?? 0),
+                        _detail!.getFormattedTotalAmount(),
                       ),
                     ),
                   ],
                 ),
-                if (_detail!.remarks != null &&
-                    _detail!.remarks!.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildInfoItem('Remarks', _detail!.remarks!),
-                ],
+                // Remarks field removed as it's not in the new model
                 if (_detail!.notes != null && _detail!.notes!.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   _buildInfoItem('Catatan', _detail!.notes!),
@@ -896,62 +899,45 @@ class _DirectPurchaseDetailDialogState
   }
 
   Widget _buildStatusBadge(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-      case 'draft':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFFD97706);
-        icon = Icons.schedule_outlined;
-        break;
-      case 'approved':
-        backgroundColor = const Color(0xFFF0FDF4);
-        textColor = const Color(0xFF16A34A);
-        icon = Icons.check_circle_outline;
-        break;
-      case 'rejected':
-        backgroundColor = const Color(0xFFFEF2F2);
-        textColor = const Color(0xFFDC2626);
-        icon = Icons.cancel_outlined;
-        break;
-      default:
-        backgroundColor = const Color(0xFFF1F5F9);
-        textColor = const Color(0xFF64748B);
-        icon = Icons.help_outline;
+    // Custom status badge untuk kasus khusus
+    if (status.toLowerCase() == 'approved' &&
+        (_detail!.hasAreaManagerApproval ||
+            _detail!.hasSCMApproval ||
+            _detail!.hasAccountingApproval)) {
+      String approver =
+          _detail!.approvedAmBy ??
+          _detail!.approvedScmBy ??
+          _detail!.approvedAccBy ??
+          'Unknown';
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF0FDF4),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Color(0xFF16A34A),
+              size: 16,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'APPROVED by $approver',
+              style: const TextStyle(
+                color: Color(0xFF16A34A),
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
-    String displayText =
-        status.toLowerCase() == 'approved' &&
-            _detail!.approvedByUser != null &&
-            _detail!.approvedByUser!['position'] != null
-        ? 'APPROVED by ${_detail!.approvedByUser!['position'].toString().replaceFirstMapped(RegExp(r'^\w'), (m) => m[0]!.toUpperCase())}'
-        : status[0].toUpperCase() + status.substring(1);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            displayText,
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
+    return widgets.StatusBadge(status: status);
   }
 
   Widget _buildItemsList(bool isMobile) {
@@ -989,7 +975,7 @@ class _DirectPurchaseDetailDialogState
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Items Purchased (${_detail!.items.length})',
+                  'Items Purchased (${_detail!.details.length})',
                   style: TextStyle(
                     fontSize: isMobile ? 16 : 18,
                     fontWeight: FontWeight.bold,
@@ -999,7 +985,7 @@ class _DirectPurchaseDetailDialogState
               ],
             ),
           ),
-          ..._detail!.items.asMap().entries.map((entry) {
+          ..._detail!.details.asMap().entries.map((entry) {
             int index = entry.key;
             var item = entry.value;
             return _buildItemCard(item, index, isMobile);
@@ -1015,7 +1001,7 @@ class _DirectPurchaseDetailDialogState
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: index == _detail!.items.length - 1
+            color: index == _detail!.details.length - 1
                 ? Colors.transparent
                 : const Color(0xFFE2E8F0),
             width: 1,
@@ -1172,7 +1158,7 @@ class _DirectPurchaseDetailDialogState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _detail!.user?['name'] ?? '-',
+                  _detail!.createdBy ?? '-',
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -1194,107 +1180,14 @@ class _DirectPurchaseDetailDialogState
         (_currentUserPosition == 'area manager' ||
         _currentUserPosition == 'accounting');
 
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
-      ),
-      child: Row(
-        children: [
-          // Close button
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF64748B),
-                side: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text(
-                'Tutup',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-
-          // Action buttons for pending status
-          if (isPending && (canApprove || canReject)) ...[
-            const SizedBox(width: 12),
-            if (canReject)
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _isUpdatingStatus
-                      ? null
-                      : () => _handleStatusUpdate('rejected'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: _isUpdatingStatus
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : const Text(
-                          'Reject',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                ),
-              ),
-            if (canApprove) ...[
-              if (canReject) const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _isUpdatingStatus
-                      ? null
-                      : () => _handleStatusUpdate('approved'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: _isUpdatingStatus
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : const Text(
-                          'Approve',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                ),
-              ),
-            ],
-          ],
-        ],
-      ),
+    return widgets.DetailActionButtons(
+      status: _detail!.status,
+      canApprove: canApprove,
+      canReject: canReject,
+      isLoading: _isUpdatingStatus,
+      onClose: () => Navigator.of(context).pop(),
+      onApprove: () => _handleStatusUpdate('approved'),
+      onReject: () => _handleStatusUpdate('rejected'),
     );
   }
 

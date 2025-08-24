@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'grpo_form_utils.dart';
+import 'widgets/index.dart' as widgets;
 
 class AddGRPODialog extends StatefulWidget {
   const AddGRPODialog({super.key});
@@ -172,19 +172,31 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                   children: [
                     // First Row - NO. PO and NO. GRPO
                     if (isMobile) ...[
-                      GRPOFormUtils.buildTextField('NO. PO', _noPOController),
+                      widgets.GRPOFormField(
+                        label: 'NO. PO',
+                        controller: _noPOController,
+                      ),
                       const SizedBox(height: 16),
-                      GRPOFormUtils.buildTextField('NO. GRPO', _noGRPOController),
+                      widgets.GRPOFormField(
+                        label: 'NO. GRPO',
+                        controller: _noGRPOController,
+                      ),
                       const SizedBox(height: 16),
                     ] else ...[
                       Row(
                         children: [
                           Expanded(
-                            child: GRPOFormUtils.buildTextField('NO. PO', _noPOController),
+                            child: widgets.GRPOFormField(
+                              label: 'NO. PO',
+                              controller: _noPOController,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: GRPOFormUtils.buildTextField('NO. GRPO', _noGRPOController),
+                            child: widgets.GRPOFormField(
+                              label: 'NO. GRPO',
+                              controller: _noGRPOController,
+                            ),
                           ),
                         ],
                       ),
@@ -193,19 +205,31 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
 
                     // Second Row - Receive Date and Shipped by
                     if (isMobile) ...[
-                      GRPOFormUtils.buildDateField('Receive Date', _receiveDateController),
+                      widgets.GRPODateField(
+                        label: 'Receive Date',
+                        controller: _receiveDateController,
+                      ),
                       const SizedBox(height: 16),
-                      GRPOFormUtils.buildTextField('Shipped by', _shippedByController),
+                      widgets.GRPOFormField(
+                        label: 'Shipped by',
+                        controller: _shippedByController,
+                      ),
                       const SizedBox(height: 16),
                     ] else ...[
                       Row(
                         children: [
                           Expanded(
-                            child: GRPOFormUtils.buildDateField('Receive Date', _receiveDateController),
+                            child: widgets.GRPODateField(
+                              label: 'Receive Date',
+                              controller: _receiveDateController,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: GRPOFormUtils.buildTextField('Shipped by', _shippedByController),
+                            child: widgets.GRPOFormField(
+                              label: 'Shipped by',
+                              controller: _shippedByController,
+                            ),
                           ),
                         ],
                       ),
@@ -214,42 +238,60 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
 
                     // Third Row - Expense Type and Receive by
                     if (isMobile) ...[
-                      GRPOFormUtils.buildDropdownField(
-                        'Expense Type',
-                        _selectedExpenseType,
-                        ['Inventory', 'Office Supplies', 'Equipment'],
+                      widgets.GRPODropdownField(
+                        label: 'Expense Type',
+                        value: _selectedExpenseType,
+                        options: ['Inventory', 'Office Supplies', 'Equipment'],
                         placeholder: 'Select Expense Type',
-                        onChanged: (val) => setState(() => _selectedExpenseType = val),
+                        onChanged: (val) =>
+                            setState(() => _selectedExpenseType = val),
                       ),
                       const SizedBox(height: 16),
-                      GRPOFormUtils.buildDropdownField(
-                        'Receive by',
-                        _receiveByController.text.isEmpty ? null : _receiveByController.text,
-                        ['John Doe', 'Jane Smith', 'Mike Johnson'],
+                      widgets.GRPODropdownField(
+                        label: 'Receive by',
+                        value: _receiveByController.text.isEmpty
+                            ? null
+                            : _receiveByController.text,
+                        options: ['John Doe', 'Jane Smith', 'Mike Johnson'],
                         placeholder: 'Select Receiver',
-                        onChanged: (val) => setState(() => _receiveByController.text = val ?? ''),
+                        onChanged: (val) => setState(
+                          () => _receiveByController.text = val ?? '',
+                        ),
                       ),
                       const SizedBox(height: 16),
                     ] else ...[
                       Row(
                         children: [
                           Expanded(
-                            child: GRPOFormUtils.buildDropdownField(
-                              'Expense Type',
-                              _selectedExpenseType,
-                              ['Inventory', 'Office Supplies', 'Equipment'],
+                            child: widgets.GRPODropdownField(
+                              label: 'Expense Type',
+                              value: _selectedExpenseType,
+                              options: [
+                                'Inventory',
+                                'Office Supplies',
+                                'Equipment',
+                              ],
                               placeholder: 'Select Expense Type',
-                              onChanged: (val) => setState(() => _selectedExpenseType = val),
+                              onChanged: (val) =>
+                                  setState(() => _selectedExpenseType = val),
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: GRPOFormUtils.buildDropdownField(
-                              'Receive by',
-                              _receiveByController.text.isEmpty ? null : _receiveByController.text,
-                              ['John Doe', 'Jane Smith', 'Mike Johnson'],
+                            child: widgets.GRPODropdownField(
+                              label: 'Receive by',
+                              value: _receiveByController.text.isEmpty
+                                  ? null
+                                  : _receiveByController.text,
+                              options: [
+                                'John Doe',
+                                'Jane Smith',
+                                'Mike Johnson',
+                              ],
                               placeholder: 'Select Receiver',
-                              onChanged: (val) => setState(() => _receiveByController.text = val ?? ''),
+                              onChanged: (val) => setState(
+                                () => _receiveByController.text = val ?? '',
+                              ),
                             ),
                           ),
                         ],
@@ -258,7 +300,11 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                     ],
 
                     // Supplier Field
-                    GRPOFormUtils.buildTextField('Supplier', _supplierController, enabled: false),
+                    widgets.GRPOFormField(
+                      label: 'Supplier',
+                      controller: _supplierController,
+                      enabled: false,
+                    ),
                     const SizedBox(height: 24),
 
                     // Items Section
@@ -275,7 +321,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                     // Items Table Header
                     if (!isMobile) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF9FAFB),
                           borderRadius: BorderRadius.circular(8),
@@ -285,19 +334,31 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                           children: [
                             Expanded(
                               flex: 2,
-                              child: Text('Item Code', style: TextStyle(fontWeight: FontWeight.w600)),
+                              child: Text(
+                                'Item Code',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
                             ),
                             Expanded(
                               flex: 3,
-                              child: Text('Item Name', style: TextStyle(fontWeight: FontWeight.w600)),
+                              child: Text(
+                                'Item Name',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
                             ),
                             Expanded(
                               flex: 1,
-                              child: Text('Qty', style: TextStyle(fontWeight: FontWeight.w600)),
+                              child: Text(
+                                'Qty',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
                             ),
                             Expanded(
                               flex: 1,
-                              child: Text('Unit', style: TextStyle(fontWeight: FontWeight.w600)),
+                              child: Text(
+                                'Unit',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
                             ),
                             SizedBox(width: 48),
                           ],
@@ -349,7 +410,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.attach_file, color: Color(0xFF6B7280)),
+                            const Icon(
+                              Icons.attach_file,
+                              color: Color(0xFF6B7280),
+                            ),
                             const SizedBox(width: 8),
                             Text(
                               _selectedFileName ?? 'Choose File...',

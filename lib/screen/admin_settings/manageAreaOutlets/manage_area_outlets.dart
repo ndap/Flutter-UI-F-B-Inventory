@@ -4,7 +4,7 @@ import '../../../utils/responsive.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
 import '../../../widgets/mobile_drawer.dart';
-import '../../../services/area_outlet_service.dart';
+import '../../../services/area_service.dart';
 import '../../../services/user_service.dart';
 import 'widgets/area_outlet_stats_cards.dart';
 import 'widgets/area_outlet_search_bar.dart';

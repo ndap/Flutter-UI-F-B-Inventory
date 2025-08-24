@@ -23,6 +23,7 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
   // Direct Purchase data
   List<DirectPurchase> _directPurchases = [];
   bool _isLoadingDirectPurchases = false;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -41,82 +42,52 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
   Future<void> _loadDirectPurchases() async {
     setState(() {
       _isLoadingDirectPurchases = true;
+      _errorMessage = null;
     });
 
     try {
-      final directPurchases = await DirectPurchaseService.getDirectPurchases();
-      setState(() {
-        _directPurchases = directPurchases;
-        _isLoadingDirectPurchases = false;
-      });
+      final response = await DirectPurchaseService.getDirectPurchases(
+        perPage: 10, // Ambil 10 data terbaru untuk dashboard
+        page: 1,
+        sortBy: 'created_at',
+        sortOrder: 'desc',
+      );
+
+      if (response.success) {
+        setState(() {
+          _directPurchases = response.data;
+          _isLoadingDirectPurchases = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = response.message ?? 'Failed to load direct purchases';
+          _isLoadingDirectPurchases = false;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: ${response.message}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
     } catch (e) {
-      // If API fails, use sample data for testing
       setState(() {
-        _directPurchases = _getSampleDirectPurchases();
+        _errorMessage = 'Network error: ${e.toString()}';
         _isLoadingDirectPurchases = false;
       });
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Using sample data - API unavailable: $e'),
-            backgroundColor: Colors.orange,
+            content: Text('Network error: $e'),
+            backgroundColor: Colors.red,
           ),
         );
       }
     }
-  }
-
-  // Sample data for testing when API is not available
-  List<DirectPurchase> _getSampleDirectPurchases() {
-    return [
-      DirectPurchase(
-        id: 1,
-        userId: '1',
-        purchaseDate: '2024-03-15',
-        supplier: 'PT. Supplier Utama',
-        expenseType: 'Operational',
-        notes: 'Pembelian rutin bulanan',
-        totalAmount: '5000000',
-        status: 'Pending',
-        items: [],
-        createdAt: DateTime.now().subtract(const Duration(days: 2)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 1)),
-        user: {'name': 'Admin User'},
-        no: 'DP-2024-001',
-      ),
-      DirectPurchase(
-        id: 2,
-        userId: '1',
-        purchaseDate: '2024-03-14',
-        supplier: 'CV. Mitra Sejahtera',
-        expenseType: 'Maintenance',
-        notes: 'Pembelian spare part',
-        totalAmount: '2500000',
-        status: 'Approved',
-        items: [],
-        createdAt: DateTime.now().subtract(const Duration(days: 3)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 2)),
-        user: {'name': 'Admin User'},
-        no: 'DP-2024-002',
-      ),
-      DirectPurchase(
-        id: 3,
-        userId: '1',
-        purchaseDate: '2024-03-13',
-        supplier: 'PT. Global Supply',
-        expenseType: 'Inventory',
-        notes: 'Restocking inventory',
-        totalAmount: '7500000',
-        status: 'Rejected',
-        items: [],
-        createdAt: DateTime.now().subtract(const Duration(days: 4)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 3)),
-        user: {'name': 'Admin User'},
-        no: 'DP-2024-003',
-        remarks: 'Budget exceeded',
-      ),
-    ];
   }
 
   @override
@@ -188,13 +159,8 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
                                   if (isMobile) ...[
                                     StatsCards(
                                       isMobile: isMobile,
-                                      directPurchaseCount: _directPurchases
-                                          .where(
-                                            (dp) =>
-                                                dp.status.toLowerCase() ==
-                                                'pending',
-                                          )
-                                          .length,
+                                      directPurchaseCount:
+                                          _getPendingDirectPurchaseCount(),
                                       onNavigateToPO: _navigateToPOPage,
                                       onNavigateToDirectPurchase:
                                           _navigateToDirectPurchasePage,
@@ -225,14 +191,7 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
                                           child: StatsCards(
                                             isMobile: isMobile,
                                             directPurchaseCount:
-                                                _directPurchases
-                                                    .where(
-                                                      (dp) =>
-                                                          dp.status
-                                                              .toLowerCase() ==
-                                                          'pending',
-                                                    )
-                                                    .length,
+                                                _getPendingDirectPurchaseCount(),
                                             onNavigateToPO: _navigateToPOPage,
                                             onNavigateToDirectPurchase:
                                                 _navigateToDirectPurchasePage,
@@ -287,8 +246,19 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
     return '${now.day} ${months[now.month - 1]} ${now.year}';
   }
 
+  // Helper method untuk menghitung pending direct purchases
+  int _getPendingDirectPurchaseCount() {
+    return _directPurchases
+        .where((dp) => dp.status.toLowerCase() == 'pending')
+        .length;
+  }
+
   // New method to handle responsive item list
   Widget _buildResponsiveItemList(bool isMobile) {
+    if (_errorMessage != null) {
+      return _buildErrorWidget();
+    }
+
     if (isMobile) {
       return MobileItemList(
         directPurchaseItems: _convertDirectPurchasesToMap(),
@@ -305,19 +275,63 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
     }
   }
 
+  Widget _buildErrorWidget() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.red.shade200),
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.error_outline, color: Colors.red.shade600, size: 48),
+          const SizedBox(height: 16),
+          Text(
+            'Failed to load data',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.red.shade700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _errorMessage ?? 'Unknown error occurred',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.red.shade600),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _loadDirectPurchases,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade600,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Map<String, dynamic>> _convertDirectPurchasesToMap() {
     return _directPurchases
         .map(
           (dp) => {
-            'id': dp.id,
-            'no': dp.no,
+            'id': dp.directPurchaseId,
+            'no': dp.directPurchaseId,
             'date': dp.getFormattedPurchaseDate(),
-            'supplier': dp.supplier,
+            'supplier': dp.purchaseStoreName,
             'amount': dp.getFormattedTotalAmount(),
             'status': dp.status,
             'notes': dp.notes,
-            'expenseType': dp.expenseType,
-            'items': dp.items,
+            'expenseType': dp.expense?['expense_name'] ?? 'N/A',
+            'details': dp.details,
+            'createdBy': dp.createdBy,
+            'isInterface': dp.isInterface,
           },
         )
         .toList();
