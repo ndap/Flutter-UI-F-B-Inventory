@@ -44,23 +44,35 @@ class User {
       email: json['email']?.toString() ?? '',
       phone: json['phone']?.toString(),
       photoProfile: json['photo_profile']?.toString(),
-      createdAt: json['created_at'] != null 
-          ? DateTime.parse(json['created_at']) 
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
           : null,
       approvedId: json['approved_id']?.toString(),
-      approvedAt: json['approved_at'] != null 
-          ? DateTime.parse(json['approved_at']) 
+      approvedAt: json['approved_at'] != null
+          ? DateTime.parse(json['approved_at'])
           : null,
-      updatedAt: json['updated_at'] != null 
-          ? DateTime.parse(json['updated_at']) 
+      updatedAt: json['updated_at'] != null
+          ? DateTime.parse(json['updated_at'])
           : null,
-      positionId: json['position'] is Map ? json['position']['position_id']?.toString() : json['position_id']?.toString(),
-      storeLocationId: json['store_location'] is Map ? json['store_location']['store_location_id']?.toString() : json['store_location_id']?.toString(),
-      areaId: json['area'] is Map ? json['area']['area_id']?.toString() : json['area_id']?.toString(),
-      isActive: json['isActive'] is int ? json['isActive'] : (json['isActive'] == true ? 1 : 0),
+      positionId: json['position'] is Map
+          ? json['position']['position_id']?.toString()
+          : json['position_id']?.toString(),
+      storeLocationId: json['store_location'] is Map
+          ? json['store_location']['store_location_id']?.toString()
+          : json['store_location_id']?.toString(),
+      areaId: json['area'] is Map
+          ? json['area']['area_id']?.toString()
+          : json['area_id']?.toString(),
+      isActive: json['isActive'] is int
+          ? json['isActive']
+          : (json['isActive'] == true ? 1 : 0),
       area: json['area'] is Map ? json['area'] as Map<String, dynamic>? : null,
-      storeLocation: json['store_location'] is Map ? json['store_location'] as Map<String, dynamic>? : null,
-      position: json['position'] is Map ? json['position'] as Map<String, dynamic>? : null,
+      storeLocation: json['store_location'] is Map
+          ? json['store_location'] as Map<String, dynamic>?
+          : null,
+      position: json['position'] is Map
+          ? json['position'] as Map<String, dynamic>?
+          : null,
       userApprover: json['user_approver'] as Map<String, dynamic>?,
     );
   }
@@ -89,7 +101,7 @@ class User {
 
   // Helper methods
   String get displayName => fullName;
-  
+
   String get initials {
     final names = fullName.split(' ');
     if (names.length >= 2) {
@@ -101,9 +113,9 @@ class User {
   }
 
   String get statusText => isActive == 1 ? 'approved' : 'pending';
-  
+
   String get positionName => position?['position_name'] ?? 'Unknown Position';
-  
+
   String get outletName {
     if (storeLocation != null && storeLocation!['store_name'] != null) {
       return storeLocation!['store_name'];
@@ -111,9 +123,9 @@ class User {
     if (area != null && area!['area_name'] != null) {
       return area!['area_name'];
     }
-    return 'Unknown Location';
+    return 'Unknown Store Location';
   }
-  
+
   String get registeredDate {
     if (createdAt != null) {
       return '${createdAt!.year}-${createdAt!.month.toString().padLeft(2, '0')}-${createdAt!.day.toString().padLeft(2, '0')}';
@@ -134,6 +146,10 @@ class User {
       'registeredDate': registeredDate,
       'avatar': initials,
       'isActive': isActive,
+      'area': area, // Add area data for detailed display
+      'position_id': positionId,
+      'store_location_id': storeLocationId,
+      'area_id': areaId,
     };
   }
 }

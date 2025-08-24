@@ -657,6 +657,22 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                   _rejectUser(user['id']);
                 }
               : null,
+          onDataUpdated: (updatedUserData) {
+            // Update the user data in the local list
+            final userIndex = _users.indexWhere(
+              (u) => u.employeeId == updatedUserData['id'],
+            );
+            if (userIndex != -1) {
+              setState(() {
+                // Update the user in the list
+                final updatedUser = User.fromJson(updatedUserData);
+                _users[userIndex] = updatedUser;
+
+                // Reinitialize users to update the display maps
+                _initializeUsers();
+              });
+            }
+          },
         );
       },
     );

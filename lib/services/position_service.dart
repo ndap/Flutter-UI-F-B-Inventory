@@ -15,7 +15,7 @@ class PositionService {
     String? search,
     String? positionId,
     String? positionName,
-    int? isActive, // Changed from bool? to int?
+    int? isActive,
     String? createdByUser,
     String? startDate,
     String? endDate,
@@ -36,9 +36,7 @@ class PositionService {
         queryParams['position_id'] = positionId;
       if (positionName != null && positionName.isNotEmpty)
         queryParams['position_name'] = positionName;
-      if (isActive != null)
-        queryParams['isActive'] = isActive
-            .toString(); // Send as string "1" or "0"
+      if (isActive != null) queryParams['isActive'] = isActive.toString();
       if (createdByUser != null && createdByUser.isNotEmpty)
         queryParams['created_by_user'] = createdByUser;
       if (startDate != null && startDate.isNotEmpty)
@@ -53,8 +51,6 @@ class PositionService {
         '${Api.baseUrl}/positions',
       ).replace(queryParameters: queryParams);
 
-      print('Making request to: $uri');
-
       final response = await http.get(
         uri,
         headers: {
@@ -63,9 +59,6 @@ class PositionService {
           'Authorization': 'Bearer $token',
         },
       );
-
-      print('getAllPositions response status: ${response.statusCode}');
-      print('getAllPositions response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
@@ -87,7 +80,6 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in getAllPositions: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -109,9 +101,6 @@ class PositionService {
         },
       );
 
-      print('getPositionById response status: ${response.statusCode}');
-      print('getPositionById response body: ${response.body}');
-
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         final Position position = Position.fromJson(
@@ -127,7 +116,6 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in getPositionById: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -138,7 +126,6 @@ class PositionService {
     List<String>? roles,
   }) async {
     try {
-      // Validate input
       if (positionName.trim().isEmpty) {
         return {'success': false, 'message': 'Position name cannot be empty'};
       }
@@ -153,8 +140,6 @@ class PositionService {
         if (roles != null && roles.isNotEmpty) 'roles': roles,
       };
 
-      print('Creating position with data: $requestData');
-
       final response = await http.post(
         Uri.parse('${Api.baseUrl}/positions/add'),
         headers: {
@@ -164,9 +149,6 @@ class PositionService {
         },
         body: jsonEncode(requestData),
       );
-
-      print('createPosition response status: ${response.statusCode}');
-      print('createPosition response body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseData = jsonDecode(response.body);
@@ -186,7 +168,6 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in createPosition: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -206,13 +187,9 @@ class PositionService {
 
       final requestData = <String, dynamic>{};
       if (positionName != null) requestData['position_name'] = positionName;
-      if (isActive != null)
-        requestData['isActive'] = isActive; // Send as tinyint (0 or 1)
+      if (isActive != null) requestData['isActive'] = isActive;
       if (roles != null && roles.isNotEmpty) requestData['roles'] = roles;
 
-      print('Updating position $positionId with data: $requestData');
-
-      // Use POST method for updates as backend expects POST /{id}/update
       final response = await http.post(
         Uri.parse('${Api.baseUrl}/positions/$positionId/update'),
         headers: {
@@ -222,9 +199,6 @@ class PositionService {
         },
         body: jsonEncode(requestData),
       );
-
-      print('updatePosition response status: ${response.statusCode}');
-      print('updatePosition response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
@@ -244,7 +218,6 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in updatePosition: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -259,8 +232,6 @@ class PositionService {
         return {'success': false, 'message': 'No auth token found'};
       }
 
-      print('Deactivating position $positionId');
-
       final response = await http.delete(
         Uri.parse('${Api.baseUrl}/positions/$positionId/deactivate'),
         headers: {
@@ -269,9 +240,6 @@ class PositionService {
           'Authorization': 'Bearer $token',
         },
       );
-
-      print('deactivatePosition response status: ${response.statusCode}');
-      print('deactivatePosition response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
@@ -292,7 +260,6 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in deactivatePosition: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -300,18 +267,16 @@ class PositionService {
   // Toggle position status (activate/deactivate)
   static Future<Map<String, dynamic>> togglePositionStatus({
     required String positionId,
-    required int isActive, // Changed from bool to int
+    required int isActive,
   }) async {
     if (isActive == 1) {
-      // For activation, use update method
       return updatePosition(positionId: positionId, isActive: 1);
     } else {
-      // For deactivation, use deactivate method
       return deactivatePosition(positionId: positionId);
     }
   }
 
-  // Get roles for dropdown (if needed)
+  // Get roles for dropdown
   static Future<Map<String, dynamic>> getRoles() async {
     try {
       final token = await _getAuthToken();
@@ -328,13 +293,11 @@ class PositionService {
         },
       );
 
-      print('getRoles response status: ${response.statusCode}');
-      print('getRoles response body: ${response.body}');
-
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
-        final List<Role> roles = (responseData['data'] as List)
-            .map((json) => Role.fromJson(json))
+        final List<dynamic> rolesData = responseData['data'] as List;
+        final List<Map<String, dynamic>> roles = rolesData
+            .map((json) => json as Map<String, dynamic>)
             .toList();
         return {'success': true, 'data': roles};
       } else {
@@ -346,36 +309,8 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in getRoles: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
-  }
-
-  // Search positions with filters
-  static Future<Map<String, dynamic>> searchPositions({
-    String? search,
-    String? positionId,
-    String? positionName,
-    int? isActive, // Changed from bool? to int?
-    String? createdByUser,
-    String? startDate,
-    String? endDate,
-    String? sortBy = 'position_name',
-    String? sortOrder = 'asc',
-    int? perPage = 15,
-  }) async {
-    return getAllPositions(
-      search: search,
-      positionId: positionId,
-      positionName: positionName,
-      isActive: isActive,
-      createdByUser: createdByUser,
-      startDate: startDate,
-      endDate: endDate,
-      sortBy: sortBy,
-      sortOrder: sortOrder,
-      perPage: perPage,
-    );
   }
 
   // Get active positions only
