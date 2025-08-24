@@ -44,7 +44,7 @@ class ItemDetailDialog extends StatelessWidget {
                   children: [
                     _buildDetailInfoSection(),
                     const SizedBox(height: 24),
-                    if ((item['items'] as List?)?.isNotEmpty == true) ...[
+                    if ((item['details'] as List?)?.isNotEmpty == true) ...[
                       _buildDetailItemsSection(),
                     ],
                   ],
@@ -286,7 +286,7 @@ class ItemDetailDialog extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Items (${(item['items'] as List).length})',
+                  'Items (${(item['details'] as List).length})',
                   style: TextStyle(
                     fontSize: isMobile ? 16 : 18,
                     fontWeight: FontWeight.bold,
@@ -296,7 +296,7 @@ class ItemDetailDialog extends StatelessWidget {
               ],
             ),
           ),
-          ...(item['items'] as List).take(3).toList().asMap().entries.map((
+          ...(item['details'] as List).take(3).toList().asMap().entries.map((
             entry,
           ) {
             int index = entry.key;
@@ -477,7 +477,7 @@ class ItemDetailDialog extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  itemDetail['name'] ?? 'Item',
+                  itemDetail['item_name'] ?? itemDetail['name'] ?? 'Item',
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
@@ -542,7 +542,9 @@ class ItemDetailDialog extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  itemDetail['price'] ?? 'N/A',
+                  _formatCurrency(
+                    itemDetail['item_price'] ?? itemDetail['price'] ?? 0,
+                  ),
                   style: const TextStyle(
                     fontSize: 12,
                     color: Color(0xFF3B82F6),
@@ -564,5 +566,9 @@ class ItemDetailDialog extends StatelessWidget {
       default:
         return 'Supplier';
     }
+  }
+
+  String _formatCurrency(double amount) {
+    return 'Rp ${amount.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]},')}';
   }
 }

@@ -49,7 +49,7 @@ class _MobileItemListState extends State<MobileItemList> {
       }
 
       return {
-        'id': dp['id'] ?? 'DP-${dp['id']}',
+        'id': dp['id'] ?? 'N/A',
         'date': dp['date'] ?? 'N/A',
         'supplier': dp['supplier'] ?? 'N/A',
         'amount': dp['amount'] ?? 'N/A',

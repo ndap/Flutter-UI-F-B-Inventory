@@ -6,6 +6,7 @@ import '../../../utils/responsive.dart';
 import 'add_stock_opname_dialog.dart';
 import 'stock_opname_utils.dart';
 import 'stock_opname_detail.dart';
+import 'widgets/index.dart' as widgets;
 
 class StockOpnameScreen extends StatefulWidget {
   const StockOpnameScreen({super.key});
@@ -167,17 +168,25 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Title
-          StockOpnameUtils.buildTitle(isMobile),
+          widgets.StockOpnameTitle(isMobile: isMobile),
 
           // Header with Search and Actions
-          StockOpnameUtils.buildHeader(
-            isMobile,
-            _searchController,
-            () => _showAddDialog(),
+          widgets.StockOpnameHeader(
+            isMobile: isMobile,
+            searchController: _searchController,
+            onAddPressed: () => _showAddDialog(),
+            onFilterPressed: () {
+              // TODO: Implement filter functionality
+            },
           ),
 
           // Tabs
-          StockOpnameUtils.buildTabs(_tabController, isMobile),
+          widgets.StockOpnameTabs(
+            tabController: _tabController,
+            isMobile: isMobile,
+            pendingCount: _pendingRequests.length,
+            completedCount: _approvedRequests.length,
+          ),
 
           // Tab Content
           Expanded(
@@ -186,21 +195,27 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
               children: [
                 // Pending Requests Tab
                 _pendingRequests.isEmpty
-                    ? const Center(child: Text('No pending requests'))
-                    : StockOpnameUtils.buildRequestTable(
-                        _pendingRequests,
-                        isMobile,
-                        isTablet,
+                    ? widgets.StockOpnameGenericEmptyState(
+                        message: 'No pending requests',
+                        isMobile: isMobile,
+                      )
+                    : widgets.StockOpnameTable(
+                        stockOpnames: _pendingRequests,
+                        isMobile: isMobile,
+                        isTablet: isTablet,
                         onDetailPressed: _showDetailDialog,
                       ),
 
                 // Approved Requests Tab
                 _approvedRequests.isEmpty
-                    ? const Center(child: Text('No completed requests'))
-                    : StockOpnameUtils.buildRequestTable(
-                        _approvedRequests,
-                        isMobile,
-                        isTablet,
+                    ? widgets.StockOpnameGenericEmptyState(
+                        message: 'No completed requests',
+                        isMobile: isMobile,
+                      )
+                    : widgets.StockOpnameTable(
+                        stockOpnames: _approvedRequests,
+                        isMobile: isMobile,
+                        isTablet: isTablet,
                         onDetailPressed: _showDetailDialog,
                       ),
               ],
@@ -208,7 +223,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
           ),
 
           // Pagination
-          StockOpnameUtils.buildPagination(isMobile),
+          widgets.StockOpnamePagination(isMobile: isMobile),
         ],
       ),
     );
@@ -231,119 +246,13 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                   ),
                 ],
               ),
-              child: Column(
-                children: [
-                  // Title row dengan search button
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          "Stock Opname",
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconButton(
-                          onPressed: () {
-                            // TODO: Implement search functionality
-                          },
-                          icon: const Icon(
-                            Icons.search_rounded,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // Tabs
-                  Container(
-                    margin: EdgeInsets.zero,
-                    padding: EdgeInsets.zero,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: TabBar(
-                      controller: _tabController,
-                      labelColor: Colors.white,
-                      unselectedLabelColor: Colors.white70,
-                      indicatorColor: Colors.white,
-                      indicatorWeight: 3,
-                      indicatorPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                      ),
-                      labelStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      tabs: [
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('Ongoing'),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  _pendingRequests.length.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFE91E63),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('Completed'),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  _approvedRequests.length.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFE91E63),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              child: widgets.StockOpnameMobileHeader(
+                tabController: _tabController,
+                pendingCount: _pendingRequests.length,
+                completedCount: _approvedRequests.length,
+                onSearchPressed: () {
+                  // TODO: Implement search functionality
+                },
               ),
             ),
           ),
@@ -367,86 +276,16 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
   }
 
   Widget _buildFloatingActionButton() {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE91E63).withOpacity(0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: FloatingActionButton(
-        onPressed: () => _showAddDialog(),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
-      ),
+    return widgets.StockOpnameFloatingActionButton(
+      onPressed: () => _showAddDialog(),
     );
   }
 
   Widget _buildEmptyState(String message) {
-    return Container(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFB),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Icon(
-              Icons.inventory_outlined,
-              size: 64,
-              color: Color(0xFF9CA3AF),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            message,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1F2937),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Create a new stock opname to get started',
-            style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 32),
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFE91E63),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ElevatedButton.icon(
-              onPressed: () => _showAddDialog(),
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
-              label: const Text('Add New Stock Opname'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return widgets.StockOpnameEmptyState(
+      message: message,
+      onActionPressed: () => _showAddDialog(),
+      isMobile: true,
     );
   }
 
@@ -454,227 +293,38 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
     return ListView.builder(
       padding: const EdgeInsets.all(20),
       itemCount: requests.length,
-      itemBuilder: (context, index) => _buildStockOpnameCard(requests[index]),
-    );
-  }
+      itemBuilder: (context, index) => widgets.StockOpnameCard(
+        stockOpname: requests[index],
+        onTap: () {
+          // Extract ID from docNum and map to service data
+          final docNum = requests[index]['docNum'];
+          int id;
 
-  Widget _buildStockOpnameCard(Map<String, dynamic> request) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            // Extract ID from docNum and map to service data
-            final docNum = request['docNum'];
-            int id;
+          // Map docNum to actual ID in service
+          switch (docNum) {
+            case 'SO-2024-001':
+              id = 1; // pending
+              break;
+            case 'SO-2024-002':
+              id = 2; // approved
+              break;
+            case 'SO-2024-003':
+              id = 3; // draft
+              break;
+            case 'SO-2024-004':
+              id = 4; // rejected
+              break;
+            default:
+              // Fallback: try to extract from docNum
+              final idMatch = RegExp(r'SO-\d{4}-(\d+)').firstMatch(docNum);
+              id = int.tryParse(idMatch?.group(1) ?? '1') ?? 1;
+          }
 
-            // Map docNum to actual ID in service
-            switch (docNum) {
-              case 'SO-2024-001':
-                id = 1; // pending
-                break;
-              case 'SO-2024-002':
-                id = 2; // approved
-                break;
-              case 'SO-2024-003':
-                id = 3; // draft
-                break;
-              case 'SO-2024-004':
-                id = 4; // rejected
-                break;
-              default:
-                // Fallback: try to extract from docNum
-                final idMatch = RegExp(r'SO-\d{4}-(\d+)').firstMatch(docNum);
-                id = int.tryParse(idMatch?.group(1) ?? '1') ?? 1;
-            }
-
-            showDialog(
-              context: context,
-              builder: (context) => StockOpnameDetailDialog(opnameId: id),
-            );
-          },
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            request['docNum'],
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                              color: Color(0xFF111827),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            request['outlet'],
-                            style: const TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF6B7280),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _buildStatusBadge(request['status']),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF9FAFB),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                    horizontal: 12,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      // Date
-                      Column(
-                        children: [
-                          const Icon(
-                            Icons.calendar_today,
-                            size: 18,
-                            color: Color(0xFF6B7280),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Date',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF6B7280),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            request['date'],
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: Color(0xFF111827),
-                            ),
-                          ),
-                        ],
-                      ),
-                      // Quantity
-                      Column(
-                        children: [
-                          const Icon(
-                            Icons.inventory_2,
-                            size: 18,
-                            color: Color(0xFF6B7280),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Qty',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF6B7280),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            request['qty'].toString(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: Color(0xFF111827),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Tap to view details',
-                  style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-        backgroundColor = Colors.orange.shade100;
-        textColor = Colors.orange.shade800;
-        icon = Icons.more_horiz;
-        break;
-      case 'completed':
-        backgroundColor = Colors.green.shade100;
-        textColor = Colors.green.shade800;
-        icon = Icons.check_circle_outline;
-        break;
-      case 'draft':
-        backgroundColor = Colors.blue.shade100;
-        textColor = Colors.blue.shade800;
-        icon = Icons.pending_actions_outlined;
-        break;
-      case 'rejected':
-        backgroundColor = Colors.red.shade100;
-        textColor = Colors.red.shade800;
-        icon = Icons.cancel_outlined;
-        break;
-      default:
-        backgroundColor = Colors.grey.shade200;
-        textColor = Colors.grey.shade800;
-        icon = Icons.help_outline;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: textColor, size: 18),
-          const SizedBox(width: 4),
-          Text(
-            status.toUpperCase(),
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-            ),
-          ),
-        ],
+          showDialog(
+            context: context,
+            builder: (context) => StockOpnameDetailDialog(opnameId: id),
+          );
+        },
       ),
     );
   }

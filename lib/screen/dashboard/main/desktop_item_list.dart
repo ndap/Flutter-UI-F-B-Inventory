@@ -57,7 +57,7 @@ class _DesktopItemListState extends State<DesktopItemList> {
         return widget.directPurchases
             .map(
               (dp) => {
-                'id': dp['no'] ?? 'DP-${dp['id']}',
+                'id': dp['id'] ?? 'N/A',
                 'date': dp['date'] ?? 'N/A',
                 'supplier': dp['supplier'] ?? 'N/A',
                 'amount': dp['amount'] ?? 'N/A',
@@ -67,7 +67,9 @@ class _DesktopItemListState extends State<DesktopItemList> {
                 'color': const Color(0xFF8B5CF6),
                 'notes': dp['notes'],
                 'expenseType': dp['expenseType'],
-                'items': dp['items'] ?? [],
+                'details': dp['details'] ?? [],
+                'createdBy': dp['createdBy'],
+                'isInterface': dp['isInterface'],
               },
             )
             .toList();
@@ -234,7 +236,7 @@ class _DesktopItemListState extends State<DesktopItemList> {
     }
   }
 
-    Widget _buildTableHeaderRow() {
+  Widget _buildTableHeaderRow() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       decoration: const BoxDecoration(

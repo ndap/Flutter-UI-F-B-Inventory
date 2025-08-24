@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
-import 'direct_purchase_form_utils.dart';
+import 'widgets/index.dart' as widgets;
 
 class EditDirectPurchaseDialog extends StatefulWidget {
   final DirectPurchase directPurchase;
@@ -16,9 +16,9 @@ class EditDirectPurchaseDialog extends StatefulWidget {
 
 class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
   late TextEditingController _purchaseDateController;
-  late TextEditingController _supplierController;
+  late TextEditingController _purchaseStoreNameController;
   late TextEditingController _notesController;
-  late String _selectedExpenseType;
+  late String _selectedExpenseId;
   late List<Map<String, dynamic>> _items;
   bool _isSubmitting = false;
   final ScrollController _scrollController = ScrollController();
@@ -30,24 +30,24 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
     _purchaseDateController = TextEditingController(
       text: widget.directPurchase.purchaseDate,
     );
-    _supplierController = TextEditingController(
-      text: widget.directPurchase.supplier,
+    _purchaseStoreNameController = TextEditingController(
+      text: widget.directPurchase.purchaseStoreName,
     );
     _notesController = TextEditingController(
       text: widget.directPurchase.notes ?? '',
     );
-    _selectedExpenseType = widget.directPurchase.expenseType;
-    _items = widget.directPurchase.items.map((item) {
+    _selectedExpenseId = widget.directPurchase.expense?['id'] ?? '1';
+    _items = widget.directPurchase.details.map((item) {
       return {
-        'id': item.id,
-        'itemName': TextEditingController(text: item.itemName),
-        'description': TextEditingController(text: item.description),
-        'qty': TextEditingController(text: item.quantity),
-        'unit': item.unit ?? 'PCS', // Gunakan unit dari item atau default PCS
-        'price': TextEditingController(text: item.unitPrice),
+        'id': item.directPurchaseDetailId,
+        'itemName': TextEditingController(text: item.getItemName()),
+        'description': TextEditingController(text: item.getItemDescription()),
+        'qty': TextEditingController(text: item.quantity.toString()),
+        'unit': item.getItemUnit(), // Gunakan unit dari item atau default PCS
+        'price': TextEditingController(text: item.itemPrice.toString()),
         'file': null,
         'fileName': null,
-        'purchaseProof': item.purchaseProof,
+        'purchaseProof': null, // Not available in new model
       };
     }).toList();
   }
@@ -55,7 +55,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
   @override
   void dispose() {
     _purchaseDateController.dispose();
-    _supplierController.dispose();
+    _purchaseStoreNameController.dispose();
     _notesController.dispose();
     _scrollController.dispose();
     for (var item in _items) {
@@ -115,13 +115,32 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
     }
   }
 
+  InputDecoration _getInputDecoration() {
+    return const InputDecoration(
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderSide: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderSide: BorderSide(color: Color(0xFFE91E63)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderSide: BorderSide(color: Color(0xFFE91E63)),
+      ),
+      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      isDense: true,
+    );
+  }
+
   Future<void> _submitForm() async {
     // Validasi form
     if (_purchaseDateController.text.isEmpty) {
       _showErrorSnackBar('Please select a purchase date');
       return;
     }
-    if (_supplierController.text.isEmpty) {
+    if (_purchaseStoreNameController.text.isEmpty) {
       _showErrorSnackBar('Please enter a supplier name');
       return;
     }
@@ -178,27 +197,36 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
       }
 
       // Panggil API update
+      // Prepare details for API
+      final details = itemsData.map((item) {
+        return DirectPurchaseDetailRequest(
+          itemId: item['itemName'].text, // Using item name as ID for now
+          quantity: int.tryParse(item['qty'].text) ?? 0,
+          itemPrice: double.tryParse(item['price'].text) ?? 0.0,
+        );
+      }).toList();
+
       final result = await DirectPurchaseService.updateDirectPurchase(
-        id: widget.directPurchase.id!,
-        purchaseDate: _purchaseDateController.text,
-        supplier: _supplierController.text,
-        expenseType: _selectedExpenseType,
+        id: widget.directPurchase.directPurchaseId!,
+        purchaseStoreName: _purchaseStoreNameController.text,
+        expenseId: _selectedExpenseId,
+        details: details,
         notes: _notesController.text,
-        items: itemsData,
-        // status: 'pending', // status diubah di backend
+        attachmentFile: null, // TODO: Implement file upload
       );
 
       setState(() {
         _isSubmitting = false;
       });
 
-      if (result['success'] == true) {
+      if (result.success) {
         if (mounted) {
           Navigator.of(context).pop(true);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Direct purchase updated and submitted for approval',
+                result.message ??
+                    'Direct purchase updated and submitted for approval',
               ),
               backgroundColor: Colors.green,
             ),
@@ -206,7 +234,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
         }
       } else {
         _showErrorSnackBar(
-          result['message'] ?? 'Failed to update direct purchase',
+          result.message ?? 'Failed to update direct purchase',
         );
       }
     } catch (e) {
@@ -317,11 +345,9 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                       children: [
                         // Purchase Date and Supplier Row
                         if (isMobile) ...[
-                          DirectPurchaseFormUtils.buildFormField(
-                            'Purchase Date',
-                            _purchaseDateController,
-                            suffixIcon: Icons.calendar_today,
-                            readOnly: true,
+                          widgets.DateField(
+                            label: 'Purchase Date',
+                            controller: _purchaseDateController,
                             onTap: () async {
                               DateTime? picked = await showDatePicker(
                                 context: context,
@@ -340,21 +366,20 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                                 setState(() {});
                               }
                             },
+                            isRequired: true,
                           ),
                           const SizedBox(height: 16),
-                          DirectPurchaseFormUtils.buildFormField(
-                            'Supplier/Store',
-                            _supplierController,
+                          widgets.FormField(
+                            label: 'Supplier/Store',
+                            controller: _purchaseStoreNameController,
                           ),
                         ] else ...[
                           Row(
                             children: [
                               Expanded(
-                                child: DirectPurchaseFormUtils.buildFormField(
-                                  'Purchase Date',
-                                  _purchaseDateController,
-                                  suffixIcon: Icons.calendar_today,
-                                  readOnly: true,
+                                child: widgets.DateField(
+                                  label: 'Purchase Date',
+                                  controller: _purchaseDateController,
                                   onTap: () async {
                                     DateTime? picked = await showDatePicker(
                                       context: context,
@@ -373,13 +398,14 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                                       setState(() {});
                                     }
                                   },
+                                  isRequired: true,
                                 ),
                               ),
                               const SizedBox(width: 24),
                               Expanded(
-                                child: DirectPurchaseFormUtils.buildFormField(
-                                  'Supplier/Store',
-                                  _supplierController,
+                                child: widgets.FormField(
+                                  label: 'Supplier/Store',
+                                  controller: _purchaseStoreNameController,
                                 ),
                               ),
                             ],
@@ -402,20 +428,21 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                             ),
                             const SizedBox(height: 8),
                             DropdownButtonFormField<String>(
-                              value: _selectedExpenseType,
-                              decoration:
-                                  DirectPurchaseFormUtils.getInputDecoration(),
-                              items: ['Inventory', 'Non-Inventory'].map((
-                                String value,
-                              ) {
-                                return DropdownMenuItem<String>(
-                                  value: value,
-                                  child: Text(value),
-                                );
-                              }).toList(),
+                              value: _selectedExpenseId,
+                              decoration: _getInputDecoration(),
+                              items:
+                                  [
+                                    {'id': '1', 'name': 'Inventory'},
+                                    {'id': '2', 'name': 'Non-Inventory'},
+                                  ].map((Map<String, String> value) {
+                                    return DropdownMenuItem<String>(
+                                      value: value['id'],
+                                      child: Text(value['name']!),
+                                    );
+                                  }).toList(),
                               onChanged: (newValue) {
                                 setState(() {
-                                  _selectedExpenseType = newValue!;
+                                  _selectedExpenseId = newValue!;
                                 });
                               },
                             ),
@@ -466,9 +493,9 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                         const SizedBox(height: 24),
 
                         // Notes
-                        DirectPurchaseFormUtils.buildFormField(
-                          'Notes',
-                          _notesController,
+                        widgets.FormField(
+                          label: 'Notes',
+                          controller: _notesController,
                           maxLines: 4,
                           hintText: 'Masukkan catatan / remarks',
                         ),
@@ -584,7 +611,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['itemName'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       style: const TextStyle(fontSize: 14),
                     ),
                   ),
@@ -612,7 +639,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['description'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       style: const TextStyle(fontSize: 14),
                     ),
                   ),
@@ -640,7 +667,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['qty'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       keyboardType: TextInputType.number,
                       style: const TextStyle(fontSize: 14),
                     ),
@@ -671,7 +698,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                       value: item['unit'],
                       isExpanded: true,
                       style: const TextStyle(fontSize: 14),
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       items: _unitOptions.map((String unit) {
                         return DropdownMenuItem<String>(
                           value: unit,
@@ -713,7 +740,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['price'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       keyboardType: TextInputType.number,
                       style: const TextStyle(fontSize: 14),
                     ),
@@ -857,7 +884,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                   const SizedBox(height: 4),
                   TextField(
                     controller: item['itemName'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                    decoration: _getInputDecoration(),
                   ),
                 ],
               ),
@@ -897,7 +924,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
             const SizedBox(height: 4),
             TextField(
               controller: item['description'],
-              decoration: DirectPurchaseFormUtils.getInputDecoration(),
+              decoration: _getInputDecoration(),
               maxLines: 2,
               minLines: 1,
             ),
@@ -923,7 +950,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                   const SizedBox(height: 4),
                   TextField(
                     controller: item['qty'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                    decoration: _getInputDecoration(),
                     keyboardType: TextInputType.number,
                   ),
                 ],
@@ -947,7 +974,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                   DropdownButtonFormField<String>(
                     value: item['unit'],
                     isExpanded: true,
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                    decoration: _getInputDecoration(),
                     items: _unitOptions.map((String unit) {
                       return DropdownMenuItem<String>(
                         value: unit,
@@ -980,7 +1007,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
             const SizedBox(height: 4),
             TextField(
               controller: item['price'],
-              decoration: DirectPurchaseFormUtils.getInputDecoration(),
+              decoration: _getInputDecoration(),
               keyboardType: TextInputType.number,
             ),
           ],

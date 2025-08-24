@@ -6,6 +6,7 @@ import '../../../models/stock_opname.dart';
 import '../../../services/stock_opname_service.dart';
 import '../../../utils/responsive.dart';
 import '../../../utils/number_utils.dart';
+import 'widgets/index.dart' as widgets;
 
 class StockOpnameDetailDialog extends StatefulWidget {
   final int opnameId;
@@ -34,8 +35,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
     if (userString != null) {
       final userData = json.decode(userString);
       final user = userData['user'] ?? userData;
-      setState(() {
-      });
+      setState(() {});
     }
   }
 
@@ -155,68 +155,14 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
   }
 
   Widget _buildHeader(BuildContext context, bool isMobile) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isMobile ? 16 : 20),
-          topRight: Radius.circular(isMobile ? 16 : 20),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.inventory_2, color: Colors.white, size: 24),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Stock Opname Detail',
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _detail != null
-                      ? _detail!.opnameNumber
-                      : 'SO-${widget.opnameId.toString().padLeft(6, '0')}',
-                  style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
-                    color: Colors.white.withOpacity(0.9),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
-              Icons.close_rounded,
-              color: Colors.white,
-              size: 24,
-            ),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withOpacity(0.2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return widgets.StockOpnameDialogHeader(
+      title: 'Stock Opname Detail',
+      subtitle: _detail != null
+          ? _detail!.opnameNumber
+          : 'SO-${widget.opnameId.toString().padLeft(6, '0')}',
+      icon: Icons.inventory_2,
+      onClose: () => Navigator.of(context).pop(),
+      isMobile: isMobile,
     );
   }
 
@@ -303,211 +249,72 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          widgets.StockOpnameInfoSection(
+            title: 'Opname Information',
+            icon: Icons.info_outline,
+            isMobile: isMobile,
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.info_outline,
-                  color: Color(0xFFE91E63),
-                  size: 20,
-                ),
+              widgets.StockOpnameInfoRow(
+                label: 'No. Opname',
+                value: _detail!.opnameNumber,
+                isMobile: isMobile,
               ),
-              const SizedBox(width: 12),
-              Text(
-                'Opname Information',
-                style: TextStyle(
-                  fontSize: isMobile ? 16 : 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1E293B),
-                ),
+              widgets.StockOpnameInfoRow(
+                label: 'Outlet',
+                value: _detail!.outletName,
+                isMobile: isMobile,
               ),
+              widgets.StockOpnameInfoRow(
+                label: 'Tanggal',
+                value: DateFormat(
+                  'dd MMMM yyyy',
+                ).format(DateTime.parse(_detail!.opnameDate)),
+                isMobile: isMobile,
+              ),
+              widgets.StockOpnameInfoRow(
+                label: 'Status',
+                value: '',
+                isStatus: true,
+                status: _detail!.status,
+                isMobile: isMobile,
+              ),
+              widgets.StockOpnameInfoRow(
+                label: 'Total Items',
+                value: _detail!.totalItems.toString(),
+                isMobile: isMobile,
+              ),
+              widgets.StockOpnameInfoRow(
+                label: 'Total Variance',
+                value: _detail!.totalVariance.toString(),
+                isMobile: isMobile,
+              ),
+              widgets.StockOpnameInfoRow(
+                label: 'Total Variance Amount',
+                value: NumberUtils.formatCurrency(_detail!.totalVarianceAmount),
+                isMobile: isMobile,
+              ),
+              if (_detail!.notes.isNotEmpty)
+                widgets.StockOpnameInfoRow(
+                  label: 'Catatan',
+                  value: _detail!.notes,
+                  isMobile: isMobile,
+                ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (isMobile)
-            Column(
-              children: [
-                _buildInfoItem('No. Opname', _detail!.opnameNumber),
-                _buildInfoItem('Outlet', _detail!.outletName),
-                _buildInfoItem(
-                  'Tanggal',
-                  DateFormat(
-                    'dd MMMM yyyy',
-                  ).format(DateTime.parse(_detail!.opnameDate)),
-                ),
-                _buildInfoItem('Status', '', isStatus: true),
-                _buildInfoItem('Total Items', _detail!.totalItems.toString()),
-                _buildInfoItem(
-                  'Total Variance',
-                  _detail!.totalVariance.toString(),
-                ),
-                _buildInfoItem(
-                  'Total Variance Amount',
-                  NumberUtils.formatCurrency(_detail!.totalVarianceAmount),
-                ),
-                if (_detail!.notes.isNotEmpty)
-                  _buildInfoItem('Catatan', _detail!.notes),
-              ],
-            )
-          else
-            Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoItem(
-                        'No. Opname',
-                        _detail!.opnameNumber,
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Tanggal',
-                        DateFormat(
-                          'dd MMMM yyyy',
-                        ).format(DateTime.parse(_detail!.opnameDate)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoItem('Outlet', _detail!.outletName),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem('Status', '', isStatus: true),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Total Items',
-                        _detail!.totalItems.toString(),
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Total Variance',
-                        _detail!.totalVariance.toString(),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _buildInfoItem(
-                  'Total Variance Amount',
-                  NumberUtils.formatCurrency(_detail!.totalVarianceAmount),
-                ),
-                if (_detail!.notes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildInfoItem('Catatan', _detail!.notes),
-                ],
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoItem(String label, String value, {bool isStatus = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF64748B),
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (isStatus)
-            _buildStatusBadge(_detail!.status)
-          else
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
-              ),
-            ),
         ],
       ),
     );
   }
 
   Widget _buildStatusBadge(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-      case 'draft':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFFD97706);
-        icon = Icons.schedule_outlined;
-        break;
-      case 'approved':
-        backgroundColor = const Color(0xFFF0FDF4);
-        textColor = const Color(0xFF16A34A);
-        icon = Icons.check_circle_outline;
-        break;
-      case 'rejected':
-        backgroundColor = const Color(0xFFFEF2F2);
-        textColor = const Color(0xFFDC2626);
-        icon = Icons.cancel_outlined;
-        break;
-      default:
-        backgroundColor = const Color(0xFFF1F5F9);
-        textColor = const Color(0xFF64748B);
-        icon = Icons.help_outline;
-    }
-
     String displayText =
         status.toLowerCase() == 'approved' && _detail!.approvedBy != null
         ? 'APPROVED by ${_detail!.approvedBy}'
         : status[0].toUpperCase() + status.substring(1);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            displayText,
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
+    return widgets.StockOpnameStatusBadge(
+      status: displayText,
+      isCompact: false,
     );
   }
 
@@ -632,27 +439,83 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
           Row(
             children: [
               Expanded(
-                child: _buildQuantityInfo(
-                  'System Qty',
-                  item.systemQty.toString(),
-                  const Color(0xFF3B82F6),
+                child: Column(
+                  children: [
+                    Text(
+                      'System Qty',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      item.systemQty.toString(),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF3B82F6),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _buildQuantityInfo(
-                  'Actual Qty',
-                  item.actualQty.toString(),
-                  const Color(0xFF8B5CF6),
+                child: Column(
+                  children: [
+                    Text(
+                      'Actual Qty',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      item.actualQty.toString(),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF8B5CF6),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _buildQuantityInfo(
-                  'Variance',
-                  '${item.varianceQty > 0 ? '+' : ''}${item.varianceQty}',
-                  varianceColor,
-                  icon: varianceIcon,
+                child: Column(
+                  children: [
+                    Text(
+                      'Variance',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ...[
+                        Icon(varianceIcon, color: varianceColor, size: 16),
+                        const SizedBox(width: 4),
+                      ],
+                        Text(
+                          '${item.varianceQty > 0 ? '+' : ''}${item.varianceQty}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: varianceColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -735,176 +598,35 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
     );
   }
 
-  Widget _buildQuantityInfo(
-    String label,
-    String value,
-    Color color, {
-    IconData? icon,
-  }) {
-    return Column(
+  Widget _buildUserInfo(bool isMobile) {
+    return widgets.StockOpnameInfoSection(
+      title: 'User Information',
+      icon: Icons.person_outline,
+      isMobile: isMobile,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Color(0xFF64748B),
-            fontWeight: FontWeight.w500,
+        widgets.StockOpnameInfoRow(
+          label: 'Created By',
+          value: _detail!.createdBy,
+          isMobile: isMobile,
+        ),
+        if (_detail!.approvedBy != null)
+          widgets.StockOpnameInfoRow(
+            label: 'Approved By',
+            value: _detail!.approvedBy!,
+            isMobile: isMobile,
           ),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: color, size: 16),
-              const SizedBox(width: 4),
-            ],
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
 
-  Widget _buildUserInfo(bool isMobile) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD97706).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.person_outline,
-                  color: Color(0xFFD97706),
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Created By',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF92400E),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _detail!.createdBy,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF92400E),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (_detail!.approvedBy != null) ...[
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.check_circle_outline,
-                    color: Color(0xFF10B981),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Approved By',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF065F46),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _detail!.approvedBy!,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF065F46),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildActionButtons(BuildContext context, bool isMobile) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF64748B),
-                side: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text(
-                'Tutup',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return widgets.StockOpnameDialogActions(
+      onClose: () => Navigator.of(context).pop(),
+      onSave: null,
+      onCancel: null,
+      isSaving: false,
+      showActionButtons: false,
+      isMobile: isMobile,
     );
   }
 }

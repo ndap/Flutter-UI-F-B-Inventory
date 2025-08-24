@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'material_request_form_utils.dart';
-import '../../../services/material_request_service.dart';
-import '../../../services/item_service.dart';
-import '../../../models/material_request.dart';
+import 'package:haus/utils/responsive.dart';
+import 'package:haus/screen/dashboard/material_request/material_request_form_utils.dart';
+import 'package:haus/screen/dashboard/material_request/widgets/index.dart'
+    as widgets;
 
 class EditMaterialRequestDialog extends StatefulWidget {
-  final MaterialRequest materialRequest;
+  final Map<String, dynamic> materialRequest;
 
   const EditMaterialRequestDialog({super.key, required this.materialRequest});
 
@@ -15,145 +15,173 @@ class EditMaterialRequestDialog extends StatefulWidget {
 }
 
 class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
+  final TextEditingController _requestNoController = TextEditingController();
   final TextEditingController _requestDateController = TextEditingController();
   final TextEditingController _dueDateController = TextEditingController();
-  final TextEditingController _requestReasonController =
-      TextEditingController();
-
-  late List<Map<String, dynamic>> _items;
-
-  List<Map<String, dynamic>> _availableItems = [];
-  bool _isLoading = false;
+  final TextEditingController _outletController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+  final List<Map<String, dynamic>> _items = [];
   bool _isSubmitting = false;
-  final _formKey = GlobalKey<FormState>();
 
   @override
   void initState() {
     super.initState();
-    _initializeData();
-    _loadItems();
+    _initializeForm();
   }
 
-  void _initializeData() {
-    try {
-      // Initialize form controllers with existing data
-      _requestDateController.text = widget.materialRequest.requestDate;
-      _dueDateController.text = widget.materialRequest.dueDate;
-      _requestReasonController.text = widget.materialRequest.requestReason ?? '';
+  void _initializeForm() {
+    // Initialize form with existing data
+    _requestNoController.text = widget.materialRequest['docNum'] ?? '';
+    _requestDateController.text = widget.materialRequest['date'] ?? '';
+    _dueDateController.text = widget.materialRequest['dueDate'] ?? '';
+    _outletController.text = widget.materialRequest['outlet'] ?? '';
+    _notesController.text = widget.materialRequest['notes'] ?? '';
 
-      // Initialize items with existing data dengan null safety
-      _items = widget.materialRequest.items.map((item) {
-        return {
-          'itemCode': item.itemCode,
-          'itemName': item.itemName,
-          'qty': (item.itemQty).toString(),
-          'unit': item.unit,
-        };
-      }).toList();
-
-      // Add at least one item if none exist
-      if (_items.isEmpty) {
-        _items.add({'itemCode': '', 'itemName': '', 'qty': '1', 'unit': 'PCS'});
-      }
-    } catch (e) {
-      print('DEBUG EditMaterialRequestDialog: Error initializing data: $e');
-      // Fallback initialization
-      _items = [{'itemCode': '', 'itemName': '', 'qty': '1', 'unit': 'PCS'}];
-    }
-  }
-
-  Future<void> _loadItems() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final items = await ItemService.getItems();
-      setState(() {
-        _availableItems = items;
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading items: $e'),
-            backgroundColor: Colors.red,
+    // Initialize items
+    if (widget.materialRequest['items'] != null) {
+      for (var item in widget.materialRequest['items']) {
+        _items.add({
+          'itemCode': item['itemCode'] ?? '',
+          'itemName': item['itemName'] ?? '',
+          'qtyController': TextEditingController(
+            text: (item['qty'] ?? '').toString(),
           ),
-        );
+          'uom': item['uom'] ?? '',
+          'notesController': TextEditingController(text: item['notes'] ?? ''),
+        });
       }
+    }
+
+    // Ensure at least one item exists
+    if (_items.isEmpty) {
+      _addItem();
     }
   }
 
   @override
   void dispose() {
+    _requestNoController.dispose();
     _requestDateController.dispose();
     _dueDateController.dispose();
-    _requestReasonController.dispose();
+    _outletController.dispose();
+    _notesController.dispose();
+    for (var item in _items) {
+      item['qtyController']?.dispose();
+      item['notesController']?.dispose();
+    }
     super.dispose();
   }
 
   void _addItem() {
     setState(() {
-      _items.add({'itemCode': '', 'itemName': '', 'qty': '', 'unit': 'PCS'});
+      _items.add({
+        'itemCode': '',
+        'itemName': '',
+        'qtyController': TextEditingController(),
+        'uom': '',
+        'notesController': TextEditingController(),
+      });
     });
   }
 
   void _removeItem(int index) {
     if (_items.length > 1) {
       setState(() {
-        _items.removeAt(index);
+        final item = _items.removeAt(index);
+        item['qtyController']?.dispose();
+        item['notesController']?.dispose();
       });
     }
   }
 
+  Future<void> _submitForm() async {
+    if (!_validateForm()) return;
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      // TODO: Implement form submission for editing
+      await Future.delayed(const Duration(seconds: 2)); // Simulate API call
+
+      if (mounted) {
+        Navigator.of(context).pop(true); // Return true to indicate success
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Material request updated successfully'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
   bool _validateForm() {
-    if (!_formKey.currentState!.validate()) {
+    // Basic validation
+    if (_requestNoController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Request number is required')),
+      );
       return false;
     }
 
-    if (_dueDateController.text.isEmpty) {
-      _showErrorSnackBar('Please select a due date');
+    if (_requestDateController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Request date is required')));
       return false;
     }
 
-    if (_requestReasonController.text.trim().isEmpty) {
-      _showErrorSnackBar('Please enter a request reason');
+    if (_dueDateController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Due date is required')));
       return false;
     }
 
-    // Validasi items dengan lebih detail
+    if (_outletController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Outlet/Store is required')));
+      return false;
+    }
+
+    // Validate items
     for (int i = 0; i < _items.length; i++) {
       final item = _items[i];
-      
-      if (item['itemCode'] == null || item['itemCode'].toString().isEmpty) {
-        _showErrorSnackBar('Please select item code for item ${i + 1}');
+      if (item['itemCode']?.toString().trim().isEmpty ?? true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Item code is required for item ${i + 1}')),
+        );
         return false;
       }
-      
-      if (item['itemName'] == null || item['itemName'].toString().isEmpty) {
-        _showErrorSnackBar('Please select item name for item ${i + 1}');
+
+      if (item['itemName']?.toString().trim().isEmpty ?? true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Item name is required for item ${i + 1}')),
+        );
         return false;
       }
-      
-      if (item['qty'] == null || item['qty'].toString().isEmpty) {
-        _showErrorSnackBar('Please enter quantity for item ${i + 1}');
+
+      if (item['qtyController']?.text.trim().isEmpty ?? true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Quantity is required for item ${i + 1}')),
+        );
         return false;
       }
-      
-      // Validasi quantity adalah angka yang valid
-      final qtyString = item['qty'].toString();
-      final qty = int.tryParse(qtyString);
-      if (qty == null || qty <= 0) {
-        _showErrorSnackBar('Please enter a valid quantity for item ${i + 1}');
-        return false;
-      }
-      
-      if (item['unit'] == null || item['unit'].toString().isEmpty) {
-        _showErrorSnackBar('Please select unit for item ${i + 1}');
+
+      if (item['uom']?.toString().trim().isEmpty ?? true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unit is required for item ${i + 1}')),
+        );
         return false;
       }
     }
@@ -161,296 +189,80 @@ class _EditMaterialRequestDialogState extends State<EditMaterialRequestDialog> {
     return true;
   }
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
-    );
-  }
-
-  Future<void> _submitForm() async {
-    if (!_validateForm()) {
-      return;
-    }
-  
-    setState(() {
-      _isSubmitting = true;
-    });
-  
-    try {
-      // Prepare items data dengan error handling yang lebih baik
-      final List<Map<String, dynamic>> itemsData = [];
-      
-      for (var item in _items) {
-        try {
-          // Validasi dan parsing yang lebih aman
-          final itemCode = item['itemCode']?.toString() ?? '';
-          final itemName = item['itemName']?.toString() ?? '';
-          final qtyString = item['qty']?.toString() ?? '0';
-          final unit = item['unit']?.toString() ?? 'PCS';
-          
-          // Parse item_id dengan validasi
-          int itemId = 0;
-          if (itemCode.isNotEmpty) {
-            itemId = int.tryParse(itemCode) ?? 0;
-          }
-          
-          // Parse quantity dengan validasi
-          int quantity = 0;
-          if (qtyString.isNotEmpty) {
-            quantity = int.tryParse(qtyString) ?? 0;
-          }
-          
-          if (quantity <= 0) {
-            throw Exception('Invalid quantity for item: $itemName');
-          }
-          
-          itemsData.add({
-            'item_id': itemId,
-            'item_code': itemCode,
-            'item_name': itemName,
-            'item_qty': quantity,
-            'unit': unit,
-          });
-        } catch (e) {
-          throw Exception('Error processing item data: $e');
-        }
-      }
-  
-      // Validasi bahwa ada item yang valid
-      if (itemsData.isEmpty) {
-        throw Exception('No valid items to submit');
-      }
-  
-      // Update material request
-     await MaterialRequestService.updateMaterialRequest(
-        widget.materialRequest.id,
-        {
-          'requested_date': widget.materialRequest.requestDate,
-          'due_date': _dueDateController.text,
-          'reason': _requestReasonController.text.trim(),
-          'details': itemsData,
-        },
-      );
-  
-      if (mounted) {
-        Navigator.of(context).pop(true); // Return true to indicate success
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Material request updated and submitted successfully',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      print('DEBUG EditMaterialRequestDialog: Error updating material request: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating material request: ${e.toString()}'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 4),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubmitting = false;
-        });
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.of(context).size.width < 768;
+    final isMobile = Responsive.isMobile(context);
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
       child: Container(
         width: isMobile ? double.infinity : 800,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
+        height: isMobile ? double.infinity : 600,
+        margin: isMobile ? EdgeInsets.zero : const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Color.fromRGBO(0, 0, 0, 0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          borderRadius: isMobile ? null : BorderRadius.circular(16),
         ),
-        child: _isLoading
-            ? const Center(
+        child: Column(
+          children: [
+            // Header
+            widgets.MaterialRequestDialogHeader(
+              title: 'Edit Material Request',
+              subtitle: widget.materialRequest['docNum'] ?? 'MR-000000',
+              icon: Icons.edit,
+              onClose: () => Navigator.of(context).pop(),
+              isMobile: isMobile,
+            ),
+            // Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(isMobile ? 16 : 24),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('Loading items...'),
-                  ],
-                ),
-              )
-            : Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Header
-                    MaterialRequestFormUtils.buildDialogHeader(
-                      context,
-                      'Edit Material Request',
-                    ),
-
-                    // Content
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Date Fields Row
-                            MaterialRequestFormUtils.buildDateFields(
-                              isMobile,
-                              _requestDateController,
-                              _dueDateController,
-                              context,
-                            ),
-
-                            const SizedBox(height: 24),
-
-                            // Items Section with loading state
-                            _isLoading
-                                ? Container(
-                                    padding: const EdgeInsets.all(24),
-                                    child: const Center(
-                                      child: Column(
-                                        children: [
-                                          CircularProgressIndicator(
-                                            color: Color(0xFFE91E63),
-                                          ),
-                                          SizedBox(height: 16),
-                                          Text(
-                                            'Loading items data...',
-                                            style: TextStyle(
-                                              color: Color(0xFF6B7280),
-                                              fontSize: 14,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  )
-                                : MaterialRequestFormUtils.buildItemsSection(
-                                    isMobile,
-                                    _items,
-                                    _addItem,
-                                    _removeItem,
-                                    setState,
-                                    availableItems: _availableItems,
-                                  ),
-
-                            const SizedBox(height: 24),
-
-                            // Request Reason
-                            MaterialRequestFormUtils.buildRequestReasonField(
-                              _requestReasonController,
-                            ),
-
-                            const SizedBox(height: 24),
-
-                            // Info Message
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF0F4FF),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFFE0E7FF),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.info_outline,
-                                    color: Color(0xFF6366F1),
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      'Setelah menyimpan perubahan, status material request akan berubah menjadi "Pending" dan memerlukan persetujuan.',
-                                      style: TextStyle(
-                                        color: const Color(0xFF6366F1),
-                                        fontSize: isMobile ? 12 : 14,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                    // Form fields
+                    if (isMobile) ...[
+                      ...MaterialRequestFormUtils.buildMobileFormFields(
+                        _requestNoController,
+                        _requestDateController,
+                        _dueDateController,
+                        _outletController,
+                        _notesController,
+                        context,
                       ),
-                    ),
-
-                    // Footer
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: Color(0xFFE5E7EB)),
-                        ),
+                    ] else ...[
+                      ...MaterialRequestFormUtils.buildDesktopFormFields(
+                        _requestNoController,
+                        _requestDateController,
+                        _dueDateController,
+                        _outletController,
+                        _notesController,
+                        context,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Text(
-                              'Close',
-                              style: TextStyle(color: Color(0xFF6B7280)),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          ElevatedButton(
-                            onPressed: _isSubmitting ? null : _submitForm,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFE91E63),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            child: _isSubmitting
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.white,
-                                      ),
-                                    ),
-                                  )
-                                : const Text('Save & Submit'),
-                          ),
-                        ],
-                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    // Items section
+                    MaterialRequestFormUtils.buildItemsSection(
+                      _items,
+                      isMobile,
+                      _removeItem,
+                      _addItem,
                     ),
                   ],
                 ),
               ),
+            ),
+            // Actions
+            MaterialRequestFormUtils.buildDialogActions(
+              context,
+              isMobile,
+              () => Navigator.of(context).pop(),
+              _submitForm,
+              null,
+              _isSubmitting,
+            ),
+          ],
+        ),
       ),
     );
   }

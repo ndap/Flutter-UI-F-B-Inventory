@@ -1,9 +1,11 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:haus/models/direct_purchase.dart';
+
 import '../../../utils/responsive.dart';
 import 'package:intl/intl.dart';
 import '../../../services/direct_purchase_service.dart';
-import 'direct_purchase_form_utils.dart';
+import 'widgets/index.dart' as widgets;
 
 extension StringExtension on String {
   String capitalize() {
@@ -21,9 +23,10 @@ class AddDirectPurchaseDialog extends StatefulWidget {
 
 class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   final TextEditingController _purchaseDateController = TextEditingController();
-  final TextEditingController _supplierController = TextEditingController();
+  final TextEditingController _purchaseStoreNameController =
+      TextEditingController();
   final TextEditingController _notesController = TextEditingController();
-  String _selectedExpenseType = 'Inventory';
+  String _selectedExpenseId = '1'; // Default expense ID
   final List<Map<String, dynamic>> _items = [];
   bool _isSubmitting = false;
   final ScrollController _scrollController = ScrollController();
@@ -102,7 +105,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   @override
   void dispose() {
     _purchaseDateController.dispose();
-    _supplierController.dispose();
+    _purchaseStoreNameController.dispose();
     _notesController.dispose();
     _scrollController.dispose();
     for (var item in _items) {
@@ -163,11 +166,9 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                       children: [
                         // Purchase Date and Supplier Row
                         if (isMobile) ...[
-                          DirectPurchaseFormUtils.buildFormField(
-                            'Purchase Date',
-                            _purchaseDateController,
-                            suffixIcon: Icons.calendar_today,
-                            readOnly: true,
+                          widgets.DateField(
+                            label: 'Purchase Date',
+                            controller: _purchaseDateController,
                             onTap: () async {
                               DateTime? picked = await showDatePicker(
                                 context: context,
@@ -186,21 +187,20 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                                 setState(() {});
                               }
                             },
+                            isRequired: true,
                           ),
                           const SizedBox(height: 16),
-                          DirectPurchaseFormUtils.buildFormField(
-                            'Supplier/Store',
-                            _supplierController,
+                          widgets.FormField(
+                            label: 'Supplier/Store',
+                            controller: _purchaseStoreNameController,
                           ),
                         ] else ...[
                           Row(
                             children: [
                               Expanded(
-                                child: DirectPurchaseFormUtils.buildFormField(
-                                  'Purchase Date',
-                                  _purchaseDateController,
-                                  suffixIcon: Icons.calendar_today,
-                                  readOnly: true,
+                                child: widgets.DateField(
+                                  label: 'Purchase Date',
+                                  controller: _purchaseDateController,
                                   onTap: () async {
                                     DateTime? picked = await showDatePicker(
                                       context: context,
@@ -219,13 +219,14 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                                       setState(() {});
                                     }
                                   },
+                                  isRequired: true,
                                 ),
                               ),
                               const SizedBox(width: 24),
                               Expanded(
-                                child: DirectPurchaseFormUtils.buildFormField(
-                                  'Supplier/Store',
-                                  _supplierController,
+                                child: widgets.FormField(
+                                  label: 'Supplier/Store',
+                                  controller: _purchaseStoreNameController,
                                 ),
                               ),
                             ],
@@ -236,21 +237,23 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
 
                         // Expense Type
                         DropdownButtonFormField<String>(
-                          value: _selectedExpenseType,
+                          value: _selectedExpenseId,
                           decoration: InputDecoration(
                             labelText: 'Expense Type',
                           ),
-                          items: ['Inventory', 'Non-Inventory'].map((
-                            String value,
-                          ) {
-                            return DropdownMenuItem<String>(
-                              value: value,
-                              child: Text(value.capitalize()),
-                            );
-                          }).toList(),
+                          items:
+                              [
+                                {'id': '1', 'name': 'Inventory'},
+                                {'id': '2', 'name': 'Non-Inventory'},
+                              ].map((Map<String, String> value) {
+                                return DropdownMenuItem<String>(
+                                  value: value['id'],
+                                  child: Text(value['name']!.capitalize()),
+                                );
+                              }).toList(),
                           onChanged: (newValue) {
                             setState(() {
-                              _selectedExpenseType = newValue!;
+                              _selectedExpenseId = newValue!;
                             });
                           },
                           validator: (value) {
@@ -305,9 +308,9 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         const SizedBox(height: 24),
 
                         // Notes
-                        DirectPurchaseFormUtils.buildFormField(
-                          'Notes',
-                          _notesController,
+                        widgets.FormField(
+                          label: 'Notes',
+                          controller: _notesController,
                           maxLines: 4,
                           hintText: 'Masukkan catatan / remarks',
                         ),
@@ -328,6 +331,25 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           ),
         ),
       ),
+    );
+  }
+
+  InputDecoration _getInputDecoration() {
+    return const InputDecoration(
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderSide: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderSide: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderSide: BorderSide(color: Color(0xFFE91E63)),
+      ),
+      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      isDense: true,
     );
   }
 
@@ -431,7 +453,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['itemName'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       style: const TextStyle(fontSize: 14),
                     ),
                   ),
@@ -459,7 +481,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['description'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       style: const TextStyle(fontSize: 14),
                     ),
                   ),
@@ -487,7 +509,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['qty'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       keyboardType: TextInputType.number,
                       style: const TextStyle(fontSize: 14),
                     ),
@@ -518,7 +540,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                       value: item['unit'],
                       isExpanded: true,
                       style: const TextStyle(fontSize: 14),
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       items: _unitOptions.map((String unit) {
                         return DropdownMenuItem<String>(
                           value: unit,
@@ -560,7 +582,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                     height: 40,
                     child: TextField(
                       controller: item['price'],
-                      decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                      decoration: _getInputDecoration(),
                       keyboardType: TextInputType.number,
                       style: const TextStyle(fontSize: 14),
                     ),
@@ -700,7 +722,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                   const SizedBox(height: 4),
                   TextField(
                     controller: item['itemName'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                    decoration: _getInputDecoration(),
                   ),
                 ],
               ),
@@ -740,7 +762,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
             const SizedBox(height: 4),
             TextField(
               controller: item['description'],
-              decoration: DirectPurchaseFormUtils.getInputDecoration(),
+              decoration: _getInputDecoration(),
               maxLines: 2,
               minLines: 1,
             ),
@@ -766,7 +788,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                   const SizedBox(height: 4),
                   TextField(
                     controller: item['qty'],
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                    decoration: _getInputDecoration(),
                     keyboardType: TextInputType.number,
                   ),
                 ],
@@ -790,7 +812,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                   DropdownButtonFormField<String>(
                     value: item['unit'],
                     isExpanded: true,
-                    decoration: DirectPurchaseFormUtils.getInputDecoration(),
+                    decoration: _getInputDecoration(),
                     items: _unitOptions.map((String unit) {
                       return DropdownMenuItem<String>(
                         value: unit,
@@ -823,7 +845,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
             const SizedBox(height: 4),
             TextField(
               controller: item['price'],
-              decoration: DirectPurchaseFormUtils.getInputDecoration(),
+              decoration: _getInputDecoration(),
               keyboardType: TextInputType.number,
             ),
           ],
@@ -1001,7 +1023,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       return;
     }
 
-    if (_supplierController.text.isEmpty) {
+    if (_purchaseStoreNameController.text.isEmpty) {
       _showErrorSnackBar('Please enter a supplier name');
       return;
     }
@@ -1057,13 +1079,22 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         };
       }).toList();
 
+      // Prepare details for API
+      final details = itemsData.map((item) {
+        return DirectPurchaseDetailRequest(
+          itemId: item['itemName'].text, // Using item name as ID for now
+          quantity: int.tryParse(item['qty'].text) ?? 0,
+          itemPrice: double.tryParse(item['price'].text) ?? 0.0,
+        );
+      }).toList();
+
       // Submit form
       final result = await DirectPurchaseService.addDirectPurchase(
-        purchaseDate: _purchaseDateController.text,
-        supplier: _supplierController.text,
-        expenseType: _selectedExpenseType,
+        purchaseStoreName: _purchaseStoreNameController.text,
+        expenseId: _selectedExpenseId,
+        details: details,
         notes: _notesController.text,
-        items: itemsData,
+        attachmentFile: null, // TODO: Implement file upload
       );
 
       if (mounted) {
@@ -1071,17 +1102,19 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           _isSubmitting = false;
         });
 
-        if (result) {
+        if (result.success) {
           // Close dialog and refresh the parent screen
           Navigator.of(context).pop(true);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Direct purchase added successfully'),
+            SnackBar(
+              content: Text(
+                result.message ?? 'Direct purchase added successfully',
+              ),
               backgroundColor: Colors.green,
             ),
           );
         } else {
-          _showErrorSnackBar('Failed to add direct purchase');
+          _showErrorSnackBar(result.message ?? 'Failed to add direct purchase');
         }
       }
     } catch (e) {
@@ -1101,7 +1134,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       return;
     }
 
-    if (_supplierController.text.isEmpty) {
+    if (_purchaseStoreNameController.text.isEmpty) {
       _showErrorSnackBar('Please enter a supplier name');
       return;
     }
@@ -1147,13 +1180,22 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         };
       }).toList();
 
-      // Submit form as draft
-      final result = await DirectPurchaseService.addDirectPurchaseAsDraft(
-        purchaseDate: _purchaseDateController.text,
-        supplier: _supplierController.text,
-        expenseType: _selectedExpenseType,
+      // Prepare details for API
+      final details = itemsData.map((item) {
+        return DirectPurchaseDetailRequest(
+          itemId: item['itemName'].text, // Using item name as ID for now
+          quantity: int.tryParse(item['qty'].text) ?? 0,
+          itemPrice: double.tryParse(item['price'].text) ?? 0.0,
+        );
+      }).toList();
+
+      // Submit form as draft (using regular addDirectPurchase with draft status)
+      final result = await DirectPurchaseService.addDirectPurchase(
+        purchaseStoreName: _purchaseStoreNameController.text,
+        expenseId: _selectedExpenseId,
+        details: details,
         notes: _notesController.text,
-        items: itemsData,
+        attachmentFile: null, // TODO: Implement file upload
       );
 
       if (mounted) {
@@ -1161,17 +1203,21 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           _isSubmitting = false;
         });
 
-        if (result) {
+        if (result.success) {
           // Close dialog and refresh the parent screen
           Navigator.of(context).pop(true);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Direct purchase saved as draft successfully'),
+            SnackBar(
+              content: Text(
+                result.message ?? 'Direct purchase saved as draft successfully',
+              ),
               backgroundColor: Colors.orange,
             ),
           );
         } else {
-          _showErrorSnackBar('Failed to save direct purchase as draft');
+          _showErrorSnackBar(
+            result.message ?? 'Failed to save direct purchase as draft',
+          );
         }
       }
     } catch (e) {

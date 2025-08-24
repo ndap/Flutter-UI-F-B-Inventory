@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'stock_opname_form_utils.dart';
+import 'widgets/index.dart' as widgets;
 
 class AddStockOpnameDialog extends StatefulWidget {
   const AddStockOpnameDialog({super.key});
@@ -149,26 +150,28 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
                     SizedBox(height: isMobile ? 20 : 24),
 
                     // Items section
-                    StockOpnameFormUtils.buildItemsSection(
-                      _items,
-                      isMobile,
-                      _removeItem,
+                    widgets.StockOpnameItemsSection(
+                      items: _items,
+                      isMobile: isMobile,
+                      onRemoveItem: _removeItem,
+                      onAddItem: _addItem,
+                      itemCodes: const ['BV-001', 'BV-002', 'BV-003'],
+                      itemNames: const ['Boba', 'Tea', 'Coffee'],
+                      units: const ['gram', 'kg', 'pcs'],
                     ),
-
-                    const SizedBox(height: 16),
-
-                    // Add Item button
-                    StockOpnameFormUtils.buildAddItemButton(_addItem),
                   ],
                 ),
               ),
             ),
 
             // Footer
-            StockOpnameFormUtils.buildDialogFooter(
-              context,
-              isMobile,
-              () => _handleSubmit(),
+            widgets.StockOpnameDialogActions(
+              onClose: () => Navigator.of(context).pop(),
+              onSave: () => _handleSubmit(),
+              onCancel: () => Navigator.of(context).pop(),
+              isSaving: false,
+              showActionButtons: true,
+              isMobile: isMobile,
             ),
           ],
         ),
