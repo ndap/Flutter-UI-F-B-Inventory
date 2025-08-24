@@ -55,9 +55,6 @@ class _RoleSelectionDialogState extends State<RoleSelectionDialog> {
         'DEBUG: Initial roles from widget: ${widget.initialRolesMap.length}',
       );
 
-      // Test API endpoints first to debug
-      await RoleService.testRoleAPI();
-
       // Try the new getAllRoles method first
       Map<String, Role> rolesMap;
       try {
