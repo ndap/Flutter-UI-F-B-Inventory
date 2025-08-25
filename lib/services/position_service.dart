@@ -32,20 +32,33 @@ class PositionService {
       // Build query parameters
       final queryParams = <String, String>{};
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
-      if (positionId != null && positionId.isNotEmpty)
+      if (positionId != null && positionId.isNotEmpty) {
         queryParams['position_id'] = positionId;
-      if (positionName != null && positionName.isNotEmpty)
+      }
+      if (positionName != null && positionName.isNotEmpty) {
         queryParams['position_name'] = positionName;
-      if (isActive != null) queryParams['isActive'] = isActive.toString();
-      if (createdByUser != null && createdByUser.isNotEmpty)
+      }
+      if (isActive != null) {
+        queryParams['isActive'] = isActive.toString();
+      }
+      if (createdByUser != null && createdByUser.isNotEmpty) {
         queryParams['created_by_user'] = createdByUser;
-      if (startDate != null && startDate.isNotEmpty)
+      }
+      if (startDate != null && startDate.isNotEmpty) {
         queryParams['start_date'] = startDate;
-      if (endDate != null && endDate.isNotEmpty)
+      }
+      if (endDate != null && endDate.isNotEmpty) {
         queryParams['end_date'] = endDate;
-      if (sortBy != null) queryParams['sort_by'] = sortBy;
-      if (sortOrder != null) queryParams['sort_order'] = sortOrder;
-      if (perPage != null) queryParams['per_page'] = perPage.toString();
+      }
+      if (sortBy != null) {
+        queryParams['sort_by'] = sortBy;
+      }
+      if (sortOrder != null) {
+        queryParams['sort_order'] = sortOrder;
+      }
+      if (perPage != null) {
+        queryParams['per_page'] = perPage.toString();
+      }
 
       final uri = Uri.parse(
         '${Api.baseUrl}/positions',

@@ -60,12 +60,12 @@ class _GuestDashboardPageState extends State<GuestDashboardPage>
 
       if (isLoggedIn) {
         // Get user data from API
-        final result = await _authService.getUser();
+        final result = await _authService.getCurrentUser();
 
-        if (result['success'] == true && result['data'] != null) {
+        if (result?['success'] == true && result?['data'] != null) {
           setState(() {
-            _userData = result['data'];
-            _userStatus = result['data']['user_status'] ?? 'pending';
+            _userData = result?['data'];
+            _userStatus = result?['data']['user_status'] ?? 'pending';
             _isLoggedIn = true;
           });
         } else {

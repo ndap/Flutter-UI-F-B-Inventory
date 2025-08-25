@@ -328,7 +328,7 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
             'amount': dp.getFormattedTotalAmount(),
             'status': dp.status,
             'notes': dp.notes,
-            'expenseType': dp.expense?['expense_name'] ?? 'N/A',
+            'expenseType': dp.expense?.expenseName ?? 'N/A',
             'details': dp.details,
             'createdBy': dp.createdBy,
             'isInterface': dp.isInterface,

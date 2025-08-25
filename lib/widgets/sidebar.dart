@@ -266,9 +266,9 @@ class _SidebarState extends State<Sidebar>
   Future<void> _loadUserData() async {
     try {
       final authService = AuthService();
-      final result = await authService.getUser();
+      final result = await authService.getCurrentUser();
 
-      if (result['success'] == true && result['data'] != null) {
+      if (result?['success'] == true && result?['data'] != null) {
         if (mounted) {
           setState(() => _userData = result['data']);
           

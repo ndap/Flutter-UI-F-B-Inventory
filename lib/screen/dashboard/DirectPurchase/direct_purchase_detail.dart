@@ -6,6 +6,8 @@ import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
 import '../../../utils/responsive.dart';
 import 'edit_direct_purchase_dialog.dart';
+import 'widgets/action_buttons.dart';
+import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
 
 class DirectPurchaseDetailDialog extends StatefulWidget {
@@ -25,6 +27,12 @@ class _DirectPurchaseDetailDialogState
   String _currentUserPosition = '';
   bool _isUpdatingStatus = false;
 
+  // Constants untuk styling
+  static const _primaryColor = Color(0xFFE91E63);
+  static const _borderRadius = 8.0;
+  static const _primaryTextColor = Color(0xFF1E293B);
+  static const _secondaryTextColor = Color(0xFF64748B);
+
   @override
   void initState() {
     super.initState();
@@ -37,7 +45,6 @@ class _DirectPurchaseDetailDialogState
     final userString = prefs.getString('user');
     if (userString != null) {
       final userData = json.decode(userString);
-      // Jika struktur userData ada field user, ambil dari situ
       final user = userData['user'] ?? userData;
       setState(() {
         _currentUserPosition = (user['position'] ?? '').toLowerCase();
@@ -124,7 +131,6 @@ class _DirectPurchaseDetailDialogState
 
   Future<void> _handleStatusUpdate(String status) async {
     if (status == 'rejected') {
-      // Tampilkan dialog konfirmasi tanpa input remarks
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -142,27 +148,11 @@ class _DirectPurchaseDetailDialogState
             'Apakah Anda yakin ingin menolak (reject) Direct Purchase ini? Data akan berpindah ke tab Rejected.',
           ),
           actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.pop(context, false),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF6B7280),
-                side: const BorderSide(color: Color(0xFFE5E7EB)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text('Reject'),
+            _buildOutlinedButton('Batal', () => Navigator.pop(context, false)),
+            _buildElevatedButton(
+              'Reject',
+              Colors.red,
+              () => Navigator.pop(context, true),
             ),
           ],
         ),
@@ -188,14 +178,13 @@ class _DirectPurchaseDetailDialogState
       });
 
       if (result.success) {
-        // Data tetap ada, hanya status berubah menjadi rejected
         setState(() {
           _detail = result.data;
         });
         _showSuccessMessage(
           'Status updated: ${result.data?.status ?? 'rejected'}',
         );
-        Navigator.of(context).pop(true); // Tutup dialog, trigger refresh list
+        Navigator.of(context).pop(true);
       } else {
         _showErrorMessage(result.message ?? 'Failed to update status');
       }
@@ -221,7 +210,6 @@ class _DirectPurchaseDetailDialogState
     });
 
     try {
-      // For revision, we'll use reject with remarks
       final result = await DirectPurchaseService.rejectDirectPurchase(
         widget.purchaseId.toString(),
       );
@@ -234,7 +222,7 @@ class _DirectPurchaseDetailDialogState
 
       if (result.success) {
         if (mounted) {
-          Navigator.of(context).pop(true); // Tutup dialog, trigger refresh
+          Navigator.of(context).pop(true);
         }
       } else {
         _showErrorMessage(result.message ?? 'Failed to move to revision');
@@ -274,16 +262,16 @@ class _DirectPurchaseDetailDialogState
                 hintText:
                     'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(_borderRadius),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(_borderRadius),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFE91E63)),
+                  borderRadius: BorderRadius.circular(_borderRadius),
+                  borderSide: const BorderSide(color: _primaryColor),
                 ),
               ),
               maxLines: 3,
@@ -298,35 +286,69 @@ class _DirectPurchaseDetailDialogState
             ),
           ),
           actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.pop(context, null),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF6B7280),
-                side: const BorderSide(color: Color(0xFFE5E7EB)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (!required || formKey.currentState?.validate() == true) {
-                  Navigator.pop(context, controller.text);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text('OK'),
-            ),
+            _buildOutlinedButton('Batal', () => Navigator.pop(context, null)),
+            _buildElevatedButton('OK', _primaryColor, () {
+              if (!required || formKey.currentState?.validate() == true) {
+                Navigator.pop(context, controller.text);
+              }
+            }),
           ],
         );
       },
+    );
+  }
+
+  // Helper functions untuk styling yang konsisten
+  Widget _buildOutlinedButton(String text, VoidCallback onPressed) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF6B7280),
+        side: const BorderSide(color: Color(0xFFE5E7EB)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_borderRadius),
+        ),
+      ),
+      child: Text(text),
+    );
+  }
+
+  Widget _buildElevatedButton(
+    String text,
+    Color color,
+    VoidCallback onPressed,
+  ) {
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_borderRadius),
+        ),
+      ),
+      child: Text(text),
+    );
+  }
+
+  Widget _buildIconButton(
+    String text,
+    Color color,
+    IconData icon,
+    VoidCallback onPressed,
+  ) {
+    return ElevatedButton.icon(
+      icon: Icon(icon, size: 18),
+      label: Text(text),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_borderRadius),
+        ),
+      ),
+      onPressed: onPressed,
     );
   }
 
@@ -343,7 +365,9 @@ class _DirectPurchaseDetailDialogState
           ),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_borderRadius),
+          ),
         ),
       );
     }
@@ -362,13 +386,14 @@ class _DirectPurchaseDetailDialogState
           ),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_borderRadius),
+          ),
         ),
       );
     }
   }
 
-  // Tambahkan fungsi untuk membuka dialog edit
   Future<void> _showEditDialog() async {
     if (_detail == null) return;
     final result = await showDialog(
@@ -377,7 +402,6 @@ class _DirectPurchaseDetailDialogState
       builder: (context) => EditDirectPurchaseDialog(directPurchase: _detail!),
     );
     if (result == true) {
-      // Refresh detail setelah edit
       _fetchDetail();
     }
   }
@@ -398,27 +422,11 @@ class _DirectPurchaseDetailDialogState
           'Data yang dihapus permanen tidak dapat dikembalikan. Lanjutkan?',
         ),
         actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.pop(context, false),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF6B7280),
-              side: const BorderSide(color: Color(0xFFE5E7EB)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Hapus Permanen'),
+          _buildOutlinedButton('Batal', () => Navigator.pop(context, false)),
+          _buildElevatedButton(
+            'Hapus Permanen',
+            Colors.red,
+            () => Navigator.pop(context, true),
           ),
         ],
       ),
@@ -439,7 +447,7 @@ class _DirectPurchaseDetailDialogState
       });
 
       if (result.success) {
-        Navigator.of(context).pop(true); // Tutup dialog, trigger refresh list
+        Navigator.of(context).pop(true);
         _showSuccessMessage('Data berhasil dihapus permanen.');
       } else {
         _showErrorMessage(result.message ?? 'Gagal menghapus permanen');
@@ -492,104 +500,69 @@ class _DirectPurchaseDetailDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // --- Tombol Edit untuk status draft ---
-                          if (_detail!.status.toLowerCase() == 'draft')
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: ElevatedButton.icon(
-                                icon: const Icon(Icons.edit, size: 18),
-                                label: const Text('Edit'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                onPressed: _isUpdatingStatus
-                                    ? null
-                                    : _showEditDialog,
-                              ),
-                            ),
-
-                          // --- Tombol Revision untuk status pending ---
-                          if (_detail!.status.toLowerCase() == 'pending')
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: ElevatedButton.icon(
-                                icon: const Icon(Icons.edit, size: 18),
-                                label: const Text('Revision'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.orange,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                onPressed: _isUpdatingStatus
-                                    ? null
-                                    : () => _handleRevision(),
-                              ),
-                            ),
-
-                          // Purchase Info
+                          _buildActionButtons(),
                           _buildPurchaseInfo(isMobile),
                           const SizedBox(height: 24),
-
-                          // Items Section
                           _buildItemsList(isMobile),
-
-                          // User Info Section
                           if (_detail!.createdBy != null) ...[
                             const SizedBox(height: 24),
                             _buildUserInfo(isMobile),
                           ],
-
-                          // Tombol Hapus Permanen untuk status rejected
-                          if (_detail!.status.toLowerCase() == 'rejected' &&
-                              (_currentUserPosition == 'area manager' ||
-                                  _currentUserPosition == 'accounting'))
-                            Padding(
-                              padding: const EdgeInsets.only(top: 24),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  icon: const Icon(
-                                    Icons.delete_forever,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Hapus Permanen'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                      vertical: 12,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                  onPressed: _isUpdatingStatus
-                                      ? null
-                                      : _handleForceDelete,
-                                ),
-                              ),
-                            ),
+                          _buildDeleteButton(),
                         ],
                       ),
                     ),
             ),
-            if (_detail != null) _buildActionButtons(context, isMobile),
+            if (_detail != null) _buildBottomActionButtons(context, isMobile),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButtons() {
+    if (_detail == null) return const SizedBox.shrink();
+
+    final status = _detail!.status.toLowerCase();
+    final isDraft = status == 'draft';
+    final isPending = status == 'pending';
+
+    if (!isDraft && !isPending) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: _buildIconButton(
+        isDraft ? 'Edit' : 'Revision',
+        isDraft ? Colors.blue : Colors.orange,
+        Icons.edit,
+        (_isUpdatingStatus
+                ? null
+                : (isDraft ? _showEditDialog : _handleRevision))
+            as VoidCallback,
+      ),
+    );
+  }
+
+  Widget _buildDeleteButton() {
+    if (_detail == null) return const SizedBox.shrink();
+
+    final status = _detail!.status.toLowerCase();
+    final canDelete =
+        status == 'rejected' &&
+        (_currentUserPosition == 'area manager' ||
+            _currentUserPosition == 'accounting');
+
+    if (!canDelete) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: SizedBox(
+        width: double.infinity,
+        child: _buildIconButton(
+          'Hapus Permanen',
+          Colors.red,
+          Icons.delete_forever,
+          (_isUpdatingStatus ? null : _handleForceDelete) as VoidCallback,
         ),
       ),
     );
@@ -599,7 +572,7 @@ class _DirectPurchaseDetailDialogState
     return Container(
       padding: EdgeInsets.all(isMobile ? 20 : 32),
       decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
+        color: _primaryColor,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(isMobile ? 16 : 20),
           topRight: Radius.circular(isMobile ? 16 : 20),
@@ -656,7 +629,7 @@ class _DirectPurchaseDetailDialogState
             style: IconButton.styleFrom(
               backgroundColor: Colors.white.withOpacity(0.2),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(_borderRadius),
               ),
             ),
           ),
@@ -701,17 +674,7 @@ class _DirectPurchaseDetailDialogState
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _fetchDetail,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text('Coba Lagi'),
-            ),
+            _buildElevatedButton('Coba Lagi', _primaryColor, _fetchDetail),
           ],
         ),
       ),
@@ -748,122 +711,118 @@ class _DirectPurchaseDetailDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.info_outline,
-                  color: Color(0xFFE91E63),
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Purchase Information',
-                style: TextStyle(
-                  fontSize: isMobile ? 16 : 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1E293B),
-                ),
-              ),
-            ],
-          ),
+          _buildSectionHeader('Purchase Information', Icons.info_outline),
           const SizedBox(height: 16),
-          if (isMobile)
-            Column(
-              children: [
-                _buildInfoItem(
-                  'No. Direct Purchase',
-                  _detail!.directPurchaseId ?? 'N/A',
-                ),
-                _buildInfoItem('Supplier', _detail!.purchaseStoreName),
-                _buildInfoItem(
-                  'Tanggal',
-                  DateFormat(
-                    'dd MMMM yyyy',
-                  ).format(DateTime.parse(_detail!.purchaseDate)),
-                ),
-                _buildInfoItem(
-                  'Tipe',
-                  _detail!.expense?['expense_name'] ?? 'N/A',
-                ),
-                _buildInfoItem('Status', '', isStatus: true),
-                // Remarks field removed as it's not in the new model
-                _buildInfoItem('Total', _detail!.getFormattedTotalAmount()),
-                if (_detail!.notes != null && _detail!.notes!.isNotEmpty)
-                  _buildInfoItem('Catatan', _detail!.notes!),
-              ],
-            )
-          else
-            Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoItem(
-                        'No. Direct Purchase',
-                        _detail!.directPurchaseId ?? 'N/A',
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Tanggal',
-                        DateFormat(
-                          'dd MMMM yyyy',
-                        ).format(DateTime.parse(_detail!.purchaseDate)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Supplier',
-                        _detail!.purchaseStoreName,
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Tipe',
-                        _detail!.expense?['expense_name'] ?? 'N/A',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoItem('Status', '', isStatus: true),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Total',
-                        _detail!.getFormattedTotalAmount(),
-                      ),
-                    ),
-                  ],
-                ),
-                // Remarks field removed as it's not in the new model
-                if (_detail!.notes != null && _detail!.notes!.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildInfoItem('Catatan', _detail!.notes!),
-                ],
-              ],
-            ),
+          if (isMobile) _buildMobileInfoLayout() else _buildDesktopInfoLayout(),
         ],
       ),
     );
+  }
+
+  Widget _buildSectionHeader(String title, IconData icon) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: _primaryColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(_borderRadius),
+          ),
+          child: Icon(icon, color: _primaryColor, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: _primaryTextColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileInfoLayout() {
+    return Column(
+      children: [
+        _buildInfoItem(
+          'No. Direct Purchase',
+          _detail!.directPurchaseId ?? 'N/A',
+        ),
+        _buildInfoItem('Supplier', _detail!.purchaseStoreName),
+        _buildInfoItem('Tanggal', _formatDate(_detail!.purchaseDate)),
+        _buildInfoItem('Tipe', _detail!.expense?.expenseName ?? 'N/A'),
+        _buildInfoItem('Status', '', isStatus: true),
+        _buildInfoItem('Total', _detail!.getFormattedTotalAmount()),
+        if (_detail!.notes != null && _detail!.notes!.isNotEmpty)
+          _buildInfoItem('Catatan', _detail!.notes!),
+      ],
+    );
+  }
+
+  Widget _buildDesktopInfoLayout() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildInfoItem(
+                'No. Direct Purchase',
+                _detail!.directPurchaseId ?? 'N/A',
+              ),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              child: _buildInfoItem(
+                'Tanggal',
+                _formatDate(_detail!.purchaseDate),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _buildInfoItem('Supplier', _detail!.purchaseStoreName),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              child: _buildInfoItem(
+                'Tipe',
+                _detail!.expense?.expenseName ?? 'N/A',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _buildInfoItem('Status', '', isStatus: true)),
+            const SizedBox(width: 24),
+            Expanded(
+              child: _buildInfoItem(
+                'Total',
+                _detail!.getFormattedTotalAmount(),
+              ),
+            ),
+          ],
+        ),
+        if (_detail!.notes != null && _detail!.notes!.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _buildInfoItem('Catatan', _detail!.notes!),
+        ],
+      ],
+    );
+  }
+
+  String _formatDate(String dateString) {
+    try {
+      return DateFormat('dd MMMM yyyy').format(DateTime.parse(dateString));
+    } catch (e) {
+      return dateString;
+    }
   }
 
   Widget _buildInfoItem(String label, String value, {bool isStatus = false}) {
@@ -877,7 +836,7 @@ class _DirectPurchaseDetailDialogState
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF64748B),
+              color: _secondaryTextColor,
               letterSpacing: 0.5,
             ),
           ),
@@ -890,7 +849,7 @@ class _DirectPurchaseDetailDialogState
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
+                color: _primaryTextColor,
               ),
             ),
         ],
@@ -899,7 +858,6 @@ class _DirectPurchaseDetailDialogState
   }
 
   Widget _buildStatusBadge(String status) {
-    // Custom status badge untuk kasus khusus
     if (status.toLowerCase() == 'approved' &&
         (_detail!.hasAreaManagerApproval ||
             _detail!.hasSCMApproval ||
@@ -937,7 +895,7 @@ class _DirectPurchaseDetailDialogState
       );
     }
 
-    return widgets.StatusBadge(status: status);
+    return DirectPurchaseStatusBadge(status: status);
   }
 
   Widget _buildItemsList(bool isMobile) {
@@ -959,30 +917,9 @@ class _DirectPurchaseDetailDialogState
                 topRight: Radius.circular(12),
               ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.inventory_2_outlined,
-                    color: Color(0xFFE91E63),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Items Purchased (${_detail!.details.length})',
-                  style: TextStyle(
-                    fontSize: isMobile ? 16 : 18,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B),
-                  ),
-                ),
-              ],
+            child: _buildSectionHeader(
+              'Items Purchased (${_detail!.details.length})',
+              Icons.inventory_2_outlined,
             ),
           ),
           ..._detail!.details.asMap().entries.map((entry) {
@@ -1019,15 +956,15 @@ class _DirectPurchaseDetailDialogState
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
-                    color: Color(0xFF1E293B),
+                    color: _primaryTextColor,
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63),
-                  borderRadius: BorderRadius.circular(8),
+                  color: _primaryColor,
+                  borderRadius: BorderRadius.circular(_borderRadius),
                 ),
                 child: Text(
                   item.unit ?? '-',
@@ -1044,51 +981,20 @@ class _DirectPurchaseDetailDialogState
             const SizedBox(height: 8),
             Text(
               item.description,
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
+              style: const TextStyle(color: _secondaryTextColor, fontSize: 14),
             ),
           ],
           const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Qty: ${item.quantity}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF10B981),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              _buildInfoChip('Qty: ${item.quantity}', const Color(0xFF10B981)),
               const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  NumberFormat.currency(
-                    locale: 'id_ID',
-                    symbol: 'Rp ',
-                  ).format(double.tryParse(item.unitPrice) ?? 0),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF3B82F6),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              _buildInfoChip(
+                NumberFormat.currency(
+                  locale: 'id_ID',
+                  symbol: 'Rp ',
+                ).format(double.tryParse(item.unitPrice) ?? 0),
+                const Color(0xFF3B82F6),
               ),
             ],
           ),
@@ -1106,10 +1012,10 @@ class _DirectPurchaseDetailDialogState
                 icon: const Icon(Icons.image_outlined, size: 18),
                 label: const Text('Lihat Bukti Pembelian'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFE91E63),
-                  side: const BorderSide(color: Color(0xFFE91E63)),
+                  foregroundColor: _primaryColor,
+                  side: const BorderSide(color: _primaryColor),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(_borderRadius),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -1117,6 +1023,24 @@ class _DirectPurchaseDetailDialogState
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildInfoChip(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(_borderRadius),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -1135,7 +1059,7 @@ class _DirectPurchaseDetailDialogState
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: const Color(0xFFD97706).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(_borderRadius),
             ),
             child: const Icon(
               Icons.person_outline,
@@ -1173,14 +1097,14 @@ class _DirectPurchaseDetailDialogState
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, bool isMobile) {
+  Widget _buildBottomActionButtons(BuildContext context, bool isMobile) {
     final isPending = _detail?.status.toLowerCase() == 'pending';
     final canApprove = _canApprove();
     final canReject =
         (_currentUserPosition == 'area manager' ||
         _currentUserPosition == 'accounting');
 
-    return widgets.DetailActionButtons(
+    return DetailActionButtons(
       status: _detail!.status,
       canApprove: canApprove,
       canReject: canReject,
@@ -1192,7 +1116,6 @@ class _DirectPurchaseDetailDialogState
   }
 
   bool _canApprove() {
-    // Tambahkan pengecekan status draft
     if (_detail?.status.toLowerCase() == 'draft') {
       return false;
     }
