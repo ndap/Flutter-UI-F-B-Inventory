@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
+import '../models/position.dart';
 import 'auth_service.dart';
 
 class PositionService {
@@ -10,42 +10,69 @@ class PositionService {
     return await AuthService.getValidToken();
   }
 
-  // Get all positions (optional authentication)
+  // Get all positions (GET /positions)
   static Future<Map<String, dynamic>> getAllPositions({
-    bool requireAuth = false,
+    String? search,
+    String? positionId,
+    String? positionName,
+    int? isActive,
+    String? createdByUser,
+    String? startDate,
+    String? endDate,
+    String? sortBy = 'position_name',
+    String? sortOrder = 'asc',
+    int? perPage = 15,
   }) async {
     try {
-      Map<String, String> headers = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      };
-
-      if (requireAuth) {
-        final token = await AuthService.getValidToken();
-        if (token == null) {
-          print('Error: No auth token found for getAllPositions');
-          return {'success': false, 'message': 'No auth token found'};
-        }
-        headers['Authorization'] = 'Bearer $token';
+      final token = await _getAuthToken();
+      if (token == null) {
+        return {'success': false, 'message': 'No auth token found'};
       }
 
-      print(
-        'Making request to: ${Api.baseUrl}/positions (requireAuth: $requireAuth)',
-      );
+      // Build query parameters
+      final queryParams = <String, String>{};
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      if (positionId != null && positionId.isNotEmpty)
+        queryParams['position_id'] = positionId;
+      if (positionName != null && positionName.isNotEmpty)
+        queryParams['position_name'] = positionName;
+      if (isActive != null) queryParams['isActive'] = isActive.toString();
+      if (createdByUser != null && createdByUser.isNotEmpty)
+        queryParams['created_by_user'] = createdByUser;
+      if (startDate != null && startDate.isNotEmpty)
+        queryParams['start_date'] = startDate;
+      if (endDate != null && endDate.isNotEmpty)
+        queryParams['end_date'] = endDate;
+      if (sortBy != null) queryParams['sort_by'] = sortBy;
+      if (sortOrder != null) queryParams['sort_order'] = sortOrder;
+      if (perPage != null) queryParams['per_page'] = perPage.toString();
+
+      final uri = Uri.parse(
+        '${Api.baseUrl}/positions',
+      ).replace(queryParameters: queryParams);
 
       final response = await http.get(
-        Uri.parse('${Api.baseUrl}/positions'),
-        headers: headers,
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
       );
 
-      print('getAllPositions response status: ${response.statusCode}');
-      print('getAllPositions response body: ${response.body}');
-
-      final responseData = jsonDecode(response.body);
-
       if (response.statusCode == 200) {
-        return {'success': true, 'data': responseData['data'] ?? responseData};
+        final responseData = jsonDecode(response.body);
+        final List<Position> positions = (responseData['data'] as List)
+            .map((json) => Position.fromJson(json))
+            .toList();
+
+        return {
+          'success': true,
+          'data': positions,
+          'pagination': responseData['pagination'],
+        };
       } else {
+        final responseData = jsonDecode(response.body);
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to get positions',
@@ -53,12 +80,11 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in getAllPositions: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
 
-  // Get single position by ID (authenticated)
+  // Get single position by ID (GET /positions/{id})
   static Future<Map<String, dynamic>> getPositionById(String positionId) async {
     try {
       final token = await _getAuthToken();
@@ -75,14 +101,18 @@ class PositionService {
         },
       );
 
-      final responseData = jsonDecode(response.body);
-
       if (response.statusCode == 200) {
-        return {'success': true, 'data': responseData['data'] ?? responseData};
+        final responseData = jsonDecode(response.body);
+        final Position position = Position.fromJson(
+          responseData['data'] ?? responseData,
+        );
+        return {'success': true, 'data': position};
       } else {
+        final responseData = jsonDecode(response.body);
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to get position',
+          'status_code': response.statusCode,
         };
       }
     } catch (e) {
@@ -90,44 +120,25 @@ class PositionService {
     }
   }
 
-  // Create new position (authenticated)
+  // Create new position (POST /positions/add)
   static Future<Map<String, dynamic>> createPosition({
     required String positionName,
     List<String>? roles,
   }) async {
     try {
-      // Validate input
       if (positionName.trim().isEmpty) {
         return {'success': false, 'message': 'Position name cannot be empty'};
       }
 
       final token = await _getAuthToken();
       if (token == null) {
-        print('Error: No auth token found for createPosition');
         return {'success': false, 'message': 'No auth token found'};
-      }
-
-      // Get available roles first if none provided
-      List<String> roleIds = roles ?? [];
-      if (roleIds.isEmpty) {
-        print('No roles provided, fetching available roles...');
-        final rolesResult = await getRoles();
-        if (rolesResult['success'] && rolesResult['data'] != null) {
-          final List<dynamic> availableRoles = rolesResult['data'];
-          if (availableRoles.isNotEmpty) {
-            // Use the first available role as default
-            roleIds = [availableRoles.first['role_id']];
-            print('Using default role: ${roleIds.first}');
-          }
-        }
       }
 
       final requestData = {
         'position_name': positionName.trim(),
-        'roles': roleIds,
+        if (roles != null && roles.isNotEmpty) 'roles': roles,
       };
-
-      print('Creating position with data: $requestData');
 
       final response = await http.post(
         Uri.parse('${Api.baseUrl}/positions/add'),
@@ -139,18 +150,16 @@ class PositionService {
         body: jsonEncode(requestData),
       );
 
-      print('createPosition response status: ${response.statusCode}');
-      print('createPosition response body: ${response.body}');
-
-      final responseData = jsonDecode(response.body);
-
       if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseData = jsonDecode(response.body);
+        final Position position = Position.fromJson(responseData['data']);
         return {
           'success': true,
-          'data': responseData['data'],
+          'data': position,
           'message': responseData['message'] ?? 'Position created successfully',
         };
       } else {
+        final responseData = jsonDecode(response.body);
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to create position',
@@ -159,17 +168,16 @@ class PositionService {
         };
       }
     } catch (e) {
-      print('Error in createPosition: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
 
-  // Update position (authenticated) - Using POST method as per API
+  // Update position (POST /positions/{id}/update)
   static Future<Map<String, dynamic>> updatePosition({
     required String positionId,
     String? positionName,
-    bool? isActive,
-    String? role,
+    int? isActive,
+    List<String>? roles,
   }) async {
     try {
       final token = await _getAuthToken();
@@ -180,9 +188,7 @@ class PositionService {
       final requestData = <String, dynamic>{};
       if (positionName != null) requestData['position_name'] = positionName;
       if (isActive != null) requestData['isActive'] = isActive;
-      if (role != null) requestData['role'] = role;
-
-      print('Updating position $positionId with data: $requestData');
+      if (roles != null && roles.isNotEmpty) requestData['roles'] = roles;
 
       final response = await http.post(
         Uri.parse('${Api.baseUrl}/positions/$positionId/update'),
@@ -194,31 +200,29 @@ class PositionService {
         body: jsonEncode(requestData),
       );
 
-      print('Update response status: ${response.statusCode}');
-      print('Update response body: ${response.body}');
-
-      final responseData = jsonDecode(response.body);
-
       if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        final Position position = Position.fromJson(responseData['data']);
         return {
           'success': true,
-          'data': responseData['data'] ?? responseData,
+          'data': position,
           'message': responseData['message'] ?? 'Position updated successfully',
         };
       } else {
+        final responseData = jsonDecode(response.body);
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to update position',
           'errors': responseData['errors'],
+          'status_code': response.statusCode,
         };
       }
     } catch (e) {
-      print('Error in updatePosition: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
 
-  // Deactivate position (authenticated) - Using DELETE method as per API
+  // Deactivate position (DELETE /positions/{id}/deactivate)
   static Future<Map<String, dynamic>> deactivatePosition({
     required String positionId,
   }) async {
@@ -227,8 +231,6 @@ class PositionService {
       if (token == null) {
         return {'success': false, 'message': 'No auth token found'};
       }
-
-      print('Deactivating position $positionId');
 
       final response = await http.delete(
         Uri.parse('${Api.baseUrl}/positions/$positionId/deactivate'),
@@ -239,27 +241,25 @@ class PositionService {
         },
       );
 
-      print('Deactivate response status: ${response.statusCode}');
-      print('Deactivate response body: ${response.body}');
-
-      final responseData = jsonDecode(response.body);
-
       if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        final Position position = Position.fromJson(responseData['data']);
         return {
           'success': true,
-          'data': responseData['data'] ?? responseData,
+          'data': position,
           'message':
               responseData['message'] ?? 'Position deactivated successfully',
         };
       } else {
+        final responseData = jsonDecode(response.body);
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to deactivate position',
           'errors': responseData['errors'],
+          'status_code': response.statusCode,
         };
       }
     } catch (e) {
-      print('Error in deactivatePosition: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
@@ -267,18 +267,16 @@ class PositionService {
   // Toggle position status (activate/deactivate)
   static Future<Map<String, dynamic>> togglePositionStatus({
     required String positionId,
-    required bool isActive,
+    required int isActive,
   }) async {
-    if (isActive) {
-      // For activation, use update method
-      return updatePosition(positionId: positionId, isActive: true);
+    if (isActive == 1) {
+      return updatePosition(positionId: positionId, isActive: 1);
     } else {
-      // For deactivation, use deactivate method
       return deactivatePosition(positionId: positionId);
     }
   }
 
-  // Get roles for dropdown (if needed)
+  // Get roles for dropdown
   static Future<Map<String, dynamic>> getRoles() async {
     try {
       final token = await _getAuthToken();
@@ -295,18 +293,33 @@ class PositionService {
         },
       );
 
-      final responseData = jsonDecode(response.body);
-
       if (response.statusCode == 200) {
-        return {'success': true, 'data': responseData['data'] ?? responseData};
+        final responseData = jsonDecode(response.body);
+        final List<dynamic> rolesData = responseData['data'] as List;
+        final List<Map<String, dynamic>> roles = rolesData
+            .map((json) => json as Map<String, dynamic>)
+            .toList();
+        return {'success': true, 'data': roles};
       } else {
+        final responseData = jsonDecode(response.body);
         return {
           'success': false,
           'message': responseData['message'] ?? 'Failed to get roles',
+          'status_code': response.statusCode,
         };
       }
     } catch (e) {
       return {'success': false, 'message': 'Network error: $e'};
     }
+  }
+
+  // Get active positions only
+  static Future<Map<String, dynamic>> getActivePositions() async {
+    return getAllPositions(isActive: 1);
+  }
+
+  // Get inactive positions only
+  static Future<Map<String, dynamic>> getInactivePositions() async {
+    return getAllPositions(isActive: 0);
   }
 }

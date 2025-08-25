@@ -8,13 +8,13 @@ import 'auth_service.dart';
 import 'profile_service.dart';
 
 /// Service class for handling user operations
-/// 
+///
 /// This service provides methods to manage users including
 /// profile management, user CRUD operations, and authentication.
 /// All methods include proper error handling and authentication.
 class UserService {
   static const String _baseUrl = Api.baseUrl;
-  
+
   /// Timeout duration for API requests
   static const Duration _requestTimeout = Duration(seconds: 30);
 
@@ -24,9 +24,9 @@ class UserService {
   }
 
   /// Helper method to get profile image URL
-  /// 
+  ///
   /// [imagePath] The image path from the server
-  /// 
+  ///
   /// Returns a complete URL for the profile image
   static String getProfileImageUrl(String? imagePath) {
     if (imagePath == null || imagePath.isEmpty) return '';
@@ -47,9 +47,9 @@ class UserService {
   }
 
   /// Get current logged-in user data
-  /// 
+  ///
   /// Returns a map with success status and user data
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getCurrentUser() async {
     try {
@@ -80,15 +80,13 @@ class UserService {
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to get user data',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to get user data');
       }
     } catch (e) {
       debugPrint('UserService.getCurrentUser error: $e');
       return {
         'success': false,
-        'message': e.toString().contains('Exception:') 
+        'message': e.toString().contains('Exception:')
             ? e.toString().replaceFirst('Exception: ', '')
             : 'Network error: $e',
       };
@@ -96,16 +94,16 @@ class UserService {
   }
 
   /// Update user profile information
-  /// 
+  ///
   /// [fullName] User's full name
   /// [email] User's email address
   /// [phone] User's phone number
   /// [positionId] User's position ID
   /// [storeLocationId] User's store location ID
   /// [areaId] User's area ID
-  /// 
+  ///
   /// Returns a map with success status and updated user data
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> updateProfile({
     String? fullName,
@@ -169,7 +167,7 @@ class UserService {
         // Validation errors
         final errors = responseData['errors'] ?? {};
         final errorMessages = <String>[];
-        
+
         errors.forEach((field, messages) {
           if (messages is List) {
             errorMessages.addAll(messages.cast<String>());
@@ -177,14 +175,12 @@ class UserService {
             errorMessages.add(messages.toString());
           }
         });
-        
+
         throw Exception('Validation failed: ${errorMessages.join(', ')}');
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to update profile',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to update profile');
       }
     } catch (e) {
       debugPrint('UserService.updateProfile error: $e');
@@ -198,11 +194,11 @@ class UserService {
   }
 
   /// Update user profile image
-  /// 
+  ///
   /// [imageData] Image data (File for native, Uint8List for web)
-  /// 
+  ///
   /// Returns a map with success status and updated profile data
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> updateProfileImage(
     dynamic imageData,
@@ -282,7 +278,8 @@ class UserService {
 
         return {
           'success': true,
-          'message': responseData['message'] ?? 'Profile image updated successfully',
+          'message':
+              responseData['message'] ?? 'Profile image updated successfully',
           'data': responseData['data'],
         };
       } else if (response.statusCode == 401) {
@@ -304,9 +301,9 @@ class UserService {
   }
 
   /// Delete user profile image
-  /// 
+  ///
   /// Returns a map with success status and message
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> deleteProfileImage() async {
     try {
@@ -350,7 +347,8 @@ class UserService {
 
         return {
           'success': true,
-          'message': responseData['message'] ?? 'Profile image deleted successfully',
+          'message':
+              responseData['message'] ?? 'Profile image deleted successfully',
           'data': responseData['data'],
         };
       } else if (response.statusCode == 401) {
@@ -372,7 +370,7 @@ class UserService {
   }
 
   /// Get all users with optional filtering and pagination
-  /// 
+  ///
   /// [search] Search term for user name or email
   /// [role] Filter by user role
   /// [status] Filter by user status (active, inactive, pending)
@@ -380,9 +378,9 @@ class UserService {
   /// [sortOrder] Sort order (asc, desc)
   /// [page] Page number for pagination
   /// [perPage] Number of users per page
-  /// 
+  ///
   /// Returns a map with success status and users data
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getAllUsers({
     String? search,
@@ -405,11 +403,14 @@ class UserService {
       if (role != null && role.isNotEmpty) queryParams['role'] = role;
       if (status != null && status.isNotEmpty) queryParams['status'] = status;
       if (sortBy != null && sortBy.isNotEmpty) queryParams['sort_by'] = sortBy;
-      if (sortOrder != null && sortOrder.isNotEmpty) queryParams['sort_order'] = sortOrder;
+      if (sortOrder != null && sortOrder.isNotEmpty)
+        queryParams['sort_order'] = sortOrder;
       if (page != null) queryParams['page'] = page.toString();
       if (perPage != null) queryParams['per_page'] = perPage.toString();
 
-      final uri = Uri.parse('$_baseUrl/users').replace(queryParameters: queryParams);
+      final uri = Uri.parse(
+        '$_baseUrl/users',
+      ).replace(queryParameters: queryParams);
 
       final response = await http
           .get(
@@ -435,9 +436,7 @@ class UserService {
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to fetch users',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to fetch users');
       }
     } catch (e) {
       debugPrint('UserService.getAllUsers error: $e');
@@ -451,11 +450,11 @@ class UserService {
   }
 
   /// Get user by employee ID
-  /// 
+  ///
   /// [employeeId] The employee ID of the user to retrieve
-  /// 
+  ///
   /// Returns a map with success status and user data
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getUserById(String employeeId) async {
     try {
@@ -488,9 +487,7 @@ class UserService {
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to fetch user',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to fetch user');
       }
     } catch (e) {
       debugPrint('UserService.getUserById error: $e');
@@ -504,11 +501,11 @@ class UserService {
   }
 
   /// Approve a user
-  /// 
+  ///
   /// [employeeId] The employee ID of the user to approve
-  /// 
+  ///
   /// Returns a map with success status and message
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> approveUser(String employeeId) async {
     try {
@@ -541,9 +538,7 @@ class UserService {
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to approve user',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to approve user');
       }
     } catch (e) {
       debugPrint('UserService.approveUser error: $e');
@@ -557,12 +552,12 @@ class UserService {
   }
 
   /// Reject a user
-  /// 
+  ///
   /// [employeeId] The employee ID of the user to reject
   /// [reason] Reason for rejection
-  /// 
+  ///
   /// Returns a map with success status and message
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> rejectUser(
     String employeeId,
@@ -578,9 +573,7 @@ class UserService {
         throw Exception('Rejection reason is required');
       }
 
-      final requestData = {
-        'reason': reason.trim(),
-      };
+      final requestData = {'reason': reason.trim()};
 
       final response = await http
           .put(
@@ -607,9 +600,7 @@ class UserService {
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to reject user',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to reject user');
       }
     } catch (e) {
       debugPrint('UserService.rejectUser error: $e');
@@ -623,12 +614,12 @@ class UserService {
   }
 
   /// Deactivate a user
-  /// 
+  ///
   /// [employeeId] The employee ID of the user to deactivate
   /// [reason] Reason for deactivation
-  /// 
+  ///
   /// Returns a map with success status and message
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> deactivateUser(
     String employeeId,
@@ -644,9 +635,7 @@ class UserService {
         throw Exception('Deactivation reason is required');
       }
 
-      final requestData = {
-        'reason': reason.trim(),
-      };
+      final requestData = {'reason': reason.trim()};
 
       final response = await http
           .put(
@@ -673,9 +662,7 @@ class UserService {
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to deactivate user',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to deactivate user');
       }
     } catch (e) {
       debugPrint('UserService.deactivateUser error: $e');
@@ -689,11 +676,11 @@ class UserService {
   }
 
   /// Reactivate a user
-  /// 
+  ///
   /// [employeeId] The employee ID of the user to reactivate
-  /// 
+  ///
   /// Returns a map with success status and message
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> reactivateUser(String employeeId) async {
     try {
@@ -726,9 +713,7 @@ class UserService {
       } else if (response.statusCode == 401) {
         throw Exception('Unauthorized access. Please login again.');
       } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to reactivate user',
-        );
+        throw Exception(responseData['message'] ?? 'Failed to reactivate user');
       }
     } catch (e) {
       debugPrint('UserService.reactivateUser error: $e');
@@ -741,13 +726,105 @@ class UserService {
     }
   }
 
+  /// Update user data by admin
+  ///
+  /// [employeeId] The employee ID of the user to update
+  /// [positionId] New position ID for the user
+  /// [storeLocationId] New store location ID for the user
+  /// [areaId] New area ID for the user
+  ///
+  /// Returns a map with success status and updated user data
+  ///
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> updateUserData(
+    String employeeId, {
+    String? positionId,
+    String? storeLocationId,
+    String? areaId,
+  }) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final requestData = <String, dynamic>{};
+      if (positionId != null && positionId.trim().isNotEmpty) {
+        requestData['position_id'] = positionId.trim();
+      }
+      if (storeLocationId != null && storeLocationId.trim().isNotEmpty) {
+        requestData['store_location_id'] = storeLocationId.trim();
+      }
+      if (areaId != null && areaId.trim().isNotEmpty) {
+        requestData['area_id'] = areaId.trim();
+      }
+
+      if (requestData.isEmpty) {
+        return {'success': true, 'message': 'No data to update', 'data': null};
+      }
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/users/$employeeId/update-data'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestData),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message':
+              responseData['message'] ?? 'User data updated successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 422) {
+        // Validation errors
+        final errors = responseData['errors'] ?? {};
+        final errorMessages = <String>[];
+
+        errors.forEach((field, messages) {
+          if (messages is List) {
+            errorMessages.addAll(messages.cast<String>());
+          } else {
+            errorMessages.add(messages.toString());
+          }
+        });
+
+        throw Exception('Validation failed: ${errorMessages.join(', ')}');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Failed to update user data',
+        );
+      }
+    } catch (e) {
+      debugPrint('UserService.updateUserData error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
   /// Update user role
-  /// 
+  ///
   /// [employeeId] The employee ID of the user
   /// [roleId] New role ID for the user
-  /// 
+  ///
   /// Returns a map with success status and message
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> updateUserRole(
     String employeeId,
@@ -763,9 +840,7 @@ class UserService {
         throw Exception('Role ID is required');
       }
 
-      final requestData = {
-        'role_id': roleId.trim(),
-      };
+      final requestData = {'role_id': roleId.trim()};
 
       final response = await http
           .put(
@@ -784,7 +859,8 @@ class UserService {
       if (response.statusCode == 200) {
         return {
           'success': true,
-          'message': responseData['message'] ?? 'User role updated successfully',
+          'message':
+              responseData['message'] ?? 'User role updated successfully',
           'data': responseData['data'],
         };
       } else if (response.statusCode == 404) {
@@ -808,10 +884,10 @@ class UserService {
   }
 
   /// Get user statistics
-  /// 
+  ///
   /// Returns statistics about users including total count, active count,
   /// pending approvals, and role distribution.
-  /// 
+  ///
   /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getUserStatistics() async {
     try {
@@ -860,6 +936,6 @@ class UserService {
 
 extension on ProfileImageManager {
   Future<void> updateProfileImage(responseData) async {}
-  
+
   Future<void> clearProfileImage() async {}
 }

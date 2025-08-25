@@ -47,7 +47,7 @@ class AppRoutes {
     return {
       splash: (context) => const SplashScreen(),
       login: (context) => const LoginPage(),
-      dashboard: (context) => const DashboardPage(),
+      dashboard: (context) => const DashboardPageRefactored(),
       guestDashboard: (context) => const GuestDashboardPage(),
       directPurchase: (context) => const DirectPurchase(),
       grpo: (context) => const GRPO(),

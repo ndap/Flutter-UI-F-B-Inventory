@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-class DesktopOutletLocationTable extends StatelessWidget {
-  final List<Map<String, dynamic>> outletLocations;
+class DesktopStoreLocationTable extends StatelessWidget {
+  final List<Map<String, dynamic>> storeLocations;
   final Function(Map<String, dynamic>) onEdit;
   final Function(Map<String, dynamic>) onViewDetails;
   final VoidCallback onAddNew;
 
-  const DesktopOutletLocationTable({
+  const DesktopStoreLocationTable({
     super.key,
-    required this.outletLocations,
+    required this.storeLocations,
     required this.onEdit,
     required this.onViewDetails,
     required this.onAddNew,
@@ -25,7 +25,7 @@ class DesktopOutletLocationTable extends StatelessWidget {
         children: [
           // Table Header
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             decoration: const BoxDecoration(
               color: Color(0xFFF9FAFB),
               borderRadius: BorderRadius.only(
@@ -33,41 +33,42 @@ class DesktopOutletLocationTable extends StatelessWidget {
                 topRight: Radius.circular(8),
               ),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Expanded(
-                  flex: 3,
+                  flex: 4,
                   child: Text(
-                    'Outlet Name',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    'Store Name',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.left,
                   ),
                 ),
                 Expanded(
-                  flex: 3,
+                  flex: 6,
                   child: Text(
                     'Address',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'Manager',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'Opening Hours',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.left,
                   ),
                 ),
                 Expanded(
                   flex: 2,
                   child: Text(
                     'Actions',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: Color(0xFF374151),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ],
@@ -76,14 +77,14 @@ class DesktopOutletLocationTable extends StatelessWidget {
           // Table Body
           Expanded(
             child: ListView.builder(
-              itemCount: outletLocations.length,
+              itemCount: storeLocations.length,
               physics: const BouncingScrollPhysics(),
               itemBuilder: (context, index) {
-                final outletLocation = outletLocations[index];
-                return DesktopOutletLocationRow(
-                  outletLocation: outletLocation,
-                  onEdit: () => onEdit(outletLocation),
-                  onViewDetails: () => onViewDetails(outletLocation),
+                final storeLocation = storeLocations[index];
+                return DesktopStoreLocationRow(
+                  storeLocation: storeLocation,
+                  onEdit: () => onEdit(storeLocation),
+                  onViewDetails: () => onViewDetails(storeLocation),
                 );
               },
             ),
@@ -94,14 +95,14 @@ class DesktopOutletLocationTable extends StatelessWidget {
   }
 }
 
-class DesktopOutletLocationRow extends StatelessWidget {
-  final Map<String, dynamic> outletLocation;
+class DesktopStoreLocationRow extends StatelessWidget {
+  final Map<String, dynamic> storeLocation;
   final VoidCallback onEdit;
   final VoidCallback onViewDetails;
 
-  const DesktopOutletLocationRow({
+  const DesktopStoreLocationRow({
     super.key,
-    required this.outletLocation,
+    required this.storeLocation,
     required this.onEdit,
     required this.onViewDetails,
   });
@@ -109,125 +110,88 @@ class DesktopOutletLocationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Colors.grey.withOpacity(0.2), width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Outlet Name
+          // Store Name
           Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  outletLocation['name'] ?? 'N/A',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF111827),
-                    fontWeight: FontWeight.w500,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  outletLocation['phone'] ?? 'N/A',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF6B7280),
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+            flex: 4,
+            child: Text(
+              storeLocation['name'] ?? 'N/A',
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF111827),
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.left,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           // Address
           Expanded(
-            flex: 3,
+            flex: 6,
             child: Text(
-              outletLocation['address'] ?? 'N/A',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
+              storeLocation['address'] ?? 'N/A',
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF111827),
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.left,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          // Manager
-          Expanded(
-            flex: 2,
-            child: Text(
-              outletLocation['manager'] ?? 'N/A',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          // Opening Hours
-          Expanded(
-            flex: 2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    size: 14,
-                    color: const Color(0xFF10B981),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      outletLocation['opening_hours'] ?? 'N/A',
-                      style: const TextStyle(
-                        color: Color(0xFF10B981),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
           // Actions
           Expanded(
             flex: 2,
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  onPressed: onViewDetails,
-                  icon: const Icon(
-                    Icons.info_outline,
-                    color: Color(0xFF3B82F6),
-                    size: 20,
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3B82F6).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                  tooltip: 'Detail',
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                  child: IconButton(
+                    onPressed: onViewDetails,
+                    icon: const Icon(
+                      Icons.info_outline,
+                      color: Color(0xFF3B82F6),
+                      size: 16,
+                    ),
+                    tooltip: 'Detail',
+                    padding: const EdgeInsets.all(8),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                   ),
                 ),
-                IconButton(
-                  onPressed: onEdit,
-                  icon: const Icon(
-                    Icons.edit,
-                    color: Color(0xFFF59E0B),
-                    size: 20,
+                const SizedBox(width: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                  tooltip: 'Edit',
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                  child: IconButton(
+                    onPressed: onEdit,
+                    icon: const Icon(
+                      Icons.edit,
+                      color: Color(0xFFF59E0B),
+                      size: 16,
+                    ),
+                    tooltip: 'Edit',
+                    padding: const EdgeInsets.all(8),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                   ),
                 ),
               ],

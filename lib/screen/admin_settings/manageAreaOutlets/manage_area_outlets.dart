@@ -4,7 +4,7 @@ import '../../../utils/responsive.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
 import '../../../widgets/mobile_drawer.dart';
-import '../../../services/area_outlet_service.dart';
+import '../../../services/area_service.dart';
 import '../../../services/user_service.dart';
 import 'widgets/area_outlet_stats_cards.dart';
 import 'widgets/area_outlet_search_bar.dart';
@@ -329,7 +329,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
   void _navigateToOutletLocations(Map<String, dynamic> areaOutlet) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => OutletLocationsPage(areaOutlet: areaOutlet),
+        builder: (context) => StoreLocationsPage(areaOutlet: areaOutlet),
       ),
     );
   }
@@ -549,7 +549,6 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
     return DesktopAreaOutletTable(
       areaOutlets: areaOutlets,
       onEdit: (areaOutlet) => _showAddEditDialog(areaOutlet: areaOutlet),
-      onViewDetails: (areaOutlet) => _viewAreaOutletDetails(areaOutlet),
       onViewOutlets: (areaOutlet) => _navigateToOutletLocations(areaOutlet),
       onAddNew: () => _showAddEditDialog(),
     );

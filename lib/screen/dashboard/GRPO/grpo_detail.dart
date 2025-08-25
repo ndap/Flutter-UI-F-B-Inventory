@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../models/grpo.dart';
+import 'widgets/index.dart' as widgets;
 
 class GRPODetailDialog extends StatefulWidget {
   final PurchaseOrder purchaseOrder;
@@ -73,66 +74,13 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
   }
 
   Widget _buildHeader(BuildContext context, bool isMobile) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isMobile ? 16 : 20),
-          topRight: Radius.circular(isMobile ? 16 : 20),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.inventory, color: Colors.white, size: 24),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'GRPO Details',
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'PO-${DateTime.now().year}-${widget.purchaseOrder.id.toString().padLeft(4, '0')}',
-                  style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
-                    color: Colors.white.withOpacity(0.9),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
-              Icons.close_rounded,
-              color: Colors.white,
-              size: 24,
-            ),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withOpacity(0.2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return widgets.GRPODialogHeader(
+      title: 'GRPO Details',
+      subtitle:
+          'PO-${DateTime.now().year}-${widget.purchaseOrder.id.toString().padLeft(4, '0')}',
+      icon: Icons.inventory,
+      onClose: () => Navigator.of(context).pop(),
+      isMobile: isMobile,
     );
   }
 
@@ -192,108 +140,103 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
   Widget _buildPurchaseOrderInfo(bool isMobile) {
     final po = widget.purchaseOrder;
 
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return widgets.GRPOInfoSection(
+      title: 'Purchase Order Information',
+      icon: Icons.info_outline,
+      isMobile: isMobile,
+      children: [
+        if (isMobile)
+          Column(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.info_outline,
-                  color: Color(0xFFE91E63),
-                  size: 20,
-                ),
+              widgets.GRPOInfoRow(
+                label: 'No. Purchase Order',
+                value: po.noPo,
+                isMobile: isMobile,
               ),
-              const SizedBox(width: 12),
-              Text(
-                'Purchase Order Information',
-                style: TextStyle(
-                  fontSize: isMobile ? 16 : 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1E293B),
-                ),
+              widgets.GRPOInfoRow(
+                label: 'Supplier',
+                value: po.supplier,
+                isMobile: isMobile,
               ),
+              widgets.GRPOInfoRow(
+                label: 'Tanggal',
+                value: DateFormat(
+                  'dd MMMM yyyy',
+                ).format(DateTime.parse(po.date)),
+                isMobile: isMobile,
+              ),
+              widgets.GRPOInfoRow(
+                label: 'Status',
+                value: '',
+                isStatus: true,
+                status: po.status,
+                isMobile: isMobile,
+              ),
+              if (po.shipper != null && po.shipper!.isNotEmpty)
+                widgets.GRPOInfoRow(
+                  label: 'Shipper',
+                  value: po.shipper!,
+                  isMobile: isMobile,
+                ),
+            ],
+          )
+        else
+          Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: widgets.GRPOInfoRow(
+                      label: 'No. Purchase Order',
+                      value: po.noPo,
+                      isMobile: isMobile,
+                    ),
+                  ),
+                  const SizedBox(width: 24),
+                  Expanded(
+                    child: widgets.GRPOInfoRow(
+                      label: 'Tanggal',
+                      value: DateFormat(
+                        'dd MMMM yyyy',
+                      ).format(DateTime.parse(po.date)),
+                      isMobile: isMobile,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: widgets.GRPOInfoRow(
+                      label: 'Supplier',
+                      value: po.supplier,
+                      isMobile: isMobile,
+                    ),
+                  ),
+                  const SizedBox(width: 24),
+                  Expanded(
+                    child: widgets.GRPOInfoRow(
+                      label: 'Status',
+                      value: '',
+                      isStatus: true,
+                      status: po.status,
+                      isMobile: isMobile,
+                    ),
+                  ),
+                ],
+              ),
+              if (po.shipper != null && po.shipper!.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                widgets.GRPOInfoRow(
+                  label: 'Shipper',
+                  value: po.shipper!,
+                  isMobile: isMobile,
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 16),
-          if (isMobile)
-            Column(
-              children: [
-                _buildEnhancedDetailRow('No. Purchase Order', po.noPo),
-                _buildEnhancedDetailRow('Supplier', po.supplier),
-                _buildEnhancedDetailRow(
-                  'Tanggal',
-                  DateFormat('dd MMMM yyyy').format(DateTime.parse(po.date)),
-                ),
-                _buildEnhancedDetailRow(
-                  'Status',
-                  '',
-                  isStatus: true,
-                  status: po.status,
-                ),
-                if (po.shipper != null && po.shipper!.isNotEmpty)
-                  _buildEnhancedDetailRow('Shipper', po.shipper!),
-              ],
-            )
-          else
-            Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildEnhancedDetailRow(
-                        'No. Purchase Order',
-                        po.noPo,
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildEnhancedDetailRow(
-                        'Tanggal',
-                        DateFormat(
-                          'dd MMMM yyyy',
-                        ).format(DateTime.parse(po.date)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildEnhancedDetailRow('Supplier', po.supplier),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildEnhancedDetailRow(
-                        'Status',
-                        '',
-                        isStatus: true,
-                        status: po.status,
-                      ),
-                    ),
-                  ],
-                ),
-                if (po.shipper != null && po.shipper!.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildEnhancedDetailRow('Shipper', po.shipper!),
-                ],
-              ],
-            ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -453,191 +396,18 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
         (_currentUserPosition == 'area manager' ||
         _currentUserPosition == 'accounting');
 
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
-      ),
-      child: Row(
-        children: [
-          // Close button
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF64748B),
-                side: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text(
-                'Tutup',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-
-          // Action buttons for pending status
-          if (isPending && canApprove) ...[
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton(
-                onPressed: _isUpdatingStatus ? null : () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: _isUpdatingStatus
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                    : const Text(
-                        'Reject',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton(
-                onPressed: _isUpdatingStatus ? null : () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: _isUpdatingStatus
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                    : const Text(
-                        'Approve',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // Enhanced detail row widget
-  Widget _buildEnhancedDetailRow(
-    String label,
-    String value, {
-    bool isStatus = false,
-    String? status,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF64748B),
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (isStatus && status != null)
-            _buildStatusBadge(status)
-          else
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-        ],
-      ),
+    return widgets.GRPODialogActions(
+      onClose: () => Navigator.of(context).pop(),
+      onReject: isPending && canApprove ? () {} : null,
+      onApprove: isPending && canApprove ? () {} : null,
+      isUpdatingStatus: _isUpdatingStatus,
+      showActionButtons: isPending && canApprove,
+      isMobile: isMobile,
     );
   }
 
   // Build status badge
   Widget _buildStatusBadge(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-      case 'draft':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFFD97706);
-        icon = Icons.schedule_outlined;
-        break;
-      case 'approved':
-        backgroundColor = const Color(0xFFF0FDF4);
-        textColor = const Color(0xFF16A34A);
-        icon = Icons.check_circle_outline;
-        break;
-      case 'rejected':
-        backgroundColor = const Color(0xFFFEF2F2);
-        textColor = const Color(0xFFDC2626);
-        icon = Icons.cancel_outlined;
-        break;
-      default:
-        backgroundColor = const Color(0xFFF1F5F9);
-        textColor = const Color(0xFF64748B);
-        icon = Icons.help_outline;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            status[0].toUpperCase() + status.substring(1),
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
+    return widgets.StatusBadge(status: status);
   }
 }

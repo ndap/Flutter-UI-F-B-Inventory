@@ -1,272 +1,504 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import '../api.dart';
 import '../models/direct_purchase.dart';
 
 class DirectPurchaseService {
-  // Add this method to fetch direct purchases
-  static Future<List<DirectPurchase>> getDirectPurchases() async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+  // Fetch direct purchases dengan pagination dan filter
+  static Future<DirectPurchaseListResponse> getDirectPurchases({
+    String? search,
+    String? status,
+    String? startDate,
+    String? endDate,
+    String? storeId,
+    String? expenseId,
+    String? createdById,
+    double? minTotal,
+    double? maxTotal,
+    String sortBy = 'created_at',
+    String sortOrder = 'desc',
+    int perPage = 15,
+    int page = 1,
+    String? token,
+  }) async {
+    try {
+      final queryParams = <String, String>{
+        'page': page.toString(),
+        'per_page': perPage.toString(),
+        'sort_by': sortBy,
+        'sort_order': sortOrder,
+      };
 
-    // Generate dummy data
-    final dummyData = [
-      {
-        'id': 1,
-        'user_id': '1',
-        'purchase_date': '2024-01-15',
-        'supplier': 'PT Supplier ABC',
-        'expense_type': 'Inventory',
-        'notes': 'Pembelian untuk stok bulanan',
-        'total_amount': '2500000',
-        'status': 'pending',
-        'items': [
-          {
-            'id': 1,
-            'direct_purchase_id': '1',
-            'item_name': 'Kertas A4',
-            'description': 'Kertas A4 80gsm',
-            'quantity': '10',
-            'unit': 'Rim',
-            'unit_price': '150000',
-            'total': '1500000',
-            'purchase_proof': null,
-            'created_at': '2024-01-15T10:00:00Z',
-            'updated_at': '2024-01-15T10:00:00Z',
-          },
-          {
-            'id': 2,
-            'direct_purchase_id': '1',
-            'item_name': 'Tinta Printer',
-            'description': 'Tinta printer warna',
-            'quantity': '5',
-            'unit': 'Botol',
-            'unit_price': '200000',
-            'total': '1000000',
-            'purchase_proof': null,
-            'created_at': '2024-01-15T10:00:00Z',
-            'updated_at': '2024-01-15T10:00:00Z',
-          },
-        ],
-        'created_at': '2024-01-15T10:00:00Z',
-        'updated_at': '2024-01-15T10:00:00Z',
-        'user': {'id': 1, 'name': 'John Doe', 'email': 'john@example.com'},
-        'remarks': null,
-        'no': 'DP-2024-001',
-        'approved_by_user': null,
-        'rejected_by_user': null,
-      },
-      {
-        'id': 2,
-        'user_id': '1',
-        'purchase_date': '2024-01-16',
-        'supplier': 'PT Supplier XYZ',
-        'expense_type': 'Non-Inventory',
-        'notes': 'Pembelian untuk maintenance',
-        'total_amount': '1500000',
-        'status': 'approved',
-        'items': [
-          {
-            'id': 3,
-            'direct_purchase_id': '2',
-            'item_name': 'Obeng Set',
-            'description': 'Set obeng lengkap',
-            'quantity': '2',
-            'unit': 'Set',
-            'unit_price': '750000',
-            'total': '1500000',
-            'purchase_proof': null,
-            'created_at': '2024-01-16T09:00:00Z',
-            'updated_at': '2024-01-16T09:00:00Z',
-          },
-        ],
-        'created_at': '2024-01-16T09:00:00Z',
-        'updated_at': '2024-01-16T14:00:00Z',
-        'user': {'id': 1, 'name': 'John Doe', 'email': 'john@example.com'},
-        'remarks': null,
-        'no': 'DP-2024-002',
-        'approved_by_user': {
-          'id': 2,
-          'name': 'Manager A',
-          'email': 'manager@example.com',
-        },
-        'rejected_by_user': null,
-      },
-      {
-        'id': 3,
-        'user_id': '1',
-        'purchase_date': '2024-01-17',
-        'supplier': 'PT Supplier DEF',
-        'expense_type': 'Inventory',
-        'notes': 'Pembelian untuk event',
-        'total_amount': '3000000',
-        'status': 'draft',
-        'items': [
-          {
-            'id': 4,
-            'direct_purchase_id': '3',
-            'item_name': 'Banner Spanduk',
-            'description': 'Banner spanduk 3x6 meter',
-            'quantity': '3',
-            'unit': 'Pcs',
-            'unit_price': '1000000',
-            'total': '3000000',
-            'purchase_proof': null,
-            'created_at': '2024-01-17T11:00:00Z',
-            'updated_at': '2024-01-17T11:00:00Z',
-          },
-        ],
-        'created_at': '2024-01-17T11:00:00Z',
-        'updated_at': '2024-01-17T11:00:00Z',
-        'user': {'id': 1, 'name': 'John Doe', 'email': 'john@example.com'},
-        'remarks': null,
-        'no': 'DP-2024-003',
-        'approved_by_user': null,
-        'rejected_by_user': null,
-      },
-    ];
+      if (search != null && search.isNotEmpty) {
+        queryParams['search'] = search;
+      }
+      if (status != null && status.isNotEmpty) {
+        queryParams['status'] = status;
+      }
+      if (startDate != null && startDate.isNotEmpty) {
+        queryParams['start_date'] = startDate;
+      }
+      if (endDate != null && endDate.isNotEmpty) {
+        queryParams['end_date'] = endDate;
+      }
+      if (storeId != null && storeId.isNotEmpty) {
+        queryParams['store_id'] = storeId;
+      }
+      if (expenseId != null && expenseId.isNotEmpty) {
+        queryParams['expense_id'] = expenseId;
+      }
+      if (createdById != null && createdById.isNotEmpty) {
+        queryParams['created_by_id'] = createdById;
+      }
+      if (minTotal != null) {
+        queryParams['min_total'] = minTotal.toString();
+      }
+      if (maxTotal != null) {
+        queryParams['max_total'] = maxTotal.toString();
+      }
 
-    return dummyData.map((item) => DirectPurchase.fromJson(item)).toList();
+      final uri = Uri.parse(
+        '${Api.baseUrl}/direct-purchases',
+      ).replace(queryParameters: queryParams);
+
+      final response = await http
+          .get(
+            uri,
+            headers: token != null
+                ? Api.getAuthHeaders(token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final directPurchases = (data['data'] as List)
+            .map((item) => DirectPurchase.fromJson(item))
+            .toList();
+
+        return DirectPurchaseListResponse.success(
+          data: directPurchases,
+          pagination: data['pagination'],
+        );
+      } else {
+        return DirectPurchaseListResponse.error(
+          'Failed to fetch direct purchases',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseListResponse.error('Error: ${e.toString()}');
+    }
   }
 
-  static Future<bool> addDirectPurchase({
-    required String purchaseDate,
-    required String supplier,
-    required String expenseType,
+  // Create new direct purchase
+  static Future<DirectPurchaseResponse> addDirectPurchase({
+    required String purchaseStoreName,
+    required String expenseId,
+    required List<DirectPurchaseDetailRequest> details,
     String? notes,
-    required List<Map<String, dynamic>> items,
+    File? attachmentFile,
+    String? token,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1500));
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/add');
 
-    // Always return true for dummy
-    return true;
+      var request = http.MultipartRequest('POST', uri);
+
+      if (token != null) {
+        request.headers.addAll(Api.getAuthHeaders(token));
+      }
+
+      // Add text fields
+      request.fields['purchase_store_name'] = purchaseStoreName;
+      request.fields['expense_id'] = expenseId;
+      if (notes != null && notes.isNotEmpty) {
+        request.fields['notes'] = notes;
+      }
+
+      // Add details as JSON string
+      request.fields['details'] = json.encode(
+        details.map((d) => d.toJson()).toList(),
+      );
+
+      // Add attachment file if provided
+      if (attachmentFile != null) {
+        final stream = http.ByteStream(attachmentFile.openRead());
+        final length = await attachmentFile.length();
+        final multipartFile = http.MultipartFile(
+          'attachment_file',
+          stream,
+          length,
+          filename: attachmentFile.path.split('/').last,
+        );
+        request.files.add(multipartFile);
+      }
+
+      final streamedResponse = await request.send().timeout(
+        const Duration(seconds: 60),
+      );
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          message: data['message'] ?? 'Direct purchase created successfully',
+          data: DirectPurchase.fromJson(data['data']),
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to create direct purchase',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
   }
 
-  static Future<bool> addDirectPurchaseAsDraft({
-    required String purchaseDate,
-    required String supplier,
-    required String expenseType,
+  // Get direct purchase detail by ID
+  static Future<DirectPurchaseResponse> getDirectPurchaseDetail(
+    String id, {
+    String? token,
+  }) async {
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id');
+
+      final response = await http
+          .get(
+            uri,
+            headers: token != null
+                ? Api.getAuthHeaders(token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          data: DirectPurchase.fromJson(data['data']),
+        );
+      } else if (response.statusCode == 404) {
+        return DirectPurchaseResponse.error(
+          'Direct purchase not found',
+          statusCode: response.statusCode,
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to fetch direct purchase detail',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
+  }
+
+  // Update direct purchase
+  static Future<DirectPurchaseResponse> updateDirectPurchase({
+    required String id,
+    String? purchaseStoreName,
+    String? expenseId,
+    List<DirectPurchaseDetailRequest>? details,
     String? notes,
-    required List<Map<String, dynamic>> items,
+    File? attachmentFile,
+    String? token,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1200));
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id');
 
-    // Always return true for dummy
-    return true;
+      var request = http.MultipartRequest('PUT', uri);
+
+      if (token != null) {
+        request.headers.addAll(Api.getAuthHeaders(token));
+      }
+
+      // Add text fields
+      if (purchaseStoreName != null) {
+        request.fields['purchase_store_name'] = purchaseStoreName;
+      }
+      if (expenseId != null) {
+        request.fields['expense_id'] = expenseId;
+      }
+      if (notes != null) {
+        request.fields['notes'] = notes;
+      }
+
+      // Add details as JSON string if provided
+      if (details != null) {
+        request.fields['details'] = json.encode(
+          details.map((d) => d.toJson()).toList(),
+        );
+      }
+
+      // Add attachment file if provided
+      if (attachmentFile != null) {
+        final stream = http.ByteStream(attachmentFile.openRead());
+        final length = await attachmentFile.length();
+        final multipartFile = http.MultipartFile(
+          'attachment_file',
+          stream,
+          length,
+          filename: attachmentFile.path.split('/').last,
+        );
+        request.files.add(multipartFile);
+      }
+
+      final streamedResponse = await request.send().timeout(
+        const Duration(seconds: 60),
+      );
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          message: data['message'] ?? 'Direct purchase updated successfully',
+          data: DirectPurchase.fromJson(data['data']),
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to update direct purchase',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
   }
 
-  static Future<DirectPurchase?> getDirectPurchaseDetail(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    // Create dummy data based on ID
-    final dummyData = {
-      'id': id,
-      'user_id': '1',
-      'purchase_date': '2024-01-15',
-      'supplier': 'PT Supplier ABC',
-      'expense_type': 'Inventory',
-      'notes': 'Pembelian untuk stok bulanan',
-      'total_amount': '2500000',
-      'status': 'pending',
-      'items': [
-        {
-          'id': 1,
-          'direct_purchase_id': id.toString(),
-          'item_name': 'Kertas A4',
-          'description': 'Kertas A4 80gsm',
-          'quantity': '10',
-          'unit': 'Rim',
-          'unit_price': '150000',
-          'total': '1500000',
-          'purchase_proof': null,
-          'created_at': '2024-01-15T10:00:00Z',
-          'updated_at': '2024-01-15T10:00:00Z',
-        },
-        {
-          'id': 2,
-          'direct_purchase_id': id.toString(),
-          'item_name': 'Tinta Printer',
-          'description': 'Tinta printer warna',
-          'quantity': '5',
-          'unit': 'Botol',
-          'unit_price': '200000',
-          'total': '1000000',
-          'purchase_proof': null,
-          'created_at': '2024-01-15T10:00:00Z',
-          'updated_at': '2024-01-15T10:00:00Z',
-        },
-      ],
-      'created_at': '2024-01-15T10:00:00Z',
-      'updated_at': '2024-01-15T10:00:00Z',
-      'user': {'id': 1, 'name': 'John Doe', 'email': 'john@example.com'},
-      'remarks': null,
-      'no': 'DP-2024-00$id',
-      'approved_by_user': null,
-      'rejected_by_user': null,
-    };
-
-    return DirectPurchase.fromJson(dummyData);
-  }
-
-  static Future<Map<String, dynamic>> updateStatus({
-    required int id,
-    required String status,
-    String? remarks,
+  // Delete direct purchase
+  static Future<DirectPurchaseResponse> deleteDirectPurchase(
+    String id, {
+    String? token,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id');
 
-    return {
-      'success': true,
-      'message': 'Status updated successfully',
-      'data': {'id': id, 'status': status, 'remarks': remarks},
-    };
+      final response = await http
+          .delete(
+            uri,
+            headers: token != null
+                ? Api.getAuthHeaders(token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          message: data['message'] ?? 'Direct purchase deleted successfully',
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to delete direct purchase',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
   }
 
-  static Future<bool> deleteDirectPurchase(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    // Always return true for dummy
-    return true;
-  }
-
-  static Future<Map<String, dynamic>> revision({
-    required int id,
-    required String remarks,
+  // Approve by Area Manager
+  static Future<DirectPurchaseResponse> approveAM(
+    String id, {
+    String? token,
   }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/approve-am');
 
-    return {
-      'success': true,
-      'message': 'Direct purchase moved to revision successfully',
-      'data': {'id': id, 'status': 'draft', 'remarks': remarks},
-    };
+      final response = await http
+          .post(
+            uri,
+            headers: token != null
+                ? Api.getAuthHeaders(token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          message: data['message'] ?? 'Approved by Area Manager successfully',
+          data: DirectPurchase.fromJson(data['data']),
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to approve by Area Manager',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
   }
 
-  static Future<Map<String, dynamic>> updateDirectPurchase({
-    required int id,
-    required String purchaseDate,
-    required String supplier,
-    required String expenseType,
+  // Approve by SCM
+  static Future<DirectPurchaseResponse> approveSCM(
+    String id, {
+    String? token,
+  }) async {
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/approve-scm');
+
+      final response = await http
+          .post(
+            uri,
+            headers: token != null
+                ? Api.getAuthHeaders(token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          message: data['message'] ?? 'Approved by SCM successfully',
+          data: DirectPurchase.fromJson(data['data']),
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to approve by SCM',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
+  }
+
+  // Approve by Accounting
+  static Future<DirectPurchaseResponse> approveACC(
+    String id, {
+    String? token,
+  }) async {
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/approve-acc');
+
+      final response = await http
+          .post(
+            uri,
+            headers: token != null
+                ? Api.getAuthHeaders(token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          message: data['message'] ?? 'Approved by Accounting successfully',
+          data: DirectPurchase.fromJson(data['data']),
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to approve by Accounting',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
+  }
+
+  // Reject direct purchase
+  static Future<DirectPurchaseResponse> rejectDirectPurchase(
+    String id, {
+    String? token,
+  }) async {
+    try {
+      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/reject');
+
+      final response = await http
+          .post(
+            uri,
+            headers: token != null
+                ? Api.getAuthHeaders(token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return DirectPurchaseResponse.success(
+          message: data['message'] ?? 'Direct purchase rejected successfully',
+          data: DirectPurchase.fromJson(data['data']),
+        );
+      } else {
+        final errorData = json.decode(response.body);
+        return DirectPurchaseResponse.error(
+          errorData['message'] ?? 'Failed to reject direct purchase',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      return DirectPurchaseResponse.error('Error: ${e.toString()}');
+    }
+  }
+
+  // Helper method untuk validasi data sebelum submit
+  static Map<String, dynamic> validateDirectPurchaseData({
+    required String purchaseStoreName,
+    required String expenseId,
+    required List<DirectPurchaseDetailRequest> details,
+  }) {
+    if (purchaseStoreName.trim().isEmpty) {
+      return {
+        'success': false,
+        'message': 'Nama toko pembelian tidak boleh kosong',
+      };
+    }
+
+    if (expenseId.trim().isEmpty) {
+      return {'success': false, 'message': 'Jenis pengeluaran harus dipilih'};
+    }
+
+    if (details.isEmpty) {
+      return {'success': false, 'message': 'Minimal harus ada satu item'};
+    }
+
+    for (int i = 0; i < details.length; i++) {
+      final detail = details[i];
+      if (detail.itemId.trim().isEmpty) {
+        return {'success': false, 'message': 'Item ke-${i + 1} harus dipilih'};
+      }
+      if (detail.quantity <= 0) {
+        return {
+          'success': false,
+          'message': 'Jumlah item ke-${i + 1} harus lebih dari 0',
+        };
+      }
+      if (detail.itemPrice <= 0) {
+        return {
+          'success': false,
+          'message': 'Harga item ke-${i + 1} harus lebih dari 0',
+        };
+      }
+    }
+
+    return {'success': true};
+  }
+
+  // Helper method untuk membuat request object
+  static DirectPurchaseRequest createRequest({
+    required String purchaseStoreName,
+    required String expenseId,
+    required List<DirectPurchaseDetailRequest> details,
     String? notes,
-    required List<Map<String, dynamic>> items,
-  }) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 1500));
-
-    return {
-      'success': true,
-      'message': 'Direct purchase updated successfully',
-      'data': {'id': id, 'status': 'pending'},
-    };
-  }
-
-  static Future<Map<String, dynamic>> forceDelete(int id) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    return {'success': true, 'message': 'Direct purchase deleted successfully'};
+  }) {
+    return DirectPurchaseRequest(
+      purchaseStoreName: purchaseStoreName,
+      expenseId: expenseId,
+      details: details,
+      notes: notes,
+    );
   }
 }

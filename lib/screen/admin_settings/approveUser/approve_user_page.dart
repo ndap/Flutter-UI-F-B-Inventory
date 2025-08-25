@@ -580,8 +580,62 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     );
   }
 
-  void _performRejectUser(dynamic userId) {
-    // Fungsi reject telah dihapus
+  void _performRejectUser(dynamic userId) async {
+    try {
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Text('Rejecting user...'),
+            ],
+          ),
+        ),
+      );
+
+      // Call deactivateUser service with default reason
+      final result = await UserService.deactivateUser(
+        userId.toString(),
+        'User registration rejected by admin',
+      );
+
+      if (mounted) {
+        Navigator.of(context).pop(); // Close loading dialog
+
+        if (result['success'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'User rejected successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          // Refresh the user list
+          _loadUsers();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'Failed to reject user'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.of(context).pop(); // Close loading dialog
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   void _showUserDetail(Map<String, dynamic> user) {
@@ -598,11 +652,27 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                 }
               : null,
           onReject: user['status'] == 'pending'
-              ? (String id) {
+              ? () {
                   Navigator.of(context).pop();
                   _rejectUser(user['id']);
                 }
               : null,
+          onDataUpdated: (updatedUserData) {
+            // Update the user data in the local list
+            final userIndex = _users.indexWhere(
+              (u) => u.employeeId == updatedUserData['id'],
+            );
+            if (userIndex != -1) {
+              setState(() {
+                // Update the user in the list
+                final updatedUser = User.fromJson(updatedUserData);
+                _users[userIndex] = updatedUser;
+
+                // Reinitialize users to update the display maps
+                _initializeUsers();
+              });
+            }
+          },
         );
       },
     );
