@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:haus/services/Profile_service.dart';
+import 'package:haus/services/profile_service.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
@@ -12,6 +12,7 @@ import '../../../utils/responsive.dart';
 import '../../../services/user_service.dart';
 import '../../../widgets/profile_widget.dart';
 import '../../../services/dropdown_service.dart';
+
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});
@@ -49,7 +50,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
   @override
   void initState() {
     super.initState();
-    initProfileImageListener();
+    initProfileImageListener(() {
+      // Trigger rebuild when profile image changes
+      if (mounted) {
+        setState(() {});
+      }
+    });
     _loadInitialData();
   }
 
@@ -415,9 +421,14 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
             _selectedImage = null; // Clear the selected image to show uploaded image
             _isImageLoading = false; // Ensure loading state is false
           });
-          updateProfileImage(newImageUrl); // Update mixin state
           
+          // Update mixin state with the new image path (not URL)
+          updateProfileImage(newImagePath);
           print('Image state updated - should now display image instead of initials');
+          
+          // Force refresh the ProfileImageManager to notify all listeners
+          await ProfileImageManager().refreshProfileImage();
+          print('ProfileImageManager refreshed to notify all components');
         }
         
         // Reload user data to get the updated profile image
@@ -638,15 +649,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
     }
 
     setState(() => _isSaving = false);
-  }
-
-  @override
-  void dispose() {
-    _fullNameController.dispose();
-    _employeeIdController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    super.dispose();
   }
 
   Widget _buildProfileInformationCard(bool isMobile, bool isTablet) {
@@ -1155,5 +1157,15 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> with ProfileI
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    disposeProfileImageListener();
+    _fullNameController.dispose();
+    _employeeIdController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    super.dispose();
   }
 }

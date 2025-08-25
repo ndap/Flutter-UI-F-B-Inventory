@@ -41,6 +41,12 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget>
   @override
   void initState() {
     super.initState();
+    initProfileImageListener(() {
+      // Trigger rebuild when profile image changes
+      if (mounted) {
+        setState(() {});
+      }
+    });
 
     // Enable auto-update jika diminta
     if (widget.enableAutoUpdate) {
@@ -49,10 +55,19 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget>
   }
 
   @override
+  void dispose() {
+    disposeProfileImageListener();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Gunakan imagePath dari widget atau dari mixin
     final imagePath = widget.imagePath ?? currentProfileImage;
     final profileImageUrl = ProfileImageManager().getProfileImageUrl(imagePath);
+    
+    debugPrint('ProfileImageWidget: Building with imagePath: $imagePath');
+    debugPrint('ProfileImageWidget: Constructed URL: $profileImageUrl');
 
     return GestureDetector(
       onTap: widget.onTap,
