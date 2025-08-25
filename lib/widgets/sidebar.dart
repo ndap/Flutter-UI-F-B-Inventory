@@ -38,6 +38,15 @@ class _SidebarState extends State<Sidebar>
   @override
   void initState() {
     super.initState();
+    initProfileImageListener(() {
+      // Trigger rebuild when profile image changes
+      if (mounted) {
+        debugPrint('Sidebar: Profile image changed, triggering rebuild');
+        setState(() {});
+        // Also reload user data to ensure consistency
+        _loadUserData();
+      }
+    });
     _initializeAnimations();
     _setActiveMenuFromRoute();
     _loadUserData();
@@ -53,6 +62,7 @@ class _SidebarState extends State<Sidebar>
 
   @override
   void dispose() {
+    disposeProfileImageListener();
     _purchasingController.dispose();
     _stockController.dispose();
     super.dispose();
@@ -261,6 +271,12 @@ class _SidebarState extends State<Sidebar>
       if (result['success'] == true && result['data'] != null) {
         if (mounted) {
           setState(() => _userData = result['data']);
+          
+          // Update profile image manager with the latest data
+          final photoProfile = result['data']['photo_profile'];
+          if (photoProfile != null) {
+            ProfileImageManager().updateProfileImage(photoProfile);
+          }
         }
       } else {
         await _loadUserDataFromPrefs();
@@ -276,7 +292,14 @@ class _SidebarState extends State<Sidebar>
     final userString = prefs.getString('user');
     
     if (userString != null && mounted) {
-      setState(() => _userData = json.decode(userString));
+      final userData = json.decode(userString);
+      setState(() => _userData = userData);
+      
+      // Update profile image manager with data from SharedPreferences
+      final photoProfile = userData['photo_profile'];
+      if (photoProfile != null) {
+        ProfileImageManager().updateProfileImage(photoProfile);
+      }
     }
   }
 

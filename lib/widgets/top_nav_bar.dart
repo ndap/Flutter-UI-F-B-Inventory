@@ -52,7 +52,15 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
   @override
   void initState() {
     super.initState();
-    initProfileImageListener();
+    initProfileImageListener(() {
+      // Trigger rebuild when profile image changes
+      if (mounted) {
+        debugPrint('TopNavBar: Profile image changed, triggering rebuild');
+        setState(() {});
+        // Also reload global user data to ensure consistency
+        _loadGlobalUserData();
+      }
+    });
     _loadGlobalUserData();
   }
 
@@ -71,10 +79,13 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
           // Update profile image from mixin
           if (userData['photo_profile'] != null && userData['photo_profile'].toString().isNotEmpty) {
             currentProfileImage = userData['photo_profile'];
+            debugPrint('TopNavBar: Updated currentProfileImage to: ${userData['photo_profile']}');
           } else {
             currentProfileImage = null;
+            debugPrint('TopNavBar: Cleared currentProfileImage');
           }
         });
+        debugPrint('TopNavBar: Global user data loaded successfully');
       }
     } catch (e) {
       debugPrint('Error loading global user data: $e');
@@ -96,6 +107,12 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
       }
     }
     return initials.isNotEmpty ? initials.toUpperCase() : 'U';
+  }
+
+  @override
+  void dispose() {
+    disposeProfileImageListener();
+    super.dispose();
   }
 
   @override
