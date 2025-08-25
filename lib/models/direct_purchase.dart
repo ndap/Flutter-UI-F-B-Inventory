@@ -5,15 +5,15 @@ class DirectPurchase {
   final String? directPurchaseId;
   final String purchaseDate;
   final String purchaseStoreName;
-  final Map<String, dynamic>? expense;
-  final Map<String, dynamic>? storeLocation;
+  final Expense? expense;
+  final StoreLocation? storeLocation;
   final String? createdBy;
   final String totalDirPurch;
   final String? notes;
   final String status;
   final bool isInterface;
   final List<DirectPurchaseDetail> details;
-  final Map<String, dynamic>? attachment;
+  final Attachment? attachment;
   final String? approvedAmBy;
   final String? approvedAmAt;
   final String? approvedScmBy;
@@ -51,8 +51,12 @@ class DirectPurchase {
       directPurchaseId: json['direct_purchase_id'],
       purchaseDate: json['purchase_date'] ?? '',
       purchaseStoreName: json['purchase_store_name'] ?? '',
-      expense: json['expense'],
-      storeLocation: json['store_location'],
+      expense: json['expense'] != null
+          ? Expense.fromJson(json['expense'])
+          : null,
+      storeLocation: json['store_location'] != null
+          ? StoreLocation.fromJson(json['store_location'])
+          : null,
       createdBy: json['created_by'],
       totalDirPurch: json['total_dir_purch']?.toString() ?? '0',
       notes: json['notes'],
@@ -63,7 +67,9 @@ class DirectPurchase {
               ?.map((item) => DirectPurchaseDetail.fromJson(item))
               .toList() ??
           [],
-      attachment: json['attachment'],
+      attachment: json['attachment'] != null
+          ? Attachment.fromJson(json['attachment'])
+          : null,
       approvedAmBy: json['approved_am_by'],
       approvedAmAt: json['approved_am_at'],
       approvedScmBy: json['approved_scm_by'],
@@ -80,15 +86,15 @@ class DirectPurchase {
       'direct_purchase_id': directPurchaseId,
       'purchase_date': purchaseDate,
       'purchase_store_name': purchaseStoreName,
-      'expense': expense,
-      'store_location': storeLocation,
+      'expense': expense?.toJson(),
+      'store_location': storeLocation?.toJson(),
       'created_by': createdBy,
       'total_dir_purch': totalDirPurch,
       'notes': notes,
       'status': status,
       'isInterface': isInterface,
       'details': details.map((item) => item.toJson()).toList(),
-      'attachment': attachment,
+      'attachment': attachment?.toJson(),
       'approved_am_by': approvedAmBy,
       'approved_am_at': approvedAmAt,
       'approved_scm_by': approvedScmBy,
@@ -104,15 +110,15 @@ class DirectPurchase {
     String? directPurchaseId,
     String? purchaseDate,
     String? purchaseStoreName,
-    Map<String, dynamic>? expense,
-    Map<String, dynamic>? storeLocation,
+    Expense? expense,
+    StoreLocation? storeLocation,
     String? createdBy,
     String? totalDirPurch,
     String? notes,
     String? status,
     bool? isInterface,
     List<DirectPurchaseDetail>? details,
-    Map<String, dynamic>? attachment,
+    Attachment? attachment,
     String? approvedAmBy,
     String? approvedAmAt,
     String? approvedScmBy,
@@ -207,11 +213,60 @@ class DirectPurchase {
   bool get hasAreaManagerApproval => approvedAmBy != null;
   bool get hasSCMApproval => approvedScmBy != null;
   bool get hasAccountingApproval => approvedAccBy != null;
+
+  // Helper methods untuk mendapatkan data dari model
+  String getExpenseName() => expense?.expenseName ?? '';
+  String getExpenseId() => expense?.expenseId ?? '';
+  String getStoreName() => storeLocation?.storeName ?? '';
+  String getStoreId() => storeLocation?.storeId ?? '';
+  String getAttachmentUrl() => attachment?.attachmentUrl ?? '';
+  String getAttachmentName() => attachment?.attachmentName ?? '';
+}
+
+// Model untuk Item
+class Item {
+  final String itemId;
+  final String itemName;
+  final String? description;
+  final String? unit;
+  final String? category;
+  final bool isActive;
+
+  Item({
+    required this.itemId,
+    required this.itemName,
+    this.description,
+    this.unit,
+    this.category,
+    this.isActive = true,
+  });
+
+  factory Item.fromJson(Map<String, dynamic> json) {
+    return Item(
+      itemId: json['item_id'] ?? '',
+      itemName: json['item_name'] ?? '',
+      description: json['description'],
+      unit: json['unit'],
+      category: json['category'],
+      isActive: json['is_active'] ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'item_id': itemId,
+      'item_name': itemName,
+      'description': description,
+      'unit': unit,
+      'category': category,
+      'is_active': isActive,
+    };
+  }
 }
 
 class DirectPurchaseDetail {
   final String? directPurchaseDetailId;
-  final Map<String, dynamic>? item;
+  final Item? item;
   final int quantity;
   final double itemPrice;
   final double itemTotalPrice;
@@ -227,7 +282,7 @@ class DirectPurchaseDetail {
   factory DirectPurchaseDetail.fromJson(Map<String, dynamic> json) {
     return DirectPurchaseDetail(
       directPurchaseDetailId: json['direct_purchase_detail_id'],
-      item: json['item'],
+      item: json['item'] != null ? Item.fromJson(json['item']) : null,
       quantity: json['quantity'] ?? 0,
       itemPrice: (json['item_price'] ?? 0).toDouble(),
       itemTotalPrice: (json['item_total_price'] ?? 0).toDouble(),
@@ -235,15 +290,15 @@ class DirectPurchaseDetail {
   }
 
   String getItemName() {
-    return item?['item_name'] ?? '';
+    return item?.itemName ?? '';
   }
 
   String getItemDescription() {
-    return item?['description'] ?? '';
+    return item?.description ?? '';
   }
 
   String getItemUnit() {
-    return item?['unit'] ?? '';
+    return item?.unit ?? '';
   }
 
   double getItemTotalPriceAsDouble() {
@@ -261,7 +316,7 @@ class DirectPurchaseDetail {
   Map<String, dynamic> toJson() {
     return {
       'direct_purchase_detail_id': directPurchaseDetailId,
-      'item': item,
+      'item': item?.toJson(),
       'quantity': quantity,
       'item_price': itemPrice,
       'item_total_price': itemTotalPrice,
@@ -270,7 +325,7 @@ class DirectPurchaseDetail {
 
   DirectPurchaseDetail copyWith({
     String? directPurchaseDetailId,
-    Map<String, dynamic>? item,
+    Item? item,
     int? quantity,
     double? itemPrice,
     double? itemTotalPrice,
@@ -307,6 +362,131 @@ class DirectPurchaseDetail {
         quantity.hashCode ^
         itemPrice.hashCode ^
         itemTotalPrice.hashCode;
+  }
+}
+
+// Model untuk Expense
+class Expense {
+  final String expenseId;
+  final String expenseName;
+  final String? description;
+  final String? category;
+  final bool isActive;
+
+  Expense({
+    required this.expenseId,
+    required this.expenseName,
+    this.description,
+    this.category,
+    this.isActive = true,
+  });
+
+  factory Expense.fromJson(Map<String, dynamic> json) {
+    return Expense(
+      expenseId: json['expense_id'] ?? '',
+      expenseName: json['expense_name'] ?? '',
+      description: json['description'],
+      category: json['category'],
+      isActive: json['is_active'] ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'expense_id': expenseId,
+      'expense_name': expenseName,
+      'description': description,
+      'category': category,
+      'is_active': isActive,
+    };
+  }
+}
+
+// Model untuk StoreLocation
+class StoreLocation {
+  final String storeId;
+  final String storeName;
+  final String? address;
+  final String? city;
+  final String? province;
+  final bool isActive;
+
+  StoreLocation({
+    required this.storeId,
+    required this.storeName,
+    this.address,
+    this.city,
+    this.province,
+    this.isActive = true,
+  });
+
+  factory StoreLocation.fromJson(Map<String, dynamic> json) {
+    return StoreLocation(
+      storeId: json['store_id'] ?? '',
+      storeName: json['store_name'] ?? '',
+      address: json['address'],
+      city: json['city'],
+      province: json['province'],
+      isActive: json['is_active'] ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'store_id': storeId,
+      'store_name': storeName,
+      'address': address,
+      'city': city,
+      'province': province,
+      'is_active': isActive,
+    };
+  }
+}
+
+// Model untuk Attachment
+class Attachment {
+  final String attachmentId;
+  final String attachmentName;
+  final String attachmentPath;
+  final String attachmentUrl;
+  final String? mimeType;
+  final int? fileSize;
+  final DateTime? createdAt;
+
+  Attachment({
+    required this.attachmentId,
+    required this.attachmentName,
+    required this.attachmentPath,
+    required this.attachmentUrl,
+    this.mimeType,
+    this.fileSize,
+    this.createdAt,
+  });
+
+  factory Attachment.fromJson(Map<String, dynamic> json) {
+    return Attachment(
+      attachmentId: json['attachment_id'] ?? '',
+      attachmentName: json['attachment_name'] ?? '',
+      attachmentPath: json['attachment_path'] ?? '',
+      attachmentUrl: json['attachment_url'] ?? '',
+      mimeType: json['mime_type'],
+      fileSize: json['file_size'],
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'])
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'attachment_id': attachmentId,
+      'attachment_name': attachmentName,
+      'attachment_path': attachmentPath,
+      'attachment_url': attachmentUrl,
+      'mime_type': mimeType,
+      'file_size': fileSize,
+      'created_at': createdAt?.toIso8601String(),
+    };
   }
 }
 

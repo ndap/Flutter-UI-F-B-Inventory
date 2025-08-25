@@ -510,11 +510,11 @@ class _SidebarGuestState extends State<SidebarGuest> with NavigationOptimizer {
     try {
       // Coba ambil data terbaru dari API
       final authService = AuthService();
-      final result = await authService.getUser();
+      final result = await authService.getCurrentUser();
 
-      if (result['success'] == true && result['data'] != null) {
+      if (result?['success'] == true && result?['data'] != null) {
         setState(() {
-          _userData = result['data'];
+          _userData = result?['data'];
         });
       } else {
         // Fallback ke data dari SharedPreferences jika API gagal

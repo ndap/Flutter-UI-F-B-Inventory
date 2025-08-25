@@ -140,7 +140,7 @@ class DirectPurchaseService {
       );
       final response = await http.Response.fromStream(streamedResponse);
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         final data = json.decode(response.body);
         return DirectPurchaseResponse.success(
           message: data['message'] ?? 'Direct purchase created successfully',
@@ -252,7 +252,7 @@ class DirectPurchaseService {
       );
       final response = await http.Response.fromStream(streamedResponse);
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         final data = json.decode(response.body);
         return DirectPurchaseResponse.success(
           message: data['message'] ?? 'Direct purchase updated successfully',

@@ -1,182 +1,96 @@
 import 'package:flutter/material.dart';
 
-class StatusBadge extends StatelessWidget {
+class DirectPurchaseStatusBadge extends StatelessWidget {
   final String status;
-  final bool showIcon;
-  final double fontSize;
-  final EdgeInsets padding;
+  final bool isCompact;
 
-  const StatusBadge({
+  const DirectPurchaseStatusBadge({
     super.key,
     required this.status,
-    this.showIcon = true,
-    this.fontSize = 12,
-    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    this.isCompact = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final statusConfig = _getStatusConfig(status);
+    Color backgroundColor;
+    Color textColor;
+    IconData icon;
+
+    switch (status.toLowerCase()) {
+      case 'draft':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        icon = isCompact ? Icons.edit : Icons.edit_outlined;
+        break;
+      case 'pending':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFFD97706);
+        icon = isCompact ? Icons.schedule : Icons.schedule_outlined;
+        break;
+      case 'approved':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF059669);
+        icon = isCompact ? Icons.check_circle : Icons.check_circle_outline;
+        break;
+      case 'reject':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFFDC2626);
+        icon = isCompact ? Icons.cancel : Icons.cancel_outlined;
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF6B7280);
+        icon = Icons.help;
+    }
+
+    String displayText = status[0].toUpperCase() + status.substring(1);
+
+    if (isCompact) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: textColor, size: 12),
+            const SizedBox(width: 4),
+            Text(
+              displayText,
+              style: TextStyle(
+                color: textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Container(
-      padding: padding,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: statusConfig.backgroundColor,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showIcon) ...[
-            Icon(
-              statusConfig.icon,
-              color: statusConfig.textColor,
-              size: fontSize + 2,
-            ),
-            const SizedBox(width: 6),
-          ],
+          Icon(icon, color: textColor, size: 16),
+          const SizedBox(width: 6),
           Text(
-            statusConfig.displayText,
+            displayText,
             style: TextStyle(
-              fontSize: fontSize,
+              color: textColor,
               fontWeight: FontWeight.w600,
-              color: statusConfig.textColor,
+              fontSize: 12,
             ),
           ),
         ],
       ),
     );
-  }
-
-  StatusConfig _getStatusConfig(String status) {
-    switch (status.toLowerCase()) {
-      case 'pending':
-      case 'pending area manager':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFFEF3C7),
-          textColor: const Color(0xFFD97706),
-          icon: Icons.pending_rounded,
-          displayText: 'PENDING',
-        );
-      case 'approved':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFF0FDF4),
-          textColor: const Color(0xFF16A34A),
-          icon: Icons.check_circle_rounded,
-          displayText: 'APPROVED',
-        );
-      case 'rejected':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFFFF1F2),
-          textColor: const Color(0xFFB91C1C),
-          icon: Icons.cancel_rounded,
-          displayText: 'REJECTED',
-        );
-      case 'draft':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFF3F4F6),
-          textColor: const Color(0xFF6B7280),
-          icon: Icons.edit_note_rounded,
-          displayText: 'DRAFT',
-        );
-      default:
-        return StatusConfig(
-          backgroundColor: const Color(0xFFF3F4F6),
-          textColor: const Color(0xFF6B7280),
-          icon: Icons.info_rounded,
-          displayText: status.toUpperCase(),
-        );
-    }
-  }
-}
-
-class StatusConfig {
-  final Color backgroundColor;
-  final Color textColor;
-  final IconData icon;
-  final String displayText;
-
-  StatusConfig({
-    required this.backgroundColor,
-    required this.textColor,
-    required this.icon,
-    required this.displayText,
-  });
-}
-
-// Compact version for tables
-class CompactStatusBadge extends StatelessWidget {
-  final String status;
-  final double fontSize;
-
-  const CompactStatusBadge({
-    super.key,
-    required this.status,
-    this.fontSize = 11,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final statusConfig = _getStatusConfig(status);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: statusConfig.backgroundColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        statusConfig.displayText,
-        style: TextStyle(
-          fontSize: fontSize,
-          color: statusConfig.textColor,
-          fontWeight: FontWeight.w500,
-        ),
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
-
-  StatusConfig _getStatusConfig(String status) {
-    switch (status.toLowerCase()) {
-      case 'pending':
-      case 'pending area manager':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFFEF3C7),
-          textColor: const Color(0xFFD97706),
-          icon: Icons.pending_rounded,
-          displayText: 'Pending',
-        );
-      case 'approved':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFF0FDF4),
-          textColor: const Color(0xFF16A34A),
-          icon: Icons.check_circle_rounded,
-          displayText: 'Approved',
-        );
-      case 'rejected':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFFFF1F2),
-          textColor: const Color(0xFFB91C1C),
-          icon: Icons.cancel_rounded,
-          displayText: 'Rejected',
-        );
-      case 'draft':
-        return StatusConfig(
-          backgroundColor: const Color(0xFFF3F4F6),
-          textColor: const Color(0xFF6B7280),
-          icon: Icons.edit_note_rounded,
-          displayText: 'Draft',
-        );
-      default:
-        return StatusConfig(
-          backgroundColor: const Color(0xFFF3F4F6),
-          textColor: const Color(0xFF6B7280),
-          icon: Icons.info_rounded,
-          displayText: status,
-        );
-    }
   }
 }

@@ -36,7 +36,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
     _notesController = TextEditingController(
       text: widget.directPurchase.notes ?? '',
     );
-    _selectedExpenseId = widget.directPurchase.expense?['id'] ?? '1';
+    _selectedExpenseId = widget.directPurchase.expense?.expenseId ?? '1';
     _items = widget.directPurchase.details.map((item) {
       return {
         'id': item.directPurchaseDetailId,
@@ -345,8 +345,8 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                       children: [
                         // Purchase Date and Supplier Row
                         if (isMobile) ...[
-                          widgets.DateField(
-                            label: 'Purchase Date',
+                          TextField(
+                            decoration: _getInputDecoration(),
                             controller: _purchaseDateController,
                             onTap: () async {
                               DateTime? picked = await showDatePicker(
@@ -366,19 +366,18 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                                 setState(() {});
                               }
                             },
-                            isRequired: true,
                           ),
                           const SizedBox(height: 16),
-                          widgets.FormField(
-                            label: 'Supplier/Store',
+                          TextField(
+                            decoration: _getInputDecoration(),
                             controller: _purchaseStoreNameController,
                           ),
                         ] else ...[
                           Row(
                             children: [
                               Expanded(
-                                child: widgets.DateField(
-                                  label: 'Purchase Date',
+                                child: TextField(
+                                  decoration: _getInputDecoration(),
                                   controller: _purchaseDateController,
                                   onTap: () async {
                                     DateTime? picked = await showDatePicker(
@@ -398,13 +397,12 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                                       setState(() {});
                                     }
                                   },
-                                  isRequired: true,
                                 ),
                               ),
                               const SizedBox(width: 24),
                               Expanded(
-                                child: widgets.FormField(
-                                  label: 'Supplier/Store',
+                                child: TextField(
+                                  decoration: _getInputDecoration(),
                                   controller: _purchaseStoreNameController,
                                 ),
                               ),
@@ -493,11 +491,10 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                         const SizedBox(height: 24),
 
                         // Notes
-                        widgets.FormField(
-                          label: 'Notes',
+                        TextField(
                           controller: _notesController,
                           maxLines: 4,
-                          hintText: 'Masukkan catatan / remarks',
+                          decoration: _getInputDecoration(),
                         ),
                       ],
                     ),

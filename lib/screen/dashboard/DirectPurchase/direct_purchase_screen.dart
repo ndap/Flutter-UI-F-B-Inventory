@@ -4,12 +4,14 @@ import '../../../widgets/sidebar.dart';
 import '../../../widgets/mobile_drawer.dart';
 import '../../../widgets/top_nav_bar.dart';
 import 'add_direct_purchase_dialog.dart';
-import '../../../services/direct_purchase_service.dart';
+// import '../../../services/direct_purchase_service.dart'; // Disconnected
 import '../../../models/direct_purchase.dart';
 import 'package:intl/intl.dart';
 import '../../../utils/number_utils.dart';
-import '../DirectPurchase/direct_purchase_detail.dart';
+import 'direct_purchase_detail.dart';
 import 'widgets/index.dart' as widgets;
+import 'direct_purchase_utils.dart';
+import 'dart:async';
 
 class DirectPurchaseScreen extends StatefulWidget {
   const DirectPurchaseScreen({super.key});
@@ -22,100 +24,413 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _topSearchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // Data state
   List<DirectPurchase> _allPurchases = [];
   List<DirectPurchase> _filteredPurchases = [];
+  List<DirectPurchase> _draftPurchases = [];
   List<DirectPurchase> _pendingPurchases = [];
   List<DirectPurchase> _approvedPurchases = [];
-  List<DirectPurchase> _draftPurchases = [];
   List<DirectPurchase> _rejectedPurchases = [];
+
+  // UI state
   bool _isLoading = true;
+  bool _isRefreshing = false;
   String? _error;
+  String _currentStatus = 'all';
+
+  // Pagination state
+  int _currentPage = 1;
+  int _perPage = 20;
+  bool _hasMoreData = true;
+  bool _isLoadingMore = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this); // 4 tab
-
-    // Add listener untuk search controller agar UI update real-time
-    _searchController.addListener(() {
-      setState(() {}); // Rebuild UI ketika search text berubah
-    });
-
-    _loadDirectPurchases();
+    _tabController = TabController(length: 5, vsync: this);
+    _searchController.addListener(_onSearchChanged);
+    _initializeData();
   }
 
-  Future<void> _loadDirectPurchases() async {
-    if (!mounted) return;
+  void _initializeData() {
+    debugPrint('🔄 Initializing Direct Purchase data with dummy data...');
+    _loadDirectPurchases(isInitialLoad: true);
+  }
 
-    setState(() {
-      _isLoading = true;
-      _error = null;
+  void _onSearchChanged() {
+    _debounceSearch();
+  }
+
+  Timer? _searchDebounce;
+  void _debounceSearch() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      _filterPurchases();
     });
-
-    try {
-      final response = await DirectPurchaseService.getDirectPurchases(
-        perPage: 100, // Ambil lebih banyak data untuk tab filtering
-        page: 1,
-        sortBy: 'created_at',
-        sortOrder: 'desc',
-      );
-
-      if (response.success) {
-        final purchases = response.data;
-
-        // Sort dari yang terbaru
-        purchases.sort(
-          (a, b) => DateTime.parse(
-            b.purchaseDate,
-          ).compareTo(DateTime.parse(a.purchaseDate)),
-        );
-
-        if (mounted) {
-          setState(() {
-            _allPurchases = purchases;
-            _filteredPurchases = purchases;
-            _pendingPurchases = purchases
-                .where((p) => p.status.toLowerCase() == 'pending')
-                .toList();
-            _approvedPurchases = purchases
-                .where((p) => p.status.toLowerCase() == 'approved')
-                .toList();
-            _draftPurchases = purchases
-                .where((p) => p.status.toLowerCase() == 'draft')
-                .toList();
-            _rejectedPurchases = purchases
-                .where((p) => p.status.toLowerCase() == 'reject')
-                .toList();
-            _isLoading = false;
-          });
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _error = response.message ?? 'Failed to load direct purchases';
-            _isLoading = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = 'Network error: ${e.toString()}';
-          _isLoading = false;
-        });
-      }
-    }
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     _searchController.dispose();
-    _topSearchController.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
+  }
+
+  // Generate dummy data
+  List<DirectPurchase> _generateDummyData() {
+    final List<DirectPurchase> dummyPurchases = [];
+
+    // Generate draft purchases
+    for (int i = 1; i <= 5; i++) {
+      final itemPrice = (i * 50000).toDouble();
+      final quantity = i * 10;
+      final totalPrice = itemPrice * quantity;
+
+      dummyPurchases.add(
+        DirectPurchase(
+          directPurchaseId: 'DP-2024-${i.toString().padLeft(4, '0')}',
+          purchaseStoreName: 'Toko Dummy ${i}',
+          purchaseDate: DateTime.now()
+              .subtract(Duration(days: i))
+              .toIso8601String(),
+          status: 'draft',
+          notes: 'Catatan draft untuk toko ${i}',
+          totalDirPurch: totalPrice.toString(),
+          isInterface: false,
+          details: [
+            DirectPurchaseDetail(
+              item: Item(
+                itemId: 'ITEM-${i.toString().padLeft(3, '0')}',
+                itemName: 'Item Dummy ${i}',
+                description: 'Deskripsi item dummy ${i}',
+                unit: 'PCS',
+              ),
+              quantity: quantity,
+              itemPrice: itemPrice,
+              itemTotalPrice: totalPrice,
+            ),
+          ],
+          expense: Expense(
+            expenseId: 'EXP-OPR-001',
+            expenseName: 'Operasional',
+          ),
+        ),
+      );
+    }
+
+    // Generate pending purchases
+    for (int i = 6; i <= 10; i++) {
+      final itemPrice = (i * 75000).toDouble();
+      final quantity = i * 5;
+      final totalPrice = itemPrice * quantity;
+
+      dummyPurchases.add(
+        DirectPurchase(
+          directPurchaseId: 'DP-2024-${i.toString().padLeft(4, '0')}',
+          purchaseStoreName: 'Toko Pending ${i}',
+          purchaseDate: DateTime.now()
+              .subtract(Duration(days: i))
+              .toIso8601String(),
+          status: 'pending',
+          notes: 'Catatan pending untuk toko ${i}',
+          totalDirPurch: totalPrice.toString(),
+          isInterface: false,
+          details: [
+            DirectPurchaseDetail(
+              item: Item(
+                itemId: 'ITEM-${i.toString().padLeft(3, '0')}',
+                itemName: 'Item Pending ${i}',
+                description: 'Deskripsi item pending ${i}',
+                unit: 'BOX',
+              ),
+              quantity: quantity,
+              itemPrice: itemPrice,
+              itemTotalPrice: totalPrice,
+            ),
+          ],
+          expense: Expense(expenseId: 'EXP-MKT-001', expenseName: 'Marketing'),
+        ),
+      );
+    }
+
+    // Generate approved purchases
+    for (int i = 11; i <= 15; i++) {
+      final itemPrice = (i * 100000).toDouble();
+      final quantity = i * 2;
+      final totalPrice = itemPrice * quantity;
+
+      dummyPurchases.add(
+        DirectPurchase(
+          directPurchaseId: 'DP-2024-${i.toString().padLeft(4, '0')}',
+          purchaseStoreName: 'Toko Approved ${i}',
+          purchaseDate: DateTime.now()
+              .subtract(Duration(days: i))
+              .toIso8601String(),
+          status: 'approved',
+          notes: 'Catatan approved untuk toko ${i}',
+          totalDirPurch: totalPrice.toString(),
+          isInterface: false,
+          details: [
+            DirectPurchaseDetail(
+              item: Item(
+                itemId: 'ITEM-${i.toString().padLeft(3, '0')}',
+                itemName: 'Item Approved ${i}',
+                description: 'Deskripsi item approved ${i}',
+                unit: 'KG',
+              ),
+              quantity: quantity,
+              itemPrice: itemPrice,
+              itemTotalPrice: totalPrice,
+            ),
+          ],
+          expense: Expense(expenseId: 'EXP-PRD-001', expenseName: 'Produksi'),
+        ),
+      );
+    }
+
+    // Generate rejected purchases
+    for (int i = 16; i <= 20; i++) {
+      final itemPrice = (i * 25000).toDouble();
+      final quantity = i * 3;
+      final totalPrice = itemPrice * quantity;
+
+      dummyPurchases.add(
+        DirectPurchase(
+          directPurchaseId: 'DP-2024-${i.toString().padLeft(4, '0')}',
+          purchaseStoreName: 'Toko Rejected ${i}',
+          purchaseDate: DateTime.now()
+              .subtract(Duration(days: i))
+              .toIso8601String(),
+          status: 'reject',
+          notes: 'Catatan rejected untuk toko ${i}',
+          totalDirPurch: totalPrice.toString(),
+          isInterface: false,
+          details: [
+            DirectPurchaseDetail(
+              item: Item(
+                itemId: 'ITEM-${i.toString().padLeft(3, '0')}',
+                itemName: 'Item Rejected ${i}',
+                description: 'Deskripsi item rejected ${i}',
+                unit: 'LITER',
+              ),
+              quantity: quantity,
+              itemPrice: itemPrice,
+              itemTotalPrice: totalPrice,
+            ),
+          ],
+          expense: Expense(
+            expenseId: 'EXP-MNT-001',
+            expenseName: 'Maintenance',
+          ),
+        ),
+      );
+    }
+
+    return dummyPurchases;
+  }
+
+  Future<void> _loadDirectPurchases({
+    bool isInitialLoad = false,
+    bool isRefresh = false,
+    bool isLoadMore = false,
+  }) async {
+    if (!mounted) return;
+
+    if (isInitialLoad) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+        _currentPage = 1;
+        _hasMoreData = true;
+      });
+    } else if (isRefresh) {
+      setState(() {
+        _isRefreshing = true;
+        _currentPage = 1;
+        _hasMoreData = true;
+      });
+    } else if (isLoadMore) {
+      setState(() {
+        _isLoadingMore = true;
+      });
+    }
+
+    try {
+      debugPrint(
+        '📡 Loading dummy Direct Purchases - Page: $_currentPage, PerPage: $_perPage',
+      );
+
+      // Simulate API delay
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      // Generate dummy data
+      final newPurchases = _generateDummyData();
+      debugPrint(
+        '✅ Successfully loaded ${newPurchases.length} dummy purchases',
+      );
+
+      // Sort by purchase date (newest first)
+      newPurchases.sort((a, b) {
+        try {
+          return DateTime.parse(
+            b.purchaseDate,
+          ).compareTo(DateTime.parse(a.purchaseDate));
+        } catch (e) {
+          debugPrint('⚠️ Error parsing date: $e');
+          return 0;
+        }
+      });
+
+      if (isInitialLoad || isRefresh) {
+        setState(() {
+          _allPurchases = newPurchases;
+          _filteredPurchases = newPurchases;
+          _updateTabLists(newPurchases);
+          _isLoading = false;
+          _isRefreshing = false;
+          _hasMoreData = newPurchases.length >= _perPage;
+        });
+      } else if (isLoadMore) {
+        setState(() {
+          _allPurchases.addAll(newPurchases);
+          _filteredPurchases.addAll(newPurchases);
+          _updateTabLists(_allPurchases);
+          _isLoadingMore = false;
+          _hasMoreData = newPurchases.length >= _perPage;
+          _currentPage++;
+        });
+      }
+
+      debugPrint('📊 Total purchases: ${_allPurchases.length}');
+      debugPrint(
+        '📊 Draft: ${_draftPurchases.length}, Pending: ${_pendingPurchases.length}, Approved: ${_approvedPurchases.length}, Rejected: ${_rejectedPurchases.length}',
+      );
+    } catch (e, stackTrace) {
+      debugPrint('💥 Exception occurred: $e');
+      debugPrint('💥 Stack trace: $stackTrace');
+
+      if (mounted) {
+        setState(() {
+          _error = 'Error loading dummy data: ${e.toString()}';
+          _isLoading = false;
+          _isRefreshing = false;
+          _isLoadingMore = false;
+        });
+      }
+    }
+  }
+
+  void _updateTabLists(List<DirectPurchase> purchases) {
+    _draftPurchases = purchases.where((p) => p.isDraft).toList();
+    _pendingPurchases = purchases.where((p) => p.isPending).toList();
+    _approvedPurchases = purchases.where((p) => p.isApproved).toList();
+    _rejectedPurchases = purchases.where((p) => p.isRejected).toList();
+
+    debugPrint(
+      '🔄 Updated tab lists - Draft: ${_draftPurchases.length}, Pending: ${_pendingPurchases.length}, Approved: ${_approvedPurchases.length}, Rejected: ${_rejectedPurchases.length}',
+    );
+  }
+
+  void _filterPurchases() {
+    final query = _searchController.text.toLowerCase().trim();
+    debugPrint('🔍 Filtering purchases with query: "$query"');
+
+    if (query.isEmpty) {
+      setState(() {
+        _filteredPurchases = _allPurchases;
+        _updateTabLists(_allPurchases);
+      });
+      return;
+    }
+
+    final filtered = _allPurchases.where((purchase) {
+      return _purchaseMatchesQuery(purchase, query);
+    }).toList();
+
+    debugPrint(
+      '🔍 Filtered results: ${filtered.length} out of ${_allPurchases.length}',
+    );
+
+    setState(() {
+      _filteredPurchases = filtered;
+      _updateTabLists(filtered);
+    });
+  }
+
+  bool _purchaseMatchesQuery(DirectPurchase purchase, String query) {
+    return purchase.directPurchaseId?.toLowerCase().contains(query) == true ||
+        purchase.purchaseStoreName.toLowerCase().contains(query) ||
+        purchase.purchaseDate.toLowerCase().contains(query) ||
+        purchase.expense?.expenseName.toLowerCase().contains(query) == true ||
+        purchase.status.toLowerCase().contains(query) ||
+        purchase.notes?.toLowerCase().contains(query) == true ||
+        purchase.details.any(
+          (item) =>
+              item.getItemName().toLowerCase().contains(query) ||
+              item.getItemDescription().toLowerCase().contains(query) ||
+              item.getItemUnit().toLowerCase().contains(query),
+        );
+  }
+
+  void _onTabChanged(int index) {
+    final statuses = ['all', 'draft', 'pending', 'approved', 'reject'];
+    final newStatus = statuses[index];
+
+    if (_currentStatus != newStatus) {
+      debugPrint('📱 Tab changed from $_currentStatus to $newStatus');
+      setState(() {
+        _currentStatus = newStatus;
+        _currentPage = 1;
+        _hasMoreData = true;
+      });
+      _loadDirectPurchases(isInitialLoad: true);
+    }
+  }
+
+  Future<void> _refreshData() async {
+    debugPrint('🔄 Refreshing data...');
+    await _loadDirectPurchases(isRefresh: true);
+  }
+
+  void _showAddDirectPurchaseDialog(BuildContext context) {
+    debugPrint('➕ Opening Add Direct Purchase dialog');
+    showDialog(
+      context: context,
+      builder: (context) => const AddDirectPurchaseDialog(),
+    ).then((result) {
+      if (result == true) {
+        debugPrint('✅ Direct Purchase added, refreshing data...');
+        _refreshData();
+      }
+    });
+  }
+
+  void _navigateToDetail(DirectPurchase purchase) {
+    debugPrint('🔍 Navigating to detail: ${purchase.directPurchaseId}');
+    showDialog(
+      context: context,
+      builder: (context) => DirectPurchaseDetailDialog(
+        purchaseId: int.tryParse(purchase.directPurchaseId ?? '0') ?? 0,
+      ),
+    ).then((result) {
+      if (result == true) {
+        debugPrint('✅ Returning from detail, refreshing data...');
+        _refreshData();
+      }
+    });
+  }
+
+  void _showDetailDialog(int purchaseId) {
+    debugPrint('🔍 Showing detail dialog for purchase: $purchaseId');
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return DirectPurchaseDetailDialog(purchaseId: purchaseId);
+      },
+    );
   }
 
   @override
@@ -137,7 +452,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   }
 
   Widget _buildFloatingActionButton() {
-    return widgets.FloatingActionButton(
+    return widgets.DirectPurchaseFloatingActionButton(
       onPressed: () => _showAddDirectPurchaseDialog(context),
     );
   }
@@ -166,366 +481,197 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
           ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _loadDirectPurchases,
-              color: const Color(0xFFE91E63),
-              child: _buildDirectPurchaseContent(false, true),
-            ),
-          ),
+          Expanded(child: _buildDirectPurchaseContent(false, true)),
         ],
       ),
     );
   }
 
   Widget _buildDesktopLayout() {
-    return SafeArea(
-      child: Row(
+    return Row(
+      children: [
+        const Sidebar(),
+        Expanded(
+          child: Column(
+            children: [
+              TopNavBar(
+                isMobile: false,
+                scaffoldKey: _scaffoldKey,
+                showMenuButton: false,
+              ),
+              Expanded(child: _buildDirectPurchaseContent(false, false)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDirectPurchaseContent(bool isMobile, bool isTablet) {
+    return Container(
+      width: double.infinity,
+      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
+      padding: EdgeInsets.all(isMobile ? 8 : 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: const Color.fromRGBO(0, 0, 0, 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Sidebar(),
+          // Title
+          DirectPurchaseUtils.buildTitle(isMobile),
+
+          // Header with Search and Actions
+          DirectPurchaseUtils.buildHeader(
+            isMobile: isMobile,
+            searchController: _searchController,
+            onAddPressed: () => _showAddDirectPurchaseDialog(context),
+          ),
+
+          // Tabs
+          DirectPurchaseUtils.buildTabs(_tabController),
+
+          // Tab Content
           Expanded(
-            child: Column(
+            child: TabBarView(
+              controller: _tabController,
               children: [
-                TopNavBar(
-                  isMobile: false,
-                  scaffoldKey: _scaffoldKey,
-                  showMenuButton: false,
+                DirectPurchaseUtils.buildPurchaseTable(
+                  _filteredPurchases,
+                  isMobile,
+                  isTablet,
+                  onDetailPressed: _showDetailDialog,
                 ),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: _loadDirectPurchases,
-                    color: const Color(0xFFE91E63),
-                    child: _buildDirectPurchaseContent(false, false),
-                  ),
+                DirectPurchaseUtils.buildPurchaseTable(
+                  _draftPurchases,
+                  isMobile,
+                  isTablet,
+                  onDetailPressed: _showDetailDialog,
+                ),
+                DirectPurchaseUtils.buildPurchaseTable(
+                  _pendingPurchases,
+                  isMobile,
+                  isTablet,
+                  onDetailPressed: _showDetailDialog,
+                ),
+                DirectPurchaseUtils.buildPurchaseTable(
+                  _approvedPurchases,
+                  isMobile,
+                  isTablet,
+                  onDetailPressed: _showDetailDialog,
+                ),
+                DirectPurchaseUtils.buildPurchaseTable(
+                  _rejectedPurchases,
+                  isMobile,
+                  isTablet,
+                  onDetailPressed: _showDetailDialog,
                 ),
               ],
             ),
           ),
+
+          // Pagination
+          DirectPurchaseUtils.buildPagination(isMobile),
         ],
       ),
     );
   }
 
   Widget _buildMobileContentWithHeader() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFE91E63)),
-      );
-    }
-
-    if (_error != null) {
-      return _buildErrorState();
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadDirectPurchases,
-      color: const Color(0xFFE91E63),
-      child: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverToBoxAdapter(
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFE91E63).withOpacity(0.2),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Title row dengan search button
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            "Direct Purchase",
+    return NestedScrollView(
+      headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+        return [
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: const BoxDecoration(color: Color(0xFFE91E63)),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: Column(
+                    children: [
+                      // Title and Search Row
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Direct Purchase',
                             style: TextStyle(
-                              fontSize: 24,
+                              fontSize: 28,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                             ),
                           ),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: IconButton(
-                            onPressed: () {
-                              showSearch(
-                                context: context,
-                                delegate: DirectPurchaseSearchDelegate(
-                                  _allPurchases,
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.search_rounded,
-                              color: Colors.white,
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: IconButton(
+                              icon: const Icon(
+                                Icons.search,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                              onPressed: () {
+                                // Handle search
+                              },
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    // Tabs
-                    Container(
-                      margin: EdgeInsets.zero,
-                      padding: EdgeInsets.zero,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(16),
+                        ],
                       ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: TabBar(
-                          isScrollable: true,
-                          controller: _tabController,
-                          labelColor: Colors.white,
-                          unselectedLabelColor: Colors.white70,
-                          indicatorColor: Colors.white,
-                          indicatorWeight: 3,
-                          indicatorPadding: EdgeInsets.zero,
-                          labelPadding: EdgeInsets.symmetric(
-                            horizontal: 12,
-                          ), // tab lebih rapat
-                          labelStyle: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          tabs: [
-                            Tab(
-                              child: Row(
-                                children: [
-                                  const Text('Draft'),
-                                  const SizedBox(width: 4),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      _draftPurchases.length.toString(),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFFE91E63),
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Tab(
-                              child: Row(
-                                children: [
-                                  const Text('Pending'),
-                                  const SizedBox(width: 4),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      _pendingPurchases.length.toString(),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFFE91E63),
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Tab(
-                              child: Row(
-                                children: [
-                                  const Text('Approved'),
-                                  const SizedBox(width: 4),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      _approvedPurchases.length.toString(),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFFE91E63),
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Tab(
-                              child: Row(
-                                children: [
-                                  const Text('Rejected'),
-                                  const SizedBox(width: 4),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      _rejectedPurchases.length.toString(),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFFE91E63),
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 20),
+                      // TabBar
+                      widgets.DirectPurchaseMobileTabs(
+                        tabController: _tabController,
+                        allCount: _allPurchases.length,
+                        draftCount: _draftPurchases.length,
+                        pendingCount: _pendingPurchases.length,
+                        approvedCount: _approvedPurchases.length,
+                        rejectedCount: _rejectedPurchases.length,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ];
-        },
-        body: TabBarView(
-          controller: _tabController,
-          children: [
-            _draftPurchases.isEmpty
-                ? _buildEmptyState('No draft purchases')
-                : _buildScrollablePurchasesList(_draftPurchases),
-            _pendingPurchases.isEmpty
-                ? _buildEmptyState('No pending purchases')
-                : _buildScrollablePurchasesList(_pendingPurchases),
-            _approvedPurchases.isEmpty
-                ? _buildEmptyState('No approved purchases')
-                : _buildScrollablePurchasesList(_approvedPurchases),
-            _rejectedPurchases.isEmpty
-                ? _buildEmptyState('No rejected purchases')
-                : _buildScrollablePurchasesList(_rejectedPurchases),
-          ],
-        ),
-      ),
+          ),
+        ];
+      },
+      body: _buildMobileContent(),
     );
   }
 
-  Widget _buildScrollablePurchasesList(List<DirectPurchase> purchases) {
-    return RefreshIndicator(
-      onRefresh: _loadDirectPurchases,
-      color: const Color(0xFFE91E63),
-      child: ListView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: purchases.length,
-        itemBuilder: (context, index) =>
-            _buildEnhancedPurchaseCard(purchases[index]),
-      ),
-    );
-  }
-
-  Widget _buildMobileContent() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFE91E63)),
-      );
-    }
-
-    if (_error != null) {
-      return _buildErrorState();
-    }
-
-    return TabBarView(
-      controller: _tabController,
-      children: [
-        _pendingPurchases.isEmpty
-            ? _buildEmptyState('No pending purchases')
-            : _buildMobilePurchasesList(_pendingPurchases),
-        _approvedPurchases.isEmpty
-            ? _buildEmptyState('No approved purchases')
-            : _buildMobilePurchasesList(_approvedPurchases),
-      ],
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Container(
-      padding: const EdgeInsets.all(32),
-      child: Column(
+  Widget _buildMobileTab(String text, int count, IconData icon) {
+    return Tab(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 8),
+          Text(text),
+          const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Icon(
-              Icons.error_outline_rounded,
-              size: 64,
-              color: Color(0xFFEF4444),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Oops! Something went wrong',
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1F2937),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _error ?? 'Unknown error occurred',
-            style: const TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 32),
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFE91E63),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: ElevatedButton.icon(
-              onPressed: _loadDirectPurchases,
-              icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-              label: const Text('Try Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+            child: Text(
+              count.toString(),
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFFE91E63),
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
@@ -534,682 +680,679 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     );
   }
 
-  Widget _buildEmptyState(String message) {
-    final bool isSearchActive = _searchController.text.isNotEmpty;
-
-    if (isSearchActive) {
-      return widgets.EmptyState(
-        icon: Icons.search_off,
-        title: 'No results found',
-        subtitle:
-            'Try adjusting your search terms or clear the search to see all purchases.',
-        actionButtonText: 'Clear Search',
-        onActionPressed: () {
-          _searchController.clear();
-          _searchPurchases('');
-        },
-        isSearchActive: true,
-      );
+  Widget _buildMobileContent() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
     }
 
-    return widgets.EmptyState(
-      icon: Icons.receipt_long_outlined,
-      title: message,
-      subtitle: 'Create a new direct purchase request to get started',
-      actionButtonText: 'Add New Purchase',
-      onActionPressed: () => _showAddDirectPurchaseDialog(context),
+    if (_error != null) {
+      return _buildErrorWidget();
+    }
+
+    return TabBarView(
+      controller: _tabController,
+      children: [
+        DirectPurchaseUtils.buildPurchaseTable(
+          _filteredPurchases,
+          true,
+          false,
+          onDetailPressed: _showDetailDialog,
+        ),
+        DirectPurchaseUtils.buildPurchaseTable(
+          _draftPurchases,
+          true,
+          false,
+          onDetailPressed: _showDetailDialog,
+        ),
+        DirectPurchaseUtils.buildPurchaseTable(
+          _pendingPurchases,
+          true,
+          false,
+          onDetailPressed: _showDetailDialog,
+        ),
+        DirectPurchaseUtils.buildPurchaseTable(
+          _approvedPurchases,
+          true,
+          false,
+          onDetailPressed: _showDetailDialog,
+        ),
+        DirectPurchaseUtils.buildPurchaseTable(
+          _rejectedPurchases,
+          true,
+          false,
+          onDetailPressed: _showDetailDialog,
+        ),
+      ],
     );
   }
 
-  Widget _buildMobilePurchasesList(List<DirectPurchase> purchases) {
-    return RefreshIndicator(
-      onRefresh: _loadDirectPurchases,
-      color: const Color(0xFFE91E63),
-      child: ListView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: purchases.length,
-        itemBuilder: (context, index) =>
-            _buildEnhancedPurchaseCard(purchases[index]),
+  Widget _buildTitle(bool isMobile) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: isMobile ? 12 : 24),
+      child: Text(
+        "Direct Purchase",
+        style: TextStyle(
+          fontSize: isMobile ? 24 : 28,
+          fontWeight: FontWeight.bold,
+          color: const Color(0xFF111827),
+        ),
       ),
     );
   }
 
-  Widget _buildEnhancedPurchaseCard(DirectPurchase purchase) {
-    return widgets.DirectPurchaseCard(
-      purchase: purchase,
-      onTap: () {
-        showDialog(
-          context: context,
-          builder: (context) => DirectPurchaseDetailDialog(
-            purchaseId: int.parse(purchase.directPurchaseId!),
-          ),
-        );
-      },
+  Widget _buildHeader(bool isMobile) {
+    return Container(
+      padding: EdgeInsets.all(isMobile ? 8 : 24),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
+      ),
+      child: Column(
+        children: [
+          if (isMobile) ...[
+            // Mobile: Stack vertically
+            _buildSearchBar(),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(child: _buildFilterButton()),
+                const SizedBox(width: 16),
+                Expanded(flex: 2, child: _buildAddButton()),
+              ],
+            ),
+          ] else ...[
+            // Desktop & Tablet: Single row
+            Row(
+              children: [
+                // Search Field
+                Expanded(child: _buildSearchBar()),
+                const SizedBox(width: 16),
+
+                // Filter Button
+                _buildFilterButton(),
+                const SizedBox(width: 16),
+
+                // Add New Button
+                _buildAddButton(),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
-  Widget _buildDirectPurchaseContent(bool isMobile, bool isTablet) {
-    return RefreshIndicator(
-      onRefresh: _loadDirectPurchases,
-      color: const Color(0xFFE91E63),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(isMobile ? 12 : 24),
-        margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Color.fromRGBO(0, 0, 0, 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Title
-            Padding(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: Text(
-                "Direct Purchase",
-                style: TextStyle(
-                  fontSize: isMobile ? 24 : 28,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF111827),
-                ),
-              ),
-            ),
-
-            // Header with Search and Actions
-            Container(
-              padding: EdgeInsets.all(isMobile ? 12 : 24),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-                ),
-              ),
-              child: Column(
-                children: [
-                  if (isMobile) ...[
-                    // Mobile: Stack vertically
-                    widgets.DirectPurchaseSearchBar(
-                      controller: _searchController,
-                      onChanged: _searchPurchases,
-                      onClear: () {
-                        _searchController.clear();
-                        _searchPurchases('');
-                      },
-                      hintText: 'Search purchases...',
-                      isMobile: true,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(child: _buildFilterButton()),
-                        const SizedBox(width: 16),
-                        Expanded(flex: 2, child: _buildAddButton(isMobile)),
-                      ],
-                    ),
-                  ] else ...[
-                    // Desktop & Tablet: Single row
-                    Row(
-                      children: [
-                        // Search Field
-                        Expanded(
-                          child: widgets.DirectPurchaseSearchBar(
-                            controller: _searchController,
-                            onChanged: _searchPurchases,
-                            onClear: () {
-                              _searchController.clear();
-                              _searchPurchases('');
-                            },
-                            hintText:
-                                'Search by ID, supplier, items, status...',
-                            isMobile: false,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        // Add New Direct Purchase Button
-                        _buildAddButton(isMobile),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            // Search Results Indicator
-            if (_searchController.text.isNotEmpty)
-              widgets.SearchResultsIndicator(
-                searchQuery: _searchController.text,
-                resultsCount: _filteredPurchases.length,
-                onClear: () {
+  Widget _buildSearchBar() {
+    return TextField(
+      controller: _searchController,
+      decoration: InputDecoration(
+        hintText: 'Cari direct purchase...',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _searchController.text.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () {
                   _searchController.clear();
-                  _searchPurchases('');
+                  _filterPurchases();
                 },
-              ),
-
-            // Tabs
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-                ),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                labelColor: const Color(0xFFE91E63),
-                unselectedLabelColor: const Color(0xFF6B7280),
-                indicatorColor: const Color(0xFFE91E63),
-                indicatorWeight: 3,
-                tabs: [
-                  Tab(text: 'Draft (${_draftPurchases.length})'),
-                  Tab(text: 'Pending (${_pendingPurchases.length})'),
-                  Tab(text: 'Approved (${_approvedPurchases.length})'),
-                  Tab(text: 'Rejected (${_rejectedPurchases.length})'),
-                ],
-              ),
-            ),
-
-            // Tab Content
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                  ? _buildErrorState()
-                  : Column(
-                      children: [
-                        Expanded(
-                          child: TabBarView(
-                            controller: _tabController,
-                            children: [
-                              // Draft Tab
-                              _draftPurchases.isEmpty
-                                  ? _buildEmptyState('No draft purchases')
-                                  : _buildRequestTable(
-                                      _draftPurchases,
-                                      isMobile,
-                                      isTablet,
-                                    ),
-                              // Pending Tab
-                              _pendingPurchases.isEmpty
-                                  ? _buildEmptyState('No pending purchases')
-                                  : _buildRequestTable(
-                                      _pendingPurchases,
-                                      isMobile,
-                                      isTablet,
-                                    ),
-                              // Approved Tab
-                              _approvedPurchases.isEmpty
-                                  ? _buildEmptyState('No approved purchases')
-                                  : _buildRequestTable(
-                                      _approvedPurchases,
-                                      isMobile,
-                                      isTablet,
-                                    ),
-                              // Rejected Tab
-                              _rejectedPurchases.isEmpty
-                                  ? _buildEmptyState('No rejected purchases')
-                                  : _buildRequestTable(
-                                      _rejectedPurchases,
-                                      isMobile,
-                                      isTablet,
-                                    ),
-                            ],
-                          ),
-                        ),
-                        // ...pagination jika perlu...
-                      ],
-                    ),
-            ),
-          ],
+              )
+            : null,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xFFE91E63)),
+        ),
+        filled: true,
+        fillColor: const Color(0xFFF9FAFB),
       ),
     );
   }
 
   Widget _buildFilterButton() {
-    return widgets.FilterButton(
+    return OutlinedButton.icon(
       onPressed: () {
-        // TODO: Implement filter functionality
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Filter functionality coming soon!'),
-            backgroundColor: Color(0xFFE91E63),
-          ),
-        );
+        // Handle filter
       },
+      icon: const Icon(Icons.filter_list),
+      label: const Text('Filter'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF6B7280),
+        side: const BorderSide(color: Color(0xFFE5E7EB)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
     );
   }
 
-  Widget _buildAddButton(bool isMobile) {
-    return widgets.AddButton(
-      onPressed: () {
-        _showAddDirectPurchaseDialog(context);
-      },
-      label: 'Add New Direct Purchase',
-      isMobile: isMobile,
+  Widget _buildAddButton() {
+    return ElevatedButton.icon(
+      onPressed: () => _showAddDirectPurchaseDialog(context),
+      icon: const Icon(Icons.add),
+      label: const Text('Tambah Baru'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFFE91E63),
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
     );
   }
 
-  void _showAddDirectPurchaseDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return const AddDirectPurchaseDialog();
-      },
-    ).then((_) => _loadDirectPurchases());
-  }
-
-  Widget _buildRequestTable(
-    List<DirectPurchase> purchases,
-    bool isMobile,
-    bool isTablet,
-  ) {
-    if (purchases.isEmpty) {
-      return _buildEmptyState('No purchases found');
-    }
-
-    if (isMobile) {
-      return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        itemCount: purchases.length,
-        itemBuilder: (context, index) =>
-            _buildMobileRequestCard(purchases[index]),
-      );
-    } else {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: SingleChildScrollView(
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+  Widget _buildTabs() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
+      ),
+      child: TabBar(
+        controller: _tabController,
+        onTap: _onTabChanged,
+        labelColor: const Color(0xFFE91E63),
+        unselectedLabelColor: const Color(0xFF6B7280),
+        indicatorColor: const Color(0xFFE91E63),
+        indicatorWeight: 3,
+        tabs: [
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Table Header
+                const Text('Semua'),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: 8,
+                    vertical: 2,
                   ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8F9FA),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(8),
-                      topRight: Radius.circular(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${_allPurchases.length}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('Draft'),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3CD),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${_draftPurchases.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF856404),
                     ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('Pending'),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3CD),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${_pendingPurchases.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF856404),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('Approved'),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD4EDDA),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${_approvedPurchases.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF155724),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('Rejected'),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8D7DA),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${_rejectedPurchases.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF721C24),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPurchaseList(List<DirectPurchase> purchases) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      return _buildErrorWidget();
+    }
+
+    if (purchases.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return RefreshIndicator(
+      onRefresh: _refreshData,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: purchases.length + (_hasMoreData ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == purchases.length) {
+            return _buildLoadMoreButton();
+          }
+          return _buildPurchaseCard(purchases[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildErrorWidget() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+          const SizedBox(height: 16),
+          Text(
+            'Terjadi kesalahan',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.red[700],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _error ?? 'Unknown error',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _refreshData,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Coba Lagi'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
+          const SizedBox(height: 16),
+          Text(
+            'Tidak ada data',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Belum ada direct purchase yang dibuat',
+            style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => _showAddDirectPurchaseDialog(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Buat Direct Purchase'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadMoreButton() {
+    if (_isLoadingMore) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ElevatedButton(
+          onPressed: _hasMoreData
+              ? () => _loadDirectPurchases(isLoadMore: true)
+              : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFE91E63),
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Muat Lebih Banyak'),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPurchaseCard(DirectPurchase purchase) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        onTap: () => _navigateToDetail(purchase),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          purchase.purchaseStoreName,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'ID: ${purchase.directPurchaseId ?? 'N/A'}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _buildStatusChip(purchase.status),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildInfoRow(
+                          Icons.calendar_today,
+                          'Tanggal',
+                          purchase.getFormattedPurchaseDate(),
+                        ),
+                        const SizedBox(height: 4),
+                        _buildInfoRow(
+                          Icons.category,
+                          'Jenis',
+                          purchase.getExpenseName(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Total',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          purchase.getFormattedTotalAmount(),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFE91E63),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (purchase.notes?.isNotEmpty == true) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF9FAFB),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: Row(
                     children: [
-                      widgets.TableHeader(text: 'Purchase ID', flex: 2),
-                      widgets.TableHeader(text: 'Date', flex: 2),
-                      widgets.TableHeader(text: 'Supplier', flex: 2),
-                      widgets.TableHeader(text: 'Items', flex: 1),
-                      widgets.TableHeader(text: 'Total', flex: 2),
-                      widgets.TableHeader(text: 'Status', flex: 2),
-                      widgets.TableHeader(text: 'Action', flex: 1),
+                      Icon(Icons.note, size: 16, color: Colors.grey[600]),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          purchase.notes!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[700],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                // Table Rows - Constrained height to prevent overflow
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: isTablet ? 400 : 500),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: purchases.length,
-                    itemBuilder: (context, index) {
-                      DirectPurchase purchase = purchases[index];
-                      return widgets.TableRow(
-                        isLast: index == purchases.length - 1,
-                        children: [
-                          widgets.TableCell(
-                            text: purchase.directPurchaseId ?? 'N/A',
-                            flex: 2,
-                          ),
-                          widgets.TableCell(
-                            text: DateFormat(
-                              'dd/MM/yyyy',
-                            ).format(DateTime.parse(purchase.purchaseDate)),
-                            flex: 2,
-                          ),
-                          widgets.TableCell(
-                            text: purchase.purchaseStoreName,
-                            flex: 2,
-                          ),
-                          widgets.TableCell(
-                            text: purchase.details.length.toString(),
-                            flex: 1,
-                          ),
-                          widgets.TableCell(
-                            text: purchase.getFormattedTotalAmount(),
-                            flex: 2,
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: Center(
-                              child: widgets.CompactStatusBadge(
-                                status: purchase.status,
-                              ),
-                            ),
-                          ),
-                          Expanded(flex: 1, child: _buildActionCell(purchase)),
-                        ],
-                      );
-                    },
-                  ),
-                ),
               ],
-            ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.inventory, size: 16, color: Colors.grey[600]),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${purchase.details.length} item',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                    color: Colors.grey[400],
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-      );
-    }
-  }
-
-  Widget _buildActionCell(DirectPurchase purchase, {int flex = 1}) {
-    return widgets.ActionCell(
-      onPressed: () async {
-        await showDialog(
-          context: context,
-          builder: (context) => DirectPurchaseDetailDialog(
-            purchaseId: int.parse(purchase.directPurchaseId!),
-          ),
-        );
-        _loadDirectPurchases(); // selalu refresh setelah dialog ditutup
-      },
-      flex: flex,
-    );
-  }
-
-  Widget _buildMobileRequestCard(DirectPurchase purchase) {
-    return widgets.DirectPurchaseCard(
-      purchase: purchase,
-      onTap: () {
-        showDialog(
-          context: context,
-          builder: (context) => DirectPurchaseDetailDialog(
-            purchaseId: int.parse(purchase.directPurchaseId!),
-          ),
-        ).then((_) => _loadDirectPurchases());
-      },
-      isMobile: true,
-    );
-  }
-
-  void _searchPurchases(String query) {
-    if (query.isEmpty) {
-      setState(() {
-        _filteredPurchases = _allPurchases;
-        _draftPurchases = _allPurchases
-            .where((p) => p.status.toLowerCase() == 'draft')
-            .toList();
-        _pendingPurchases = _allPurchases
-            .where((p) => p.status.toLowerCase() == 'pending')
-            .toList();
-        _approvedPurchases = _allPurchases
-            .where((p) => p.status.toLowerCase() == 'approved')
-            .toList();
-        _rejectedPurchases = _allPurchases
-            .where((p) => p.status.toLowerCase() == 'reject')
-            .toList();
-      });
-      return;
-    }
-
-    final lowercaseQuery = query.toLowerCase();
-
-    setState(() {
-      _filteredPurchases = _allPurchases.where((purchase) {
-        // Search dalam ID purchase
-        final purchaseId = purchase.directPurchaseId ?? 'N/A';
-
-        return purchaseId.toLowerCase().contains(lowercaseQuery) ||
-            purchase.purchaseStoreName.toLowerCase().contains(lowercaseQuery) ||
-            purchase.purchaseDate.toLowerCase().contains(lowercaseQuery) ||
-            purchase.expense?['expense_name']
-                    ?.toString()
-                    .toLowerCase()
-                    .contains(lowercaseQuery) ==
-                true ||
-            purchase.status.toLowerCase().contains(lowercaseQuery) ||
-            purchase.notes?.toLowerCase().contains(lowercaseQuery) == true ||
-            purchase.details.any(
-              (item) =>
-                  item.getItemName().toLowerCase().contains(lowercaseQuery) ||
-                  item.getItemDescription().toLowerCase().contains(
-                    lowercaseQuery,
-                  ) ||
-                  item.getItemUnit().toLowerCase().contains(lowercaseQuery),
-            );
-      }).toList();
-
-      // Update semua tab berdasarkan hasil filter
-      _draftPurchases = _filteredPurchases
-          .where((p) => p.status.toLowerCase() == 'draft')
-          .toList();
-      _pendingPurchases = _filteredPurchases
-          .where((p) => p.status.toLowerCase() == 'pending')
-          .toList();
-      _approvedPurchases = _filteredPurchases
-          .where((p) => p.status.toLowerCase() == 'approved')
-          .toList();
-      _rejectedPurchases = _filteredPurchases
-          .where((p) => p.status.toLowerCase() == 'reject')
-          .toList();
-    });
-  }
-}
-
-class DirectPurchaseSearchDelegate extends SearchDelegate<String> {
-  final List<DirectPurchase> purchases;
-
-  DirectPurchaseSearchDelegate(this.purchases);
-
-  @override
-  List<Widget> buildActions(BuildContext context) {
-    return [
-      IconButton(
-        icon: const Icon(Icons.clear),
-        onPressed: () {
-          query = '';
-        },
       ),
-    ];
-  }
-
-  @override
-  Widget buildLeading(BuildContext context) {
-    return IconButton(
-      icon: const Icon(Icons.arrow_back),
-      onPressed: () {
-        close(context, '');
-      },
     );
   }
 
-  @override
-  Widget buildResults(BuildContext context) {
-    return buildSuggestions(context);
+  Widget _buildStatusChip(String status) {
+    Color backgroundColor;
+    Color textColor;
+    String displayText;
+
+    switch (status.toLowerCase()) {
+      case 'draft':
+        backgroundColor = const Color(0xFFFFF3CD);
+        textColor = const Color(0xFF856404);
+        displayText = 'Draft';
+        break;
+      case 'pending':
+        backgroundColor = const Color(0xFFFFF3CD);
+        textColor = const Color(0xFF856404);
+        displayText = 'Pending';
+        break;
+      case 'approved':
+        backgroundColor = const Color(0xFFD4EDDA);
+        textColor = const Color(0xFF155724);
+        displayText = 'Approved';
+        break;
+      case 'reject':
+        backgroundColor = const Color(0xFFF8D7DA);
+        textColor = const Color(0xFF721C24);
+        displayText = 'Rejected';
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF6B7280);
+        displayText = status;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        displayText,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: textColor,
+        ),
+      ),
+    );
   }
 
-  @override
-  Widget buildSuggestions(BuildContext context) {
-    if (query.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(32),
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search, size: 64, color: Color(0xFF9CA3AF)),
-            SizedBox(height: 16),
-            Text(
-              'Search Direct Purchases',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF374151),
-              ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Search by ID, supplier, items, status, or any details',
-              style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-              textAlign: TextAlign.center,
-            ),
-          ],
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: Colors.grey[600]),
+        const SizedBox(width: 8),
+        Text(
+          '$label: ',
+          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
         ),
-      );
-    }
-
-    final lowercaseQuery = query.toLowerCase();
-    final filteredPurchases = purchases.where((purchase) {
-      // Search dalam ID purchase
-      final purchaseId = purchase.directPurchaseId ?? 'N/A';
-
-      return purchaseId.toLowerCase().contains(lowercaseQuery) ||
-          purchase.purchaseStoreName.toLowerCase().contains(lowercaseQuery) ||
-          purchase.purchaseDate.toLowerCase().contains(lowercaseQuery) ||
-          purchase.expense?['expense_name']?.toString().toLowerCase().contains(
-                lowercaseQuery,
-              ) ==
-              true ||
-          purchase.status.toLowerCase().contains(lowercaseQuery) ||
-          purchase.notes?.toLowerCase().contains(lowercaseQuery) == true ||
-          purchase.details.any(
-            (item) =>
-                item.getItemName().toLowerCase().contains(lowercaseQuery) ||
-                item.getItemDescription().toLowerCase().contains(
-                  lowercaseQuery,
-                ) ||
-                item.getItemUnit().toLowerCase().contains(lowercaseQuery),
-          );
-    }).toList();
-
-    if (filteredPurchases.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.search_off, size: 64, color: Color(0xFF9CA3AF)),
-            const SizedBox(height: 16),
-            const Text(
-              'No results found',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF374151),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'No purchases match "$query"',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-              textAlign: TextAlign.center,
-            ),
-          ],
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-      );
-    }
+      ],
+    );
+  }
 
-    return ListView.builder(
-      itemCount: filteredPurchases.length,
-      itemBuilder: (context, index) {
-        final purchase = filteredPurchases[index];
-        final purchaseId = purchase.directPurchaseId ?? 'N/A';
-
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: const BorderSide(color: Color(0xFFE5E7EB)),
+  Widget _buildPagination(bool isMobile) {
+    return Container(
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Total: ${_allPurchases.length} items',
+            style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
           ),
-          child: ListTile(
-            title: Text(
-              purchaseId,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  purchase.purchaseStoreName,
-                  style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: purchase.status.toLowerCase() == 'approved'
-                            ? const Color(0xFFDCFCE7)
-                            : purchase.status.toLowerCase() == 'pending'
-                            ? const Color(0xFFFEF3C7)
-                            : const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        purchase.status.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: purchase.status.toLowerCase() == 'approved'
-                              ? const Color(0xFF059669)
-                              : purchase.status.toLowerCase() == 'pending'
-                              ? const Color(0xFFD97706)
-                              : const Color(0xFF6B7280),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${purchase.details.length} items',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF9CA3AF),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            trailing: Text(
-              purchase.getFormattedTotalAmount(),
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF059669),
-                fontSize: 14,
+          Row(
+            children: [
+              IconButton(
+                onPressed: _currentPage > 1 ? () {} : null,
+                icon: const Icon(Icons.chevron_left),
+                color: _currentPage > 1 ? const Color(0xFFE91E63) : Colors.grey,
               ),
-            ),
-            onTap: () {
-              close(context, '');
-              showDialog(
-                context: context,
-                builder: (context) => DirectPurchaseDetailDialog(
-                  purchaseId: int.parse(purchase.directPurchaseId!),
-                ),
-              );
-            },
+              Text(
+                'Page $_currentPage',
+                style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+              ),
+              IconButton(
+                onPressed: _hasMoreData ? () {} : null,
+                icon: const Icon(Icons.chevron_right),
+                color: _hasMoreData ? const Color(0xFFE91E63) : Colors.grey,
+              ),
+            ],
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

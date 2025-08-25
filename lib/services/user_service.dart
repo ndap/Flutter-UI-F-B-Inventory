@@ -403,8 +403,9 @@ class UserService {
       if (role != null && role.isNotEmpty) queryParams['role'] = role;
       if (status != null && status.isNotEmpty) queryParams['status'] = status;
       if (sortBy != null && sortBy.isNotEmpty) queryParams['sort_by'] = sortBy;
-      if (sortOrder != null && sortOrder.isNotEmpty)
+      if (sortOrder != null && sortOrder.isNotEmpty) {
         queryParams['sort_order'] = sortOrder;
+      }
       if (page != null) queryParams['page'] = page.toString();
       if (perPage != null) queryParams['per_page'] = perPage.toString();
 
