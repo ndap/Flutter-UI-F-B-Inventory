@@ -264,9 +264,10 @@ class UserService {
         final currentUser = prefs.getString('user');
         if (currentUser != null) {
           final userData = jsonDecode(currentUser);
+          // Update with the new photo_profile path from response
           userData['photo_profile'] = responseData['data']['photo_profile'];
           await prefs.setString('user', jsonEncode(userData));
-          debugPrint('UserService: Local storage updated');
+          debugPrint('UserService: Local storage updated with photo_profile: ${responseData['data']['photo_profile']}');
         }
 
         // Notify ProfileImageManager to update all components
@@ -274,7 +275,7 @@ class UserService {
         await profileManager.updateProfileImage(
           responseData['data']['photo_profile'],
         );
-        debugPrint('UserService: ProfileImageManager notified');
+        debugPrint('UserService: ProfileImageManager notified with new image path');
 
         return {
           'success': true,
@@ -933,10 +934,4 @@ class UserService {
       };
     }
   }
-}
-
-extension on ProfileImageManager {
-  Future<void> updateProfileImage(responseData) async {}
-
-  Future<void> clearProfileImage() async {}
 }
