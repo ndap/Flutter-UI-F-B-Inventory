@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'direct_purchase_card.dart';
 import 'table_components.dart';
-import 'empty_state.dart';
 
 class DirectPurchaseTable extends StatelessWidget {
   final List<dynamic> purchaseItems;
@@ -20,25 +18,22 @@ class DirectPurchaseTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (purchaseItems.isEmpty) {
-      return DirectPurchaseGenericEmptyState(
-        message: 'No purchase items found',
-        icon: Icons.inbox_outlined,
-        isMobile: isMobile,
-      );
-    }
-
-    if (isMobile || isTablet) {
-      return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        itemCount: purchaseItems.length,
-        itemBuilder: (context, index) => DirectPurchaseCard(
-          purchase: purchaseItems[index],
-          onTap: () {
-            if (onDetailPressed != null) {
-              final purchaseId = purchaseItems[index].directPurchaseId ?? index;
-              onDetailPressed!(purchaseId is int ? purchaseId : index);
-            }
-          },
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
+            SizedBox(height: 16),
+            Text(
+              'Tidak ada data',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Belum ada direct purchase yang dibuat',
+              style: TextStyle(fontSize: 14, color: Colors.grey),
+            ),
+          ],
         ),
       );
     }

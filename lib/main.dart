@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'config/theme_config.dart';
 import 'config/app_routes.dart';
 import 'config/system_ui_config.dart';
+import 'utils/mobile_restriction_wrapper.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    MobileRestrictionWrapper(showDialogOnMobile: true, child: const MyApp()),
+  );
 }
 
 class MyApp extends StatelessWidget {

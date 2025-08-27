@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../utils/responsive.dart';
 import 'transfer_out_utils.dart';
 
 class TransferOutScreen extends StatefulWidget {
@@ -48,15 +47,12 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
-    return _buildTransferOutContent(isMobile, isTablet);
+    return _buildTransferOutContent();
   }
 
-  Widget _buildTransferOutContent(bool isMobile, bool isTablet) {
+  Widget _buildTransferOutContent() {
     return Container(
-      margin: EdgeInsets.all(isMobile ? 12 : 24),
+      margin: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -72,7 +68,7 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
         children: [
           // Header
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: const EdgeInsets.all(24),
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
@@ -83,23 +79,23 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
+                    const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Transfer Out',
                           style: TextStyle(
-                            fontSize: isMobile ? 20 : 24,
+                            fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF111827),
+                            color: Color(0xFF111827),
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           'Manage outbound stock transfers',
                           style: TextStyle(
-                            fontSize: isMobile ? 14 : 16,
-                            color: const Color(0xFF6B7280),
+                            fontSize: 16,
+                            color: Color(0xFF6B7280),
                           ),
                         ),
                       ],
@@ -108,12 +104,12 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                       onPressed: () =>
                           TransferOutUtils.showAddTransferOutDialog(context),
                       icon: const Icon(Icons.add, size: 20),
-                      label: Text(isMobile ? 'Add' : 'Add Transfer Out'),
+                      label: Text('Add Transfer Out'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFE91E63),
                         foregroundColor: Colors.white,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isMobile ? 16 : 24,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
                           vertical: 12,
                         ),
                         shape: RoundedRectangleBorder(
@@ -123,73 +119,71 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                     ),
                   ],
                 ),
-                if (!isMobile) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8F9FA),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
-                          ),
-                          child: TextField(
-                            controller: _searchController,
-                            decoration: const InputDecoration(
-                              hintText: 'Search transfer out requests...',
-                              hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                              prefixIcon: Icon(
-                                Icons.search,
-                                color: Color(0xFF6B7280),
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Container(
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
                         height: 48,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: const Color(0xFFF8F9FA),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: const Color(0xFFE5E7EB)),
                         ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: 'All Status',
-                            items:
-                                [
-                                  'All Status',
-                                  'Pending',
-                                  'Shipping',
-                                  'Completed',
-                                ].map((String value) {
-                                  return DropdownMenuItem<String>(
-                                    value: value,
-                                    child: Text(value),
-                                  );
-                                }).toList(),
-                            onChanged: (String? newValue) {
-                              // Handle filter change
-                            },
-                            icon: const Icon(
-                              Icons.expand_more,
+                        child: TextField(
+                          controller: _searchController,
+                          decoration: const InputDecoration(
+                            hintText: 'Search transfer out requests...',
+                            hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                            prefixIcon: Icon(
+                              Icons.search,
                               color: Color(0xFF6B7280),
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: 'All Status',
+                          items:
+                              [
+                                'All Status',
+                                'Pending',
+                                'Shipping',
+                                'Completed',
+                              ].map((String value) {
+                                return DropdownMenuItem<String>(
+                                  value: value,
+                                  child: Text(value),
+                                );
+                              }).toList(),
+                          onChanged: (String? newValue) {
+                            // Handle filter change
+                          },
+                          icon: const Icon(
+                            Icons.expand_more,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -201,13 +195,11 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                 : TransferOutUtils.buildRequestTable(
                     context,
                     _transferOutRequests,
-                    isMobile,
-                    isTablet,
                   ),
           ),
 
           // Pagination
-          TransferOutUtils.buildPagination(isMobile),
+          TransferOutUtils.buildPagination(),
         ],
       ),
     );

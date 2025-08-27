@@ -5,43 +5,16 @@ import 'empty_state.dart';
 
 class WasteTable extends StatelessWidget {
   final List<Map<String, dynamic>> wasteItems;
-  final bool isMobile;
-  final bool isTablet;
   final Function(int)? onDetailPressed;
 
-  const WasteTable({
-    super.key,
-    required this.wasteItems,
-    required this.isMobile,
-    required this.isTablet,
-    this.onDetailPressed,
-  });
+  const WasteTable({super.key, required this.wasteItems, this.onDetailPressed});
 
   @override
   Widget build(BuildContext context) {
     if (wasteItems.isEmpty) {
-      return WasteGenericEmptyState(
+      return const WasteGenericEmptyState(
         message: 'No waste items found',
         icon: Icons.inbox_outlined,
-        isMobile: isMobile,
-      );
-    }
-
-    if (isMobile || isTablet) {
-      return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        itemCount: wasteItems.length,
-        itemBuilder: (context, index) => WasteCard(
-          waste: wasteItems[index],
-          onTap: () {
-            if (onDetailPressed != null) {
-              final docNum = wasteItems[index]['no'] as String;
-              final idMatch = RegExp(r'WS-\d{4}-(\d+)').firstMatch(docNum);
-              final id = idMatch != null ? int.parse(idMatch.group(1)!) : 1;
-              onDetailPressed!(id);
-            }
-          },
-        ),
       );
     }
 
@@ -119,7 +92,7 @@ class WasteTable extends StatelessWidget {
                   ],
                 ),
               );
-            }),
+            }).toList(),
           ],
         ),
       ),

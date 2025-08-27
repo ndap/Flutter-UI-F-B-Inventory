@@ -143,6 +143,14 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
   }
 
   bool _validateForm() {
+    // If user is already active, no validation needed
+    if (_isUserActive()) {
+      setState(() {
+        _validationError = null;
+      });
+      return true;
+    }
+
     // Check if any required fields are missing
     final hasPosition =
         _selectedPositionId != null && _selectedPositionId!.isNotEmpty;
@@ -470,8 +478,8 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                         Icons.calendar_today,
                       ),
                     ]),
-                    // Validation Error Display
-                    if (_validationError != null) ...[
+                    // Validation Error Display - Only show if user is not active
+                    if (_validationError != null && !_isUserActive()) ...[
                       const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -501,12 +509,45 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                         ),
                       ),
                     ],
+
+                    // Info message when user is already active
+                    if (_isUserActive()) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.green.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline,
+                              color: Colors.green.shade600,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'User sudah aktif dan tidak memerlukan approval',
+                                style: TextStyle(
+                                  color: Colors.green.shade700,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
-            // Action Buttons
-            if (widget.user['status'] == 'pending') ...[
+            // Action Buttons - Only show if user is pending and not active
+            if (widget.user['status'] == 'pending' && !_isUserActive()) ...[
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
@@ -655,15 +696,22 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     String idKey,
     String nameKey,
   ) {
+    // Check if user is already active (isActive = 1 or true)
+    final bool isUserActive = _isUserActive();
+
     final bool isNullValue =
         currentValue == 'Unknown Position' ||
         currentValue == 'Unknown Store Location' ||
         currentValue == 'N/A';
 
-    // Check if outlet should be disabled (when area is not selected)
+    // Check if outlet should be disabled (when area is not selected) - only if user is not active
     final bool isOutletDisabled =
+        !isUserActive &&
         label == 'Outlet' &&
         (_selectedAreaId == null || _selectedAreaId!.isEmpty);
+
+    // Show dropdown only if user is not active AND has null values
+    final bool shouldShowDropdown = !isUserActive && isNullValue;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -724,7 +772,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                if (isNullValue && !_isLoadingDropdowns)
+                if (shouldShowDropdown && !_isLoadingDropdowns)
                   _buildDropdown(
                     selectedId,
                     dropdownItems,
@@ -903,6 +951,18 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         ],
       ),
     );
+  }
+
+  /// Check if user is already active (isActive = 1 or true)
+  bool _isUserActive() {
+    final isActive = widget.user['isActive'];
+    if (isActive == null) return false;
+    if (isActive == true || isActive == 1) return true;
+    if (isActive == false || isActive == 0) return false;
+    if (isActive is String) {
+      return isActive.toLowerCase() == 'true' || isActive == '1';
+    }
+    return false;
   }
 
   String _getAreaName() {

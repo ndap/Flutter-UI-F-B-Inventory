@@ -15,30 +15,27 @@ class WasteFormUtils {
 
   // Build dialog header
   static Widget buildDialogHeader({
-    required bool isMobile,
     required String title,
     required VoidCallback onClose,
   }) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(16),
           topRight: Radius.circular(16),
         ),
-        border: Border(
-          bottom: BorderSide(color: borderColor, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: borderColor, width: 1)),
       ),
       child: Row(
         children: [
           Text(
             title,
-            style: TextStyle(
-              fontSize: isMobile ? 18 : 20,
+            style: const TextStyle(
+              fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFF111827),
+              color: Color(0xFF111827),
             ),
           ),
           const Spacer(),
@@ -59,21 +56,18 @@ class WasteFormUtils {
 
   // Build dialog footer
   static Widget buildDialogFooter({
-    required bool isMobile,
     required VoidCallback onCancel,
     required VoidCallback onSubmit,
   }) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(16),
           bottomRight: Radius.circular(16),
         ),
-        border: Border(
-          top: BorderSide(color: borderColor, width: 1),
-        ),
+        border: Border(top: BorderSide(color: borderColor, width: 1)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -87,10 +81,7 @@ class WasteFormUtils {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: hintColor),
-            ),
+            child: const Text('Cancel', style: TextStyle(color: hintColor)),
           ),
           const SizedBox(width: 12),
           ElevatedButton(
@@ -102,9 +93,11 @@ class WasteFormUtils {
                 borderRadius: BorderRadius.circular(borderRadius),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              elevation: 0,
             ),
-            child: const Text('Save'),
+            child: const Text(
+              'Submit',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -232,7 +225,7 @@ class WasteFormUtils {
               context: context,
               initialDate: controller.text.isNotEmpty
                   ? DateTime.tryParse(controller.text.split(' ')[0]) ??
-                      DateTime.now()
+                        DateTime.now()
                   : DateTime.now(),
               firstDate: DateTime(2000),
               lastDate: DateTime(2101),
@@ -348,7 +341,6 @@ class WasteFormUtils {
     required List<String> itemCodes,
     required List<String> itemNames,
     required List<String> uomOptions,
-    required bool isMobile,
     required VoidCallback onAddItem,
     required Function(int) onRemoveItem,
     required Function(int, WasteItem) onItemChanged,
@@ -368,22 +360,14 @@ class WasteFormUtils {
 
         // Item List
         ...List.generate(wasteItems.length, (index) {
-          return ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: isMobile
-                  ? double.infinity
-                  : double.infinity,
-            ),
-            child: _buildItemRow(
-              index: index,
-              item: wasteItems[index],
-              itemCodes: itemCodes,
-              itemNames: itemNames,
-              uomOptions: uomOptions,
-              isMobile: isMobile,
-              onRemoveItem: onRemoveItem,
-              onItemChanged: onItemChanged,
-            ),
+          return _buildItemRow(
+            index: index,
+            item: wasteItems[index],
+            itemCodes: itemCodes,
+            itemNames: itemNames,
+            uomOptions: uomOptions,
+            onRemoveItem: onRemoveItem,
+            onItemChanged: onItemChanged,
           );
         }),
 
@@ -391,24 +375,14 @@ class WasteFormUtils {
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: onAddItem,
-          icon: const Icon(
-            Icons.add,
-            size: 20,
-            color: primaryColor,
-          ),
-          label: const Text(
-            'Add Item',
-            style: TextStyle(color: primaryColor),
-          ),
+          icon: const Icon(Icons.add, size: 20, color: primaryColor),
+          label: const Text('Add Item', style: TextStyle(color: primaryColor)),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: primaryColor),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(borderRadius),
             ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
         ),
       ],
@@ -422,7 +396,6 @@ class WasteFormUtils {
     required List<String> itemCodes,
     required List<String> itemNames,
     required List<String> uomOptions,
-    required bool isMobile,
     required Function(int) onRemoveItem,
     required Function(int, WasteItem) onItemChanged,
   }) {
@@ -434,245 +407,127 @@ class WasteFormUtils {
         borderRadius: BorderRadius.circular(borderRadius),
         color: const Color(0xFFFAFAFA),
       ),
-      child: isMobile
-          ? Column(
-              children: [
-                buildDropdownField(
-                  label: 'Item Code',
-                  value: item.itemCode,
-                  items: itemCodes,
-                  onChanged: (value) {
-                    if (value != null) {
-                      final updatedItem = WasteItem(
-                        itemCode: value,
-                        itemName: item.itemName,
-                        qty: item.qty,
-                        uom: item.uom,
-                        notes: item.notes,
-                      );
-                      onItemChanged(index, updatedItem);
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-                buildDropdownField(
-                  label: 'Item Name',
-                  value: item.itemName,
-                  items: itemNames,
-                  onChanged: (value) {
-                    if (value != null) {
-                      final updatedItem = WasteItem(
-                        itemCode: item.itemCode,
-                        itemName: value,
-                        qty: item.qty,
-                        uom: item.uom,
-                        notes: item.notes,
-                      );
-                      onItemChanged(index, updatedItem);
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: buildNumberField(
-                        label: 'Qty',
-                        value: item.qty,
-                        onChanged: (value) {
-                          final updatedItem = WasteItem(
-                            itemCode: item.itemCode,
-                            itemName: item.itemName,
-                            qty: value,
-                            uom: item.uom,
-                            notes: item.notes,
-                          );
-                          onItemChanged(index, updatedItem);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: buildDropdownField(
-                        label: 'UOM',
-                        value: item.uom,
-                        items: uomOptions,
-                        onChanged: (value) {
-                          if (value != null) {
-                            final updatedItem = WasteItem(
-                              itemCode: item.itemCode,
-                              itemName: item.itemName,
-                              qty: item.qty,
-                              uom: value,
-                              notes: item.notes,
-                            );
-                            onItemChanged(index, updatedItem);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                buildTextField(
-                  label: 'Notes',
-                  controller: TextEditingController(text: item.notes)
-                    ..addListener(() {
-                      final updatedItem = WasteItem(
-                        itemCode: item.itemCode,
-                        itemName: item.itemName,
-                        qty: item.qty,
-                        uom: item.uom,
-                        notes: TextEditingController(text: item.notes).text,
-                      );
-                      onItemChanged(index, updatedItem);
-                    }),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: IconButton(
-                    onPressed: () => onRemoveItem(index),
-                    icon: const Icon(
-                      Icons.delete,
-                      color: Colors.red,
-                      size: 20,
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFFEE2E2),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(borderRadius),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: buildDropdownField(
-                    label: 'Item Code',
-                    value: item.itemCode,
-                    items: itemCodes,
-                    onChanged: (value) {
-                      if (value != null) {
-                        final updatedItem = WasteItem(
-                          itemCode: value,
-                          itemName: item.itemName,
-                          qty: item.qty,
-                          uom: item.uom,
-                          notes: item.notes,
-                        );
-                        onItemChanged(index, updatedItem);
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: buildDropdownField(
-                    label: 'Item Name',
-                    value: item.itemName,
-                    items: itemNames,
-                    onChanged: (value) {
-                      if (value != null) {
-                        final updatedItem = WasteItem(
-                          itemCode: item.itemCode,
-                          itemName: value,
-                          qty: item.qty,
-                          uom: item.uom,
-                          notes: item.notes,
-                        );
-                        onItemChanged(index, updatedItem);
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 1,
-                  child: buildNumberField(
-                    label: 'Qty',
-                    value: item.qty,
-                    onChanged: (value) {
-                      final updatedItem = WasteItem(
-                        itemCode: item.itemCode,
-                        itemName: item.itemName,
-                        qty: value,
-                        uom: item.uom,
-                        notes: item.notes,
-                      );
-                      onItemChanged(index, updatedItem);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 1,
-                  child: buildDropdownField(
-                    label: 'UOM',
-                    value: item.uom,
-                    items: uomOptions,
-                    onChanged: (value) {
-                      if (value != null) {
-                        final updatedItem = WasteItem(
-                          itemCode: item.itemCode,
-                          itemName: item.itemName,
-                          qty: item.qty,
-                          uom: value,
-                          notes: item.notes,
-                        );
-                        onItemChanged(index, updatedItem);
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: buildTextField(
-                    label: 'Notes',
-                    controller: TextEditingController(text: item.notes)
-                      ..addListener(() {
-                        final updatedItem = WasteItem(
-                          itemCode: item.itemCode,
-                          itemName: item.itemName,
-                          qty: item.qty,
-                          uom: item.uom,
-                          notes: TextEditingController(text: item.notes).text,
-                        );
-                        onItemChanged(index, updatedItem);
-                      }),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Padding(
-                  padding: const EdgeInsets.only(top: 24),
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: IconButton(
-                      onPressed: () => onRemoveItem(index),
-                      icon: const Icon(
-                        Icons.delete,
-                        color: Colors.red,
-                        size: 20,
-                      ),
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFFFEE2E2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(borderRadius),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: buildDropdownField(
+              label: 'Item Code',
+              value: item.itemCode,
+              items: itemCodes,
+              onChanged: (value) {
+                if (value != null) {
+                  final updatedItem = WasteItem(
+                    itemCode: value,
+                    itemName: item.itemName,
+                    qty: item.qty,
+                    uom: item.uom,
+                    notes: item.notes,
+                  );
+                  onItemChanged(index, updatedItem);
+                }
+              },
             ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: buildDropdownField(
+              label: 'Item Name',
+              value: item.itemName,
+              items: itemNames,
+              onChanged: (value) {
+                if (value != null) {
+                  final updatedItem = WasteItem(
+                    itemCode: item.itemCode,
+                    itemName: value,
+                    qty: item.qty,
+                    uom: item.uom,
+                    notes: item.notes,
+                  );
+                  onItemChanged(index, updatedItem);
+                }
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 1,
+            child: buildNumberField(
+              label: 'Qty',
+              value: item.qty,
+              onChanged: (value) {
+                final updatedItem = WasteItem(
+                  itemCode: item.itemCode,
+                  itemName: item.itemName,
+                  qty: value,
+                  uom: item.uom,
+                  notes: item.notes,
+                );
+                onItemChanged(index, updatedItem);
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 1,
+            child: buildDropdownField(
+              label: 'UOM',
+              value: item.uom,
+              items: uomOptions,
+              onChanged: (value) {
+                if (value != null) {
+                  final updatedItem = WasteItem(
+                    itemCode: item.itemCode,
+                    itemName: item.itemName,
+                    qty: item.qty,
+                    uom: value,
+                    notes: item.notes,
+                  );
+                  onItemChanged(index, updatedItem);
+                }
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: buildTextField(
+              label: 'Notes',
+              controller: TextEditingController(text: item.notes)
+                ..addListener(() {
+                  final updatedItem = WasteItem(
+                    itemCode: item.itemCode,
+                    itemName: item.itemName,
+                    qty: item.qty,
+                    uom: item.uom,
+                    notes: TextEditingController(text: item.notes).text,
+                  );
+                  onItemChanged(index, updatedItem);
+                }),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: IconButton(
+                onPressed: () => onRemoveItem(index),
+                icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xFFFEE2E2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(borderRadius),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -774,21 +629,14 @@ class WasteFormUtils {
                       const SizedBox(height: 4),
                       Text(
                         _formatFileSize(selectedFile.size),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: hintColor,
-                        ),
+                        style: const TextStyle(fontSize: 12, color: hintColor),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: onRemoveFile,
-                  icon: const Icon(
-                    Icons.close,
-                    color: hintColor,
-                    size: 20,
-                  ),
+                  icon: const Icon(Icons.close, color: hintColor, size: 20),
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
@@ -802,17 +650,10 @@ class WasteFormUtils {
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: onPickFile,
-            icon: const Icon(
-              Icons.refresh,
-              size: 16,
-              color: primaryColor,
-            ),
+            icon: const Icon(Icons.refresh, size: 16, color: primaryColor),
             label: const Text(
               'Change File',
-              style: TextStyle(
-                color: primaryColor,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: primaryColor, fontSize: 12),
             ),
           ),
         ],
@@ -820,10 +661,7 @@ class WasteFormUtils {
         const SizedBox(height: 8),
         const Text(
           'Supported formats: JPG, PNG, PDF (Max. 5MB)',
-          style: TextStyle(
-            fontSize: 12,
-            color: hintColor,
-          ),
+          style: TextStyle(fontSize: 12, color: hintColor),
         ),
       ],
     );

@@ -54,7 +54,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => VerifyTokenPage(email: _emailController.text.trim()),
+                  builder: (_) =>
+                      VerifyTokenPage(email: _emailController.text.trim()),
                 ),
               );
             },
@@ -77,7 +78,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       if (mounted) {
         _showCustomAlert(
           title: 'Kesalahan Koneksi',
-          message: 'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
+          message:
+              'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
           isError: true,
         );
       }
@@ -173,7 +175,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         width: double.infinity,
                         height: 48,
                         child: ElevatedButton(
-                          onPressed: onOkPressed ?? () => Navigator.of(context).pop(),
+                          onPressed:
+                              onOkPressed ?? () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFD23F8D),
                             foregroundColor: Colors.white,
@@ -220,7 +223,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       height: 400,
                       width: 400,
                       margin: const EdgeInsets.only(top: 100),
-                      child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+                      child: Image.asset(
+                        'assets/haus.jpg',
+                        fit: BoxFit.contain,
+                      ),
                     ),
                     const SizedBox(height: 40),
                     // Illustration
@@ -279,85 +285,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     );
   }
 
-  Widget _buildMobileLayout() {
-    return Stack(
-      children: [
-        SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-            child: Column(
-              children: [
-                const SizedBox(height: 60), // Space for back button
-                // Logo
-                Container(
-                  height: 160,
-                  width: 160,
-                  padding: const EdgeInsets.all(16),
-                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
-                ),
-                const SizedBox(height: 40),
-                // Form Container
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(25),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.grey.withOpacity(0.08),
-                        spreadRadius: 5,
-                        blurRadius: 15,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: _buildForm(),
-                ),
-                const SizedBox(height: 40),
-                // Illustration
-                Image.asset(
-                  'assets/tanganBawah.png',
-                  height: 150,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(height: 20),
-              ],
-            ),
-          ),
-        ),
-        // Back button positioned at top left
-        Positioned(
-          top: 40,
-          left: 24,
-          child: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.2),
-                    spreadRadius: 2,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Color(0xFFD23F8D),
-                size: 20,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,11 +301,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         const SizedBox(height: 8),
         Text(
           'Enter your email address and we\'ll send you a verification code to reset your password.',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey[600],
-            height: 1.4,
-          ),
+          style: TextStyle(fontSize: 16, color: Colors.grey[600], height: 1.4),
         ),
         const SizedBox(height: 40),
         // Form
@@ -470,7 +393,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           ..onTap = () {
                             Navigator.pushAndRemoveUntil(
                               context,
-                              MaterialPageRoute(builder: (_) => const LoginPage()),
+                              MaterialPageRoute(
+                                builder: (_) => const LoginPage(),
+                              ),
                               (route) => false,
                             );
                           },
@@ -490,11 +415,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Responsive.isMobile(context)
-            ? _buildMobileLayout()
-            : _buildDesktopLayout(),
-      ),
+      body: SafeArea(child: _buildDesktopLayout()),
     );
   }
 }

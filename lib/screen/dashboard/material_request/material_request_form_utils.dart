@@ -3,61 +3,14 @@ import 'widgets/index.dart' as widgets;
 
 class MaterialRequestFormUtils {
   // Build dialog header
-  static Widget buildDialogHeader(
-    BuildContext context,
-    String title,
-    bool isMobile,
-  ) {
+  static Widget buildDialogHeader(BuildContext context, String title) {
     return widgets.MaterialRequestDialogHeader(
       title: title,
       subtitle: '',
       icon: Icons.inventory_2,
       onClose: () => Navigator.of(context).pop(),
-      isMobile: isMobile,
+      isMobile: false,
     );
-  }
-
-  // Build mobile form fields
-  static List<Widget> buildMobileFormFields(
-    TextEditingController requestNoController,
-    TextEditingController requestDateController,
-    TextEditingController dueDateController,
-    TextEditingController outletController,
-    TextEditingController notesController,
-    BuildContext context,
-  ) {
-    return [
-      widgets.MaterialRequestFormField(
-        label: 'Request No',
-        controller: requestNoController,
-        hintText: 'Enter request number',
-      ),
-      const SizedBox(height: 16),
-      widgets.MaterialRequestDateField(
-        label: 'Request Date',
-        controller: requestDateController,
-        context: context,
-      ),
-      const SizedBox(height: 16),
-      widgets.MaterialRequestDateField(
-        label: 'Due Date',
-        controller: dueDateController,
-        context: context,
-      ),
-      const SizedBox(height: 16),
-      widgets.MaterialRequestFormField(
-        label: 'Outlet/Store',
-        controller: outletController,
-        hintText: 'Enter outlet or store name',
-      ),
-      const SizedBox(height: 16),
-      widgets.MaterialRequestTextAreaField(
-        label: 'Notes',
-        controller: notesController,
-        hintText: 'Enter additional notes',
-        maxLines: 3,
-      ),
-    ];
   }
 
   // Build desktop form fields
@@ -141,13 +94,13 @@ class MaterialRequestFormUtils {
   static Widget buildDialogActions(
     BuildContext context,
     bool isMobile,
-    VoidCallback onClose,
+    VoidCallback onCancel,
     VoidCallback? onSave,
-    VoidCallback? onCancel,
+    VoidCallback? onClose,
     bool isSaving,
   ) {
     return widgets.MaterialRequestDialogActions(
-      onClose: onClose,
+      onClose: onClose ?? onCancel,
       onSave: onSave,
       onCancel: onCancel,
       isSaving: isSaving,

@@ -4,83 +4,46 @@ class UserStatsCards extends StatelessWidget {
   final int totalCount;
   final int pendingCount;
   final int approvedCount;
-  final bool isMobile;
 
   const UserStatsCards({
     super.key,
     required this.totalCount,
     required this.pendingCount,
     required this.approvedCount,
-    this.isMobile = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (isMobile) {
-      return Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Total Users',
-                  value: totalCount.toString(),
-                  icon: Icons.people,
-                  color: Colors.pink,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Pending',
-                  value: pendingCount.toString(),
-                  icon: Icons.pending_actions,
-                  color: const Color(0xFFF59E0B),
-                ),
-              ),
-            ],
+    return Row(
+      children: [
+        Expanded(
+          child: _buildStatCard(
+            title: 'Total Users',
+            value: totalCount.toString(),
+            icon: Icons.people,
+            color: const Color(0xFF3B82F6),
           ),
-          const SizedBox(height: 12),
-          _buildStatCard(
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildStatCard(
+            title: 'Pending',
+            value: pendingCount.toString(),
+            icon: Icons.pending_actions,
+            color: const Color(0xFFF59E0B),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildStatCard(
             title: 'Approved',
             value: approvedCount.toString(),
             icon: Icons.check_circle,
             color: const Color(0xFF10B981),
           ),
-        ],
-      );
-    } else {
-      return Row(
-        children: [
-          Expanded(
-            child: _buildStatCard(
-              title: 'Total Users',
-              value: totalCount.toString(),
-              icon: Icons.people,
-              color: const Color(0xFF3B82F6),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _buildStatCard(
-              title: 'Pending',
-              value: pendingCount.toString(),
-              icon: Icons.pending_actions,
-              color: const Color(0xFFF59E0B),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _buildStatCard(
-              title: 'Approved',
-              value: approvedCount.toString(),
-              icon: Icons.check_circle,
-              color: const Color(0xFF10B981),
-            ),
-          ),
-        ],
-      );
-    }
+        ),
+      ],
+    );
   }
 
   Widget _buildStatCard({

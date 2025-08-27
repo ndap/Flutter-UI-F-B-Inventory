@@ -20,20 +20,15 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.of(context).size.width < 768;
-
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
+      insetPadding: const EdgeInsets.all(40),
       child: Container(
-        width: isMobile ? double.infinity : 800,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: isMobile ? double.infinity : 800,
-        ),
+        width: 800,
+        constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
@@ -45,28 +40,28 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeader(context, isMobile),
+            _buildHeader(context, false),
             Flexible(
               child: _loading
                   ? _buildLoadingState()
                   : _error != null
                   ? _buildErrorState()
                   : SingleChildScrollView(
-                      padding: EdgeInsets.all(isMobile ? 20 : 32),
+                      padding: const EdgeInsets.all(32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Purchase Order Info Section
-                          _buildPurchaseOrderInfo(isMobile),
+                          _buildPurchaseOrderInfo(false),
                           const SizedBox(height: 24),
 
                           // Items Section
-                          _buildItemsList(isMobile),
+                          _buildItemsList(false),
                         ],
                       ),
                     ),
             ),
-            _buildActionButtons(context, isMobile),
+            _buildActionButtons(context, false),
           ],
         ),
       ),
@@ -80,7 +75,6 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
           'PO-${DateTime.now().year}-${widget.purchaseOrder.id.toString().padLeft(4, '0')}',
       icon: Icons.inventory,
       onClose: () => Navigator.of(context).pop(),
-      isMobile: isMobile,
     );
   }
 
@@ -143,41 +137,26 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
     return widgets.GRPOInfoSection(
       title: 'Purchase Order Information',
       icon: Icons.info_outline,
-      isMobile: isMobile,
       children: [
         if (isMobile)
           Column(
             children: [
-              widgets.GRPOInfoRow(
-                label: 'No. Purchase Order',
-                value: po.noPo,
-                isMobile: isMobile,
-              ),
-              widgets.GRPOInfoRow(
-                label: 'Supplier',
-                value: po.supplier,
-                isMobile: isMobile,
-              ),
+              widgets.GRPOInfoRow(label: 'No. Purchase Order', value: po.noPo),
+              widgets.GRPOInfoRow(label: 'Supplier', value: po.supplier),
               widgets.GRPOInfoRow(
                 label: 'Tanggal',
                 value: DateFormat(
                   'dd MMMM yyyy',
                 ).format(DateTime.parse(po.date)),
-                isMobile: isMobile,
               ),
               widgets.GRPOInfoRow(
                 label: 'Status',
                 value: '',
                 isStatus: true,
                 status: po.status,
-                isMobile: isMobile,
               ),
               if (po.shipper != null && po.shipper!.isNotEmpty)
-                widgets.GRPOInfoRow(
-                  label: 'Shipper',
-                  value: po.shipper!,
-                  isMobile: isMobile,
-                ),
+                widgets.GRPOInfoRow(label: 'Shipper', value: po.shipper!),
             ],
           )
         else
@@ -189,7 +168,6 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
                     child: widgets.GRPOInfoRow(
                       label: 'No. Purchase Order',
                       value: po.noPo,
-                      isMobile: isMobile,
                     ),
                   ),
                   const SizedBox(width: 24),
@@ -199,7 +177,6 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
                       value: DateFormat(
                         'dd MMMM yyyy',
                       ).format(DateTime.parse(po.date)),
-                      isMobile: isMobile,
                     ),
                   ),
                 ],
@@ -211,7 +188,6 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
                     child: widgets.GRPOInfoRow(
                       label: 'Supplier',
                       value: po.supplier,
-                      isMobile: isMobile,
                     ),
                   ),
                   const SizedBox(width: 24),
@@ -221,18 +197,13 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
                       value: '',
                       isStatus: true,
                       status: po.status,
-                      isMobile: isMobile,
                     ),
                   ),
                 ],
               ),
               if (po.shipper != null && po.shipper!.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                widgets.GRPOInfoRow(
-                  label: 'Shipper',
-                  value: po.shipper!,
-                  isMobile: isMobile,
-                ),
+                widgets.GRPOInfoRow(label: 'Shipper', value: po.shipper!),
               ],
             ],
           ),
@@ -290,16 +261,16 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
           ...po.items.asMap().entries.map((entry) {
             int index = entry.key;
             var item = entry.value;
-            return _buildEnhancedItemCard(item, index, isMobile);
+            return _buildEnhancedItemCard(item, index);
           }),
         ],
       ),
     );
   }
 
-  Widget _buildEnhancedItemCard(POItem item, int index, bool isMobile) {
+  Widget _buildEnhancedItemCard(POItem item, int index) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -402,7 +373,6 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
       onApprove: isPending && canApprove ? () {} : null,
       isUpdatingStatus: _isUpdatingStatus,
       showActionButtons: isPending && canApprove,
-      isMobile: isMobile,
     );
   }
 

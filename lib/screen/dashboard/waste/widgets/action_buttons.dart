@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 
 class WasteFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final bool isMobile;
 
-  const WasteFilterButton({
-    super.key,
-    required this.onPressed,
-    required this.isMobile,
-  });
+  const WasteFilterButton({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -43,20 +38,15 @@ class WasteFilterButton extends StatelessWidget {
 
 class WasteAddButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final bool isMobile;
 
-  const WasteAddButton({
-    super.key,
-    required this.onPressed,
-    required this.isMobile,
-  });
+  const WasteAddButton({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.add, size: 20),
-      label: Text(isMobile ? 'Add New' : 'Add New Waste'),
+      label: const Text('Add New Waste'),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFFE91E63),
         foregroundColor: Colors.white,

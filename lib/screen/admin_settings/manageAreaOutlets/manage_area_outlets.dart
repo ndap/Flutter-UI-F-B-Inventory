@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../utils/responsive.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../widgets/mobile_drawer.dart';
 import '../../../services/area_service.dart';
 import '../../../services/user_service.dart';
 import 'widgets/area_outlet_stats_cards.dart';
 import 'widgets/area_outlet_search_bar.dart';
-import 'widgets/area_outlet_tab_bar.dart';
-import 'widgets/mobile_area_outlet_card.dart';
 import 'widgets/desktop_area_outlet_table.dart';
 import 'widgets/area_outlet_dialog.dart';
 import 'outlet_locations_page.dart';
@@ -355,12 +351,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: _scaffoldKey,
-      body: Responsive.isDesktop(context)
-          ? _buildDesktopLayout()
-          : _buildMobileLayout(),
-    );
+    return Scaffold(key: _scaffoldKey, body: _buildDesktopLayout());
   }
 
   Widget _buildDesktopLayout() {
@@ -370,24 +361,16 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         Expanded(
           child: Column(
             children: [
-              TopNavBar(isMobile: false, showMenuButton: false),
+              TopNavBar(
+                showMenuButton: false,
+                userData: _userData,
+                userName: _getUserName(),
+                userInitials: _getInitials(),
+              ),
               Expanded(child: _buildContent()),
             ],
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        TopNavBar(
-          isMobile: true,
-          showMenuButton: true,
-          scaffoldKey: _scaffoldKey,
-        ),
-        Expanded(child: _buildContent()),
       ],
     );
   }
@@ -483,13 +466,10 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
           const SizedBox(height: 24),
 
           // Stats Cards
-          AreaOutletStatsCards(
-            totalAreas: _allAreaOutlets.length,
-            isMobile: !Responsive.isDesktop(context),
-          ),
+          AreaOutletStatsCards(totalAreas: _allAreaOutlets.length),
           const SizedBox(height: 24),
 
-          // Area Outlets Table/List
+          // Area Outlets Table
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
@@ -497,9 +477,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
                 ? _buildErrorWidget()
                 : RefreshIndicator(
                     onRefresh: _loadAreaOutlets,
-                    child: _buildAreaOutletsList(
-                      !Responsive.isDesktop(context),
-                    ),
+                    child: _buildAreaOutletsList(),
                   ),
           ),
         ],
@@ -507,7 +485,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
     );
   }
 
-  Widget _buildAreaOutletsList(bool isMobile) {
+  Widget _buildAreaOutletsList() {
     final filteredAreaOutlets = _getFilteredAreaOutlets(_areaOutlets);
 
     if (filteredAreaOutlets.isEmpty) {
@@ -522,27 +500,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
       );
     }
 
-    if (isMobile) {
-      return _buildMobileAreaOutletsList(filteredAreaOutlets);
-    } else {
-      return _buildDesktopAreaOutletsTable(filteredAreaOutlets);
-    }
-  }
-
-  Widget _buildMobileAreaOutletsList(List<Map<String, dynamic>> areaOutlets) {
-    return ListView.builder(
-      itemCount: areaOutlets.length,
-      physics: const BouncingScrollPhysics(),
-      itemBuilder: (context, index) {
-        final areaOutlet = areaOutlets[index];
-        return MobileAreaOutletCard(
-          areaOutlet: areaOutlet,
-          onEdit: () => _showAddEditDialog(areaOutlet: areaOutlet),
-          onViewDetails: () => _viewAreaOutletDetails(areaOutlet),
-          onViewOutlets: () => _navigateToOutletLocations(areaOutlet),
-        );
-      },
-    );
+    return _buildDesktopAreaOutletsTable(filteredAreaOutlets);
   }
 
   Widget _buildDesktopAreaOutletsTable(List<Map<String, dynamic>> areaOutlets) {

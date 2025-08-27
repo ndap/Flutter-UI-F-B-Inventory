@@ -12,7 +12,7 @@ class DropdownService {
   static Future<Map<String, dynamic>> getPositions() async {
     try {
       final response = await http.get(
-        Uri.parse('${Api.baseUrl}/positions'),
+        Uri.parse('${Api.baseUrl}/positions/dropdown'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -43,7 +43,7 @@ class DropdownService {
   static Future<Map<String, dynamic>> getStoreLocations() async {
     try {
       final response = await http.get(
-        Uri.parse('${Api.baseUrl}/store-locations'),
+        Uri.parse('${Api.baseUrl}/store-locations/dropdown'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -74,7 +74,7 @@ class DropdownService {
   static Future<Map<String, dynamic>> getAreas() async {
     try {
       final response = await http.get(
-        Uri.parse('${Api.baseUrl}/areas'),
+        Uri.parse('${Api.baseUrl}/areas/dropdown'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',

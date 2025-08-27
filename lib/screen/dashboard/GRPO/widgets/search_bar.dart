@@ -6,7 +6,6 @@ class GRPOSearchBar extends StatelessWidget {
   final VoidCallback? onClear;
   final String hintText;
   final double? width;
-  final bool isMobile;
 
   const GRPOSearchBar({
     super.key,
@@ -15,14 +14,13 @@ class GRPOSearchBar extends StatelessWidget {
     this.onClear,
     this.hintText = 'Search GRPO...',
     this.width,
-    this.isMobile = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: width,
-      height: isMobile ? 48 : 40,
+      height: 40,
       decoration: BoxDecoration(
         color: const Color(0xFFF8F9FA),
         borderRadius: BorderRadius.circular(8),

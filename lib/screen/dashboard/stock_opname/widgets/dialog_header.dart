@@ -5,7 +5,6 @@ class StockOpnameDialogHeader extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final VoidCallback onClose;
-  final bool isMobile;
 
   const StockOpnameDialogHeader({
     super.key,
@@ -13,19 +12,18 @@ class StockOpnameDialogHeader extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.onClose,
-    required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFFE91E63), size: isMobile ? 24 : 28),
+          const Icon(Icons.inventory_2, color: Color(0xFFE91E63), size: 28),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -33,10 +31,10 @@ class StockOpnameDialogHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 20,
+                  style: const TextStyle(
+                    fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF111827),
+                    color: Color(0xFF111827),
                   ),
                 ),
                 if (subtitle.isNotEmpty) ...[

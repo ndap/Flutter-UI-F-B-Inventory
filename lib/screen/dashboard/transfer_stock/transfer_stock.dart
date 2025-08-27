@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
-import '../../../widgets/mobile_drawer.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../utils/responsive.dart';
 import 'transfer_out/transfer_out_screen.dart';
 import 'transfer_in/transfer_in_screen.dart';
 
@@ -32,56 +30,10 @@ class _TransferStock extends State<TransferStock>
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-      drawer: isMobile || isTablet ? const MobileDrawer() : null,
-
-      body: Responsive(
-        mobile: _buildMobileLayout(),
-        tablet: _buildTabletLayout(),
-        desktop: _buildDesktopLayout(),
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: true,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-          ),
-          Expanded(child: _buildMobileContentWithHeader()),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabletLayout() {
-    return SafeArea(
-      child: Row(
-        children: [
-          const Sidebar(),
-          Expanded(
-            child: Column(
-              children: [
-                TopNavBar(
-                  isMobile: false,
-                  scaffoldKey: _scaffoldKey,
-                  showMenuButton: true,
-                ),
-                Expanded(child: _buildTransferStockContent(false, true)),
-              ],
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: Colors.white,
+      body: _buildDesktopLayout(),
     );
   }
 
@@ -94,11 +46,11 @@ class _TransferStock extends State<TransferStock>
             child: Column(
               children: [
                 TopNavBar(
-                  isMobile: false,
+                  isTablet: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                 ),
-                Expanded(child: _buildTransferStockContent(false, false)),
+                Expanded(child: _buildTransferStockContent()),
               ],
             ),
           ),
@@ -107,113 +59,10 @@ class _TransferStock extends State<TransferStock>
     );
   }
 
-  Widget _buildMobileContentWithHeader() {
-    return NestedScrollView(
-      headerSliverBuilder: (context, _) {
-        return [
-          SliverToBoxAdapter(
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE91E63),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFE91E63).withOpacity(0.2),
-                    blurRadius: 15,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          "Transfer Stock",
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconButton(
-                          onPressed: () {},
-                          icon: const Icon(
-                            Icons.search_rounded,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: TabBar(
-                      controller: _tabController,
-                      labelColor: Colors.white,
-                      unselectedLabelColor: Colors.white70,
-                      indicatorColor: Colors.white,
-                      indicatorWeight: 3,
-                      indicatorPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                      ),
-                      labelStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      tabs: const [
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.arrow_upward, size: 16),
-                              SizedBox(width: 8),
-                              Text('Transfer Out'),
-                            ],
-                          ),
-                        ),
-                        Tab(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.arrow_downward, size: 16),
-                              SizedBox(width: 8),
-                              Text('Transfer In'),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ];
-      },
-      body: TabBarView(
-        controller: _tabController,
-        children: [const TransferOutScreen(), const TransferInScreen()],
-      ),
-    );
-  }
-
-  Widget _buildTransferStockContent(bool isMobile, bool isTablet) {
+  Widget _buildTransferStockContent() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 12 : 24),
-      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -228,20 +77,20 @@ class _TransferStock extends State<TransferStock>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 24),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 24),
             child: Text(
               "Transfer Stock",
               style: TextStyle(
-                fontSize: isMobile ? 24 : 28,
+                fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF111827),
+                color: Color(0xFF111827),
               ),
             ),
           ),
           // Tabs
           Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),

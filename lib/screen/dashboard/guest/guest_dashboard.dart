@@ -221,7 +221,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage>
     return LayoutBuilder(
       builder: (context, constraints) {
         bool isDesktop = constraints.maxWidth > 1024;
-        bool isMobile = constraints.maxWidth <= 768;
         bool showSidebar = isDesktop;
 
         return Scaffold(
@@ -241,7 +240,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage>
                     children: [
                       // Top Navigation Bar
                       TopNavBar(
-                        isMobile: !showSidebar,
                         scaffoldKey: _scaffoldKey,
                         showMenuButton: !showSidebar,
                         searchController: _searchController,
@@ -258,7 +256,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage>
                           child: _isLoading
                               ? _buildLoadingState()
                               : SingleChildScrollView(
-                                  padding: EdgeInsets.all(isMobile ? 20 : 24),
+                                  padding: const EdgeInsets.all(24),
                                   physics:
                                       const AlwaysScrollableScrollPhysics(),
                                   child: FadeTransition(
@@ -268,21 +266,19 @@ class _GuestDashboardPageState extends State<GuestDashboardPage>
                                           CrossAxisAlignment.start,
                                       children: [
                                         // Dashboard Title
-                                        isMobile
-                                            ? _buildMobileDashboardHeader()
-                                            : _buildDesktopDashboardHeader(),
-                                        SizedBox(height: isMobile ? 32 : 24),
+                                        _buildDesktopDashboardHeader(),
+                                        const SizedBox(height: 24),
 
                                         // User Profile Section
-                                        _buildUserProfileSection(isMobile),
+                                        _buildUserProfileSection(false),
                                         const SizedBox(height: 32),
 
                                         // Status Section
-                                        _buildStatusSection(isMobile),
+                                        _buildStatusSection(false),
                                         const SizedBox(height: 32),
 
                                         // Features Section
-                                        _buildFeaturesSection(isMobile),
+                                        _buildFeaturesSection(false),
                                       ],
                                     ),
                                   ),
@@ -312,73 +308,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage>
           Text(
             'Memuat data pengguna...',
             style: TextStyle(fontSize: 16, color: Colors.grey),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Enhanced mobile dashboard header
-  Widget _buildMobileDashboardHeader() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [const Color(0xFFE91E63), const Color(0xFFD23F8D)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE91E63).withOpacity(0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _isLoggedIn ? 'Selamat Datang!' : 'Selamat Datang!',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white70,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _isLoggedIn ? 'User Dashboard' : 'Guest Dashboard',
-                  style: const TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Today, ${_getCurrentDate()}',
-                  style: const TextStyle(fontSize: 14, color: Colors.white70),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              _isLoggedIn ? Icons.person : Icons.person_outline,
-              color: Colors.white,
-              size: 32,
-            ),
           ),
         ],
       ),

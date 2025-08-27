@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../widgets/mobile_drawer.dart';
-import '../../../utils/responsive.dart';
 
 class HelpPage extends StatefulWidget {
   const HelpPage({super.key});
@@ -16,33 +14,30 @@ class _HelpPageState extends State<HelpPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile
-          ? const Color(0xFFF8FAFC)
-          : const Color(0xFFF5F5F5),
-      drawer: isMobile || isTablet ? const MobileDrawer() : null,
-      body: Responsive(
-        mobile: _buildMobileLayout(),
-        tablet: _buildTabletLayout(),
-        desktop: _buildDesktopLayout(),
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: Row(
+        children: [
+          // Sidebar
+          const Sidebar(),
+          
+          // Main content
+          Expanded(child: _buildContent(false)),
+        ],
       ),
     );
   }
 
-  Widget _buildMobileLayout() {
+  Widget _buildContent(bool isTablet) {
     return SafeArea(
       child: Column(
         children: [
           TopNavBar(
-            isMobile: true,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
           ),
-          Expanded(child: _buildHelpContent(true, false)),
+          Expanded(child: _buildHelpContent(true)),
         ],
       ),
     );
@@ -53,11 +48,10 @@ class _HelpPageState extends State<HelpPage> {
       child: Column(
         children: [
           TopNavBar(
-            isMobile: false,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
           ),
-          Expanded(child: _buildHelpContent(false, true)),
+          Expanded(child: _buildHelpContent(true)),
         ],
       ),
     );
@@ -72,11 +66,10 @@ class _HelpPageState extends State<HelpPage> {
             child: Column(
               children: [
                 TopNavBar(
-                  isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                 ),
-                Expanded(child: _buildHelpContent(false, false)),
+                Expanded(child: _buildHelpContent(false)),
               ],
             ),
           ),
@@ -85,9 +78,9 @@ class _HelpPageState extends State<HelpPage> {
     );
   }
 
-  Widget _buildHelpContent(bool isMobile, bool isTablet) {
+  Widget _buildHelpContent(bool isTablet) {
     return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: EdgeInsets.all(isTablet ? 16 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -95,7 +88,7 @@ class _HelpPageState extends State<HelpPage> {
           Text(
             'Help & Support',
             style: TextStyle(
-              fontSize: isMobile ? 24 : 28,
+              fontSize: isTablet ? 24 : 28,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF333333),
             ),

@@ -19,8 +19,6 @@ import '../screen/admin_settings/approveUser/approve_user_page.dart';
 import '../screen/admin_settings/managePosition/manage_position_page.dart';
 import '../screen/admin_settings/manageAreaOutlets/manage_area_outlets.dart';
 
-
-
 class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';

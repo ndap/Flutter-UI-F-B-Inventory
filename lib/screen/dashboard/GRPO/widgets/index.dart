@@ -4,7 +4,6 @@ export 'dialog_header.dart';
 export 'empty_state.dart';
 export 'form_fields.dart';
 export 'grpo_card.dart';
-export 'grpo_table.dart';
 export 'header.dart';
 export 'info_section.dart';
 export 'pagination.dart';

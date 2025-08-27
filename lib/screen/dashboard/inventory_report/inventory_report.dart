@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
-import '../../../widgets/mobile_drawer.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../utils/responsive.dart';
 
 class InventoryReportPage extends StatefulWidget {
   const InventoryReportPage({super.key});
@@ -16,48 +14,10 @@ class _InventoryReportPageState extends State<InventoryReportPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-      drawer: isMobile || isTablet ? const MobileDrawer(currentRoute: '/inventory_report') : null,
-      body: Responsive(
-        mobile: _buildMobileLayout(),
-        tablet: _buildTabletLayout(),
-        desktop: _buildDesktopLayout(),
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: true,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-          ),
-          Expanded(child: _buildContent(true, false)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabletLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: false,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-          ),
-          Expanded(child: _buildContent(false, true)),
-        ],
-      ),
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: _buildDesktopLayout(),
     );
   }
 
@@ -69,12 +29,8 @@ class _InventoryReportPageState extends State<InventoryReportPage> {
           Expanded(
             child: Column(
               children: [
-                TopNavBar(
-                  isMobile: false,
-                  scaffoldKey: _scaffoldKey,
-                  showMenuButton: false,
-                ),
-                Expanded(child: _buildContent(false, false)),
+                TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: false),
+                Expanded(child: _buildContent(false)),
               ],
             ),
           ),
@@ -83,11 +39,11 @@ class _InventoryReportPageState extends State<InventoryReportPage> {
     );
   }
 
-  Widget _buildContent(bool isMobile, bool isTablet) {
+  Widget _buildContent(bool isTablet) {
     return Container(
       width: double.infinity,
-      margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
-      padding: EdgeInsets.all(isMobile ? 8 : 24),
+      margin: isTablet ? const EdgeInsets.symmetric(horizontal: 4) : null,
+      padding: EdgeInsets.all(isTablet ? 8 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -103,11 +59,7 @@ class _InventoryReportPageState extends State<InventoryReportPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: const [
-            Icon(
-              Icons.inventory_2_outlined,
-              size: 64,
-              color: Colors.grey,
-            ),
+            Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey),
             SizedBox(height: 16),
             Text(
               'Inventory Report Page',
@@ -117,14 +69,14 @@ class _InventoryReportPageState extends State<InventoryReportPage> {
                 color: Color(0xFF333333),
               ),
             ),
-             SizedBox(height: 8),
-             Text(
-               'Halaman ini belum tersedia',
-               style: TextStyle(fontSize: 16, color: Colors.grey),
-             ),
-           ],
-         ),
-       ),
-     );
-   }
- }
+            SizedBox(height: 8),
+            Text(
+              'Halaman ini belum tersedia',
+              style: TextStyle(fontSize: 16, color: Colors.grey),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

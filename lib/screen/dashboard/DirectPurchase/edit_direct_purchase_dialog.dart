@@ -255,17 +255,13 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.of(context).size.width < 600;
     final screenSize = MediaQuery.of(context).size;
-    final dialogWidth = isMobile ? screenSize.width * 0.95 : 800.0;
+    final dialogWidth = 800.0;
     final maxHeight = screenSize.height * 0.9;
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 10 : 50,
-        vertical: isMobile ? 10 : 24,
-      ),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 50, vertical: 24),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: dialogWidth,
@@ -288,7 +284,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
             children: [
               // Header
               Container(
-                padding: EdgeInsets.all(isMobile ? 16 : 24),
+                padding: const EdgeInsets.all(24),
                 decoration: const BoxDecoration(
                   border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
                 ),
@@ -339,76 +335,46 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                   thumbVisibility: true,
                   child: SingleChildScrollView(
                     controller: _scrollController,
-                    padding: EdgeInsets.all(isMobile ? 16 : 24),
+                    padding: const EdgeInsets.all(24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Purchase Date and Supplier Row
-                        if (isMobile) ...[
-                          TextField(
-                            decoration: _getInputDecoration(),
-                            controller: _purchaseDateController,
-                            onTap: () async {
-                              DateTime? picked = await showDatePicker(
-                                context: context,
-                                initialDate:
-                                    DateTime.tryParse(
-                                      _purchaseDateController.text,
-                                    ) ??
-                                    DateTime.now(),
-                                firstDate: DateTime(2020),
-                                lastDate: DateTime(2100),
-                              );
-                              if (picked != null) {
-                                _purchaseDateController.text = DateFormat(
-                                  'yyyy-MM-dd',
-                                ).format(picked);
-                                setState(() {});
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            decoration: _getInputDecoration(),
-                            controller: _purchaseStoreNameController,
-                          ),
-                        ] else ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  decoration: _getInputDecoration(),
-                                  controller: _purchaseDateController,
-                                  onTap: () async {
-                                    DateTime? picked = await showDatePicker(
-                                      context: context,
-                                      initialDate:
-                                          DateTime.tryParse(
-                                            _purchaseDateController.text,
-                                          ) ??
-                                          DateTime.now(),
-                                      firstDate: DateTime(2020),
-                                      lastDate: DateTime(2100),
-                                    );
-                                    if (picked != null) {
-                                      _purchaseDateController.text = DateFormat(
-                                        'yyyy-MM-dd',
-                                      ).format(picked);
-                                      setState(() {});
-                                    }
-                                  },
-                                ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                decoration: _getInputDecoration(),
+                                controller: _purchaseDateController,
+                                onTap: () async {
+                                  DateTime? picked = await showDatePicker(
+                                    context: context,
+                                    initialDate:
+                                        DateTime.tryParse(
+                                          _purchaseDateController.text,
+                                        ) ??
+                                        DateTime.now(),
+                                    firstDate: DateTime(2020),
+                                    lastDate: DateTime(2100),
+                                  );
+                                  if (picked != null) {
+                                    _purchaseDateController.text = DateFormat(
+                                      'yyyy-MM-dd',
+                                    ).format(picked);
+                                    setState(() {});
+                                  }
+                                },
                               ),
-                              const SizedBox(width: 24),
-                              Expanded(
-                                child: TextField(
-                                  decoration: _getInputDecoration(),
-                                  controller: _purchaseStoreNameController,
-                                ),
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              child: TextField(
+                                decoration: _getInputDecoration(),
+                                controller: _purchaseStoreNameController,
                               ),
-                            ],
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
 
                         const SizedBox(height: 24),
 
@@ -485,7 +451,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
                         ..._items.asMap().entries.map((entry) {
                           int index = entry.key;
                           Map<String, dynamic> item = entry.value;
-                          return _buildItemRow(item, index, isMobile);
+                          return _buildItemRow(item, index);
                         }),
 
                         const SizedBox(height: 24),
@@ -504,7 +470,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
 
               // Footer
               Container(
-                padding: EdgeInsets.all(isMobile ? 16 : 24),
+                padding: const EdgeInsets.all(24),
                 decoration: const BoxDecoration(
                   border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
                 ),
@@ -565,19 +531,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
     );
   }
 
-  Widget _buildItemRow(Map<String, dynamic> item, int index, bool isMobile) {
-    if (isMobile) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 24),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: _buildMobileItemInputs(item, index),
-      );
-    }
-
+  Widget _buildItemRow(Map<String, dynamic> item, int index) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -856,229 +810,6 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildMobileItemInputs(Map<String, dynamic> item, int index) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Item Name',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  TextField(
-                    controller: item['itemName'],
-                    decoration: _getInputDecoration(),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            IconButton(
-              onPressed: () => _removeItem(index),
-              icon: const Icon(
-                Icons.delete_outline,
-                color: Color(0xFFEF4444),
-                size: 20,
-              ),
-              style: IconButton.styleFrom(
-                backgroundColor: const Color(0xFFFEE2E2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                padding: const EdgeInsets.all(8),
-                minimumSize: const Size(32, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Description',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF6B7280),
-              ),
-            ),
-            const SizedBox(height: 4),
-            TextField(
-              controller: item['description'],
-              decoration: _getInputDecoration(),
-              maxLines: 2,
-              minLines: 1,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Qty',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  TextField(
-                    controller: item['qty'],
-                    decoration: _getInputDecoration(),
-                    keyboardType: TextInputType.number,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Unit',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  DropdownButtonFormField<String>(
-                    value: item['unit'],
-                    isExpanded: true,
-                    decoration: _getInputDecoration(),
-                    items: _unitOptions.map((String unit) {
-                      return DropdownMenuItem<String>(
-                        value: unit,
-                        child: Text(unit, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        item['unit'] = value!;
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Price',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF6B7280),
-              ),
-            ),
-            const SizedBox(height: 4),
-            TextField(
-              controller: item['price'],
-              decoration: _getInputDecoration(),
-              keyboardType: TextInputType.number,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Purchase Proof (Optional)',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF6B7280),
-              ),
-            ),
-            const SizedBox(height: 4),
-            InkWell(
-              onTap: () => _pickFileForItem(index),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.upload_file,
-                      color: Color(0xFF6B7280),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        item['fileName'] ??
-                            (item['purchaseProof'] != null
-                                ? 'File sudah diupload'
-                                : 'Upload file (JPG, PNG, PDF)'),
-                        style: TextStyle(
-                          color:
-                              item['fileName'] != null ||
-                                  item['purchaseProof'] != null
-                              ? const Color(0xFF111827)
-                              : const Color(0xFF9CA3AF),
-                          fontSize: 14,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (item['file'] != null)
-                      IconButton(
-                        icon: const Icon(Icons.close, color: Color(0xFFEF4444)),
-                        onPressed: () {
-                          setState(() {
-                            item['file'] = null;
-                            item['fileName'] = null;
-                          });
-                        },
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

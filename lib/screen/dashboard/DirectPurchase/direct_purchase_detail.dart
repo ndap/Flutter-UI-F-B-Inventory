@@ -6,7 +6,6 @@ import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
 import '../../../utils/responsive.dart';
 import 'edit_direct_purchase_dialog.dart';
-import 'widgets/action_buttons.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
 
@@ -462,20 +461,20 @@ class _DirectPurchaseDetailDialogState
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
+      insetPadding: EdgeInsets.all(isTablet ? 16 : 40),
       child: Container(
-        width: isMobile ? double.infinity : 800,
+        width: isTablet ? double.infinity : 800,
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: isMobile ? double.infinity : 800,
+          maxWidth: isTablet ? double.infinity : 800,
         ),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
+          borderRadius: BorderRadius.circular(isTablet ? 16 : 20),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
@@ -487,7 +486,7 @@ class _DirectPurchaseDetailDialogState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeader(context, isMobile),
+            _buildHeader(context, isTablet),
             Flexible(
               child: _loading
                   ? _buildLoadingState()
@@ -496,24 +495,24 @@ class _DirectPurchaseDetailDialogState
                   : _detail == null
                   ? _buildNotFoundState()
                   : SingleChildScrollView(
-                      padding: EdgeInsets.all(isMobile ? 20 : 32),
+                      padding: EdgeInsets.all(isTablet ? 20 : 32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildActionButtons(),
-                          _buildPurchaseInfo(isMobile),
+                          _buildPurchaseInfo(isTablet),
                           const SizedBox(height: 24),
-                          _buildItemsList(isMobile),
+                          _buildItemsList(isTablet),
                           if (_detail!.createdBy != null) ...[
                             const SizedBox(height: 24),
-                            _buildUserInfo(isMobile),
+                            _buildUserInfo(isTablet),
                           ],
                           _buildDeleteButton(),
                         ],
                       ),
                     ),
             ),
-            if (_detail != null) _buildBottomActionButtons(context, isMobile),
+            if (_detail != null) _buildBottomActionButtons(context, isTablet),
           ],
         ),
       ),
@@ -1104,7 +1103,7 @@ class _DirectPurchaseDetailDialogState
         (_currentUserPosition == 'area manager' ||
         _currentUserPosition == 'accounting');
 
-    return DetailActionButtons(
+    return widgets.DetailActionButtons(
       status: _detail!.status,
       canApprove: canApprove,
       canReject: canReject,

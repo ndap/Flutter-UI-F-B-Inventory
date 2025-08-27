@@ -20,65 +20,13 @@ class StockOpnameFormUtils {
   static const List<String> _units = ['gram', 'kg', 'pcs'];
 
   // Build dialog header
-  static Widget buildDialogHeader(
-    BuildContext context,
-    String title,
-    bool isMobile,
-  ) {
+  static Widget buildDialogHeader(BuildContext context, String title) {
     return widgets.StockOpnameDialogHeader(
       title: title,
       subtitle: '',
       icon: Icons.inventory,
       onClose: () => Navigator.of(context).pop(),
-      isMobile: isMobile,
     );
-  }
-
-  // Build mobile form fields
-  static List<Widget> buildMobileFormFields(
-    TextEditingController stockOpnameNoController,
-    TextEditingController stockOpnameDateController,
-    TextEditingController inputStockOpnameDateController,
-    TextEditingController countedByController,
-    TextEditingController preparedByController,
-    TextEditingController outletStoreController,
-    BuildContext context,
-  ) {
-    return [
-      widgets.StockOpnameFormField(
-        label: 'No. Stock Opname',
-        controller: stockOpnameNoController,
-      ),
-      const SizedBox(height: _spacing),
-      widgets.StockOpnameDateField(
-        label: 'Stock Opname Date',
-        controller: stockOpnameDateController,
-        context: context,
-      ),
-      const SizedBox(height: _spacing),
-      widgets.StockOpnameDateField(
-        label: 'Input Stock Opname Date',
-        controller: inputStockOpnameDateController,
-        context: context,
-      ),
-      const SizedBox(height: _spacing),
-      widgets.StockOpnameFormField(
-        label: 'Counted By',
-        controller: countedByController,
-      ),
-      const SizedBox(height: _spacing),
-      widgets.StockOpnameFormField(
-        label: 'Prepared by',
-        controller: preparedByController,
-        enabled: false,
-      ),
-      const SizedBox(height: _spacing),
-      widgets.StockOpnameFormField(
-        label: 'Outlet/Store',
-        controller: outletStoreController,
-        enabled: false,
-      ),
-    ];
   }
 
   // Build desktop form fields
@@ -174,18 +122,17 @@ class StockOpnameFormUtils {
   static Widget buildDialogActions(
     BuildContext context,
     bool isMobile,
-    VoidCallback onClose,
+    VoidCallback onCancel,
     VoidCallback? onSave,
-    VoidCallback? onCancel,
+    VoidCallback? onClose,
     bool isSaving,
   ) {
     return widgets.StockOpnameDialogActions(
-      onClose: onClose,
+      onClose: onClose ?? onCancel,
       onSave: onSave,
       onCancel: onCancel,
       isSaving: isSaving,
       showActionButtons: onSave != null,
-      isMobile: isMobile,
     );
   }
 }

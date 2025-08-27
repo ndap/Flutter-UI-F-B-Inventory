@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 
 class StockOpnameSearchBar extends StatelessWidget {
   final TextEditingController controller;
-  final bool isMobile;
 
-  const StockOpnameSearchBar({
-    super.key,
-    required this.controller,
-    required this.isMobile,
-  });
+  const StockOpnameSearchBar({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {
@@ -35,18 +30,13 @@ class StockOpnameSearchBar extends StatelessWidget {
 
 class StockOpnameSearchResults extends StatelessWidget {
   final int resultCount;
-  final bool isMobile;
 
-  const StockOpnameSearchResults({
-    super.key,
-    required this.resultCount,
-    required this.isMobile,
-  });
+  const StockOpnameSearchResults({super.key, required this.resultCount});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 8 : 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFF0F9FF),
         borderRadius: BorderRadius.circular(8),

@@ -6,7 +6,6 @@ class GRPODialogActions extends StatelessWidget {
   final VoidCallback? onApprove;
   final bool isUpdatingStatus;
   final bool showActionButtons;
-  final bool isMobile;
 
   const GRPODialogActions({
     super.key,
@@ -15,13 +14,12 @@ class GRPODialogActions extends StatelessWidget {
     this.onApprove,
     this.isUpdatingStatus = false,
     this.showActionButtons = false,
-    required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
+      padding: const EdgeInsets.all(32),
       decoration: const BoxDecoration(
         color: Color(0xFFF8FAFC),
         borderRadius: BorderRadius.only(

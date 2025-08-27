@@ -108,14 +108,12 @@ class AddButton extends StatelessWidget {
   final VoidCallback onPressed;
   final String label;
   final IconData icon;
-  final bool isMobile;
 
   const AddButton({
     super.key,
     required this.onPressed,
     this.label = 'Add New',
     this.icon = Icons.add,
-    this.isMobile = false,
   });
 
   @override
@@ -123,7 +121,7 @@ class AddButton extends StatelessWidget {
     return ElevatedButton.icon(
       onPressed: onPressed,
       icon: Icon(icon, size: 20),
-      label: Text(isMobile ? 'Add New' : label),
+      label: Text(label),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFFE91E63),
         foregroundColor: Colors.white,
@@ -165,54 +163,6 @@ class ActionCell extends StatelessWidget {
           elevation: 0,
         ),
         child: Text(label),
-      ),
-    );
-  }
-}
-
-class FloatingActionButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  final IconData icon;
-  final Color? backgroundColor;
-  final Color? iconColor;
-  final double size;
-
-  const FloatingActionButton({
-    super.key,
-    required this.onPressed,
-    this.icon = Icons.add,
-    this.backgroundColor,
-    this.iconColor,
-    this.size = 28,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor ?? const Color(0xFFE91E63),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: (backgroundColor ?? const Color(0xFFE91E63)).withOpacity(
-              0.3,
-            ),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            width: 56,
-            height: 56,
-            child: Icon(icon, color: iconColor ?? Colors.white, size: size),
-          ),
-        ),
       ),
     );
   }

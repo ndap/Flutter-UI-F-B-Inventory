@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/stock_opname.dart';
 import '../../../services/stock_opname_service.dart';
-import '../../../utils/responsive.dart';
 import '../../../utils/number_utils.dart';
 import 'widgets/index.dart' as widgets;
 
@@ -100,20 +99,15 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
+      insetPadding: const EdgeInsets.all(40),
       child: Container(
-        width: isMobile ? double.infinity : 800,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: isMobile ? double.infinity : 800,
-        ),
+        width: 800,
+        constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
@@ -125,7 +119,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeader(context, isMobile),
+            _buildHeader(context),
             Flexible(
               child: _loading
                   ? _buildLoadingState()
@@ -134,27 +128,27 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
                   : _detail == null
                   ? _buildNotFoundState()
                   : SingleChildScrollView(
-                      padding: EdgeInsets.all(isMobile ? 20 : 32),
+                      padding: const EdgeInsets.all(32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildOpnameInfo(isMobile),
+                          _buildOpnameInfo(),
                           const SizedBox(height: 24),
-                          _buildItemsList(isMobile),
+                          _buildItemsList(),
                           const SizedBox(height: 24),
-                          _buildUserInfo(isMobile),
+                          _buildUserInfo(),
                         ],
                       ),
                     ),
             ),
-            if (_detail != null) _buildActionButtons(context, isMobile),
+            if (_detail != null) _buildActionButtons(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isMobile) {
+  Widget _buildHeader(BuildContext context) {
     return widgets.StockOpnameDialogHeader(
       title: 'Stock Opname Detail',
       subtitle: _detail != null
@@ -162,7 +156,6 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
           : 'SO-${widget.opnameId.toString().padLeft(6, '0')}',
       icon: Icons.inventory_2,
       onClose: () => Navigator.of(context).pop(),
-      isMobile: isMobile,
     );
   }
 
@@ -238,9 +231,9 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
     );
   }
 
-  Widget _buildOpnameInfo(bool isMobile) {
+  Widget _buildOpnameInfo() {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
@@ -252,52 +245,43 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
           widgets.StockOpnameInfoSection(
             title: 'Opname Information',
             icon: Icons.info_outline,
-            isMobile: isMobile,
             children: [
               widgets.StockOpnameInfoRow(
                 label: 'No. Opname',
                 value: _detail!.opnameNumber,
-                isMobile: isMobile,
               ),
               widgets.StockOpnameInfoRow(
                 label: 'Outlet',
                 value: _detail!.outletName,
-                isMobile: isMobile,
               ),
               widgets.StockOpnameInfoRow(
                 label: 'Tanggal',
                 value: DateFormat(
                   'dd MMMM yyyy',
                 ).format(DateTime.parse(_detail!.opnameDate)),
-                isMobile: isMobile,
               ),
               widgets.StockOpnameInfoRow(
                 label: 'Status',
                 value: '',
                 isStatus: true,
                 status: _detail!.status,
-                isMobile: isMobile,
               ),
               widgets.StockOpnameInfoRow(
                 label: 'Total Items',
                 value: _detail!.totalItems.toString(),
-                isMobile: isMobile,
               ),
               widgets.StockOpnameInfoRow(
                 label: 'Total Variance',
                 value: _detail!.totalVariance.toString(),
-                isMobile: isMobile,
               ),
               widgets.StockOpnameInfoRow(
                 label: 'Total Variance Amount',
                 value: NumberUtils.formatCurrency(_detail!.totalVarianceAmount),
-                isMobile: isMobile,
               ),
               if (_detail!.notes.isNotEmpty)
                 widgets.StockOpnameInfoRow(
                   label: 'Catatan',
                   value: _detail!.notes,
-                  isMobile: isMobile,
                 ),
             ],
           ),
@@ -318,7 +302,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
     );
   }
 
-  Widget _buildItemsList(bool isMobile) {
+  Widget _buildItemsList() {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -329,7 +313,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 20),
+            padding: const EdgeInsets.all(20),
             decoration: const BoxDecoration(
               color: Color(0xFFF8FAFC),
               borderRadius: BorderRadius.only(
@@ -354,10 +338,10 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
                 const SizedBox(width: 12),
                 Text(
                   'Items Opname (${_detail!.items.length})',
-                  style: TextStyle(
-                    fontSize: isMobile ? 16 : 18,
+                  style: const TextStyle(
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B),
+                    color: Color(0xFF1E293B),
                   ),
                 ),
               ],
@@ -366,14 +350,14 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
           ..._detail!.items.asMap().entries.map((entry) {
             int index = entry.key;
             var item = entry.value;
-            return _buildItemCard(item, index, isMobile);
+            return _buildItemCard(item, index);
           }),
         ],
       ),
     );
   }
 
-  Widget _buildItemCard(StockOpnameItem item, int index, bool isMobile) {
+  Widget _buildItemCard(StockOpnameItem item, int index) {
     final varianceColor = item.varianceQty > 0
         ? const Color(0xFF10B981)
         : item.varianceQty < 0
@@ -387,7 +371,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
         : Icons.remove;
 
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -502,9 +486,9 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         ...[
-                        Icon(varianceIcon, color: varianceColor, size: 16),
-                        const SizedBox(width: 4),
-                      ],
+                          Icon(varianceIcon, color: varianceColor, size: 16),
+                          const SizedBox(width: 4),
+                        ],
                         Text(
                           '${item.varianceQty > 0 ? '+' : ''}${item.varianceQty}',
                           style: TextStyle(
@@ -598,35 +582,31 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
     );
   }
 
-  Widget _buildUserInfo(bool isMobile) {
+  Widget _buildUserInfo() {
     return widgets.StockOpnameInfoSection(
       title: 'User Information',
       icon: Icons.person_outline,
-      isMobile: isMobile,
       children: [
         widgets.StockOpnameInfoRow(
           label: 'Created By',
           value: _detail!.createdBy,
-          isMobile: isMobile,
         ),
         if (_detail!.approvedBy != null)
           widgets.StockOpnameInfoRow(
             label: 'Approved By',
             value: _detail!.approvedBy!,
-            isMobile: isMobile,
           ),
       ],
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, bool isMobile) {
+  Widget _buildActionButtons(BuildContext context) {
     return widgets.StockOpnameDialogActions(
       onClose: () => Navigator.of(context).pop(),
       onSave: null,
       onCancel: null,
       isSaving: false,
       showActionButtons: false,
-      isMobile: isMobile,
     );
   }
 }

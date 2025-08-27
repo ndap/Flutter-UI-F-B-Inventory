@@ -88,7 +88,8 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
       if (mounted) {
         _showCustomAlert(
           title: 'Kesalahan Koneksi',
-          message: 'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
+          message:
+              'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
           isError: true,
         );
       }
@@ -122,7 +123,8 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
         if (mounted) {
           _showCustomAlert(
             title: 'Token Valid',
-            message: 'Kode verifikasi Anda valid. Silakan buat kata sandi baru.',
+            message:
+                'Kode verifikasi Anda valid. Silakan buat kata sandi baru.',
             isError: false,
             onOkPressed: () {
               Navigator.of(context).pop();
@@ -155,7 +157,8 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
       if (mounted) {
         _showCustomAlert(
           title: 'Kesalahan Koneksi',
-          message: 'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
+          message:
+              'Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda dan coba lagi.',
           isError: true,
         );
       }
@@ -251,7 +254,8 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                         width: double.infinity,
                         height: 48,
                         child: ElevatedButton(
-                          onPressed: onOkPressed ?? () => Navigator.of(context).pop(),
+                          onPressed:
+                              onOkPressed ?? () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFD23F8D),
                             foregroundColor: Colors.white,
@@ -298,7 +302,10 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                       height: 400,
                       width: 400,
                       margin: const EdgeInsets.only(top: 100),
-                      child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
+                      child: Image.asset(
+                        'assets/haus.jpg',
+                        fit: BoxFit.contain,
+                      ),
                     ),
                     const SizedBox(height: 40),
                     // Illustration
@@ -357,85 +364,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
     );
   }
 
-  Widget _buildMobileLayout() {
-    return Stack(
-      children: [
-        SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-            child: Column(
-              children: [
-                const SizedBox(height: 60), // Space for back button
-                // Logo
-                Container(
-                  height: 160,
-                  width: 160,
-                  padding: const EdgeInsets.all(16),
-                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
-                ),
-                const SizedBox(height: 40),
-                // Form Container
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(25),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.grey.withOpacity(0.08),
-                        spreadRadius: 5,
-                        blurRadius: 15,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: _buildForm(),
-                ),
-                const SizedBox(height: 40),
-                // Illustration
-                Image.asset(
-                  'assets/tanganBawah.png',
-                  height: 150,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(height: 20),
-              ],
-            ),
-          ),
-        ),
-        // Back button positioned at top left
-        Positioned(
-          top: 40,
-          left: 24,
-          child: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.2),
-                    spreadRadius: 2,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Color(0xFFD23F8D),
-                size: 20,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,11 +380,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
         const SizedBox(height: 8),
         Text(
           'Enter the 6-digit verification code sent to ${widget.email}',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey[600],
-            height: 1.4,
-          ),
+          style: TextStyle(fontSize: 16, color: Colors.grey[600], height: 1.4),
         ),
         const SizedBox(height: 40),
         // Form
@@ -493,10 +417,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                     ),
                     suffixIcon: _tokenController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(
-                              Icons.clear,
-                              color: Colors.grey,
-                            ),
+                            icon: const Icon(Icons.clear, color: Colors.grey),
                             onPressed: _clearToken,
                           )
                         : null,
@@ -507,9 +428,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                       vertical: 15,
                     ),
                   ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter the verification code';
@@ -565,15 +484,14 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                       TextSpan(
                         text: _isResending ? 'Sending...' : 'Resend',
                         style: TextStyle(
-                          color: _isResending 
-                              ? Colors.grey[400] 
+                          color: _isResending
+                              ? Colors.grey[400]
                               : const Color(0xFFD23F8D),
                           fontWeight: FontWeight.bold,
                         ),
-                        recognizer: _isResending 
-                            ? null 
-                            : (TapGestureRecognizer()
-                                ..onTap = _resendToken),
+                        recognizer: _isResending
+                            ? null
+                            : (TapGestureRecognizer()..onTap = _resendToken),
                       ),
                     ],
                   ),
@@ -590,11 +508,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Responsive.isMobile(context)
-            ? _buildMobileLayout()
-            : _buildDesktopLayout(),
-      ),
+      body: SafeArea(child: _buildDesktopLayout()),
     );
   }
 }

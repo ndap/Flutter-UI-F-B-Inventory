@@ -65,8 +65,6 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-
-
   @override
   void initState() {
     super.initState();
@@ -74,12 +72,7 @@ class _RegisterPageState extends State<RegisterPage> {
     _passwordController.addListener(() {
       setState(() {});
     });
-
-
   }
-
-
-
 
   @override
   void dispose() {
@@ -92,8 +85,6 @@ class _RegisterPageState extends State<RegisterPage> {
     _confirmPasswordController.dispose();
     super.dispose();
   }
-
-
 
   // Helper method to build password requirement indicators
   Widget _buildPasswordRequirement(
@@ -224,15 +215,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Check if the screen width is less than 800 pixels (mobile view)
-    bool isMobile = MediaQuery.of(context).size.width < 800;
-
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears
-      body: SafeArea(
-        child: isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
-      ),
+      body: SafeArea(child: _buildDesktopLayout()),
     );
   }
 
@@ -252,13 +238,13 @@ class _RegisterPageState extends State<RegisterPage> {
                 Container(
                   height: 400,
                   width: 400,
-                  margin: EdgeInsets.only(top: 100),
+                  margin: const EdgeInsets.only(top: 100),
                   child: Image.asset(
                     'assets/haus.jpg', // Replace with your actual logo image
                     fit: BoxFit.contain,
                   ),
                 ),
-                SizedBox(height: 40),
+                const SizedBox(height: 40),
                 // Illustration
                 Expanded(
                   child: Image.asset(
@@ -276,89 +262,16 @@ class _RegisterPageState extends State<RegisterPage> {
         Expanded(
           flex: 3,
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 40),
-            child: SingleChildScrollView(
-              child: _buildRegistrationForm(isDesktop: true),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: SingleChildScrollView(child: _buildRegistrationForm()),
           ),
         ),
       ],
     );
   }
 
-  // Mobile Layout (Stacked)
-  Widget _buildMobileLayout() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: MediaQuery.of(context).size.height,
-          ),
-          child: IntrinsicHeight(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: [
-                  // Top spacing
-                  const SizedBox(height: 30),
-
-                  // Logo without animation and shadow
-                  Container(
-                    height: 140,
-                    width: 140,
-                    padding: const EdgeInsets.all(16),
-                    child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  // Registration Form Container
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withOpacity(0.08),
-                          spreadRadius: 5,
-                          blurRadius: 15,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: _buildRegistrationForm(isDesktop: false),
-                  ),
-
-                  // Spacer to push illustration to bottom
-                  const Spacer(),
-
-                  // Bottom illustration as part of scroll content
-                  Container(
-                    height: 120,
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 20),
-                    child: Image.asset(
-                      'assets/tanganBawah.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   // Common Registration Form
-  Widget _buildRegistrationForm({required bool isDesktop}) {
+  Widget _buildRegistrationForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -380,17 +293,17 @@ class _RegisterPageState extends State<RegisterPage> {
             children: [
               Text(
                 'Create Account',
-                style: TextStyle(
-                  fontSize: isDesktop ? 28 : 24,
+                style: const TextStyle(
+                  fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFFD23F8D),
+                  color: Color(0xFFD23F8D),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Join HAUS Inventory Management System',
                 style: TextStyle(
-                  fontSize: isDesktop ? 16 : 14,
+                  fontSize: 16,
                   color: Colors.grey[600],
                   fontWeight: FontWeight.w500,
                 ),
@@ -398,8 +311,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ],
           ),
         ),
-
-        SizedBox(height: isDesktop ? 32 : 24),
+        const SizedBox(height: 32),
 
         // Registration Form
         Form(
@@ -437,7 +349,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              SizedBox(height: isDesktop ? 20 : 16),
+              const SizedBox(height: 20),
 
               // Full Name Field
               Container(
@@ -470,7 +382,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              SizedBox(height: isDesktop ? 20 : 16),
+              const SizedBox(height: 20),
 
               // Email Field
               Container(
@@ -509,7 +421,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              SizedBox(height: isDesktop ? 20 : 16),
+              const SizedBox(height: 20),
 
               // Phone Number Field
               Container(
@@ -543,7 +455,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              SizedBox(height: isDesktop ? 20 : 16),
+              const SizedBox(height: 20),
 
               // Password Field
               Container(
@@ -618,7 +530,7 @@ class _RegisterPageState extends State<RegisterPage> {
               if (_passwordController.text.isNotEmpty)
                 Container(
                   margin: const EdgeInsets.only(top: 12),
-                  padding: EdgeInsets.all(isDesktop ? 16 : 12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.grey[50],
                     borderRadius: BorderRadius.circular(12),
@@ -630,7 +542,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       Text(
                         'Password Requirements:',
                         style: TextStyle(
-                          fontSize: isDesktop ? 14 : 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Colors.grey[700],
                         ),
@@ -639,35 +551,30 @@ class _RegisterPageState extends State<RegisterPage> {
                       _buildPasswordRequirement(
                         'At least 8 characters',
                         _passwordController.text.length >= 8,
-                        isDesktop: isDesktop,
                       ),
                       _buildPasswordRequirement(
                         'Contains uppercase letter (A-Z)',
                         RegExp(r'[A-Z]').hasMatch(_passwordController.text),
-                        isDesktop: isDesktop,
                       ),
                       _buildPasswordRequirement(
                         'Contains lowercase letter (a-z)',
                         RegExp(r'[a-z]').hasMatch(_passwordController.text),
-                        isDesktop: isDesktop,
                       ),
                       _buildPasswordRequirement(
                         'Contains number (0-9)',
                         RegExp(r'[0-9]').hasMatch(_passwordController.text),
-                        isDesktop: isDesktop,
                       ),
                       _buildPasswordRequirement(
                         'Contains special character (!@#\$%^&*)',
                         RegExp(
                           r'[!@#\$%^&*(),.?":{}|<>]',
                         ).hasMatch(_passwordController.text),
-                        isDesktop: isDesktop,
                       ),
                     ],
                   ),
                 ),
 
-              SizedBox(height: isDesktop ? 20 : 16),
+              const SizedBox(height: 20),
 
               // Confirm Password Field
               Container(
@@ -718,12 +625,12 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              SizedBox(height: isDesktop ? 32 : 24),
+              const SizedBox(height: 32),
 
               // Sign Up Button
               SizedBox(
                 width: double.infinity,
-                height: isDesktop ? 55 : 50,
+                height: 55,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFD23F8D),
@@ -778,17 +685,17 @@ class _RegisterPageState extends State<RegisterPage> {
                             Colors.white,
                           ),
                         )
-                      : Text(
+                      : const Text(
                           'Create Account',
                           style: TextStyle(
-                            fontSize: isDesktop ? 18 : 16,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                 ),
               ),
 
-              SizedBox(height: isDesktop ? 24 : 20),
+              const SizedBox(height: 24),
 
               // Already have an account
               Row(
@@ -798,7 +705,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     'Already have an account? ',
                     style: TextStyle(
                       color: Colors.grey[600],
-                      fontSize: isDesktop ? 14 : 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -809,12 +716,12 @@ class _RegisterPageState extends State<RegisterPage> {
                         MaterialPageRoute(builder: (_) => LoginPage()),
                       );
                     },
-                    child: Text(
+                    child: const Text(
                       'Sign In',
                       style: TextStyle(
-                        color: const Color(0xFFD23F8D),
+                        color: Color(0xFFD23F8D),
                         fontWeight: FontWeight.bold,
-                        fontSize: isDesktop ? 14 : 13,
+                        fontSize: 14,
                       ),
                     ),
                   ),

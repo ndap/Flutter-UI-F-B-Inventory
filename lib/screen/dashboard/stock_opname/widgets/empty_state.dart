@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 class StockOpnameEmptyState extends StatelessWidget {
   final String message;
   final VoidCallback onActionPressed;
-  final bool isMobile;
 
   const StockOpnameEmptyState({
     super.key,
     required this.message,
     required this.onActionPressed,
-    required this.isMobile,
   });
 
   @override
@@ -78,13 +76,8 @@ class StockOpnameEmptyState extends StatelessWidget {
 
 class StockOpnameGenericEmptyState extends StatelessWidget {
   final String message;
-  final bool isMobile;
 
-  const StockOpnameGenericEmptyState({
-    super.key,
-    required this.message,
-    required this.isMobile,
-  });
+  const StockOpnameGenericEmptyState({super.key, required this.message});
 
   @override
   Widget build(BuildContext context) {

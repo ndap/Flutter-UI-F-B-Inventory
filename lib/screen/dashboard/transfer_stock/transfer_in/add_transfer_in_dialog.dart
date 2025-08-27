@@ -3,9 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'transfer_in_form_utils.dart';
 
 class AddTransferInDialog extends StatefulWidget {
-  final bool isMobile;
-
-  const AddTransferInDialog({super.key, required this.isMobile});
+  const AddTransferInDialog({super.key});
 
   @override
   State<AddTransferInDialog> createState() => _AddTransferInDialogState();
@@ -51,13 +49,8 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: Colors.white,
       child: Container(
-        width: widget.isMobile ? MediaQuery.of(context).size.width * 0.95 : 800,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: widget.isMobile
-              ? MediaQuery.of(context).size.width * 0.95
-              : 800,
-        ),
+        width: 800,
+        constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -67,19 +60,19 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
           children: [
             // Header
             Container(
-              padding: EdgeInsets.all(widget.isMobile ? 16 : 24),
+              padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  const Text(
                     'Add Transfer In',
                     style: TextStyle(
-                      fontSize: widget.isMobile ? 18 : 20,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF111827),
+                      color: Color(0xFF111827),
                     ),
                   ),
                   IconButton(
@@ -93,14 +86,14 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
             // Form Content
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(widget.isMobile ? 12 : 24),
+                padding: const EdgeInsets.all(24),
                 child: _buildTransferInForm(),
               ),
             ),
 
             // Footer Buttons
             Container(
-              padding: EdgeInsets.all(widget.isMobile ? 16 : 24),
+              padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
               ),
@@ -184,148 +177,84 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Top Row - Transfer Number and Date
-        if (widget.isMobile) ...[
-          TransferInFormUtils.buildFormField(
-            label: 'No. Transfer In',
-            child: TransferInFormUtils.buildDropdownField(
-              _transferNumberController.text,
-              ['TI-2024-0125', 'TI-2024-0126', 'TI-2024-0127'],
-              (value) {
-                setState(() {
-                  _transferNumberController.text = value!;
-                });
-              },
-              placeholder: 'Select transfer number',
-            ),
-          ),
-          const SizedBox(height: 16),
-          TransferInFormUtils.buildFormField(
-            label: 'Transfer Date',
-            child: TransferInFormUtils.buildDateField(
-              context,
-              _transferDateController,
-            ),
-          ),
-        ] else ...[
-          Row(
-            children: [
-              Expanded(
-                child: TransferInFormUtils.buildFormField(
-                  label: 'No. Transfer In',
-                  child: TransferInFormUtils.buildDropdownField(
-                    _transferNumberController.text,
-                    ['TI-2024-0125', 'TI-2024-0126', 'TI-2024-0127'],
-                    (value) {
-                      setState(() {
-                        _transferNumberController.text = value!;
-                      });
-                    },
-                    placeholder: 'Select transfer number',
-                  ),
+        Row(
+          children: [
+            Expanded(
+              child: TransferInFormUtils.buildFormField(
+                label: 'No. Transfer In',
+                child: TransferInFormUtils.buildDropdownField(
+                  _transferNumberController.text,
+                  ['TI-2024-0125', 'TI-2024-0126', 'TI-2024-0127'],
+                  (value) {
+                    setState(() {
+                      _transferNumberController.text = value!;
+                    });
+                  },
+                  placeholder: 'Select transfer number',
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TransferInFormUtils.buildFormField(
-                  label: 'Transfer Date',
-                  child: TransferInFormUtils.buildDateField(
-                    context,
-                    _transferDateController,
-                  ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: TransferInFormUtils.buildFormField(
+                label: 'Transfer Date',
+                child: TransferInFormUtils.buildDateField(
+                  context,
+                  _transferDateController,
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
 
         const SizedBox(height: 16),
 
         // Location Row
-        if (widget.isMobile) ...[
-          TransferInFormUtils.buildFormField(
-            label: 'Source Location',
-            child: TransferInFormUtils.buildDropdownField(
-              _sourceLocationController.text,
-              [
-                'HAUS Jakarta',
-                'HAUS Senopati',
-                'HAUS Kemang',
-                'HAUS Tangerang',
-              ],
-              (value) {
-                setState(() {
-                  _sourceLocationController.text = value!;
-                });
-              },
-              placeholder: 'Select source location',
-            ),
-          ),
-          const SizedBox(height: 16),
-          TransferInFormUtils.buildFormField(
-            label: 'Destination Location',
-            child: TransferInFormUtils.buildDropdownField(
-              _destinationLocationController.text,
-              [
-                'HAUS Tangerang',
-                'HAUS Jakarta',
-                'HAUS Senopati',
-                'HAUS Kemang',
-              ],
-              (value) {
-                setState(() {
-                  _destinationLocationController.text = value!;
-                });
-              },
-              placeholder: 'Select destination location',
-            ),
-          ),
-        ] else ...[
-          Row(
-            children: [
-              Expanded(
-                child: TransferInFormUtils.buildFormField(
-                  label: 'Source Location',
-                  child: TransferInFormUtils.buildDropdownField(
-                    _sourceLocationController.text,
-                    [
-                      'HAUS Jakarta',
-                      'HAUS Senopati',
-                      'HAUS Kemang',
-                      'HAUS Tangerang',
-                    ],
-                    (value) {
-                      setState(() {
-                        _sourceLocationController.text = value!;
-                      });
-                    },
-                    placeholder: 'Select source location',
-                  ),
+        Row(
+          children: [
+            Expanded(
+              child: TransferInFormUtils.buildFormField(
+                label: 'Source Location',
+                child: TransferInFormUtils.buildDropdownField(
+                  _sourceLocationController.text,
+                  [
+                    'HAUS Jakarta',
+                    'HAUS Senopati',
+                    'HAUS Kemang',
+                    'HAUS Tangerang',
+                  ],
+                  (value) {
+                    setState(() {
+                      _sourceLocationController.text = value!;
+                    });
+                  },
+                  placeholder: 'Select source location',
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TransferInFormUtils.buildFormField(
-                  label: 'Destination Location',
-                  child: TransferInFormUtils.buildDropdownField(
-                    _destinationLocationController.text,
-                    [
-                      'HAUS Tangerang',
-                      'HAUS Jakarta',
-                      'HAUS Senopati',
-                      'HAUS Kemang',
-                    ],
-                    (value) {
-                      setState(() {
-                        _destinationLocationController.text = value!;
-                      });
-                    },
-                    placeholder: 'Select destination location',
-                  ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: TransferInFormUtils.buildFormField(
+                label: 'Destination Location',
+                child: TransferInFormUtils.buildDropdownField(
+                  _destinationLocationController.text,
+                  [
+                    'HAUS Tangerang',
+                    'HAUS Jakarta',
+                    'HAUS Senopati',
+                    'HAUS Kemang',
+                  ],
+                  (value) {
+                    setState(() {
+                      _destinationLocationController.text = value!;
+                    });
+                  },
+                  placeholder: 'Select destination location',
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
 
         const SizedBox(height: 24),
 
@@ -341,7 +270,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
                 return TransferInFormUtils.buildItemRow(
                   item,
                   index,
-                  widget.isMobile,
                   (fn) => setState(fn),
                   () {
                     setState(() {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import '../../../utils/responsive.dart';
 import 'waste_form_utils.dart';
 
 class AddWasteDialog extends StatefulWidget {
@@ -12,7 +11,7 @@ class AddWasteDialog extends StatefulWidget {
 
 class _AddWasteDialogState extends State<AddWasteDialog> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  
+
   // Controllers
   final TextEditingController _noDocController = TextEditingController();
   final TextEditingController _wasteDateController = TextEditingController();
@@ -43,21 +42,15 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
     'Mentega',
   ];
 
-  final List<String> _uomOptions = [
-    'PCS',
-    'KG',
-    'GRAM',
-    'LITER',
-    'ML',
-  ];
+  final List<String> _uomOptions = ['PCS', 'KG', 'GRAM', 'LITER', 'ML'];
 
   @override
   void initState() {
     super.initState();
-    
+
     // Initialize with current date
     _wasteDateController.text = DateTime.now().toString().split(' ')[0];
-    
+
     // Initialize with one item
     _wasteItems.add(
       WasteItem(
@@ -100,21 +93,11 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
             _selectedFile = file;
           });
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('File size must be less than 5MB'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          _showErrorSnackBar('File size must be less than 5MB');
         }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error picking file: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showErrorSnackBar('Error picking file: $e');
     } finally {
       setState(() {
         _isUploading = false;
@@ -122,13 +105,17 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
     }
   }
 
-  void _removeFile() {
-    setState(() {
-      _selectedFile = null;
-    });
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
-  void _addNewItem() {
+  void _addWasteItem() {
     setState(() {
       _wasteItems.add(
         WasteItem(
@@ -136,13 +123,13 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
           itemName: 'Bubuk Vanilla',
           qty: 1,
           uom: 'PCS',
-          notes: 'Expired',
+          notes: '',
         ),
       );
     });
   }
 
-  void _removeItem(int index) {
+  void _removeWasteItem(int index) {
     if (_wasteItems.length > 1) {
       setState(() {
         _wasteItems.removeAt(index);
@@ -150,63 +137,27 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
     }
   }
 
+  void _updateWasteItem(int index, WasteItem item) {
+    setState(() {
+      _wasteItems[index] = item;
+    });
+  }
+
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
-      // Create waste data object
-      final wasteData = {
-        'noDoc': _noDocController.text,
-        'wasteDate': _wasteDateController.text,
-        'preparedBy': _preparedByController.text,
-        'items': _wasteItems
-            .map(
-              (item) => {
-                'itemCode': item.itemCode,
-                'itemName': item.itemName,
-                'qty': item.qty,
-                'uom': item.uom,
-                'notes': item.notes,
-              },
-            )
-            .toList(),
-        'remarks': _remarksController.text,
-        'hasFile': _selectedFile != null,
-        'fileName': _selectedFile?.name,
-        'fileSize': _selectedFile?.size,
-        'fileExtension': _selectedFile?.extension,
-      };
-
-      // Handle form submission - Here you would normally send data to API
-
+      // Handle form submission
       Navigator.of(context).pop();
-
-      // Show success message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _selectedFile != null
-                ? 'Waste record added successfully with file: ${_selectedFile!.name}'
-                : 'Waste record added successfully',
-          ),
-          backgroundColor: const Color(0xFF16A34A),
-        ),
-      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final dialogWidth = isMobile ? screenWidth * 0.95 : 800.0;
-
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 12 : 20),
+      insetPadding: const EdgeInsets.all(20),
       child: Container(
-        width: dialogWidth,
-        height: isMobile
-            ? MediaQuery.of(context).size.height * 0.92
-            : MediaQuery.of(context).size.height * 0.9,
+        width: 800.0,
+        height: MediaQuery.of(context).size.height * 0.9,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -222,105 +173,88 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
           children: [
             // Header
             WasteFormUtils.buildDialogHeader(
-              isMobile: isMobile,
               title: 'Add New Waste',
               onClose: () => Navigator.of(context).pop(),
             ),
 
-            // Form Content
+            // Content
             Expanded(
-              child: Container(
-                color: Colors.white,
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(isMobile ? 16 : 24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // No. Doc and Waste Date Row
-                        if (isMobile) ...[
-                          WasteFormUtils.buildTextField(
-                            label: 'No. Doc',
-                            controller: _noDocController,
-                            isRequired: true,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // No. Doc and Waste Date Row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: WasteFormUtils.buildTextField(
+                              label: 'No. Doc',
+                              controller: _noDocController,
+                              isRequired: true,
+                            ),
                           ),
-                          const SizedBox(height: 16),
-                          WasteFormUtils.buildDateField(
-                          label: 'Waste Date',
-                          controller: _wasteDateController,
-                          context: context,
-                          isRequired: true,
-                        ),
-                          const SizedBox(height: 16),
-                        ] else ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: WasteFormUtils.buildTextField(
-                                  label: 'No. Doc',
-                                  controller: _noDocController,
-                                  isRequired: true,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: WasteFormUtils.buildDateField(
-                                  label: 'Waste Date',
-                                  controller: _wasteDateController,
-                                  context: context,
-                                  isRequired: true,
-                                ),
-                              ),
-                            ],
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: WasteFormUtils.buildDateField(
+                              label: 'Waste Date',
+                              controller: _wasteDateController,
+                              context: context,
+                              isRequired: true,
+                            ),
                           ),
-                          const SizedBox(height: 16),
                         ],
+                      ),
+                      const SizedBox(height: 16),
 
-                        // Prepared by
-                        WasteFormUtils.buildTextField(
-                          label: 'Prepared by',
-                          controller: _preparedByController,
-                          isRequired: true,
-                        ),
-                        const SizedBox(height: 24),
+                      // Prepared by
+                      WasteFormUtils.buildTextField(
+                        label: 'Prepared by',
+                        controller: _preparedByController,
+                        isRequired: true,
+                      ),
+                      const SizedBox(height: 24),
 
-                        // Item Section
-                        WasteFormUtils.buildItemSection(
-                          wasteItems: _wasteItems,
-                          itemCodes: _itemCodes,
-                          itemNames: _itemNames,
-                          uomOptions: _uomOptions,
-                          isMobile: isMobile,
-                          onAddItem: _addNewItem,
-                          onRemoveItem: _removeItem,
-                          onItemChanged: (index, item) {
-                            setState(() {
-                              _wasteItems[index] = item;
-                            });
-                          },
-                        ),
+                      // Item Section
+                      WasteFormUtils.buildItemSection(
+                        wasteItems: _wasteItems,
+                        itemCodes: _itemCodes,
+                        itemNames: _itemNames,
+                        uomOptions: _uomOptions,
+                        onAddItem: _addWasteItem,
+                        onRemoveItem: _removeWasteItem,
+                        onItemChanged: (index, item) {
+                          setState(() {
+                            _wasteItems[index] = item;
+                          });
+                        },
+                      ),
 
-                        const SizedBox(height: 24),
+                      const SizedBox(height: 24),
 
-                        // Upload File Section
-                        WasteFormUtils.buildFileUploadSection(
-                          selectedFile: _selectedFile,
-                          isUploading: _isUploading,
-                          onPickFile: _pickFile,
-                          onRemoveFile: _removeFile,
-                        ),
+                      // Upload File Section
+                      WasteFormUtils.buildFileUploadSection(
+                        selectedFile: _selectedFile,
+                        isUploading: _isUploading,
+                        onPickFile: _pickFile,
+                        onRemoveFile: () {
+                          setState(() {
+                            _selectedFile = null;
+                          });
+                        },
+                      ),
 
-                        const SizedBox(height: 24),
+                      const SizedBox(height: 24),
 
-                        // Remarks Section
-                        WasteFormUtils.buildTextField(
-                          label: 'Remarks',
-                          controller: _remarksController,
-                          maxLines: 3,
-                        ),
-                      ],
-                    ),
+                      // Remarks Section
+                      WasteFormUtils.buildTextField(
+                        label: 'Remarks',
+                        controller: _remarksController,
+                        maxLines: 3,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -328,7 +262,6 @@ class _AddWasteDialogState extends State<AddWasteDialog> {
 
             // Footer
             WasteFormUtils.buildDialogFooter(
-              isMobile: isMobile,
               onCancel: () => Navigator.of(context).pop(),
               onSubmit: _submitForm,
             ),

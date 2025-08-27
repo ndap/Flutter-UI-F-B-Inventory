@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import '../../services/auth_service.dart';
+import '../../utils/platform_detector.dart';
 import '../dashboard/dashboard.dart';
 import '../dashboard/guest/index.dart';
 import './register.dart';
@@ -20,6 +21,22 @@ class _LoginPageState extends State<LoginPage> {
   bool _rememberMe = false;
   bool _obscurePassword = true;
   final AuthService _authService = AuthService();
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPlatformOnInit();
+  }
+
+  void _checkPlatformOnInit() {
+    // Cek platform setelah widget selesai dibangun
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (PlatformDetector.isMobilePlatform()) {
+        // Tampilkan dialog restriction untuk mobile
+        PlatformDetector.showMobileRestrictionDialog(context);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -69,7 +86,9 @@ class _LoginPageState extends State<LoginPage> {
                 Navigator.of(context).pop(); // Close dialog
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (_) => const DashboardPageRefactored()),
+                  MaterialPageRoute(
+                    builder: (_) => const DashboardPageRefactored(),
+                  ),
                 );
               },
             );
@@ -272,14 +291,15 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    bool isMobile = MediaQuery.of(context).size.width < 800;
+    // Cek platform untuk menentukan layout
+    if (PlatformDetector.isMobilePlatform()) {
+      return PlatformDetector.buildMobileRestrictionScreen();
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears
-      body: SafeArea(
-        child: isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
-      ),
+      body: SafeArea(child: _buildDesktopLayout()),
     );
   }
 
@@ -326,58 +346,6 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
       ],
-    );
-  }
-
-  // Mobile Layout (scrollable with illustration at the bottom)
-  Widget _buildMobileLayout() {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-        child: Column(
-          children: [
-            // Logo
-            Container(
-              height: 160,
-              width: 160,
-              padding: const EdgeInsets.all(16),
-              child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
-            ),
-
-            const SizedBox(height: 40),
-
-            // Login Form Container
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(25),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.08),
-                    spreadRadius: 5,
-                    blurRadius: 15,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: _buildEnhancedLoginForm(),
-            ),
-
-            const SizedBox(height: 40),
-
-            // Illustration placed at the very bottom and scrolls with the content
-            Image.asset(
-              'assets/tanganBawah.png',
-              height: 150,
-              fit: BoxFit.contain,
-            ),
-
-            const SizedBox(height: 20), // Extra padding at the bottom
-          ],
-        ),
-      ),
     );
   }
 
