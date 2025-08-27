@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/sidebar.dart';
 import '../../widgets/top_nav_bar.dart';
-import '../../widgets/mobile_drawer.dart';
-import '../../utils/responsive.dart';
 import '../../services/user_service.dart';
 
 class AdminSettingsPage extends StatefulWidget {
@@ -81,54 +79,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-      drawer: isMobile || isTablet ? const MobileDrawer() : null,
-      body: Responsive(
-        mobile: _buildMobileLayout(),
-        tablet: _buildTabletLayout(),
-        desktop: _buildDesktopLayout(),
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: true,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-            userData: _userData,
-            userName: _getUserName(),
-            userInitials: _getInitials(),
-          ),
-          Expanded(child: _buildAdminContent(true, false)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabletLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: false,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-            userData: _userData,
-            userName: _getUserName(),
-            userInitials: _getInitials(),
-          ),
-          Expanded(child: _buildAdminContent(false, true)),
-        ],
-      ),
+      backgroundColor: Colors.white,
+      body: _buildDesktopLayout(),
     );
   }
 
@@ -141,14 +95,13 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             child: Column(
               children: [
                 TopNavBar(
-                  isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                   userData: _userData,
                   userName: _getUserName(),
                   userInitials: _getInitials(),
                 ),
-                Expanded(child: _buildAdminContent(false, false)),
+                Expanded(child: _buildAdminContent(false)),
               ],
             ),
           ),
@@ -157,12 +110,12 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     );
   }
 
-  Widget _buildAdminContent(bool isMobile, bool isTablet) {
+  Widget _buildAdminContent(bool isTablet) {
     // Show error message if user is not authenticated
     if (_errorMessage != null) {
       return Container(
         color: const Color(0xFFF5F5F5),
-        padding: EdgeInsets.all(isMobile ? 16 : 24),
+        padding: EdgeInsets.all(isTablet ? 16 : 24),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -204,7 +157,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
 
     return Container(
       color: const Color(0xFFF5F5F5),
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: EdgeInsets.all(isTablet ? 16 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -214,7 +167,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             child: Text(
               'Admin Settings',
               style: TextStyle(
-                fontSize: isMobile ? 24 : (isTablet ? 24 : 28),
+                fontSize: isTablet ? 24 : (isTablet ? 24 : 28),
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF333333),
               ),
@@ -236,7 +189,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     onTap: () {
                       Navigator.pushNamed(context, '/approve_user');
                     },
-                    isMobile: isMobile,
+                    isTablet: isTablet,
                   ),
 
                   const SizedBox(height: 16),
@@ -247,7 +200,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     onTap: () {
                       Navigator.pushNamed(context, '/manage_position');
                     },
-                    isMobile: isMobile,
+                    isTablet: isTablet,
                   ),
 
                   const SizedBox(height: 16),
@@ -257,9 +210,8 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     description: 'Manage area store outlets',
                     onTap: () {
                       Navigator.pushNamed(context, '/manage_area_outlets');
-
                     },
-                    isMobile: isMobile,
+                    isTablet: isTablet,
                   ),
                 ],
               ),
@@ -275,7 +227,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     required String title,
     required String description,
     required VoidCallback onTap,
-    required bool isMobile,
+    required bool isTablet,
   }) {
     return Card(
       elevation: 2,
@@ -333,7 +285,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     );
   }
 
-  Widget _buildStatsSection(bool isMobile) {
+  Widget _buildStatsSection(bool isTablet) {
     return const SizedBox.shrink();
   }
 }

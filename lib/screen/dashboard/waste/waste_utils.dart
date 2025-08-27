@@ -3,15 +3,15 @@ import 'widgets/index.dart' as widgets;
 
 class WasteUtils {
   // Build title widget
-  static Widget buildTitle(bool isMobile) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: isMobile ? 12 : 24),
+  static Widget buildTitle() {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: 24),
       child: Text(
         "Waste",
         style: TextStyle(
-          fontSize: isMobile ? 24 : 28,
+          fontSize: 28,
           fontWeight: FontWeight.bold,
-          color: const Color(0xFF111827),
+          color: Color(0xFF111827),
         ),
       ),
     );
@@ -19,12 +19,10 @@ class WasteUtils {
 
   // Build header with search and actions
   static Widget buildHeader({
-    required bool isMobile,
     required TextEditingController searchController,
     required VoidCallback onAddPressed,
   }) {
     return widgets.WasteHeader(
-      isMobile: isMobile,
       searchController: searchController,
       onAddPressed: onAddPressed,
       onFilterPressed: () {},
@@ -33,28 +31,23 @@ class WasteUtils {
 
   // Build tabs
   static Widget buildTabs(TabController tabController) {
-    return widgets.WasteTabs(tabController: tabController, isMobile: false);
+    return widgets.WasteTabs(tabController: tabController);
   }
 
   // Build request table
   static Widget buildRequestTable(
-    List<Map<String, dynamic>> requests,
-    bool isMobile,
-    bool isTablet, {
+    List<Map<String, dynamic>> requests, {
     Function(int)? onDetailPressed,
   }) {
     return widgets.WasteTable(
       wasteItems: requests,
-      isMobile: isMobile,
-      isTablet: isTablet,
       onDetailPressed: onDetailPressed,
     );
   }
 
   // Build pagination
-  static Widget buildPagination(bool isMobile) {
+  static Widget buildPagination() {
     return widgets.WastePagination(
-      isMobile: isMobile,
       currentPage: 1,
       totalPages: 3,
       totalItems: 13,

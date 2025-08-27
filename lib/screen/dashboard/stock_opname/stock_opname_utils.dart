@@ -4,7 +4,7 @@ import 'widgets/index.dart' as widgets;
 class StockOpnameUtils {
   // Build title widget
   static Widget buildTitle(bool isMobile) {
-    return widgets.StockOpnameTitle(isMobile: isMobile);
+    return widgets.StockOpnameTitle();
   }
 
   // Build header with search and actions
@@ -14,7 +14,6 @@ class StockOpnameUtils {
     VoidCallback onAddPressed,
   ) {
     return widgets.StockOpnameHeader(
-      isMobile: isMobile,
       searchController: searchController,
       onAddPressed: onAddPressed,
       onFilterPressed: () {
@@ -55,6 +54,6 @@ class StockOpnameUtils {
 
   // Build pagination
   static Widget buildPagination(bool isMobile) {
-    return widgets.StockOpnamePagination(isMobile: isMobile);
+    return widgets.StockOpnamePagination();
   }
 }

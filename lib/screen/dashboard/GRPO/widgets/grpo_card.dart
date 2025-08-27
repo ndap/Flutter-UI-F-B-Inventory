@@ -6,14 +6,8 @@ import 'status_badge.dart';
 class GRPOCard extends StatelessWidget {
   final PurchaseOrder purchaseOrder;
   final VoidCallback onTap;
-  final bool isMobile;
 
-  const GRPOCard({
-    super.key,
-    required this.purchaseOrder,
-    required this.onTap,
-    this.isMobile = false,
-  });
+  const GRPOCard({super.key, required this.purchaseOrder, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

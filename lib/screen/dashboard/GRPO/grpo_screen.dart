@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../widgets/sidebar.dart';
-import '../../../widgets/mobile_drawer.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../utils/responsive.dart';
 import 'add_grpo_dialog.dart';
 import 'grpo_utils.dart';
 import 'widgets/index.dart' as widgets;
@@ -22,30 +20,17 @@ class _GRPOScreenState extends State<GRPOScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _topSearchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Hapus data dummy
-  // late List<Map<String, dynamic>> _pendingRequests;
-  // late List<Map<String, dynamic>> _approvedRequests;
-
-  // Tambahkan Future untuk data asli
   late Future<List<PurchaseOrder>> _pendingPOFuture;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-
-    // Hapus data dummy
-    // _pendingRequests = [...];
-    // _approvedRequests = [...];
-
-    // Ambil data asli dari backend
     _pendingPOFuture = PurchaseOrderService.fetchPendingPO();
   }
 
-  // Fungsi untuk refresh data
   Future<void> _refreshData() async {
     setState(() {
       _pendingPOFuture = PurchaseOrderService.fetchPendingPO();
@@ -56,40 +41,15 @@ class _GRPOScreenState extends State<GRPOScreen>
   void dispose() {
     _tabController.dispose();
     _searchController.dispose();
-    _topSearchController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-      drawer: isMobile || isTablet ? const MobileDrawer() : null,
-      floatingActionButton: isMobile ? _buildFloatingActionButton() : null,
-      body: Responsive(
-        mobile: _buildMobileLayout(),
-        tablet: _buildTabletLayout(),
-        desktop: _buildDesktopLayout(),
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: true,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-          ),
-          Expanded(child: _buildMobileContentWithHeader()),
-        ],
-      ),
+      backgroundColor: Colors.white,
+      body: _buildDesktopLayout(),
     );
   }
 
@@ -98,7 +58,6 @@ class _GRPOScreenState extends State<GRPOScreen>
       child: Column(
         children: [
           TopNavBar(
-            isMobile: false,
             scaffoldKey: _scaffoldKey,
             showMenuButton: true,
           ),
@@ -106,7 +65,7 @@ class _GRPOScreenState extends State<GRPOScreen>
             child: RefreshIndicator(
               onRefresh: _refreshData,
               color: const Color(0xFFE91E63),
-              child: _buildGRPOContent(false, true),
+              child: _buildGRPOContent(true),
             ),
           ),
         ],
@@ -123,7 +82,6 @@ class _GRPOScreenState extends State<GRPOScreen>
             child: Column(
               children: [
                 TopNavBar(
-                  isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                 ),
@@ -131,7 +89,7 @@ class _GRPOScreenState extends State<GRPOScreen>
                   child: RefreshIndicator(
                     onRefresh: _refreshData,
                     color: const Color(0xFFE91E63),
-                    child: _buildGRPOContent(false, false),
+                    child: _buildGRPOContent(false),
                   ),
                 ),
               ],
@@ -142,14 +100,13 @@ class _GRPOScreenState extends State<GRPOScreen>
     );
   }
 
-  Widget _buildGRPOContent(bool isMobile, bool isTablet) {
+  Widget _buildGRPOContent(bool isTablet) {
     return RefreshIndicator(
       onRefresh: _refreshData,
       color: const Color(0xFFE91E63),
       child: Container(
         width: double.infinity,
-        padding: EdgeInsets.all(isMobile ? 12 : 24),
-        margin: isMobile ? const EdgeInsets.symmetric(horizontal: 4) : null,
+        padding: EdgeInsets.all(isTablet ? 16 : 24),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
@@ -169,7 +126,7 @@ class _GRPOScreenState extends State<GRPOScreen>
               child: Text(
                 "GRPO",
                 style: TextStyle(
-                  fontSize: isMobile ? 24 : 28,
+                  fontSize: isTablet ? 26 : 28,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF111827),
                 ),
@@ -177,7 +134,6 @@ class _GRPOScreenState extends State<GRPOScreen>
             ),
             GRPOUtils.buildHeader(
               context,
-              isMobile: isMobile,
               searchController: _searchController,
               onAdd: () => _showAddGRPODialog(context),
             ),
@@ -199,7 +155,6 @@ class _GRPOScreenState extends State<GRPOScreen>
                 }
                 return GRPOUtils.buildTabs(
                   _tabController,
-                  isMobile: isMobile,
                   pendingCount: pendingCount,
                   receivedCount: receivedCount,
                 );
@@ -220,11 +175,6 @@ class _GRPOScreenState extends State<GRPOScreen>
                         return Center(child: Text('Error: ${snapshot.error}'));
                       }
 
-                      // Debug information
-                      print(
-                        'GRPO Screen - Data loaded: ${snapshot.data?.length ?? 0} items',
-                      );
-
                       final poList = (snapshot.data ?? [])
                           .where(
                             (po) =>
@@ -232,10 +182,6 @@ class _GRPOScreenState extends State<GRPOScreen>
                                 po.status == 'pending',
                           )
                           .toList();
-
-                      print(
-                        'GRPO Screen - Filtered pending/shipping: ${poList.length} items',
-                      );
 
                       if (poList.isEmpty) {
                         return widgets.GRPOEmptyState(
@@ -245,11 +191,11 @@ class _GRPOScreenState extends State<GRPOScreen>
                       }
 
                       // Desktop table view
-                      if (!isMobile && !isTablet) {
+                      if (!isTablet) {
                         return _buildDesktopTable(poList);
                       }
 
-                      // Mobile/Tablet card view
+                      // Tablet card view
                       return ListView.builder(
                         padding: const EdgeInsets.all(20),
                         itemCount: poList.length,
@@ -269,11 +215,6 @@ class _GRPOScreenState extends State<GRPOScreen>
                         return Center(child: Text('Error: ${snapshot.error}'));
                       }
 
-                      // Debug information
-                      print(
-                        'GRPO Screen - Received tab - Data loaded: ${snapshot.data?.length ?? 0} items',
-                      );
-
                       final poList = (snapshot.data ?? [])
                           .where((po) => po.status == 'received')
                           .toList();
@@ -286,11 +227,11 @@ class _GRPOScreenState extends State<GRPOScreen>
                       }
 
                       // Desktop table view
-                      if (!isMobile && !isTablet) {
+                      if (!isTablet) {
                         return _buildDesktopTable(poList);
                       }
 
-                      // Mobile/Tablet card view
+                      // Tablet card view
                       return ListView.builder(
                         padding: const EdgeInsets.all(20),
                         itemCount: poList.length,
@@ -302,7 +243,7 @@ class _GRPOScreenState extends State<GRPOScreen>
                 ],
               ),
             ),
-            GRPOUtils.buildPagination(isMobile: isMobile),
+            GRPOUtils.buildPagination(),
           ],
         ),
       ),
@@ -316,198 +257,6 @@ class _GRPOScreenState extends State<GRPOScreen>
       builder: (BuildContext context) {
         return const AddGRPODialog();
       },
-    );
-  }
-
-  Widget _buildFloatingActionButton() {
-    return widgets.FloatingActionButton(
-      onPressed: () => _showAddGRPODialog(context),
-    );
-  }
-
-  Widget _buildMobileContentWithHeader() {
-    return RefreshIndicator(
-      onRefresh: _refreshData,
-      color: const Color(0xFFE91E63),
-      child: FutureBuilder<List<PurchaseOrder>>(
-        future: _pendingPOFuture,
-        builder: (context, snapshot) {
-          int pendingCount = 0;
-          int receivedCount = 0;
-          List<PurchaseOrder> pendingPO = [];
-          List<PurchaseOrder> receivedPO = [];
-          if (snapshot.hasData) {
-            pendingPO = snapshot.data!
-                .where(
-                  (po) => po.status == 'shipping' || po.status == 'pending',
-                )
-                .toList();
-            receivedPO = snapshot.data!
-                .where((po) => po.status == 'received')
-                .toList();
-            pendingCount = pendingPO.length;
-            receivedCount = receivedPO.length;
-          }
-          return NestedScrollView(
-            headerSliverBuilder: (context, _) {
-              return [
-                SliverToBoxAdapter(
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE91E63),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFE91E63).withOpacity(0.2),
-                          blurRadius: 15,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                "GRPO",
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: IconButton(
-                                onPressed: () {},
-                                icon: const Icon(
-                                  Icons.search_rounded,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: TabBar(
-                            controller: _tabController,
-                            labelColor: Colors.white,
-                            unselectedLabelColor: Colors.white70,
-                            indicatorColor: Colors.white,
-                            indicatorWeight: 3,
-                            indicatorPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                            ),
-                            labelStyle: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            tabs: [
-                              Tab(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Text('Pending'),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
-                                        pendingCount.toString(),
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFFE91E63),
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Tab(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Text('Received'),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
-                                        receivedCount.toString(),
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFFE91E63),
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ];
-            },
-            body: TabBarView(
-              controller: _tabController,
-              children: [
-                // Pending Tab
-                pendingPO.isEmpty
-                    ? widgets.GRPOEmptyState(
-                        message: 'Tidak ada PO Pending.',
-                        onActionPressed: () => _showAddGRPODialog(context),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(20),
-                        itemCount: pendingPO.length,
-                        itemBuilder: (context, index) =>
-                            _buildEnhancedPurchaseOrderCard(pendingPO[index]),
-                      ),
-                // Received Tab
-                receivedPO.isEmpty
-                    ? widgets.GRPOEmptyState(
-                        message: 'Tidak ada PO Received.',
-                        onActionPressed: () => _showAddGRPODialog(context),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(20),
-                        itemCount: receivedPO.length,
-                        itemBuilder: (context, index) =>
-                            _buildEnhancedPurchaseOrderCard(receivedPO[index]),
-                      ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 

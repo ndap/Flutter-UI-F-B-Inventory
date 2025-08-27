@@ -18,32 +18,28 @@ class Sidebar extends StatefulWidget {
 }
 
 class _SidebarState extends State<Sidebar>
-    with TickerProviderStateMixin, ProfileImageListenerMixin, NavigationOptimizer {
-  
-  // Menu state
+    with
+        TickerProviderStateMixin,
+        ProfileImageListenerMixin,
+        NavigationOptimizer {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
   String? activeSubmenuItem;
 
-  // Animation controllers
   late AnimationController _purchasingController;
   late AnimationController _stockController;
   late Animation<double> _purchasingAnimation;
   late Animation<double> _stockAnimation;
 
-  // User data
   Map<String, dynamic>? _userData;
 
   @override
   void initState() {
     super.initState();
     initProfileImageListener(() {
-      // Trigger rebuild when profile image changes
       if (mounted) {
-        debugPrint('Sidebar: Profile image changed, triggering rebuild');
         setState(() {});
-        // Also reload user data to ensure consistency
         _loadUserData();
       }
     });
@@ -89,44 +85,36 @@ class _SidebarState extends State<Sidebar>
 
   void _setActiveMenuFromRoute() {
     String currentRoute = widget.currentRoute ?? '/dashboard';
-    
-    if (widget.currentRoute == null && mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          final route = ModalRoute.of(context)?.settings.name;
-          if (route != null && route != currentRoute) {
-            setState(() => _updateActiveStatesForRoute(route));
-          }
-        }
-      });
-    }
-    
     _updateActiveStatesForRoute(currentRoute);
   }
 
   void _updateActiveStatesForRoute(String currentRoute) {
-    // Reset states
     activeMenuItem = '';
     activeSubmenuItem = null;
     isPurchasingExpanded = false;
     isStockManagementExpanded = false;
 
-    // Define route mappings
-    final Map<String, Map<String, dynamic>> routeConfig = {
+    final routeConfig = {
       '/dashboard': {'menu': 'Dashboard'},
       '/direct_purchase': {'menu': 'Purchasing', 'submenu': 'Direct Purchase'},
       '/grpo': {'menu': 'Purchasing', 'submenu': 'GRPO'},
       '/inbound_mtp': {'menu': 'Purchasing', 'submenu': 'Inbound MTP'},
-      '/transfer_stock': {'menu': 'Stock Management', 'submenu': 'Transfer Stock'},
-      '/material_request': {'menu': 'Stock Management', 'submenu': 'Material Request'},
+      '/transfer_stock': {
+        'menu': 'Stock Management',
+        'submenu': 'Transfer Stock',
+      },
+      '/material_request': {
+        'menu': 'Stock Management',
+        'submenu': 'Material Request',
+      },
       '/stock_opname': {'menu': 'Stock Management', 'submenu': 'Stock Opname'},
       '/waste': {'menu': 'Stock Management', 'submenu': 'Waste'},
-      '/material_calculate': {'menu': 'Stock Management', 'submenu': 'Material Calculate'},
+      '/material_calculate': {
+        'menu': 'Stock Management',
+        'submenu': 'Material Calculate',
+      },
       '/account_settings': {'menu': 'Account & Settings'},
       '/admin_settings': {'menu': 'Admin Settings'},
-      '/approve_user': {'menu': 'Admin Settings'},
-      '/manage_position': {'menu': 'Admin Settings'},
-      '/manage_role': {'menu': 'Admin Settings'},
       '/inventory_report': {'menu': 'Inventory Report'},
       '/help': {'menu': 'Help'},
     };
@@ -135,36 +123,37 @@ class _SidebarState extends State<Sidebar>
     activeMenuItem = config['menu'] ?? 'Dashboard';
     activeSubmenuItem = config['submenu'];
 
-    // Handle submenu expansion
     if (activeMenuItem == 'Purchasing' && activeSubmenuItem != null) {
       isPurchasingExpanded = true;
-      _scheduleAnimation(() => _purchasingController.forward());
-    } else if (activeMenuItem == 'Stock Management' && activeSubmenuItem != null) {
+      _purchasingController.forward();
+    } else if (activeMenuItem == 'Stock Management' &&
+        activeSubmenuItem != null) {
       isStockManagementExpanded = true;
-      _scheduleAnimation(() => _stockController.forward());
+      _stockController.forward();
     }
   }
 
-  void _scheduleAnimation(VoidCallback animationCallback) {
-    if (mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) animationCallback();
-      });
-    }
-  }
-
-  Future<void> _navigateToPage(String route, {String? submenuItem, String? parentMenu}) async {
+  Future<void> _navigateToPage(
+    String route, {
+    String? submenuItem,
+    String? parentMenu,
+  }) async {
     if (!mounted || ModalRoute.of(context)?.settings.name == route) return;
 
     await navigateOptimized(
       route,
-      onStateUpdate: () => _updateNavigationState(route, submenuItem, parentMenu),
+      onStateUpdate: () =>
+          _updateNavigationState(route, submenuItem, parentMenu),
       fallbackRoute: '/dashboard',
       onNavigationComplete: widget.onNavigate,
     );
   }
 
-  void _updateNavigationState(String route, String? submenuItem, String? parentMenu) {
+  void _updateNavigationState(
+    String route,
+    String? submenuItem,
+    String? parentMenu,
+  ) {
     if (parentMenu != null) {
       activeMenuItem = parentMenu;
       activeSubmenuItem = submenuItem;
@@ -179,17 +168,17 @@ class _SidebarState extends State<Sidebar>
   void _handleMenuExpansion(String parentMenu) {
     if (parentMenu == 'Purchasing') {
       isPurchasingExpanded = true;
-      _scheduleAnimation(() => _purchasingController.forward());
+      _purchasingController.forward();
       if (isStockManagementExpanded) {
         isStockManagementExpanded = false;
-        _scheduleAnimation(() => _stockController.reverse());
+        _stockController.reverse();
       }
     } else if (parentMenu == 'Stock Management') {
       isStockManagementExpanded = true;
-      _scheduleAnimation(() => _stockController.forward());
+      _stockController.forward();
       if (isPurchasingExpanded) {
         isPurchasingExpanded = false;
-        _scheduleAnimation(() => _purchasingController.reverse());
+        _purchasingController.reverse();
       }
     }
   }
@@ -208,10 +197,8 @@ class _SidebarState extends State<Sidebar>
   void _collapseAllMenus() {
     isPurchasingExpanded = false;
     isStockManagementExpanded = false;
-    _scheduleAnimation(() {
-      _purchasingController.reverse();
-      _stockController.reverse();
-    });
+    _purchasingController.reverse();
+    _stockController.reverse();
   }
 
   void _togglePurchasing() {
@@ -220,13 +207,13 @@ class _SidebarState extends State<Sidebar>
       isPurchasingExpanded = !isPurchasingExpanded;
       if (isPurchasingExpanded) {
         activeMenuItem = 'Purchasing';
-        _scheduleAnimation(() => _purchasingController.forward());
+        _purchasingController.forward();
         if (isStockManagementExpanded) {
           isStockManagementExpanded = false;
-          _scheduleAnimation(() => _stockController.reverse());
+          _stockController.reverse();
         }
       } else {
-        _scheduleAnimation(() => _purchasingController.reverse());
+        _purchasingController.reverse();
         if (activeMenuItem == 'Purchasing' && activeSubmenuItem == null) {
           activeMenuItem = '';
         }
@@ -240,13 +227,13 @@ class _SidebarState extends State<Sidebar>
       isStockManagementExpanded = !isStockManagementExpanded;
       if (isStockManagementExpanded) {
         activeMenuItem = 'Stock Management';
-        _scheduleAnimation(() => _stockController.forward());
+        _stockController.forward();
         if (isPurchasingExpanded) {
           isPurchasingExpanded = false;
-          _scheduleAnimation(() => _purchasingController.reverse());
+          _purchasingController.reverse();
         }
       } else {
-        _scheduleAnimation(() => _stockController.reverse());
+        _stockController.reverse();
         if (activeMenuItem == 'Stock Management' && activeSubmenuItem == null) {
           activeMenuItem = '';
         }
@@ -254,14 +241,12 @@ class _SidebarState extends State<Sidebar>
     });
   }
 
-  bool _isMainMenuActive(String menuTitle) => 
-    activeMenuItem == menuTitle && activeSubmenuItem == null;
+  bool _isMainMenuActive(String menuTitle) =>
+      activeMenuItem == menuTitle && activeSubmenuItem == null;
 
-  bool _isSubmenuActive(String submenuTitle) => 
-    activeSubmenuItem == submenuTitle;
-
-  bool _isParentMenuActive(String menuTitle) => 
-    activeMenuItem == menuTitle;
+  bool _isSubmenuActive(String submenuTitle) =>
+      activeSubmenuItem == submenuTitle;
+  bool _isParentMenuActive(String menuTitle) => activeMenuItem == menuTitle;
 
   Future<void> _loadUserData() async {
     try {
@@ -270,10 +255,8 @@ class _SidebarState extends State<Sidebar>
 
       if (result?['success'] == true && result?['data'] != null) {
         if (mounted) {
-          setState(() => _userData = result['data']);
-          
-          // Update profile image manager with the latest data
-          final photoProfile = result['data']['photo_profile'];
+          setState(() => _userData = result?['data']);
+          final photoProfile = result?['data']['photo_profile'];
           if (photoProfile != null) {
             ProfileImageManager().updateProfileImage(photoProfile);
           }
@@ -290,12 +273,10 @@ class _SidebarState extends State<Sidebar>
   Future<void> _loadUserDataFromPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     final userString = prefs.getString('user');
-    
+
     if (userString != null && mounted) {
       final userData = json.decode(userString);
       setState(() => _userData = userData);
-      
-      // Update profile image manager with data from SharedPreferences
       final photoProfile = userData['photo_profile'];
       if (photoProfile != null) {
         ProfileImageManager().updateProfileImage(photoProfile);
@@ -305,58 +286,46 @@ class _SidebarState extends State<Sidebar>
 
   String _getOutletName() {
     if (_userData == null) return 'HAUS';
-
-    final storeLocation = _userData!['store_location'] ?? 
-                         _userData!['data']?['store_location'];
-    
+    final storeLocation =
+        _userData!['store_location'] ?? _userData!['data']?['store_location'];
     if (storeLocation is Map && storeLocation['store_name'] != null) {
       return storeLocation['store_name'];
     }
     if (storeLocation is String && storeLocation.isNotEmpty) {
       return storeLocation;
     }
-    
     return 'HAUS';
   }
 
   String _getUserName() {
     if (_userData == null) return 'User';
-    
-    return _userData!['full_name']?.toString().isNotEmpty == true 
-      ? _userData!['full_name'] 
-      : _userData!['data']?['full_name'] ?? 
-        _userData!['name'] ?? 
-        'User';
+    return _userData!['full_name']?.toString().isNotEmpty == true
+        ? _userData!['full_name']
+        : _userData!['data']?['full_name'] ?? _userData!['name'] ?? 'User';
   }
 
   String _getUserPosition() {
     if (_userData == null) return 'Position';
-
     final position = _userData!['position'] ?? _userData!['data']?['position'];
-    
     if (position is Map && position['position_name'] != null) {
       return position['position_name'];
     }
     if (position is String && position.isNotEmpty) {
       return position;
     }
-    
     return 'Position';
   }
 
   String _getInitials(String name) {
     if (name.isEmpty) return '';
-    
     final nameParts = name.split(' ').where((part) => part.isNotEmpty).toList();
     String initials = '';
-    
     if (nameParts.isNotEmpty) {
       initials += nameParts[0][0];
       if (nameParts.length > 1) {
         initials += nameParts.last[0];
       }
     }
-    
     return initials.toUpperCase();
   }
 
@@ -405,27 +374,17 @@ class _SidebarState extends State<Sidebar>
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
             width: 50,
             height: 60,
             child: Image.asset(
               'assets/logoSideBar.png',
-              width: 50,
-              height: 60,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
                 return Container(
-                  width: 80,
-                  height: 70,
-                  decoration: BoxDecoration(color: Colors.pink),
-                  child: const Icon(
-                    Icons.store,
-                    color: Colors.white,
-                    size: 32,
-                  ),
+                  decoration: const BoxDecoration(color: Colors.pink),
+                  child: const Icon(Icons.store, color: Colors.white, size: 32),
                 );
               },
             ),
@@ -457,10 +416,10 @@ class _SidebarState extends State<Sidebar>
       ),
       child: Row(
         children: [
-          CircleAvatar(
+          const CircleAvatar(
             backgroundColor: Colors.purple,
             radius: 20,
-            child: const Icon(Icons.store, color: Colors.white, size: 20),
+            child: Icon(Icons.store, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -692,9 +651,7 @@ class _SidebarState extends State<Sidebar>
           isActive: _isMainMenuActive('Help'),
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Help page not implemented yet'),
-              ),
+              const SnackBar(content: Text('Help page not implemented yet')),
             );
           },
         ),
@@ -751,10 +708,7 @@ class _SidebarState extends State<Sidebar>
                 ),
                 Text(
                   _getUserPosition(),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -792,7 +746,8 @@ class _SidebarState extends State<Sidebar>
               children: [
                 Icon(
                   icon,
-                  color: iconColor ?? (isActive ? Colors.pink : Colors.grey[600]),
+                  color:
+                      iconColor ?? (isActive ? Colors.pink : Colors.grey[600]),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -800,7 +755,9 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: textColor ?? (isActive ? Colors.pink : Colors.black87),
+                      color:
+                          textColor ??
+                          (isActive ? Colors.pink : Colors.black87),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 14,
                     ),
@@ -877,154 +834,104 @@ class _SidebarState extends State<Sidebar>
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final screenWidth = constraints.maxWidth;
-            final isMobile = screenWidth < 600;
-            final isTablet = screenWidth >= 600 && screenWidth < 1024;
-
-            final dialogWidth = isMobile ? screenWidth * 0.9 : isTablet ? 400.0 : 450.0;
-            final iconSize = isMobile ? 70.0 : isTablet ? 75.0 : 80.0;
-            final iconInnerSize = isMobile ? 35.0 : isTablet ? 37.0 : 40.0;
-            final titleFontSize = isMobile ? 20.0 : isTablet ? 21.0 : 22.0;
-            final contentFontSize = isMobile ? 14.0 : isTablet ? 15.0 : 16.0;
-            final buttonHeight = isMobile ? 45.0 : isTablet ? 48.0 : 50.0;
-            final buttonFontSize = isMobile ? 14.0 : isTablet ? 15.0 : 16.0;
-            final padding = isMobile ? 20.0 : isTablet ? 22.0 : 24.0;
-            final borderRadius = isMobile ? 16.0 : isTablet ? 18.0 : 20.0;
-            final buttonBorderRadius = isMobile ? 10.0 : isTablet ? 11.0 : 12.0;
-
-            return Dialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(borderRadius),
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          elevation: 16,
+          child: Container(
+            width: 450,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.white, Colors.grey.shade50],
               ),
-              elevation: 16,
-              child: Container(
-                width: dialogWidth,
-                constraints: BoxConstraints(
-                  maxWidth: dialogWidth,
-                  maxHeight: isMobile ? constraints.maxHeight * 0.8 : double.infinity,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
                 ),
-                padding: EdgeInsets.all(padding),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(borderRadius),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Colors.white, Colors.grey.shade50],
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Colors.red.shade400, Colors.red.shade600],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.red.withOpacity(0.3),
+                        blurRadius: 15,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: isMobile ? 15 : 20,
-                      offset: Offset(0, isMobile ? 8 : 10),
-                    ),
-                  ],
+                  child: const Icon(
+                    Icons.logout_rounded,
+                    color: Colors.white,
+                    size: 40,
+                  ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(height: 24),
+                const Text(
+                  'Konfirmasi Logout',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2D3748),
+                    letterSpacing: 0.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Apakah Anda yakin ingin keluar dari aplikasi?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 32),
+                Row(
                   children: [
-                    Container(
-                      width: iconSize,
-                      height: iconSize,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [Colors.red.shade400, Colors.red.shade600],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.red.withOpacity(0.3),
-                            blurRadius: isMobile ? 12 : 15,
-                            offset: Offset(0, isMobile ? 4 : 5),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.logout_rounded,
-                        color: Colors.white,
-                        size: iconInnerSize,
+                    Expanded(
+                      child: _buildDialogButton(
+                        text: 'Batal',
+                        height: 50,
+                        borderRadius: 12,
+                        fontSize: 16,
+                        isPrimary: false,
+                        onTap: () => Navigator.of(context).pop(),
                       ),
                     ),
-                    SizedBox(height: isMobile ? 20 : isTablet ? 22 : 24),
-                    Text(
-                      'Konfirmasi Logout',
-                      style: TextStyle(
-                        fontSize: titleFontSize,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF2D3748),
-                        letterSpacing: 0.5,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: isMobile ? 10 : 12),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: isMobile ? 8.0 : 0.0),
-                      child: Text(
-                        'Apakah Anda yakin ingin keluar dari aplikasi?',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: contentFontSize,
-                          color: Colors.grey.shade600,
-                          height: 1.5,
-                        ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildDialogButton(
+                        text: 'Logout',
+                        height: 50,
+                        borderRadius: 12,
+                        fontSize: 16,
+                        isPrimary: true,
+                        onTap: () => _handleLogout(rootContext),
                       ),
                     ),
-                    SizedBox(height: isMobile ? 28 : isTablet ? 30 : 32),
-                    isMobile
-                        ? Column(
-                            children: [
-                              _buildDialogButton(
-                                text: 'Batal',
-                                width: double.infinity,
-                                height: buttonHeight,
-                                borderRadius: buttonBorderRadius,
-                                fontSize: buttonFontSize,
-                                isPrimary: false,
-                                onTap: () => Navigator.of(context).pop(),
-                              ),
-                              const SizedBox(height: 12),
-                              _buildDialogButton(
-                                text: 'Logout',
-                                width: double.infinity,
-                                height: buttonHeight,
-                                borderRadius: buttonBorderRadius,
-                                fontSize: buttonFontSize,
-                                isPrimary: true,
-                                onTap: () => _handleLogout(rootContext),
-                              ),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Expanded(
-                                child: _buildDialogButton(
-                                  text: 'Batal',
-                                  height: buttonHeight,
-                                  borderRadius: buttonBorderRadius,
-                                  fontSize: buttonFontSize,
-                                  isPrimary: false,
-                                  onTap: () => Navigator.of(context).pop(),
-                                ),
-                              ),
-                              SizedBox(width: isMobile ? 12 : 16),
-                              Expanded(
-                                child: _buildDialogButton(
-                                  text: 'Logout',
-                                  height: buttonHeight,
-                                  borderRadius: buttonBorderRadius,
-                                  fontSize: buttonFontSize,
-                                  isPrimary: true,
-                                  onTap: () => _handleLogout(rootContext),
-                                ),
-                              ),
-                            ],
-                          ),
                   ],
                 ),
-              ),
-            );
-          },
+              ],
+            ),
+          ),
         );
       },
     );
@@ -1047,7 +954,9 @@ class _SidebarState extends State<Sidebar>
         gradient: isPrimary
             ? LinearGradient(colors: [Colors.red.shade500, Colors.red.shade600])
             : null,
-        border: isPrimary ? null : Border.all(color: Colors.grey.shade300, width: 1.5),
+        border: isPrimary
+            ? null
+            : Border.all(color: Colors.grey.shade300, width: 1.5),
         boxShadow: isPrimary
             ? [
                 BoxShadow(
@@ -1080,18 +989,16 @@ class _SidebarState extends State<Sidebar>
 
   Future<void> _handleLogout(BuildContext rootContext) async {
     Navigator.of(rootContext).pop();
-    
     _showLoadingDialog(rootContext);
-    
     final success = await _logoutUser();
-    
     if (mounted) Navigator.of(rootContext).pop();
-
     if (success && mounted) {
       await _showLogoutSuccessDialog(rootContext);
       if (mounted) {
-        Navigator.of(rootContext, rootNavigator: true)
-            .pushNamedAndRemoveUntil('/login', (route) => false);
+        Navigator.of(
+          rootContext,
+          rootNavigator: true,
+        ).pushNamedAndRemoveUntil('/login', (route) => false);
       }
     } else if (mounted) {
       _showErrorSnackBar(rootContext);
@@ -1103,53 +1010,45 @@ class _SidebarState extends State<Sidebar>
       context: rootContext,
       barrierDismissible: false,
       builder: (context) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final isMobile = constraints.maxWidth < 600;
-            final loadingSize = isMobile ? 24.0 : 28.0;
-            final fontSize = isMobile ? 14.0 : 16.0;
-            final padding = isMobile ? 16.0 : 20.0;
-
-            return Center(
-              child: Container(
-                padding: EdgeInsets.all(padding),
-                margin: EdgeInsets.symmetric(horizontal: isMobile ? 32 : 0),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+        return Center(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: loadingSize,
-                      height: loadingSize,
-                      child: const CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFD23F8D)),
-                        strokeWidth: 3,
-                      ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFFD23F8D),
                     ),
-                    SizedBox(height: isMobile ? 12 : 16),
-                    Text(
-                      'Logging out...',
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
-                        fontSize: fontSize,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                    strokeWidth: 3,
+                  ),
                 ),
-              ),
-            );
-          },
+                const SizedBox(height: 16),
+                Text(
+                  'Logging out...',
+                  style: TextStyle(
+                    color: Colors.grey.shade700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -1193,122 +1092,104 @@ class _SidebarState extends State<Sidebar>
       context: rootContext,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final screenWidth = constraints.maxWidth;
-            final isMobile = screenWidth < 600;
-            final isTablet = screenWidth >= 600 && screenWidth < 1024;
-
-            final dialogWidth = isMobile ? screenWidth * 0.9 : isTablet ? 400.0 : 450.0;
-            final iconSize = isMobile ? 70.0 : 80.0;
-            final iconInnerSize = isMobile ? 35.0 : 40.0;
-            final titleFontSize = isMobile ? 20.0 : 22.0;
-            final contentFontSize = isMobile ? 14.0 : 16.0;
-            final buttonHeight = isMobile ? 45.0 : 50.0;
-            final buttonFontSize = isMobile ? 14.0 : 16.0;
-            final buttonBorderRadius = isMobile ? 8.0 : 10.0;
-
-            return Center(
-              child: Container(
-                width: dialogWidth,
-                margin: EdgeInsets.symmetric(horizontal: isMobile ? 16.0 : 0.0),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
+        return Center(
+          child: Container(
+            width: 450,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.15),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.green.shade200,
+                        width: 2,
+                      ),
                     ),
-                  ],
-                ),
-                child: Padding(
-                  padding: EdgeInsets.all(isMobile ? 20.0 : 24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: iconSize,
-                        height: iconSize,
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.green.shade200, width: 2),
-                        ),
-                        child: Icon(
-                          Icons.check_circle,
-                          size: iconInnerSize,
-                          color: Colors.green.shade600,
-                        ),
-                      ),
-                      SizedBox(height: isMobile ? 16 : 20),
-                      Text(
-                        'Logout Berhasil',
-                        style: TextStyle(
-                          fontSize: titleFontSize,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2D3748),
-                          letterSpacing: 0.5,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      SizedBox(height: isMobile ? 10 : 12),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: isMobile ? 8.0 : 0.0),
-                        child: Text(
-                          'Anda telah berhasil keluar dari aplikasi. Terima kasih telah menggunakan HAUS Inventory.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: contentFontSize,
-                            color: Colors.grey.shade600,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: isMobile ? 28 : 32),
-                      Container(
-                        width: double.infinity,
-                        height: buttonHeight,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF4CAF50), Color(0xFF45A049)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(buttonBorderRadius),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.green.withOpacity(0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(buttonBorderRadius),
-                            onTap: () => Navigator.of(context).pop(),
-                            child: Center(
-                              child: Text(
-                                'OK',
-                                style: TextStyle(
-                                  fontSize: buttonFontSize,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    child: Icon(
+                      Icons.check_circle,
+                      size: 40,
+                      color: Colors.green.shade600,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Logout Berhasil',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D3748),
+                      letterSpacing: 0.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Anda telah berhasil keluar dari aplikasi. Terima kasih telah menggunakan HAUS Inventory.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Container(
+                    width: double.infinity,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF4CAF50), Color(0xFF45A049)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.green.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => Navigator.of(context).pop(),
+                        child: const Center(
+                          child: Text(
+                            'OK',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );

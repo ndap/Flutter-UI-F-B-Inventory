@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'stock_opname_card.dart';
 import 'table_components.dart';
 import 'empty_state.dart';
 
@@ -20,60 +19,37 @@ class StockOpnameTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (stockOpnames.isEmpty) {
-      return StockOpnameGenericEmptyState(
+      return const StockOpnameGenericEmptyState(
         message: 'No stock opname found',
-        isMobile: isMobile,
       );
     }
 
-    if (isMobile) {
-      return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        itemCount: stockOpnames.length,
-        itemBuilder: (context, index) {
-          final stockOpname = stockOpnames[index];
-          return StockOpnameCard(
-            stockOpname: stockOpname,
-            onTap: () {
-              if (onDetailPressed != null) {
-                // Extract ID from docNum (assuming format like 'SO-2024-001')
-                final docNum = stockOpname['docNum'] as String;
-                final idMatch = RegExp(r'SO-\d{4}-(\d+)').firstMatch(docNum);
-                final id = idMatch != null ? int.parse(idMatch.group(1)!) : 1;
-                onDetailPressed!(id);
-              }
-            },
-          );
-        },
-      );
-    } else {
-      return SingleChildScrollView(
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 24),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(
-            children: [
-              // Table Header
-              _buildTableHeader(),
-              // Table Rows
-              ...stockOpnames.asMap().entries.map((entry) {
-                int index = entry.key;
-                Map<String, dynamic> stockOpname = entry.value;
-                return _buildTableRow(
-                  stockOpname,
-                  index,
-                  stockOpnames.length,
-                  onDetailPressed,
-                );
-              }),
-            ],
-          ),
+    return SingleChildScrollView(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+          borderRadius: BorderRadius.circular(8),
         ),
-      );
-    }
+        child: Column(
+          children: [
+            // Table Header
+            _buildTableHeader(),
+            // Table Rows
+            ...stockOpnames.asMap().entries.map((entry) {
+              int index = entry.key;
+              Map<String, dynamic> stockOpname = entry.value;
+              return _buildTableRow(
+                stockOpname,
+                index,
+                stockOpnames.length,
+                onDetailPressed,
+              );
+            }),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildTableHeader() {

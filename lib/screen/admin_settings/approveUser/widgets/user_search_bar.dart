@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 class UserSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
-  final bool isMobile;
 
   const UserSearchBar({
     super.key,
     required this.controller,
     required this.onChanged,
-    this.isMobile = false,
   });
 
   @override

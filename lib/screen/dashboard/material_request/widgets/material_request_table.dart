@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'material_request_card.dart';
 import 'table_components.dart';
 import 'empty_state.dart';
 
@@ -32,18 +31,7 @@ class MaterialRequestTable extends StatelessWidget {
         itemCount: materialRequests.length,
         itemBuilder: (context, index) {
           final materialRequest = materialRequests[index];
-          return MaterialRequestCard(
-            materialRequest: materialRequest,
-            onTap: () {
-              if (onDetailPressed != null) {
-                // Extract ID from docNum (assuming format like 'MR-2024-001')
-                final docNum = materialRequest['docNum'] as String;
-                final idMatch = RegExp(r'MR-\d{4}-(\d+)').firstMatch(docNum);
-                final id = idMatch != null ? int.parse(idMatch.group(1)!) : 1;
-                onDetailPressed!(id);
-              }
-            },
-          );
+          return const SizedBox.shrink();
         },
       );
     } else {

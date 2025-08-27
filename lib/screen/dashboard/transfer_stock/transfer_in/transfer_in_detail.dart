@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../../models/transfer.dart';
 import '../../../../services/transfer_service.dart';
-import '../../../../utils/responsive.dart';
+
 
 class TransferInDetailDialog extends StatefulWidget {
   final int transferId;
@@ -85,21 +85,20 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
+
 
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
-        width: isMobile ? double.infinity : (isTablet ? 600 : 800),
-        height: isMobile ? double.infinity : 600,
+        width: 800,
+        height: 600,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           children: [
-            _buildHeader(context, isMobile),
+            _buildHeader(context),
             Expanded(
               child: _loading
                   ? _buildLoadingState()
@@ -108,17 +107,17 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
                   : _detail == null
                   ? _buildNotFoundState()
                   : SingleChildScrollView(
-                      padding: EdgeInsets.all(isMobile ? 16 : 24),
+                      padding: const EdgeInsets.all(24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTransferInfo(isMobile),
+                          _buildTransferInfo(context as bool),
                           const SizedBox(height: 24),
-                          _buildItemsList(isMobile),
+                          _buildItemsList(context as bool),
                           const SizedBox(height: 24),
-                          _buildUserInfo(isMobile),
+                          _buildUserInfo(context as bool),
                           const SizedBox(height: 24),
-                          _buildActionButtons(context, isMobile),
+                          _buildActionButtons(context, context as bool),
                         ],
                       ),
                     ),
@@ -129,9 +128,9 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isMobile) {
+  Widget _buildHeader(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         color: Color(0xFFE91E63),
         borderRadius: BorderRadius.only(
@@ -161,7 +160,7 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
                 Text(
                   'Transfer In Detail',
                   style: TextStyle(
-                    fontSize: isMobile ? 18 : 20,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -170,7 +169,7 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
                   Text(
                     _detail!.transferNumber,
                     style: TextStyle(
-                      fontSize: isMobile ? 14 : 16,
+                      fontSize: 16,
                       color: Colors.white.withOpacity(0.9),
                     ),
                   ),

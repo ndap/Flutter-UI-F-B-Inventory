@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 
 class WasteSearchBar extends StatelessWidget {
   final TextEditingController controller;
-  final bool isMobile;
 
-  const WasteSearchBar({
-    super.key,
-    required this.controller,
-    required this.isMobile,
-  });
+  const WasteSearchBar({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {
@@ -35,21 +30,16 @@ class WasteSearchBar extends StatelessWidget {
 
 class WasteSearchResults extends StatelessWidget {
   final int totalResults;
-  final bool isMobile;
 
-  const WasteSearchResults({
-    super.key,
-    required this.totalResults,
-    required this.isMobile,
-  });
+  const WasteSearchResults({super.key, required this.totalResults});
 
   @override
   Widget build(BuildContext context) {
     if (totalResults == 0) return const SizedBox.shrink();
 
     return Container(
-      padding: EdgeInsets.all(isMobile ? 8 : 16),
-      margin: EdgeInsets.only(bottom: isMobile ? 8 : 16),
+      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: const Color(0xFFF0F9FF),
         borderRadius: BorderRadius.circular(8),

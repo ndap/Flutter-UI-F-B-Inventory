@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:haus/utils/responsive.dart';
 import 'package:haus/screen/dashboard/material_request/widgets/index.dart'
     as widgets;
 
@@ -10,17 +9,15 @@ class MaterialRequestDetailDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = Responsive.isMobile(context);
-
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
-        width: isMobile ? double.infinity : 800,
-        height: isMobile ? double.infinity : 600,
-        margin: isMobile ? EdgeInsets.zero : const EdgeInsets.all(24),
+        width: 800,
+        height: 600,
+        margin: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: isMobile ? null : BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           children: [
@@ -30,12 +27,12 @@ class MaterialRequestDetailDialog extends StatelessWidget {
               subtitle: request['docNum'] ?? 'MR-000000',
               icon: Icons.inventory_2,
               onClose: () => Navigator.of(context).pop(),
-              isMobile: isMobile,
+              isMobile: false,
             ),
             // Content
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(isMobile ? 16 : 24),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -43,40 +40,40 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     widgets.MaterialRequestInfoSection(
                       title: 'Request Information',
                       icon: Icons.info_outline,
-                      isMobile: isMobile,
+                      isMobile: false,
                       children: [
                         widgets.MaterialRequestInfoRow(
                           label: 'Request Number',
                           value: request['docNum'] ?? 'MR-000000',
-                          isMobile: isMobile,
+                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Request Date',
                           value: request['date'] ?? 'N/A',
-                          isMobile: isMobile,
+                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Due Date',
                           value: request['dueDate'] ?? 'N/A',
-                          isMobile: isMobile,
+                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Outlet/Store',
                           value: request['outlet'] ?? 'Unknown Outlet',
-                          isMobile: isMobile,
+                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Status',
                           value: request['status'] ?? 'Pending',
                           isStatus: true,
                           status: request['status'] ?? 'Pending',
-                          isMobile: isMobile,
+                          isMobile: false,
                         ),
                         if (request['notes']?.toString().isNotEmpty ?? false)
                           widgets.MaterialRequestInfoRow(
                             label: 'Notes',
                             value: request['notes'] ?? '',
-                            isMobile: isMobile,
+                            isMobile: false,
                           ),
                       ],
                     ),
@@ -84,7 +81,7 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     widgets.MaterialRequestInfoSection(
                       title: 'Requested Items',
                       icon: Icons.list_alt,
-                      isMobile: isMobile,
+                      isMobile: false,
                       children: [
                         if (request['items'] != null) ...[
                           ...(request['items'] as List).asMap().entries.map((
@@ -99,67 +96,92 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                                 color: Colors.white,
                                 border: Border.all(
                                   color: const Color(0xFFE5E7EB),
+                                  width: 1,
                                 ),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: Row(
                                 children: [
-                                  Text(
-                                    'Item ${index + 1}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                      color: Color(0xFF374151),
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: const Color(
+                                        0xFFE91E63,
+                                      ).withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        '${index + 1}',
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFFE91E63),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Row(
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item['itemName'] ?? 'Unknown Item',
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF111827),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Code: ${item['itemCode'] ?? 'N/A'}',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            color: Color(0xFF6B7280),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
-                                      Expanded(
-                                        child: _buildItemInfo(
-                                          'Code',
-                                          item['itemCode'] ?? 'N/A',
+                                      Text(
+                                        '${item['qty'] ?? '0'} ${item['uom'] ?? 'PCS'}',
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF111827),
                                         ),
                                       ),
-                                      Expanded(
-                                        child: _buildItemInfo(
-                                          'Name',
-                                          item['itemName'] ?? 'N/A',
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: _buildItemInfo(
-                                          'Qty',
-                                          '${item['qty'] ?? 0}',
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: _buildItemInfo(
-                                          'Unit',
-                                          item['uom'] ?? 'N/A',
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Quantity',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF6B7280),
                                         ),
                                       ),
                                     ],
                                   ),
-                                  if (item['notes']?.toString().isNotEmpty ??
-                                      false) ...[
-                                    const SizedBox(height: 8),
-                                    _buildItemInfo(
-                                      'Notes',
-                                      item['notes'] ?? '',
-                                    ),
-                                  ],
                                 ],
                               ),
                             );
                           }),
                         ] else ...[
-                          const Text(
-                            'No items found',
-                            style: TextStyle(
-                              color: Color(0xFF6B7280),
-                              fontStyle: FontStyle.italic,
+                          const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text(
+                              'No items found',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Color(0xFF6B7280),
+                              ),
                             ),
                           ),
                         ],
@@ -169,29 +191,29 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     widgets.MaterialRequestInfoSection(
                       title: 'User Information',
                       icon: Icons.person_outline,
-                      isMobile: isMobile,
+                      isMobile: false,
                       children: [
                         widgets.MaterialRequestInfoRow(
                           label: 'Created By',
                           value: request['createdBy'] ?? 'Unknown User',
-                          isMobile: isMobile,
+                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Created Date',
                           value: request['createdAt'] ?? 'N/A',
-                          isMobile: isMobile,
+                          isMobile: false,
                         ),
                         if (request['approvedBy'] != null)
                           widgets.MaterialRequestInfoRow(
                             label: 'Approved By',
                             value: request['approvedBy'] ?? 'N/A',
-                            isMobile: isMobile,
+                            isMobile: false,
                           ),
                         if (request['approvedAt'] != null)
                           widgets.MaterialRequestInfoRow(
                             label: 'Approved Date',
                             value: request['approvedAt'] ?? 'N/A',
-                            isMobile: isMobile,
+                            isMobile: false,
                           ),
                       ],
                     ),
@@ -202,36 +224,15 @@ class MaterialRequestDetailDialog extends StatelessWidget {
             // Actions
             widgets.MaterialRequestDialogActions(
               onClose: () => Navigator.of(context).pop(),
-              isMobile: isMobile,
+              onSave: null,
+              onCancel: () => Navigator.of(context).pop(),
+              isSaving: false,
+              showActionButtons: false,
+              isMobile: false,
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildItemInfo(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Color(0xFF6B7280),
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Color(0xFF111827),
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
     );
   }
 }

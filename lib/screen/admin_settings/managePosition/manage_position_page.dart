@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../utils/responsive.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../widgets/mobile_drawer.dart';
 import '../../../services/position_service.dart';
 import '../../../services/user_service.dart';
 import '../../../models/position.dart';
 import 'widgets/position_search_bar.dart';
 import 'widgets/position_stats_cards.dart';
 import 'widgets/position_tab_bar.dart';
-import 'widgets/mobile_position_card.dart';
 import 'widgets/desktop_position_table.dart';
 import 'widgets/position_dialog.dart';
 import 'widgets/position_status_chip.dart';
@@ -251,54 +248,10 @@ class _ManagePositionPageState extends State<ManagePositionPage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : Colors.white,
-      drawer: isMobile || isTablet ? const MobileDrawer() : null,
-      body: Responsive(
-        mobile: _buildMobileLayout(),
-        tablet: _buildTabletLayout(),
-        desktop: _buildDesktopLayout(),
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: true,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-            userData: _userData,
-            userName: _getUserName(),
-            userInitials: _getInitials(),
-          ),
-          Expanded(child: _buildContent(true, false)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabletLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: false,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-            userData: _userData,
-            userName: _getUserName(),
-            userInitials: _getInitials(),
-          ),
-          Expanded(child: _buildContent(false, true)),
-        ],
-      ),
+      backgroundColor: Colors.white,
+      body: _buildDesktopLayout(),
     );
   }
 
@@ -311,14 +264,13 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             child: Column(
               children: [
                 TopNavBar(
-                  isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                   userData: _userData,
                   userName: _getUserName(),
                   userInitials: _getInitials(),
                 ),
-                Expanded(child: _buildContent(false, false)),
+                Expanded(child: _buildContent()),
               ],
             ),
           ),
@@ -327,10 +279,10 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     );
   }
 
-  Widget _buildContent(bool isMobile, bool isTablet) {
+  Widget _buildContent() {
     return Container(
       color: const Color(0xFFF5F5F5),
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -342,12 +294,12 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                 icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
               ),
               const SizedBox(width: 8),
-              Text(
+              const Text(
                 'Manage Positions',
                 style: TextStyle(
-                  fontSize: isMobile ? 24 : (isTablet ? 24 : 28),
+                  fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF333333),
+                  color: Color(0xFF333333),
                 ),
               ),
               const Spacer(),
@@ -358,12 +310,12 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                       PositionDialog(onSuccess: _loadPositions),
                 ),
                 icon: const Icon(Icons.add, size: 20),
-                label: Text(isMobile ? 'Add' : 'Add Position'),
+                label: const Text('Add Position'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE91E63),
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 12 : 16,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
                     vertical: 8,
                   ),
                 ),
@@ -382,7 +334,6 @@ class _ManagePositionPageState extends State<ManagePositionPage>
           PositionSearchBar(
             controller: _searchController,
             onChanged: _onSearchChanged,
-            isMobile: isMobile,
           ),
           const SizedBox(height: 24),
 
@@ -391,7 +342,6 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             totalCount: _allPositions.length,
             activeCount: _activePositions.length,
             inactiveCount: _inactivePositions.length,
-            isMobile: isMobile,
           ),
           const SizedBox(height: 24),
 
@@ -403,7 +353,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
           ),
           const SizedBox(height: 16),
 
-          // Positions Table/List
+          // Positions Table
           Expanded(
             child: _isLoading
                 ? _buildLoadingWidget()
@@ -416,11 +366,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                       physics: const BouncingScrollPhysics(),
                       children: [
                         _buildPositionsWidget(
-                          isMobile,
                           _activePositions,
                         ), // Active positions
                         _buildPositionsWidget(
-                          isMobile,
                           _inactivePositions,
                         ), // Inactive positions
                       ],
@@ -432,7 +380,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     );
   }
 
-  Widget _buildPositionsWidget(bool isMobile, List<Position> positions) {
+  Widget _buildPositionsWidget(List<Position> positions) {
     final filteredPositions = _getFilteredPositions(positions);
 
     if (filteredPositions.isEmpty) {
@@ -444,40 +392,20 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       );
     }
 
-    if (isMobile) {
-      return ListView.builder(
-        itemCount: filteredPositions.length,
-        physics: const BouncingScrollPhysics(),
-        itemBuilder: (context, index) {
-          final position = filteredPositions[index];
-          return MobilePositionCard(
-            position: _convertPositionToMap(position),
-            onEdit: () => showDialog(
-              context: context,
-              builder: (context) => PositionDialog(
-                position: _convertPositionToMap(position),
-                onSuccess: _loadPositions,
-              ),
-            ),
-          );
-        },
-      );
-    } else {
-      return DesktopPositionTable(
-        positions: filteredPositions.map(_convertPositionToMap).toList(),
-        onEdit: (position) => showDialog(
-          context: context,
-          builder: (context) =>
-              PositionDialog(position: position, onSuccess: _loadPositions),
-        ),
-        onToggleStatus: (position) =>
-            _togglePositionStatus(_convertMapToPosition(position)),
-        onDetail: (position) => showDialog(
-          context: context,
-          builder: (context) => PositionDetailDialog(position: position),
-        ),
-      );
-    }
+    return DesktopPositionTable(
+      positions: filteredPositions.map(_convertPositionToMap).toList(),
+      onEdit: (position) => showDialog(
+        context: context,
+        builder: (context) =>
+            PositionDialog(position: position, onSuccess: _loadPositions),
+      ),
+      onToggleStatus: (position) =>
+          _togglePositionStatus(_convertMapToPosition(position)),
+      onDetail: (position) => showDialog(
+        context: context,
+        builder: (context) => PositionDetailDialog(position: position),
+      ),
+    );
   }
 
   // Helper method to convert Position to Map for backward compatibility

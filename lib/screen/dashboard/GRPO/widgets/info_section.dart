@@ -5,20 +5,18 @@ class GRPOInfoSection extends StatelessWidget {
   final String title;
   final IconData icon;
   final List<Widget> children;
-  final bool isMobile;
 
   const GRPOInfoSection({
     super.key,
     required this.title,
     required this.icon,
     required this.children,
-    required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
@@ -40,10 +38,10 @@ class GRPOInfoSection extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: isMobile ? 16 : 18,
+                style: const TextStyle(
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1E293B),
+                  color: Color(0xFF1E293B),
                 ),
               ),
             ],
@@ -61,7 +59,6 @@ class GRPOInfoRow extends StatelessWidget {
   final String value;
   final bool isStatus;
   final String? status;
-  final bool isMobile;
 
   const GRPOInfoRow({
     super.key,
@@ -69,7 +66,6 @@ class GRPOInfoRow extends StatelessWidget {
     required this.value,
     this.isStatus = false,
     this.status,
-    required this.isMobile,
   });
 
   @override

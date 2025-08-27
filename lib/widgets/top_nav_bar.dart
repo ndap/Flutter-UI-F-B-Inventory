@@ -7,7 +7,6 @@ import '../services/user_service.dart';
 import 'profile_widget.dart';
 
 class TopNavBar extends StatefulWidget {
-  final bool isMobile;
   final bool isTablet;
   final String? userName;
   final String? userInitials;
@@ -20,7 +19,6 @@ class TopNavBar extends StatefulWidget {
 
   const TopNavBar({
     super.key,
-    required this.isMobile,
     this.isTablet = false,
     this.userName,
     this.userInitials,
@@ -43,7 +41,6 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
   dynamic _globalUserPosition; // Bisa String atau Map
 
   // Helper method untuk mendeteksi ukuran layar
-  bool get isMobile => MediaQuery.of(context).size.width < 768;
   bool get isTablet =>
       MediaQuery.of(context).size.width >= 768 &&
       MediaQuery.of(context).size.width < 1024;
@@ -75,11 +72,14 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
           _globalUserInitials = _getInitials(_globalUserName ?? '');
           _globalProfilePictureUrl = userData['photo_profile'];
           _globalUserPosition = userData['position'];
-          
+
           // Update profile image from mixin
-          if (userData['photo_profile'] != null && userData['photo_profile'].toString().isNotEmpty) {
+          if (userData['photo_profile'] != null &&
+              userData['photo_profile'].toString().isNotEmpty) {
             currentProfileImage = userData['photo_profile'];
-            debugPrint('TopNavBar: Updated currentProfileImage to: ${userData['photo_profile']}');
+            debugPrint(
+              'TopNavBar: Updated currentProfileImage to: ${userData['photo_profile']}',
+            );
           } else {
             currentProfileImage = null;
             debugPrint('TopNavBar: Cleared currentProfileImage');
@@ -118,8 +118,8 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
   @override
   Widget build(BuildContext context) {
     // Responsive padding based on screen size
-    final horizontalPadding = isMobile ? 16.0 : (isTablet ? 20.0 : 24.0);
-    final verticalPadding = isMobile ? 12.0 : (isTablet ? 8.0 : 10.0);
+    final horizontalPadding = isTablet ? 20.0 : 24.0;
+    final verticalPadding = isTablet ? 8.0 : 10.0;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -148,19 +148,19 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
               icon: Icon(
                 Icons.menu,
                 color: Colors.grey,
-                size: isMobile ? 24 : 26,
+                size: isTablet ? 24 : 26,
               ),
             ),
-            SizedBox(width: isMobile ? 8 : 12),
+            SizedBox(width: isTablet ? 8 : 12),
           ],
 
           // Search bar - Show on all screen sizes, positioned on the left
           Expanded(
             child: Container(
-              height: isMobile ? 44 : 42,
+              height: isTablet ? 42 : 44,
               decoration: BoxDecoration(
                 color: Colors.grey[50],
-                borderRadius: BorderRadius.circular(isMobile ? 22 : 21),
+                borderRadius: BorderRadius.circular(isTablet ? 21 : 22),
                 border: Border.all(color: Colors.grey[200]!, width: 1),
                 boxShadow: [
                   BoxShadow(
@@ -177,23 +177,23 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
                   hintText: widget.searchHint ?? 'Search...',
                   hintStyle: TextStyle(
                     color: Colors.grey[500],
-                    fontSize: isMobile ? 14 : 15,
+                    fontSize: isTablet ? 14 : 15,
                   ),
                   prefixIcon: Icon(
                     Icons.search,
                     color: Colors.grey[600],
-                    size: isMobile ? 20 : 22,
+                    size: isTablet ? 20 : 22,
                   ),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 18 : 20,
-                    vertical: isMobile ? 14 : 16,
+                    horizontal: isTablet ? 18 : 20,
+                    vertical: isTablet ? 14 : 16,
                   ),
                 ),
               ),
             ),
           ),
-          SizedBox(width: isMobile ? 16 : 24),
+          SizedBox(width: isTablet ? 16 : 24),
 
           // Right side - User profile, notifications, and email
           Row(
@@ -209,27 +209,27 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
                     icon: Icon(
                       Icons.notifications_outlined,
                       color: Colors.grey[600],
-                      size: isMobile ? 24 : 26,
+                      size: isTablet ? 24 : 26,
                     ),
                   ),
                   Positioned(
-                    right: isMobile ? 8 : 8,
-                    top: isMobile ? 8 : 8,
+                    right: 8,
+                    top: 8,
                     child: Container(
-                      padding: EdgeInsets.all(isMobile ? 2 : 2),
+                      padding: const EdgeInsets.all(2),
                       decoration: BoxDecoration(
                         color: Colors.red,
-                        borderRadius: BorderRadius.circular(isMobile ? 6 : 6),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       constraints: BoxConstraints(
-                        minWidth: isMobile ? 12 : 14,
-                        minHeight: isMobile ? 12 : 14,
+                        minWidth: isTablet ? 12 : 14,
+                        minHeight: isTablet ? 12 : 14,
                       ),
                       child: Text(
                         '3',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: isMobile ? 8 : 9,
+                          fontSize: isTablet ? 8 : 9,
                           fontWeight: FontWeight.bold,
                         ),
                         textAlign: TextAlign.center,
@@ -238,7 +238,7 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
                   ),
                 ],
               ),
-              SizedBox(width: isMobile ? 8 : 10),
+              SizedBox(width: isTablet ? 8 : 10),
 
               // Email with badge
               Stack(
@@ -250,27 +250,27 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
                     icon: Icon(
                       Icons.email_outlined,
                       color: Colors.grey[600],
-                      size: isMobile ? 24 : 26,
+                      size: isTablet ? 24 : 26,
                     ),
                   ),
                   Positioned(
-                    right: isMobile ? 8 : 8,
-                    top: isMobile ? 8 : 8,
+                    right: 8,
+                    top: 8,
                     child: Container(
-                      padding: EdgeInsets.all(isMobile ? 2 : 2),
+                      padding: const EdgeInsets.all(2),
                       decoration: BoxDecoration(
                         color: Colors.blue,
-                        borderRadius: BorderRadius.circular(isMobile ? 6 : 6),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       constraints: BoxConstraints(
-                        minWidth: isMobile ? 12 : 14,
-                        minHeight: isMobile ? 12 : 14,
+                        minWidth: isTablet ? 12 : 14,
+                        minHeight: isTablet ? 12 : 14,
                       ),
                       child: Text(
                         '5',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: isMobile ? 8 : 9,
+                          fontSize: isTablet ? 8 : 9,
                           fontWeight: FontWeight.bold,
                         ),
                         textAlign: TextAlign.center,
@@ -279,43 +279,41 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
                   ),
                 ],
               ),
-              SizedBox(width: isMobile ? 8 : 10),
+              SizedBox(width: isTablet ? 8 : 10),
 
               // Profile Image menggunakan ProfileImageWidget yang baru
               ProfileImageBuilder.topNavBar(
-                radius: isMobile ? 20 : (isTablet ? 22 : 24),
+                radius: isTablet ? 22 : 24,
                 imagePath: currentProfileImage,
                 fallbackInitials: _getRealUserInitials(),
                 backgroundColor: const Color(0xFFD23F8D),
               ),
 
-              SizedBox(width: isMobile ? 12 : 14),
+              SizedBox(width: isTablet ? 12 : 14),
 
               // User info (tablet and desktop only)
-              if (!isMobile) ...[
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _getRealUserName(),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: isTablet ? 13 : 14,
-                        color: Colors.black87,
-                      ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _getRealUserName(),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: isTablet ? 13 : 14,
+                      color: Colors.black87,
                     ),
-                    Text(
-                      _getRealUserPosition(),
-                      style: TextStyle(
-                        fontSize: isTablet ? 11 : 12,
-                        color: Colors.grey[600],
-                      ),
+                  ),
+                  Text(
+                    _getRealUserPosition(),
+                    style: TextStyle(
+                      fontSize: isTablet ? 11 : 12,
+                      color: Colors.grey[600],
                     ),
-                  ],
-                ),
-                SizedBox(width: isTablet ? 16 : 20),
-              ],
+                  ),
+                ],
+              ),
+              SizedBox(width: isTablet ? 16 : 20),
             ],
           ),
         ],
@@ -366,10 +364,12 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
     if (widget.userData != null) {
       final positionResult = _extractPositionFromData(widget.userData!);
       if (positionResult != null) return positionResult;
-      
+
       // Cek dari nested data jika ada
       if (widget.userData!['data'] != null) {
-        final nestedPositionResult = _extractPositionFromData(widget.userData!['data']);
+        final nestedPositionResult = _extractPositionFromData(
+          widget.userData!['data'],
+        );
         if (nestedPositionResult != null) return nestedPositionResult;
       }
     }

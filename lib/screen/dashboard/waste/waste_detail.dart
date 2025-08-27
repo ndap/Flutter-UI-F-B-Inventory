@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/waste.dart';
 import '../../../services/waste_service.dart';
-import '../../../utils/responsive.dart';
+
 import '../../../utils/number_utils.dart';
 
 class WasteDetailDialog extends StatefulWidget {
@@ -374,20 +374,15 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
+      insetPadding: const EdgeInsets.all(40),
       child: Container(
-        width: isMobile ? double.infinity : 800,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: isMobile ? double.infinity : 800,
-        ),
+        width: 800,
+        constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
@@ -399,7 +394,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeader(context, isMobile),
+            _buildHeader(context, false),
             Flexible(
               child: _loading
                   ? _buildLoadingState()
@@ -408,7 +403,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   : _detail == null
                   ? _buildNotFoundState()
                   : SingleChildScrollView(
-                      padding: EdgeInsets.all(isMobile ? 20 : 32),
+                      padding: const EdgeInsets.all(32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -436,11 +431,11 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                               ),
                             ),
 
-                          _buildWasteInfo(isMobile),
+                          _buildWasteInfo(false),
                           const SizedBox(height: 24),
-                          _buildItemsList(isMobile),
+                          _buildItemsList(false),
                           const SizedBox(height: 24),
-                          _buildUserInfo(isMobile),
+                          _buildUserInfo(false),
 
                           // Tombol Hapus Permanen untuk status rejected
                           if (_detail!.status.toLowerCase() == 'rejected' &&
@@ -477,7 +472,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                       ),
                     ),
             ),
-            if (_detail != null) _buildActionButtons(context, isMobile),
+            if (_detail != null) _buildActionButtons(context, false),
           ],
         ),
       ),

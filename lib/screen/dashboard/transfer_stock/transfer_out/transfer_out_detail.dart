@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../../models/transfer.dart';
 import '../../../../services/transfer_service.dart';
-import '../../../../utils/responsive.dart';
 
 class TransferOutDetailDialog extends StatefulWidget {
   final int transferId;
@@ -105,20 +104,17 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
       child: Container(
-        width: isMobile ? double.infinity : 800,
+        width: 800,
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: isMobile ? double.infinity : 800,
+          maxWidth: 800,
         ),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
@@ -130,7 +126,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeader(context, isMobile),
+            _buildHeader(context),
             Flexible(
               child: _loading
                   ? _buildLoadingState()
@@ -139,34 +135,34 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                   : _detail == null
                   ? _buildNotFoundState()
                   : SingleChildScrollView(
-                      padding: EdgeInsets.all(isMobile ? 20 : 32),
+                      padding: const EdgeInsets.all(32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTransferInfo(isMobile),
+                          _buildTransferInfo(context as bool),
                           const SizedBox(height: 24),
-                          _buildItemsList(isMobile),
+                          _buildItemsList(context as bool),
                           const SizedBox(height: 24),
-                          _buildUserInfo(isMobile),
+                          _buildUserInfo(context as bool),
                         ],
                       ),
                     ),
             ),
-            if (_detail != null) _buildActionButtons(context, isMobile),
+            if (_detail != null) _buildActionButtons(context, context as bool),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isMobile) {
+  Widget _buildHeader(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
+      padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: const Color(0xFFE91E63),
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isMobile ? 16 : 20),
-          topRight: Radius.circular(isMobile ? 16 : 20),
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
         ),
       ),
       child: Row(
@@ -187,7 +183,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                 Text(
                   'Transfer Out Detail',
                   style: TextStyle(
-                    fontSize: isMobile ? 18 : 22,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -200,7 +196,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                             : 'TO-${DateTime.now().year}-${_detail!.id.toString().padLeft(4, '0')}'
                       : 'TO-${DateTime.now().year}-${widget.transferId.toString().padLeft(4, '0')}',
                   style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
+                    fontSize: 16,
                     color: Colors.white.withOpacity(0.9),
                     fontWeight: FontWeight.w500,
                   ),
@@ -301,7 +297,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
 
   Widget _buildTransferInfo(bool isMobile) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),

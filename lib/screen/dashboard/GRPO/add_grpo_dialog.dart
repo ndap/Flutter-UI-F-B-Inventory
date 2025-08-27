@@ -108,13 +108,11 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.of(context).size.width < 768;
-
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
+      insetPadding: const EdgeInsets.all(40),
       child: Container(
-        width: isMobile ? double.infinity : 800,
+        width: 800,
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.9,
         ),
@@ -171,133 +169,79 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // First Row - NO. PO and NO. GRPO
-                    if (isMobile) ...[
-                      widgets.GRPOFormField(
-                        label: 'NO. PO',
-                        controller: _noPOController,
-                      ),
-                      const SizedBox(height: 16),
-                      widgets.GRPOFormField(
-                        label: 'NO. GRPO',
-                        controller: _noGRPOController,
-                      ),
-                      const SizedBox(height: 16),
-                    ] else ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: widgets.GRPOFormField(
-                              label: 'NO. PO',
-                              controller: _noPOController,
-                            ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: widgets.GRPOFormField(
+                            label: 'NO. PO',
+                            controller: _noPOController,
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: widgets.GRPOFormField(
-                              label: 'NO. GRPO',
-                              controller: _noGRPOController,
-                            ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: widgets.GRPOFormField(
+                            label: 'NO. GRPO',
+                            controller: _noGRPOController,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
 
                     // Second Row - Receive Date and Shipped by
-                    if (isMobile) ...[
-                      widgets.GRPODateField(
-                        label: 'Receive Date',
-                        controller: _receiveDateController,
-                      ),
-                      const SizedBox(height: 16),
-                      widgets.GRPOFormField(
-                        label: 'Shipped by',
-                        controller: _shippedByController,
-                      ),
-                      const SizedBox(height: 16),
-                    ] else ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: widgets.GRPODateField(
-                              label: 'Receive Date',
-                              controller: _receiveDateController,
-                            ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: widgets.GRPODateField(
+                            label: 'Receive Date',
+                            controller: _receiveDateController,
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: widgets.GRPOFormField(
-                              label: 'Shipped by',
-                              controller: _shippedByController,
-                            ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: widgets.GRPOFormField(
+                            label: 'Shipped by',
+                            controller: _shippedByController,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
 
                     // Third Row - Expense Type and Receive by
-                    if (isMobile) ...[
-                      widgets.GRPODropdownField(
-                        label: 'Expense Type',
-                        value: _selectedExpenseType,
-                        options: ['Inventory', 'Office Supplies', 'Equipment'],
-                        placeholder: 'Select Expense Type',
-                        onChanged: (val) =>
-                            setState(() => _selectedExpenseType = val),
-                      ),
-                      const SizedBox(height: 16),
-                      widgets.GRPODropdownField(
-                        label: 'Receive by',
-                        value: _receiveByController.text.isEmpty
-                            ? null
-                            : _receiveByController.text,
-                        options: ['John Doe', 'Jane Smith', 'Mike Johnson'],
-                        placeholder: 'Select Receiver',
-                        onChanged: (val) => setState(
-                          () => _receiveByController.text = val ?? '',
+                    Row(
+                      children: [
+                        Expanded(
+                          child: widgets.GRPODropdownField(
+                            label: 'Expense Type',
+                            value: _selectedExpenseType,
+                            options: [
+                              'Inventory',
+                              'Office Supplies',
+                              'Equipment',
+                            ],
+                            placeholder: 'Select Expense Type',
+                            onChanged: (val) =>
+                                setState(() => _selectedExpenseType = val),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                    ] else ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: widgets.GRPODropdownField(
-                              label: 'Expense Type',
-                              value: _selectedExpenseType,
-                              options: [
-                                'Inventory',
-                                'Office Supplies',
-                                'Equipment',
-                              ],
-                              placeholder: 'Select Expense Type',
-                              onChanged: (val) =>
-                                  setState(() => _selectedExpenseType = val),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: widgets.GRPODropdownField(
+                            label: 'Receive by',
+                            value: _receiveByController.text.isEmpty
+                                ? null
+                                : _receiveByController.text,
+                            options: ['John Doe', 'Jane Smith', 'Mike Johnson'],
+                            placeholder: 'Select Receiver',
+                            onChanged: (val) => setState(
+                              () => _receiveByController.text = val ?? '',
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: widgets.GRPODropdownField(
-                              label: 'Receive by',
-                              value: _receiveByController.text.isEmpty
-                                  ? null
-                                  : _receiveByController.text,
-                              options: [
-                                'John Doe',
-                                'Jane Smith',
-                                'Mike Johnson',
-                              ],
-                              placeholder: 'Select Receiver',
-                              onChanged: (val) => setState(
-                                () => _receiveByController.text = val ?? '',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
 
                     // Supplier Field
                     widgets.GRPOFormField(
@@ -319,59 +263,57 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                     const SizedBox(height: 16),
 
                     // Items Table Header
-                    if (!isMobile) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF9FAFB),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
-                        ),
-                        child: const Row(
-                          children: [
-                            Expanded(
-                              flex: 2,
-                              child: Text(
-                                'Item Code',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 3,
-                              child: Text(
-                                'Item Name',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 1,
-                              child: Text(
-                                'Qty',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 1,
-                              child: Text(
-                                'Unit',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            SizedBox(width: 48),
-                          ],
-                        ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
                       ),
-                      const SizedBox(height: 8),
-                    ],
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF9FAFB),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'Item Code',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              'Item Name',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              'Qty',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              'Unit',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          SizedBox(width: 48),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
 
                     // Items List
                     ..._items.asMap().entries.map((entry) {
                       int index = entry.key;
                       Map<String, dynamic> item = entry.value;
-                      return _buildItemRow(index, item, isMobile);
+                      return _buildItemRow(index, item);
                     }),
 
                     const SizedBox(height: 16),
@@ -522,47 +464,28 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
     );
   }
 
-  Widget _buildItemRow(int index, Map<String, dynamic> item, bool isMobile) {
-    if (isMobile) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                const Text(
-                  'Item',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF374151),
-                  ),
-                ),
-                const Spacer(),
-                if (_items.length > 1)
-                  IconButton(
-                    onPressed: () => _removeItem(index),
-                    icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
+  Widget _buildItemRow(int index, Map<String, dynamic> item) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: TextFormField(
               initialValue: item['itemCode'],
               decoration: InputDecoration(
-                labelText: 'Item Code',
+                hintText: 'Item Code',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 8,
                   vertical: 8,
                 ),
               ),
@@ -572,17 +495,20 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                 });
               },
             ),
-            const SizedBox(height: 12),
-            TextFormField(
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: TextFormField(
               initialValue: item['itemName'],
               decoration: InputDecoration(
-                labelText: 'Item Name',
+                hintText: 'Item Name',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 8,
                   vertical: 8,
                 ),
               ),
@@ -592,205 +518,83 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                 });
               },
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: item['qty'],
-                    decoration: InputDecoration(
-                      labelText: 'Qty',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                    ),
-                    items: ['10', '20', '30', '40', '50'].map((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      if (newValue != null) {
-                        setState(() {
-                          _items[index]['qty'] = newValue;
-                        });
-                      }
-                    },
-                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 1,
+            child: DropdownButtonFormField<String>(
+              value: item['qty'],
+              decoration: InputDecoration(
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: item['unit'],
-                    decoration: InputDecoration(
-                      labelText: 'Unit',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                    ),
-                    items: ['PCS', 'KG', 'LITER', 'BOX'].map((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      if (newValue != null) {
-                        setState(() {
-                          _items[index]['unit'] = newValue;
-                        });
-                      }
-                    },
-                  ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
                 ),
-              ],
-            ),
-          ],
-        ),
-      );
-    } else {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                initialValue: item['itemCode'],
-                decoration: InputDecoration(
-                  hintText: 'Item Code',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
-                ),
-                onChanged: (value) {
+              ),
+              items: ['10', '20', '30', '40', '50'].map((String value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(value),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                if (newValue != null) {
                   setState(() {
-                    _items[index]['itemCode'] = value;
+                    _items[index]['qty'] = newValue;
                   });
-                },
-              ),
+                }
+              },
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 3,
-              child: TextFormField(
-                initialValue: item['itemName'],
-                decoration: InputDecoration(
-                  hintText: 'Item Name',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 1,
+            child: DropdownButtonFormField<String>(
+              value: item['unit'],
+              decoration: InputDecoration(
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                 ),
-                onChanged: (value) {
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
+              ),
+              items: ['PCS', 'KG', 'LITER', 'BOX'].map((String value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(value),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                if (newValue != null) {
                   setState(() {
-                    _items[index]['itemName'] = value;
+                    _items[index]['unit'] = newValue;
                   });
-                },
-              ),
+                }
+              },
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 1,
-              child: DropdownButtonFormField<String>(
-                value: item['qty'],
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
+          ),
+          const SizedBox(width: 12),
+          if (_items.length > 1)
+            IconButton(
+              onPressed: () => _removeItem(index),
+              icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.red[50],
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
                 ),
-                items: ['10', '20', '30', '40', '50'].map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(value),
-                  );
-                }).toList(),
-                onChanged: (String? newValue) {
-                  if (newValue != null) {
-                    setState(() {
-                      _items[index]['qty'] = newValue;
-                    });
-                  }
-                },
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 1,
-              child: DropdownButtonFormField<String>(
-                value: item['unit'],
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
-                ),
-                items: ['PCS', 'KG', 'LITER', 'BOX'].map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(value),
-                  );
-                }).toList(),
-                onChanged: (String? newValue) {
-                  if (newValue != null) {
-                    setState(() {
-                      _items[index]['unit'] = newValue;
-                    });
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            if (_items.length > 1)
-              IconButton(
-                onPressed: () => _removeItem(index),
-                icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.red[50],
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-              )
-            else
-              const SizedBox(width: 48),
-          ],
-        ),
-      );
-    }
+            )
+          else
+            const SizedBox(width: 48),
+        ],
+      ),
+    );
   }
 }

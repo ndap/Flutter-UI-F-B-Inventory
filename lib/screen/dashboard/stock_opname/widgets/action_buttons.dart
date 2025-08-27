@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 
 class StockOpnameFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final bool isMobile;
 
-  const StockOpnameFilterButton({
-    super.key,
-    required this.onPressed,
-    required this.isMobile,
-  });
+  const StockOpnameFilterButton({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -43,55 +38,21 @@ class StockOpnameFilterButton extends StatelessWidget {
 
 class StockOpnameAddButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final bool isMobile;
 
-  const StockOpnameAddButton({
-    super.key,
-    required this.onPressed,
-    required this.isMobile,
-  });
+  const StockOpnameAddButton({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.add, size: 20),
-      label: Text(isMobile ? 'Add New' : 'Add New Stock Opname'),
+      label: const Text('Add New Stock Opname'),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFFE91E63),
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         elevation: 0,
-      ),
-    );
-  }
-}
-
-class StockOpnameFloatingActionButton extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const StockOpnameFloatingActionButton({super.key, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE91E63).withOpacity(0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: FloatingActionButton(
-        onPressed: onPressed,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),
     );
   }

@@ -2,57 +2,54 @@ import 'package:flutter/material.dart';
 
 class ItemDetailDialog extends StatelessWidget {
   final Map<String, dynamic> item;
-  final bool isMobile;
 
-  const ItemDetailDialog({
-    super.key,
-    required this.item,
-    required this.isMobile,
-  });
+  const ItemDetailDialog({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
-      child: Container(
-        width: isMobile ? double.infinity : 800,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: isMobile ? double.infinity : 800,
-        ),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildDetailHeader(context),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(isMobile ? 20 : 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildDetailInfoSection(),
-                    const SizedBox(height: 24),
-                    if ((item['details'] as List?)?.isNotEmpty == true) ...[
-                      _buildDetailItemsSection(),
+      insetPadding: const EdgeInsets.all(40),
+      child: RepaintBoundary(
+        child: Container(
+          width: 800,
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.9,
+            maxWidth: 800,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildDetailHeader(context),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildDetailInfoSection(),
+                      const SizedBox(height: 24),
+                      if ((item['details'] as List?)?.isNotEmpty == true) ...[
+                        _buildDetailItemsSection(),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            _buildDetailActionButtons(context),
-          ],
+              _buildDetailActionButtons(context),
+            ],
+          ),
         ),
       ),
     );
@@ -60,12 +57,12 @@ class ItemDetailDialog extends StatelessWidget {
 
   Widget _buildDetailHeader(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
+      padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: const Color(0xFFE91E63),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isMobile ? 16 : 20),
-          topRight: Radius.circular(isMobile ? 16 : 20),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
         ),
       ),
       child: Row(
@@ -89,8 +86,8 @@ class ItemDetailDialog extends StatelessWidget {
               children: [
                 Text(
                   '${item['type']} Details',
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 22,
+                  style: const TextStyle(
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -98,28 +95,14 @@ class ItemDetailDialog extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'ID: ${item['id'] ?? 'N/A'}',
-                  style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
-                    color: Colors.white.withOpacity(0.9),
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: const TextStyle(fontSize: 16, color: Colors.white70),
                 ),
               ],
             ),
           ),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
-              Icons.close_rounded,
-              color: Colors.white,
-              size: 24,
-            ),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withOpacity(0.2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+            icon: const Icon(Icons.close, color: Colors.white),
           ),
         ],
       ),
@@ -128,11 +111,105 @@ class ItemDetailDialog extends StatelessWidget {
 
   Widget _buildDetailInfoSection() {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Basic Information',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1F2937),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _buildInfoRow('Date', item['date'] ?? 'N/A'),
+          _buildInfoRow('Supplier', item['supplier'] ?? 'N/A'),
+          _buildInfoRow('Amount', item['amount'] ?? 'N/A'),
+          _buildInfoRow('Status', item['status'] ?? 'N/A'),
+          if (item['notes'] != null && item['notes'].toString().isNotEmpty)
+            _buildInfoRow('Notes', item['notes']),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, dynamic value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF6B7280),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value.toString(),
+              style: const TextStyle(fontSize: 16, color: Color(0xFF1F2937)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailItemsSection() {
+    final details = item['details'] as List?;
+    if (details == null || details.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        const Text(
+          'Items',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF1F2937),
+          ),
+        ),
+        const SizedBox(height: 16),
+        ...details.asMap().entries.map((entry) {
+          final index = entry.key;
+          final detail = entry.value;
+          return _buildItemCard(detail, index);
+        }),
+      ],
+    );
+  }
+
+  Widget _buildItemCard(dynamic detail, int index) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[200]!),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,163 +223,59 @@ class ItemDetailDialog extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
-                  Icons.info_outline,
+                  Icons.inventory_2_outlined,
                   color: Color(0xFFE91E63),
                   size: 20,
                 ),
               ),
               const SizedBox(width: 12),
               Text(
-                'Information',
-                style: TextStyle(
-                  fontSize: isMobile ? 16 : 18,
+                'Item ${index + 1}',
+                style: const TextStyle(
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1E293B),
+                  color: Color(0xFF1F2937),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          if (isMobile)
-            Column(
-              children: [
-                _buildEnhancedDetailRow('Date', item['date'] ?? 'N/A'),
-                _buildEnhancedDetailRow('Amount', item['amount'] ?? 'N/A'),
-                _buildEnhancedDetailRow('Type', item['type'] ?? 'N/A'),
-                if (item['expenseType'] != null)
-                  _buildEnhancedDetailRow('Expense Type', item['expenseType']),
-                if (item['supplier'] != null)
-                  _buildEnhancedDetailRow(
-                    _getSupplierHeaderTitle(),
-                    item['supplier'],
-                  ),
-                _buildEnhancedDetailRow(
-                  'Status',
-                  '',
-                  isStatus: true,
-                  status: item['status'] ?? 'Unknown',
-                ),
-                if (item['notes'] != null &&
-                    item['notes'].toString().isNotEmpty)
-                  _buildEnhancedDetailRow('Notes', item['notes']),
-              ],
-            )
-          else
-            Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildEnhancedDetailRow(
-                        'Date',
-                        item['date'] ?? 'N/A',
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildEnhancedDetailRow(
-                        'Amount',
-                        item['amount'] ?? 'N/A',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildEnhancedDetailRow(
-                        'Type',
-                        item['type'] ?? 'N/A',
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildEnhancedDetailRow(
-                        'Expense Type',
-                        item['expenseType'] ?? 'N/A',
-                      ),
-                    ),
-                  ],
-                ),
-                if (item['supplier'] != null) ...[
-                  const SizedBox(height: 16),
-                  _buildEnhancedDetailRow(
-                    _getSupplierHeaderTitle(),
-                    item['supplier'],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                _buildEnhancedDetailRow(
-                  'Status',
-                  '',
-                  isStatus: true,
-                  status: item['status'] ?? 'Unknown',
-                ),
-                if (item['notes'] != null &&
-                    item['notes'].toString().isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildEnhancedDetailRow('Notes', item['notes']),
-                ],
-              ],
-            ),
+          _buildItemInfoRow('Name', detail['itemName'] ?? 'N/A'),
+          _buildItemInfoRow('Description', detail['description'] ?? 'N/A'),
+          _buildItemInfoRow(
+            'Quantity',
+            '${detail['qty'] ?? 'N/A'} ${detail['unit'] ?? ''}',
+          ),
+          _buildItemInfoRow('Price', detail['price'] ?? 'N/A'),
         ],
       ),
     );
   }
 
-  Widget _buildDetailItemsSection() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-      ),
-      child: Column(
+  Widget _buildItemInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 20),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
+          SizedBox(
+            width: 100,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF6B7280),
               ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.inventory_2_outlined,
-                    color: Color(0xFFE91E63),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Items (${(item['details'] as List).length})',
-                  style: TextStyle(
-                    fontSize: isMobile ? 16 : 18,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B),
-                  ),
-                ),
-              ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF1F2937)),
             ),
           ),
-          ...(item['details'] as List).take(3).toList().asMap().entries.map((
-            entry,
-          ) {
-            int index = entry.key;
-            var itemDetail = entry.value;
-            return _buildEnhancedItemCardForDetail(itemDetail, index);
-          }),
         ],
       ),
     );
@@ -310,265 +283,52 @@ class ItemDetailDialog extends StatelessWidget {
 
   Widget _buildDetailActionButtons(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.only(
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(20),
           bottomRight: Radius.circular(20),
         ),
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
       ),
-      child: SizedBox(
-        width: double.infinity,
-        child: OutlinedButton(
-          onPressed: () => Navigator.of(context).pop(),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF64748B),
-            side: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          child: const Text(
-            'Tutup',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Enhanced detail row widget
-  Widget _buildEnhancedDetailRow(
-    String label,
-    String value, {
-    bool isStatus = false,
-    String? status,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF64748B),
-              letterSpacing: 0.5,
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text(
+              'Close',
+              style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
             ),
           ),
-          const SizedBox(height: 4),
-          if (isStatus && status != null)
-            _buildStatusBadge(status)
-          else
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
-              ),
+          const SizedBox(width: 16),
+          ElevatedButton(
+            onPressed: () {
+              // Handle edit action
+              Navigator.of(context).pop();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
+            child: const Text('Edit', style: TextStyle(fontSize: 16)),
+          ),
         ],
       ),
     );
   }
 
-  // Get icon based on item type
   IconData _getItemIcon(String? type) {
     switch (type?.toLowerCase()) {
-      case 'direct purchase':
-        return Icons.receipt_long;
-      case 'grpo':
-        return Icons.inventory;
-      case 'material request':
-        return Icons.shopping_cart;
-      case 'stock opname':
-        return Icons.assessment;
+      case 'purchase':
+        return Icons.shopping_cart_outlined;
       case 'transfer':
-        return Icons.swap_horiz;
+        return Icons.swap_horiz_outlined;
       case 'waste':
         return Icons.delete_outline;
       default:
-        return Icons.description;
+        return Icons.inventory_2_outlined;
     }
-  }
-
-  // Build status badge
-  Widget _buildStatusBadge(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-      case 'draft':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFFD97706);
-        icon = Icons.schedule_outlined;
-        break;
-      case 'approved':
-        backgroundColor = const Color(0xFFF0FDF4);
-        textColor = const Color(0xFF16A34A);
-        icon = Icons.check_circle_outline;
-        break;
-      case 'rejected':
-        backgroundColor = const Color(0xFFFEF2F2);
-        textColor = const Color(0xFFDC2626);
-        icon = Icons.cancel_outlined;
-        break;
-      default:
-        backgroundColor = const Color(0xFFF1F5F9);
-        textColor = const Color(0xFF64748B);
-        icon = Icons.help_outline;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            status[0].toUpperCase() + status.substring(1),
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Build enhanced item card for detail view
-  Widget _buildEnhancedItemCardForDetail(
-    Map<String, dynamic> itemDetail,
-    int index,
-  ) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 20),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color:
-                index ==
-                    2 // Only show border if not last item (we show max 3 items)
-                ? Colors.transparent
-                : const Color(0xFFE2E8F0),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  itemDetail['item_name'] ?? itemDetail['name'] ?? 'Item',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  itemDetail['unit'] ?? '-',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (itemDetail['description'] != null &&
-              itemDetail['description'].toString().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              itemDetail['description'],
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Qty: ${itemDetail['quantity'] ?? 1}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF10B981),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  _formatCurrency(
-                    itemDetail['item_price'] ?? itemDetail['price'] ?? 0,
-                  ),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF3B82F6),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _getSupplierHeaderTitle() {
-    switch (item['type']?.toLowerCase()) {
-      case 'transfer out':
-        return 'Destination';
-      default:
-        return 'Supplier';
-    }
-  }
-
-  String _formatCurrency(double amount) {
-    return 'Rp ${amount.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (match) => '${match[1]},')}';
   }
 }

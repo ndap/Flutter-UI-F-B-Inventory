@@ -3,14 +3,12 @@ import 'search_bar.dart';
 import 'action_buttons.dart';
 
 class StockOpnameHeader extends StatelessWidget {
-  final bool isMobile;
   final TextEditingController searchController;
   final VoidCallback onAddPressed;
   final VoidCallback onFilterPressed;
 
   const StockOpnameHeader({
     super.key,
-    required this.isMobile,
     required this.searchController,
     required this.onAddPressed,
     required this.onFilterPressed,
@@ -19,60 +17,17 @@ class StockOpnameHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 8 : 24),
+      padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
       ),
-      child: Column(
+      child: Row(
         children: [
-          if (isMobile) ...[
-            // Mobile: Stack vertically
-            StockOpnameSearchBar(
-              controller: searchController,
-              isMobile: isMobile,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: StockOpnameFilterButton(
-                    onPressed: onFilterPressed,
-                    isMobile: isMobile,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  flex: 2,
-                  child: StockOpnameAddButton(
-                    onPressed: onAddPressed,
-                    isMobile: isMobile,
-                  ),
-                ),
-              ],
-            ),
-          ] else ...[
-            // Desktop & Tablet: Single row
-            Row(
-              children: [
-                Expanded(
-                  child: StockOpnameSearchBar(
-                    controller: searchController,
-                    isMobile: isMobile,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                StockOpnameFilterButton(
-                  onPressed: onFilterPressed,
-                  isMobile: isMobile,
-                ),
-                const SizedBox(width: 16),
-                StockOpnameAddButton(
-                  onPressed: onAddPressed,
-                  isMobile: isMobile,
-                ),
-              ],
-            ),
-          ],
+          Expanded(child: StockOpnameSearchBar(controller: searchController)),
+          const SizedBox(width: 16),
+          StockOpnameFilterButton(onPressed: onFilterPressed),
+          const SizedBox(width: 16),
+          StockOpnameAddButton(onPressed: onAddPressed),
         ],
       ),
     );

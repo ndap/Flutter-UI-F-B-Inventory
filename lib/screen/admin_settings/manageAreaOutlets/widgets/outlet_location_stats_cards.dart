@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 
 class OutletLocationStatsCards extends StatelessWidget {
   final int totalOutlets;
-  final bool isMobile;
 
-  const OutletLocationStatsCards({
-    super.key,
-    required this.totalOutlets,
-    this.isMobile = false,
-  });
+  const OutletLocationStatsCards({super.key, required this.totalOutlets});
 
   @override
   Widget build(BuildContext context) {

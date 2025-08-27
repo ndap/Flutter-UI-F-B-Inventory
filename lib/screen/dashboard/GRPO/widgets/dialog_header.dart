@@ -5,7 +5,6 @@ class GRPODialogHeader extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final VoidCallback onClose;
-  final bool isMobile;
 
   const GRPODialogHeader({
     super.key,
@@ -13,18 +12,17 @@ class GRPODialogHeader extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.onClose,
-    required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
+      padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: const Color(0xFFE91E63),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isMobile ? 16 : 20),
-          topRight: Radius.circular(isMobile ? 16 : 20),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
         ),
       ),
       child: Row(
@@ -44,8 +42,8 @@ class GRPODialogHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 22,
+                  style: const TextStyle(
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -54,7 +52,7 @@ class GRPODialogHeader extends StatelessWidget {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
+                    fontSize: 16,
                     color: Colors.white.withOpacity(0.9),
                     fontWeight: FontWeight.w500,
                   ),

@@ -6,7 +6,6 @@ import '../../../utils/responsive.dart';
 import 'package:intl/intl.dart';
 import '../../../services/direct_purchase_service.dart';
 import 'widgets/index.dart' as widgets;
-import 'widgets/form_fields.dart';
 
 extension StringExtension on String {
   String capitalize() {
@@ -122,16 +121,16 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
     final screenSize = MediaQuery.of(context).size;
-    final dialogWidth = isMobile ? screenSize.width * 0.95 : 800.0;
+    final dialogWidth = isTablet ? screenSize.width * 0.95 : 800.0;
     final maxHeight = screenSize.height * 0.9;
 
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 10 : 50,
-        vertical: isMobile ? 10 : 24,
+        horizontal: isTablet ? 10 : 50,
+        vertical: isTablet ? 10 : 24,
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -153,7 +152,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildHeader(isMobile),
+              _buildHeader(isTablet),
               Flexible(
                 child: Scrollbar(
                   controller: _scrollController,
@@ -161,12 +160,12 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     padding: EdgeInsets.all(
-                      isMobile ? _spacingLarge : _spacingXLarge,
+                      isTablet ? _spacingLarge : _spacingXLarge,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildDateAndSupplierRow(isMobile),
+                        _buildDateAndSupplierRow(isTablet),
                         const SizedBox(height: _spacingXLarge),
                         _buildExpenseTypeDropdown(),
                         const SizedBox(height: _spacingXLarge),
@@ -174,13 +173,13 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
                         const SizedBox(height: _spacingXLarge),
                         _buildNotesField(),
                         const SizedBox(height: _spacingXLarge),
-                        _buildInfoMessage(isMobile),
+                        _buildInfoMessage(isTablet),
                       ],
                     ),
                   ),
                 ),
               ),
-              _buildFooter(isMobile),
+              _buildFooter(isTablet),
             ],
           ),
         ),
@@ -188,8 +187,8 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
     );
   }
 
-  Widget _buildDateAndSupplierRow(bool isMobile) {
-    if (isMobile) {
+  Widget _buildDateAndSupplierRow(bool isTablet) {
+    if (isTablet) {
       return Column(
         children: [
           _buildDateField(),
@@ -209,17 +208,16 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   }
 
   Widget _buildDateField() {
-    return DateField(
-      label: 'Purchase Date',
+    return TextField(
+      decoration: _getInputDecoration(label: 'Purchase Date'),
       controller: _purchaseDateController,
       onTap: _showDatePicker,
-      isRequired: true,
     );
   }
 
   Widget _buildSupplierField() {
     return TextField(
-      decoration: _getInputDecoration(),
+      decoration: _getInputDecoration(label: 'Supplier Name'),
       controller: _purchaseStoreNameController,
     );
   }
@@ -313,9 +311,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         border: Border.all(color: _borderColor),
         borderRadius: BorderRadius.circular(_borderRadius),
       ),
-      child: Responsive.isMobile(context)
-          ? _buildMobileItemInputs(item, index)
-          : _buildDesktopItemInputs(item, index),
+      child: _buildDesktopItemInputs(item, index),
     );
   }
 
@@ -537,7 +533,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
               ),
             ),
             const SizedBox(width: _spacingMedium),
-            _buildMobileDeleteButton(index),
+            _buildDeleteButton(index),
           ],
         ),
         const SizedBox(height: _spacingMedium),
@@ -674,26 +670,6 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       },
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(),
-    );
-  }
-
-  Widget _buildMobileDeleteButton(int index) {
-    return IconButton(
-      onPressed: () => _removeItem(index),
-      icon: const Icon(
-        Icons.delete_outline,
-        color: Color(0xFFEF4444),
-        size: 20,
-      ),
-      style: IconButton.styleFrom(
-        backgroundColor: const Color(0xFFFEE2E2),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_borderRadius),
-        ),
-        padding: const EdgeInsets.all(_spacingSmall),
-        minimumSize: const Size(32, 32),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
     );
   }
 
@@ -877,8 +853,8 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
     );
   }
 
-  InputDecoration _getInputDecoration() {
-    return const InputDecoration(
+  InputDecoration _getInputDecoration({String? label}) {
+    return InputDecoration(
       border: OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(_borderRadius)),
         borderSide: BorderSide(color: _borderColor),
@@ -893,6 +869,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       ),
       contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       isDense: true,
+      labelText: label,
     );
   }
 

@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../utils/responsive.dart';
 import 'widgets/outlet_location_stats_cards.dart';
 import 'widgets/outlet_location_search_bar.dart';
-import 'widgets/mobile_outlet_location_card.dart';
 import 'widgets/desktop_outlet_location_table.dart';
 import 'widgets/outlet_location_dialog.dart';
 
@@ -265,13 +263,38 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         return;
       }
 
-      await _loadStoreLocations();
+      await Future.wait([_loadUserData(), _loadStoreLocations()]);
     } catch (e) {
       setState(() {
         _errorMessage = 'Error checking authentication: $e';
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      // Simulasi load user data
+      setState(() {
+        _userData = {'full_name': 'Admin User', 'email': 'admin@example.com'};
+      });
+    } catch (e) {
+      setState(() {
+        _userData = null;
+      });
+    }
+  }
+
+  String _getInitials() {
+    if (_userData?['full_name'] != null) {
+      List<String> names = _userData!['full_name'].split(' ');
+      return names.map((name) => name[0]).take(2).join().toUpperCase();
+    }
+    return 'AU';
+  }
+
+  String _getUserName() {
+    return _userData?['full_name'] ?? '';
   }
 
   Future<void> _loadStoreLocations() async {
@@ -481,6 +504,30 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
     );
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Row(
+        children: [
+          const Sidebar(),
+          Expanded(
+            child: Column(
+              children: [
+                TopNavBar(
+                  showMenuButton: false,
+                  userData: _userData,
+                  userName: _getUserName(),
+                  userInitials: _getInitials(),
+                ),
+                Expanded(child: _buildContent()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildContent() {
     return Container(
       color: const Color(0xFFF5F5F5),
@@ -492,26 +539,24 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
             child: Row(
               children: [
                 IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back),
-                  tooltip: 'Back to Area Outlets',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Store Locations',
-                        style: TextStyle(
+                        'Outlet Locations - ${widget.areaOutlet['name']}',
+                        style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF111827),
+                          color: Color(0xFF333333),
                         ),
                       ),
-                      const SizedBox(height: 4),
                       Text(
-                        '${widget.areaOutlet['name']} (${widget.areaOutlet['code']})',
+                        'Area Code: ${widget.areaOutlet['code']}',
                         style: const TextStyle(
                           fontSize: 16,
                           color: Color(0xFF6B7280),
@@ -523,7 +568,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                 ElevatedButton.icon(
                   onPressed: () => _showAddEditDialog(),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add New Store'),
+                  label: const Text('Add New Outlet'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE91E63),
                     foregroundColor: Colors.white,
@@ -535,8 +580,8 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                 ),
                 const SizedBox(width: 16),
                 IconButton(
-                  onPressed: _loadStoreLocations,
-                  icon: const Icon(Icons.refresh),
+                  onPressed: _isLoading ? null : _loadStoreLocations,
+                  icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
                   tooltip: 'Refresh',
                 ),
               ],
@@ -548,7 +593,6 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: OutletLocationStatsCards(
               totalOutlets: _allStoreLocations.length,
-              isMobile: !Responsive.isDesktop(context),
             ),
           ),
 
@@ -576,9 +620,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _loadStoreLocations,
-                      child: _buildStoreLocationsList(
-                        !Responsive.isDesktop(context),
-                      ),
+                      child: _buildStoreLocationsList(),
                     ),
             ),
           ),
@@ -587,65 +629,14 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
     );
   }
 
-  Widget _buildStoreLocationsList(bool isMobile) {
-    if (isMobile) {
-      return ListView.builder(
-        itemCount: _storeLocations.length,
-        physics: const BouncingScrollPhysics(),
-        itemBuilder: (context, index) {
-          final storeLocation = _storeLocations[index];
-          return MobileOutletLocationCard(
-            outletLocation: storeLocation,
-            onEdit: () => _showAddEditDialog(storeLocation: storeLocation),
-            onViewDetails: () => _viewStoreLocationDetails(storeLocation),
-          );
-        },
-      );
-    } else {
-      return DesktopStoreLocationTable(
-        storeLocations: _storeLocations,
-        onEdit: (storeLocation) =>
-            _showAddEditDialog(storeLocation: storeLocation),
-        onViewDetails: (storeLocation) =>
-            _viewStoreLocationDetails(storeLocation),
-        onAddNew: () => _showAddEditDialog(),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (Responsive.isDesktop(context)) {
-      return Scaffold(
-        body: Row(
-          children: [
-            const Sidebar(),
-            Expanded(
-              child: Column(
-                children: [
-                  TopNavBar(isMobile: false, showMenuButton: false),
-                  Expanded(child: _buildContent()),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    } else {
-      return Scaffold(
-        key: _scaffoldKey,
-        drawer: const Sidebar(),
-        body: Column(
-          children: [
-            TopNavBar(
-              isMobile: true,
-              showMenuButton: true,
-              scaffoldKey: _scaffoldKey,
-            ),
-            Expanded(child: _buildContent()),
-          ],
-        ),
-      );
-    }
+  Widget _buildStoreLocationsList() {
+    return DesktopStoreLocationTable(
+      storeLocations: _storeLocations,
+      onEdit: (storeLocation) =>
+          _showAddEditDialog(storeLocation: storeLocation),
+      onViewDetails: (storeLocation) =>
+          _viewStoreLocationDetails(storeLocation),
+      onAddNew: () => _showAddEditDialog(),
+    );
   }
 }

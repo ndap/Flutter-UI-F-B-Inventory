@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
-import '../../../widgets/mobile_drawer.dart';
 import '../../../widgets/top_nav_bar.dart';
-import '../../../utils/responsive.dart';
 
 class MaterialCalculatePage extends StatefulWidget {
   const MaterialCalculatePage({super.key});
@@ -72,54 +70,10 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = Responsive.isMobile(context);
-    final bool isTablet = Responsive.isTablet(context);
-
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isMobile
-          ? const Color(0xFFF8FAFC)
-          : const Color(0xFFF9FAFB),
-      drawer: isMobile || isTablet
-          ? const MobileDrawer(currentRoute: '/material_calculate')
-          : null,
-      body: Responsive(
-        mobile: _buildMobileLayout(),
-        tablet: _buildTabletLayout(),
-        desktop: _buildDesktopLayout(),
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: true,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-            searchHint: 'Search materials...',
-          ),
-          Expanded(child: _buildContent(true, false)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabletLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isMobile: false,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-            searchHint: 'Search materials...',
-          ),
-          Expanded(child: _buildContent(false, true)),
-        ],
-      ),
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: _buildDesktopLayout(),
     );
   }
 
@@ -132,7 +86,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
             child: Column(
               children: [
                 TopNavBar(
-                  isMobile: false,
                   scaffoldKey: _scaffoldKey,
                   showMenuButton: false,
                   searchHint: 'Search materials...',
@@ -146,29 +99,29 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
     );
   }
 
-  Widget _buildContent(bool isMobile, bool isTablet) {
+  Widget _buildContent(bool isTablet) {
     return FadeTransition(
       opacity: _fadeAnimation,
       child: Container(
         width: double.infinity,
-        padding: EdgeInsets.all(isMobile ? 20 : 32),
+        padding: EdgeInsets.all(isTablet ? 20 : 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Enhanced Page Header
-            _buildPageHeader(isMobile),
-            SizedBox(height: isMobile ? 24 : 32),
+            _buildPageHeader(isTablet),
+            SizedBox(height: isTablet ? 24 : 32),
 
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
                     // Add Item Section
-                    _buildAddItemSection(isMobile, isTablet),
-                    SizedBox(height: isMobile ? 24 : 32),
+                    _buildAddItemSection(isTablet, isTablet),
+                    SizedBox(height: isTablet ? 24 : 32),
 
                     // Raw Material Breakdown Section
-                    _buildRawMaterialSection(isMobile, isTablet),
+                    _buildRawMaterialSection(isTablet, isTablet),
                   ],
                 ),
               ),
@@ -216,9 +169,9 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
     );
   }
 
-  Widget _buildPageHeader(bool isMobile) {
+  Widget _buildPageHeader(bool isTablet) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 24),
+      padding: EdgeInsets.all(isTablet ? 20 : 24),
       decoration: BoxDecoration(
         color: const Color(0xFFE91E63),
         borderRadius: BorderRadius.circular(16),
@@ -252,7 +205,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
                 Text(
                   'Material Calculate',
                   style: TextStyle(
-                    fontSize: isMobile ? 22 : 28,
+                    fontSize: isTablet ? 22 : 28,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                     letterSpacing: 0.5,
@@ -262,7 +215,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
                 Text(
                   'Calculate material breakdown for production',
                   style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
+                    fontSize: isTablet ? 14 : 16,
                     color: Colors.white.withOpacity(0.9),
                   ),
                 ),

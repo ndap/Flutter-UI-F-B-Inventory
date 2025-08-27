@@ -87,13 +87,11 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.of(context).size.width < 768;
-
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.all(isMobile ? 16 : 40),
+      insetPadding: const EdgeInsets.all(40),
       child: Container(
-        width: isMobile ? double.infinity : 800,
+        width: 800,
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.9,
         ),
@@ -115,44 +113,32 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
             StockOpnameFormUtils.buildDialogHeader(
               context,
               'Add New Stock Opname',
-              isMobile,
             ),
 
             // Content
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(isMobile ? 16 : 24),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Form fields
-                    if (isMobile)
-                      ...StockOpnameFormUtils.buildMobileFormFields(
-                        _stockOpnameNoController,
-                        _stockOpnameDateController,
-                        _inputStockOpnameDateController,
-                        _countedByController,
-                        _preparedByController,
-                        _outletStoreController,
-                        context,
-                      )
-                    else
-                      ...StockOpnameFormUtils.buildDesktopFormFields(
-                        _stockOpnameNoController,
-                        _stockOpnameDateController,
-                        _inputStockOpnameDateController,
-                        _countedByController,
-                        _preparedByController,
-                        _outletStoreController,
-                        context,
-                      ),
+                    ...StockOpnameFormUtils.buildDesktopFormFields(
+                      _stockOpnameNoController,
+                      _stockOpnameDateController,
+                      _inputStockOpnameDateController,
+                      _countedByController,
+                      _preparedByController,
+                      _outletStoreController,
+                      context,
+                    ),
 
-                    SizedBox(height: isMobile ? 20 : 24),
+                    const SizedBox(height: 24),
 
                     // Items section
                     widgets.StockOpnameItemsSection(
                       items: _items,
-                      isMobile: isMobile,
+                      isMobile: false,
                       onRemoveItem: _removeItem,
                       onAddItem: _addItem,
                       itemCodes: const ['BV-001', 'BV-002', 'BV-003'],
@@ -171,7 +157,6 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
               onCancel: () => Navigator.of(context).pop(),
               isSaving: false,
               showActionButtons: true,
-              isMobile: isMobile,
             ),
           ],
         ),

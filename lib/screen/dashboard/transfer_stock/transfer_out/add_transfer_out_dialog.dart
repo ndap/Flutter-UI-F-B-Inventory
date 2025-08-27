@@ -3,9 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'transfer_out_form_utils.dart';
 
 class AddTransferOutDialog extends StatefulWidget {
-  final bool isMobile;
-
-  const AddTransferOutDialog({super.key, required this.isMobile});
+  const AddTransferOutDialog({super.key});
 
   @override
   State<AddTransferOutDialog> createState() => _AddTransferOutDialogState();
@@ -51,13 +49,8 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: Colors.white,
       child: Container(
-        width: widget.isMobile ? MediaQuery.of(context).size.width * 0.95 : 800,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: widget.isMobile
-              ? MediaQuery.of(context).size.width * 0.95
-              : 800,
-        ),
+        width: 800,
+        constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -67,19 +60,19 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
           children: [
             // Header
             Container(
-              padding: EdgeInsets.all(widget.isMobile ? 16 : 24),
+              padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  const Text(
                     'Add Transfer Out',
                     style: TextStyle(
-                      fontSize: widget.isMobile ? 18 : 20,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF111827),
+                      color: Color(0xFF111827),
                     ),
                   ),
                   IconButton(
@@ -93,14 +86,14 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
             // Form Content
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(widget.isMobile ? 12 : 24),
+                padding: const EdgeInsets.all(24),
                 child: _buildTransferOutForm(),
               ),
             ),
 
             // Footer Buttons
             Container(
-              padding: EdgeInsets.all(widget.isMobile ? 16 : 24),
+              padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
               ),
@@ -121,7 +114,7 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
                   ElevatedButton(
                     onPressed: _handleCreateTransferOut,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE91E63),
+                      backgroundColor: const Color(0xFF10B981),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
@@ -184,148 +177,84 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Top Row - Transfer Number and Date
-        if (widget.isMobile) ...[
-          TransferOutFormUtils.buildFormField(
-            label: 'No. Transfer Out',
-            child: TransferOutFormUtils.buildDropdownField(
-              _transferNumberController.text,
-              ['TO-2024-0125', 'TO-2024-0126', 'TO-2024-0127'],
-              (value) {
-                setState(() {
-                  _transferNumberController.text = value!;
-                });
-              },
-              placeholder: 'Select transfer number',
-            ),
-          ),
-          const SizedBox(height: 16),
-          TransferOutFormUtils.buildFormField(
-            label: 'Transfer Date',
-            child: TransferOutFormUtils.buildDateField(
-              context,
-              _transferDateController,
-            ),
-          ),
-        ] else ...[
-          Row(
-            children: [
-              Expanded(
-                child: TransferOutFormUtils.buildFormField(
-                  label: 'No. Transfer Out',
-                  child: TransferOutFormUtils.buildDropdownField(
-                    _transferNumberController.text,
-                    ['TO-2024-0125', 'TO-2024-0126', 'TO-2024-0127'],
-                    (value) {
-                      setState(() {
-                        _transferNumberController.text = value!;
-                      });
-                    },
-                    placeholder: 'Select transfer number',
-                  ),
+        Row(
+          children: [
+            Expanded(
+              child: TransferOutFormUtils.buildFormField(
+                label: 'No. Transfer Out',
+                child: TransferOutFormUtils.buildDropdownField(
+                  _transferNumberController.text,
+                  ['TO-2024-0125', 'TO-2024-0126', 'TO-2024-0127'],
+                  (value) {
+                    setState(() {
+                      _transferNumberController.text = value!;
+                    });
+                  },
+                  placeholder: 'Select transfer number',
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TransferOutFormUtils.buildFormField(
-                  label: 'Transfer Date',
-                  child: TransferOutFormUtils.buildDateField(
-                    context,
-                    _transferDateController,
-                  ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: TransferOutFormUtils.buildFormField(
+                label: 'Transfer Date',
+                child: TransferOutFormUtils.buildDateField(
+                  context,
+                  _transferDateController,
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
 
         const SizedBox(height: 16),
 
         // Location Row
-        if (widget.isMobile) ...[
-          TransferOutFormUtils.buildFormField(
-            label: 'Source Location',
-            child: TransferOutFormUtils.buildDropdownField(
-              _sourceLocationController.text,
-              [
-                'HAUS Jakarta',
-                'HAUS Senopati',
-                'HAUS Kemang',
-                'HAUS Tangerang',
-              ],
-              (value) {
-                setState(() {
-                  _sourceLocationController.text = value!;
-                });
-              },
-              placeholder: 'Select source location',
-            ),
-          ),
-          const SizedBox(height: 16),
-          TransferOutFormUtils.buildFormField(
-            label: 'Destination Location',
-            child: TransferOutFormUtils.buildDropdownField(
-              _destinationLocationController.text,
-              [
-                'HAUS Tangerang',
-                'HAUS Jakarta',
-                'HAUS Senopati',
-                'HAUS Kemang',
-              ],
-              (value) {
-                setState(() {
-                  _destinationLocationController.text = value!;
-                });
-              },
-              placeholder: 'Select destination location',
-            ),
-          ),
-        ] else ...[
-          Row(
-            children: [
-              Expanded(
-                child: TransferOutFormUtils.buildFormField(
-                  label: 'Source Location',
-                  child: TransferOutFormUtils.buildDropdownField(
-                    _sourceLocationController.text,
-                    [
-                      'HAUS Jakarta',
-                      'HAUS Senopati',
-                      'HAUS Kemang',
-                      'HAUS Tangerang',
-                    ],
-                    (value) {
-                      setState(() {
-                        _sourceLocationController.text = value!;
-                      });
-                    },
-                    placeholder: 'Select source location',
-                  ),
+        Row(
+          children: [
+            Expanded(
+              child: TransferOutFormUtils.buildFormField(
+                label: 'Source Location',
+                child: TransferOutFormUtils.buildDropdownField(
+                  _sourceLocationController.text,
+                  [
+                    'HAUS Jakarta',
+                    'HAUS Senopati',
+                    'HAUS Kemang',
+                    'HAUS Tangerang',
+                  ],
+                  (value) {
+                    setState(() {
+                      _sourceLocationController.text = value!;
+                    });
+                  },
+                  placeholder: 'Select source location',
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TransferOutFormUtils.buildFormField(
-                  label: 'Destination Location',
-                  child: TransferOutFormUtils.buildDropdownField(
-                    _destinationLocationController.text,
-                    [
-                      'HAUS Tangerang',
-                      'HAUS Jakarta',
-                      'HAUS Senopati',
-                      'HAUS Kemang',
-                    ],
-                    (value) {
-                      setState(() {
-                        _destinationLocationController.text = value!;
-                      });
-                    },
-                    placeholder: 'Select destination location',
-                  ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: TransferOutFormUtils.buildFormField(
+                label: 'Destination Location',
+                child: TransferOutFormUtils.buildDropdownField(
+                  _destinationLocationController.text,
+                  [
+                    'HAUS Tangerang',
+                    'HAUS Jakarta',
+                    'HAUS Senopati',
+                    'HAUS Kemang',
+                  ],
+                  (value) {
+                    setState(() {
+                      _destinationLocationController.text = value!;
+                    });
+                  },
+                  placeholder: 'Select destination location',
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
 
         const SizedBox(height: 24),
 
@@ -341,7 +270,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
                 return TransferOutFormUtils.buildItemRow(
                   item,
                   index,
-                  widget.isMobile,
                   (fn) => setState(fn),
                   () {
                     setState(() {
@@ -366,10 +294,10 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
                       });
                     });
                   },
-                  icon: const Icon(Icons.add, color: Color(0xFFE91E63)),
+                  icon: const Icon(Icons.add, color: Color(0xFF10B981)),
                   label: const Text(
                     'Add Item',
-                    style: TextStyle(color: Color(0xFFE91E63)),
+                    style: TextStyle(color: Color(0xFF10B981)),
                   ),
                 ),
               ),
@@ -419,7 +347,7 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(
-                  color: Color(0xFFE91E63),
+                  color: Color(0xFF10B981),
                   width: 2,
                 ),
               ),

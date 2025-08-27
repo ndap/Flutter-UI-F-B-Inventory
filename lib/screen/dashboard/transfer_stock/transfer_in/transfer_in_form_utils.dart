@@ -110,7 +110,6 @@ class TransferInFormUtils {
   static Widget buildItemRow(
     Map<String, dynamic> item,
     int index,
-    bool isMobile,
     Function(VoidCallback) setState,
     VoidCallback onDelete,
   ) {
@@ -149,170 +148,88 @@ class TransferInFormUtils {
             ],
           ),
           const SizedBox(height: 12),
-          if (isMobile) ...[
-            // Mobile layout - stacked
-            buildDropdownField(
-              item['itemName'] ?? '',
-              [
-                'Sofa 3 Seater',
-                'Sofa 2 Seater',
-                'Coffee Table',
-                'Dining Chair',
-              ],
-              (value) {
-                setState(() {
-                  item['itemName'] = value!;
-                });
-              },
-              placeholder: 'Select item',
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: item['qtyController'],
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      hintText: 'Qty',
-                      hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: Color(0xFFE5E7EB),
-                          width: 1,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: Color(0xFFE5E7EB),
-                          width: 1,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: Color(0xFF10B981),
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 16,
+          // Desktop layout - horizontal
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: buildDropdownField(
+                  item['itemName'] ?? '',
+                  [
+                    'Sofa 3 Seater',
+                    'Sofa 2 Seater',
+                    'Coffee Table',
+                    'Dining Chair',
+                  ],
+                  (value) {
+                    setState(() {
+                      item['itemName'] = value!;
+                    });
+                  },
+                  placeholder: 'Select item',
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 1,
+                child: TextField(
+                  controller: item['qtyController'],
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    hintText: 'Qty',
+                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFE5E7EB),
+                        width: 1,
                       ),
                     ),
-                    onChanged: (value) {
-                      setState(() {
-                        item['qty'] = int.tryParse(value) ?? 0;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: buildDropdownField(
-                    item['unit'] ?? '',
-                    ['Pcs', 'Set', 'Unit', 'Box'],
-                    (value) {
-                      setState(() {
-                        item['unit'] = value!;
-                      });
-                    },
-                    placeholder: 'Unit',
-                  ),
-                ),
-              ],
-            ),
-          ] else ...[
-            // Desktop layout - row
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: buildDropdownField(
-                    item['itemName'] ?? '',
-                    [
-                      'Sofa 3 Seater',
-                      'Sofa 2 Seater',
-                      'Coffee Table',
-                      'Dining Chair',
-                    ],
-                    (value) {
-                      setState(() {
-                        item['itemName'] = value!;
-                      });
-                    },
-                    placeholder: 'Select item',
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: item['qtyController'],
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      hintText: 'Qty',
-                      hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: Color(0xFFE5E7EB),
-                          width: 1,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: Color(0xFFE5E7EB),
-                          width: 1,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: Color(0xFF10B981),
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 16,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFE5E7EB),
+                        width: 1,
                       ),
                     ),
-                    onChanged: (value) {
-                      setState(() {
-                        item['qty'] = int.tryParse(value) ?? 0;
-                      });
-                    },
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF10B981),
+                        width: 2,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 16,
+                    ),
                   ),
+                  onChanged: (value) {
+                    setState(() {
+                      item['qty'] = int.tryParse(value) ?? 0;
+                    });
+                  },
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 1,
-                  child: buildDropdownField(
-                    item['unit'] ?? '',
-                    ['Pcs', 'Set', 'Unit', 'Box'],
-                    (value) {
-                      setState(() {
-                        item['unit'] = value!;
-                      });
-                    },
-                    placeholder: 'Unit',
-                  ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 1,
+                child: buildDropdownField(
+                  item['unit'] ?? '',
+                  ['PCS', 'BOX', 'SET'],
+                  (value) {
+                    setState(() {
+                      item['unit'] = value!;
+                    });
+                  },
+                  placeholder: 'Unit',
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ],
       ),
     );
