@@ -6,7 +6,7 @@ class DirectPurchase {
   final String purchaseDate;
   final String purchaseStoreName;
   final Expense? expense;
-  final StoreLocation? storeLocation;
+  final DirectPurchaseStoreLocation? storeLocation;
   final String? createdBy;
   final String totalDirPurch;
   final String? notes;
@@ -55,7 +55,7 @@ class DirectPurchase {
           ? Expense.fromJson(json['expense'])
           : null,
       storeLocation: json['store_location'] != null
-          ? StoreLocation.fromJson(json['store_location'])
+          ? DirectPurchaseStoreLocation.fromJson(json['store_location'])
           : null,
       createdBy: json['created_by'],
       totalDirPurch: json['total_dir_purch']?.toString() ?? '0',
@@ -111,7 +111,7 @@ class DirectPurchase {
     String? purchaseDate,
     String? purchaseStoreName,
     Expense? expense,
-    StoreLocation? storeLocation,
+    DirectPurchaseStoreLocation? storeLocation,
     String? createdBy,
     String? totalDirPurch,
     String? notes,
@@ -402,8 +402,8 @@ class Expense {
   }
 }
 
-// Model untuk StoreLocation
-class StoreLocation {
+// Model untuk StoreLocation (untuk direct purchase)
+class DirectPurchaseStoreLocation {
   final String storeId;
   final String storeName;
   final String? address;
@@ -411,7 +411,7 @@ class StoreLocation {
   final String? province;
   final bool isActive;
 
-  StoreLocation({
+  DirectPurchaseStoreLocation({
     required this.storeId,
     required this.storeName,
     this.address,
@@ -420,8 +420,8 @@ class StoreLocation {
     this.isActive = true,
   });
 
-  factory StoreLocation.fromJson(Map<String, dynamic> json) {
-    return StoreLocation(
+  factory DirectPurchaseStoreLocation.fromJson(Map<String, dynamic> json) {
+    return DirectPurchaseStoreLocation(
       storeId: json['store_id'] ?? '',
       storeName: json['store_name'] ?? '',
       address: json['address'],

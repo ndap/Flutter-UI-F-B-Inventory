@@ -12,57 +12,31 @@ class AreaOutletDialog extends StatefulWidget {
 
 class _AreaOutletDialogState extends State<AreaOutletDialog> {
   final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
-  late TextEditingController _codeController;
-  late TextEditingController _managerAreaController;
+  late TextEditingController _areaNameController;
 
   bool _isLoading = false;
-  bool _isNameValid = true;
-  bool _isCodeValid = true;
-  bool _isManagerValid = true;
+  bool _isAreaNameValid = true;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(
+    _areaNameController = TextEditingController(
       text: widget.areaOutlet?['name'] ?? '',
-    );
-    _codeController = TextEditingController(
-      text: widget.areaOutlet?['code'] ?? '',
-    );
-    _managerAreaController = TextEditingController(
-      text: widget.areaOutlet?['manager_area'] ?? '',
     );
 
     // Add listeners for real-time validation
-    _nameController.addListener(_validateName);
-    _codeController.addListener(_validateCode);
-    _managerAreaController.addListener(_validateManager);
+    _areaNameController.addListener(_validateAreaName);
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _codeController.dispose();
-    _managerAreaController.dispose();
+    _areaNameController.dispose();
     super.dispose();
   }
 
-  void _validateName() {
+  void _validateAreaName() {
     setState(() {
-      _isNameValid = _nameController.text.trim().isNotEmpty;
-    });
-  }
-
-  void _validateCode() {
-    setState(() {
-      _isCodeValid = _codeController.text.trim().isNotEmpty;
-    });
-  }
-
-  void _validateManager() {
-    setState(() {
-      _isManagerValid = _managerAreaController.text.trim().isNotEmpty;
+      _isAreaNameValid = _areaNameController.text.trim().isNotEmpty;
     });
   }
 
@@ -122,9 +96,7 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            widget.isEditing
-                                ? 'Edit Area Outlet'
-                                : 'Add New Area Outlet',
+                            widget.isEditing ? 'Edit Area' : 'Add New Area',
                             style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
@@ -134,8 +106,8 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                           const SizedBox(height: 4),
                           Text(
                             widget.isEditing
-                                ? 'Update area outlet information'
-                                : 'Create a new area outlet',
+                                ? 'Update area information'
+                                : 'Create a new area',
                             style: TextStyle(
                               fontSize: 14,
                               color: Colors.white.withOpacity(0.9),
@@ -155,55 +127,17 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                   children: [
                     // Area Name Field
                     _buildEnhancedTextField(
-                      controller: _nameController,
+                      controller: _areaNameController,
                       label: 'Area Name',
                       hint: 'Enter area name (e.g., Jakarta Selatan)',
                       icon: Icons.location_on,
-                      isValid: _isNameValid,
+                      isValid: _isAreaNameValid,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Area name is required';
                         }
                         if (value.trim().length < 3) {
                           return 'Area name must be at least 3 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Area Code Field
-                    _buildEnhancedTextField(
-                      controller: _codeController,
-                      label: 'Area Code',
-                      hint: 'Enter area code (e.g., JKS)',
-                      icon: Icons.qr_code,
-                      isValid: _isCodeValid,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Area code is required';
-                        }
-                        if (value.trim().length < 2) {
-                          return 'Area code must be at least 2 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Manager Area Field
-                    _buildEnhancedTextField(
-                      controller: _managerAreaController,
-                      label: 'Manager Area',
-                      hint: 'Enter manager name for this area',
-                      icon: Icons.person_pin,
-                      isValid: _isManagerValid,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Manager area is required';
-                        }
-                        if (value.trim().length < 2) {
-                          return 'Manager name must be at least 2 characters';
                         }
                         return null;
                       },
@@ -409,11 +343,7 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
           _isLoading = false;
         });
 
-        final data = {
-          'name': _nameController.text.trim(),
-          'code': _codeController.text.trim(),
-          'manager_area': _managerAreaController.text.trim(),
-        };
+        final data = {'name': _areaNameController.text.trim()};
 
         // Show success feedback
         ScaffoldMessenger.of(context).showSnackBar(
@@ -424,8 +354,8 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                 const SizedBox(width: 12),
                 Text(
                   widget.isEditing
-                      ? 'Area outlet updated successfully!'
-                      : 'Area outlet created successfully!',
+                      ? 'Area updated successfully!'
+                      : 'Area created successfully!',
                 ),
               ],
             ),

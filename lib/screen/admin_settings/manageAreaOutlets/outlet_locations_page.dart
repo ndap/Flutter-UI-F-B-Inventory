@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../services/area_and_store_location_service.dart';
+import '../../../models/store_location.dart';
 import 'widgets/outlet_location_stats_cards.dart';
 import 'widgets/outlet_location_search_bar.dart';
 import 'widgets/desktop_outlet_location_table.dart';
@@ -19,282 +21,38 @@ class StoreLocationsPage extends StatefulWidget {
 class _StoreLocationsPageState extends State<StoreLocationsPage> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  List<Map<String, dynamic>> _storeLocations = [];
-  List<Map<String, dynamic>> _allStoreLocations = [];
+  List<StoreLocation> _storeLocations = [];
+  List<StoreLocation> _allStoreLocations = [];
   bool _isLoading = true;
   String? _errorMessage;
   Map<String, dynamic>? _userData;
+  String? _authToken;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
-  // Data dummy untuk store locations berdasarkan area
-  late final List<Map<String, dynamic>> _dummyStoreLocations;
 
   @override
   void initState() {
     super.initState();
-    _initializeDummyData();
     _checkAuthAndLoadStoreLocations();
   }
 
-  void _initializeDummyData() {
-    // Data dummy berdasarkan area outlet yang dipilih
-    switch (widget.areaOutlet['code']) {
-      case 'JKT-CENT':
-        _dummyStoreLocations = [
-          {
-            'id': '1',
-            'name': 'Menteng Plaza',
-            'address': 'Jl. Menteng Raya No. 25, Menteng, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-15',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '2',
-            'name': 'Tanah Abang Center',
-            'address': 'Jl. Tanah Abang I No. 15, Tanah Abang, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-16',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '3',
-            'name': 'Gambir Station Mall',
-            'address': 'Jl. Stasiun Gambir No. 8, Gambir, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-17',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '4',
-            'name': 'Senen Market',
-            'address': 'Jl. Senen Raya No. 45, Senen, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-18',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '5',
-            'name': 'Cikini Plaza',
-            'address': 'Jl. Cikini Raya No. 12, Cikini, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-19',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '6',
-            'name': 'Kemayoran Center',
-            'address': 'Jl. Kemayoran Gempol No. 30, Kemayoran, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-20',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '7',
-            'name': 'Pasar Baru Mall',
-            'address': 'Jl. Pasar Baru No. 22, Pasar Baru, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-21',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '8',
-            'name': 'Mangga Dua Square',
-            'address': 'Jl. Mangga Dua Raya No. 18, Mangga Dua, Jakarta Utara',
-            'status': 'active',
-            'created_at': '2024-01-22',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '9',
-            'name': 'Kota Tua Heritage',
-            'address': 'Jl. Taman Fatahillah No. 5, Kota Tua, Jakarta Barat',
-            'status': 'active',
-            'created_at': '2024-01-23',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '10',
-            'name': 'Monas Park Mall',
-            'address': 'Jl. Medan Merdeka No. 12, Gambir, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-24',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '11',
-            'name': 'Thamrin Business Center',
-            'address': 'Jl. M.H. Thamrin No. 28, Thamrin, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-25',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-          {
-            'id': '12',
-            'name': 'Sudirman Central Business District',
-            'address': 'Jl. Jend. Sudirman No. 52, Sudirman, Jakarta Pusat',
-            'status': 'active',
-            'created_at': '2024-01-26',
-            'area_code': 'JKT-CENT',
-            'area_name': 'Jakarta Central',
-          },
-        ];
-        break;
-      case 'JKT-SOUTH':
-        _dummyStoreLocations = [
-          {
-            'id': '13',
-            'name': 'Blok M Plaza',
-            'address': 'Jl. Bulungan No. 76, Blok M, Jakarta Selatan',
-            'status': 'active',
-            'created_at': '2024-01-27',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-          {
-            'id': '14',
-            'name': 'Mall Taman Anggrek',
-            'address': 'Jl. Letjen S. Parman No. 1, Grogol, Jakarta Barat',
-            'status': 'active',
-            'created_at': '2024-01-28',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-          {
-            'id': '15',
-            'name': 'Central Park Mall',
-            'address': 'Jl. Letjen S. Parman No. 28, Grogol, Jakarta Barat',
-            'status': 'active',
-            'created_at': '2024-01-29',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-          {
-            'id': '16',
-            'name': 'Mall Kelapa Gading',
-            'address':
-                'Jl. Boulevard Kelapa Gading No. 1, Kelapa Gading, Jakarta Utara',
-            'status': 'active',
-            'created_at': '2024-01-30',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-          {
-            'id': '17',
-            'name': 'Mall Artha Gading',
-            'address':
-                'Jl. Boulevard Artha Gading No. 1, Kelapa Gading, Jakarta Utara',
-            'status': 'active',
-            'created_at': '2024-01-31',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-          {
-            'id': '18',
-            'name': 'Mall Taman Palem',
-            'address': 'Jl. Outer Ring Road No. 45, Cengkareng, Jakarta Barat',
-            'status': 'active',
-            'created_at': '2024-02-01',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-          {
-            'id': '19',
-            'name': 'Mall Puri Indah',
-            'address': 'Jl. Puri Indah Raya No. 15, Kembangan, Jakarta Barat',
-            'status': 'active',
-            'created_at': '2024-02-02',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-          {
-            'id': '20',
-            'name': 'Mall Taman Sari',
-            'address': 'Jl. Taman Sari Raya No. 8, Taman Sari, Jakarta Barat',
-            'status': 'active',
-            'created_at': '2024-02-03',
-            'area_code': 'JKT-SOUTH',
-            'area_name': 'Jakarta South',
-          },
-        ];
-        break;
-      default:
-        _dummyStoreLocations = [
-          {
-            'id': '1',
-            'name': 'Sample Store',
-            'address': 'Jl. Sample No. 1, Sample Area',
-            'status': 'active',
-            'created_at': '2024-01-15',
-            'area_code': widget.areaOutlet['code'],
-            'area_name': widget.areaOutlet['name'],
-          },
-        ];
-    }
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
   Future<void> _checkAuthAndLoadStoreLocations() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final authToken = prefs.getString('auth_token');
+    // Check if user is authenticated first
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
 
-      if (authToken == null) {
-        setState(() {
-          _errorMessage = 'Authentication required';
-          _isLoading = false;
-        });
-        return;
-      }
-
-      await Future.wait([_loadUserData(), _loadStoreLocations()]);
-    } catch (e) {
+    if (token == null) {
       setState(() {
-        _errorMessage = 'Error checking authentication: $e';
+        _errorMessage = 'Please login first to access this page';
         _isLoading = false;
       });
+      return;
     }
-  }
 
-  Future<void> _loadUserData() async {
-    try {
-      // Simulasi load user data
-      setState(() {
-        _userData = {'full_name': 'Admin User', 'email': 'admin@example.com'};
-      });
-    } catch (e) {
-      setState(() {
-        _userData = null;
-      });
-    }
-  }
+    setState(() {
+      _authToken = token;
+    });
 
-  String _getInitials() {
-    if (_userData?['full_name'] != null) {
-      List<String> names = _userData!['full_name'].split(' ');
-      return names.map((name) => name[0]).take(2).join().toUpperCase();
-    }
-    return 'AU';
-  }
-
-  String _getUserName() {
-    return _userData?['full_name'] ?? '';
+    await _loadStoreLocations();
   }
 
   Future<void> _loadStoreLocations() async {
@@ -304,204 +62,201 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
     });
 
     try {
-      // Simulasi loading delay
-      await Future.delayed(const Duration(seconds: 1));
+      // Load all store locations and filter by area
+      final allStoreLocations =
+          await AreaAndStoreLocationService.getAllStoreLocations(
+            token: _authToken,
+          );
+
+      // Filter store locations by area ID
+      final filteredStoreLocations = allStoreLocations
+          .where((store) => store.areaId == widget.areaOutlet['id'])
+          .toList();
 
       setState(() {
-        _allStoreLocations = List.from(_dummyStoreLocations);
-        _storeLocations = List.from(_dummyStoreLocations);
+        _allStoreLocations = filteredStoreLocations;
+        _storeLocations = filteredStoreLocations;
         _isLoading = false;
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Failed to load store locations: $e';
+        _errorMessage = 'Error loading store locations: $e';
         _isLoading = false;
       });
     }
   }
 
-  void _handleSearch(String query) {
+  void _onSearchChanged(String query) {
     setState(() {
-      _searchQuery = query;
-      _storeLocations = _getFilteredStoreLocations(_allStoreLocations);
+      _searchQuery = query.toLowerCase();
     });
   }
 
-  void _clearSearch() {
+  void _onSearchClear() {
     setState(() {
       _searchQuery = '';
       _searchController.clear();
-      _storeLocations = List.from(_allStoreLocations);
     });
   }
 
-  List<Map<String, dynamic>> _getFilteredStoreLocations(
-    List<Map<String, dynamic>> storeLocations,
+  List<StoreLocation> _getFilteredStoreLocations(
+    List<StoreLocation> storeLocations,
   ) {
     if (_searchQuery.isEmpty) return storeLocations;
 
     return storeLocations.where((store) {
       final query = _searchQuery.toLowerCase();
-      return store['name'].toString().toLowerCase().contains(query) ||
-          store['address'].toString().toLowerCase().contains(query);
+      return store.storeName.toLowerCase().contains(query) ||
+          (store.storeAddress?.toLowerCase().contains(query) ?? false) ||
+          store.storeLocationId.toLowerCase().contains(query);
     }).toList();
   }
 
-  void _showAddEditDialog({Map<String, dynamic>? storeLocation}) {
-    showDialog(
-      context: context,
-      builder: (context) => OutletLocationDialog(
-        outletLocation: storeLocation,
-        areaOutlet: widget.areaOutlet,
-        isEditing: storeLocation != null,
-      ),
-    ).then((result) {
-      if (result != null) {
-        if (storeLocation != null) {
-          _updateStoreLocation(storeLocation['id'], result);
-        } else {
-          _createStoreLocation(result);
-        }
-      }
-    });
+  Future<void> _refreshData() async {
+    await _loadStoreLocations();
   }
 
-  void _createStoreLocation(Map<String, dynamic> data) {
-    final newId = (_allStoreLocations.length + 1).toString();
-    final newStoreLocation = {
-      ...data,
-      'id': newId,
-      'status': 'active',
-      'created_at': DateTime.now().toIso8601String().split('T')[0],
-      'area_code': widget.areaOutlet['code'],
-      'area_name': widget.areaOutlet['name'],
-    };
-
-    setState(() {
-      _allStoreLocations.add(newStoreLocation);
-      _storeLocations = _getFilteredStoreLocations(_allStoreLocations);
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Store location "${data['name']}" created successfully'),
-        backgroundColor: Colors.green,
-      ),
-    );
-  }
-
-  void _updateStoreLocation(String id, Map<String, dynamic> data) {
-    final index = _allStoreLocations.indexWhere((store) => store['id'] == id);
-    if (index != -1) {
-      setState(() {
-        _allStoreLocations[index] = {..._allStoreLocations[index], ...data};
-        _storeLocations = _getFilteredStoreLocations(_allStoreLocations);
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Store location "${data['name']}" updated successfully',
-          ),
-          backgroundColor: Colors.green,
-        ),
+  Future<void> _createStoreLocation(
+    String storeName,
+    String? storeAddress,
+  ) async {
+    try {
+      await AreaAndStoreLocationService.createStoreLocation(
+        storeName: storeName,
+        storeAddress: storeAddress,
+        areaId: widget.areaOutlet['id'],
+        token: _authToken,
       );
+
+      // Refresh data setelah create
+      await _loadStoreLocations();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Store location berhasil dibuat'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error creating store location: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
-  void _viewStoreLocationDetails(Map<String, dynamic> storeLocation) {
-    showDialog(
+  Future<void> _updateStoreLocation(
+    String storeLocationId,
+    String storeName,
+    String? storeAddress,
+  ) async {
+    try {
+      await AreaAndStoreLocationService.updateStoreLocation(
+        storeLocationId: storeLocationId,
+        storeName: storeName,
+        storeAddress: storeAddress,
+        areaId: widget.areaOutlet['id'],
+        token: _authToken,
+      );
+
+      // Refresh data setelah update
+      await _loadStoreLocations();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Store location berhasil diupdate'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error updating store location: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _toggleStoreLocationStatus(StoreLocation storeLocation) async {
+    try {
+      bool success = await AreaAndStoreLocationService.deactivateStoreLocation(
+        storeLocation.storeLocationId,
+        token: _authToken,
+      );
+
+      if (success) {
+        // Refresh data setelah toggle status
+        await _loadStoreLocations();
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Store location berhasil dinonaktifkan'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error toggling store location status: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _showAddEditDialog({StoreLocation? storeLocation}) async {
+    final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.store, color: const Color(0xFFE91E63), size: 24),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                storeLocation['name'] ?? 'N/A',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildDetailRow('Name', storeLocation['name'] ?? 'N/A'),
-              _buildDetailRow('Address', storeLocation['address'] ?? 'N/A'),
-              _buildDetailRow('Status', storeLocation['status'] ?? 'N/A'),
-              _buildDetailRow('Area', storeLocation['area_name'] ?? 'N/A'),
-              _buildDetailRow(
-                'Created At',
-                storeLocation['created_at'] ?? 'N/A',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
+      builder: (context) => OutletLocationDialog(
+        outletLocation: storeLocation != null
+            ? {
+                'id': storeLocation.storeLocationId,
+                'name': storeLocation.storeName,
+                'address': storeLocation.storeAddress ?? '',
+                'status': storeLocation.isActive ? 'active' : 'inactive',
+                'created_at': storeLocation.createdAt ?? '',
+              }
+            : null,
+        areaOutlet: widget.areaOutlet,
+        isEditing: storeLocation != null,
       ),
     );
+
+    if (result != null) {
+      if (storeLocation != null) {
+        // Update existing store location
+        await _updateStoreLocation(
+          storeLocation.storeLocationId,
+          result['name'],
+          result['address'],
+        );
+      } else {
+        // Create new store location
+        await _createStoreLocation(result['name'], result['address']);
+      }
+    }
   }
 
-  Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              '$label:',
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF374151),
-              ),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorWidget() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage ?? 'An error occurred',
-            style: TextStyle(fontSize: 18, color: Colors.grey[600]),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _loadStoreLocations,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Retry'),
-          ),
-        ],
-      ),
-    );
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -580,7 +335,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                 ),
                 const SizedBox(width: 16),
                 IconButton(
-                  onPressed: _isLoading ? null : _loadStoreLocations,
+                  onPressed: _isLoading ? null : _refreshData,
                   icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
                   tooltip: 'Refresh',
                 ),
@@ -603,8 +358,8 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: OutletLocationSearchBar(
               controller: _searchController,
-              onChanged: _handleSearch,
-              onClear: _clearSearch,
+              onChanged: _onSearchChanged,
+              onClear: _onSearchClear,
             ),
           ),
 
@@ -619,7 +374,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                   : _errorMessage != null
                   ? _buildErrorWidget()
                   : RefreshIndicator(
-                      onRefresh: _loadStoreLocations,
+                      onRefresh: _refreshData,
                       child: _buildStoreLocationsList(),
                     ),
             ),
@@ -630,13 +385,143 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
   }
 
   Widget _buildStoreLocationsList() {
+    // Convert StoreLocation models to Map for compatibility with existing widget
+    final storeLocationMaps = _storeLocations
+        .map(
+          (store) => {
+            'id': store.storeLocationId,
+            'name': store.storeName,
+            'address': store.storeAddress ?? '',
+            'status': store.isActive ? 'active' : 'inactive',
+            'created_at': store.createdAt ?? '',
+            'area_code': widget.areaOutlet['code'],
+            'area_name': widget.areaOutlet['name'],
+          },
+        )
+        .toList();
+
     return DesktopStoreLocationTable(
-      storeLocations: _storeLocations,
-      onEdit: (storeLocation) =>
-          _showAddEditDialog(storeLocation: storeLocation),
-      onViewDetails: (storeLocation) =>
-          _viewStoreLocationDetails(storeLocation),
+      storeLocations: storeLocationMaps,
+      onEdit: (storeLocationMap) {
+        final storeLocation = _storeLocations.firstWhere(
+          (s) => s.storeLocationId == storeLocationMap['id'],
+        );
+        _showAddEditDialog(storeLocation: storeLocation);
+      },
+      onViewDetails: (storeLocationMap) {
+        final storeLocation = _storeLocations.firstWhere(
+          (s) => s.storeLocationId == storeLocationMap['id'],
+        );
+        _viewStoreLocationDetails(storeLocation);
+      },
       onAddNew: () => _showAddEditDialog(),
+    );
+  }
+
+  String _getInitials() {
+    if (_userData?['full_name'] != null) {
+      List<String> names = _userData!['full_name'].split(' ');
+      return names.map((name) => name[0]).take(2).join().toUpperCase();
+    }
+    return 'AU';
+  }
+
+  String _getUserName() {
+    return _userData?['full_name'] ?? '';
+  }
+
+  void _viewStoreLocationDetails(StoreLocation storeLocation) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.store, color: const Color(0xFFE91E63), size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                storeLocation.storeName,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF111827),
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildDetailRow('Name', storeLocation.storeName),
+              _buildDetailRow('Address', storeLocation.storeAddress ?? 'N/A'),
+              _buildDetailRow(
+                'Status',
+                storeLocation.isActive ? 'Active' : 'Inactive',
+              ),
+              _buildDetailRow('Area', widget.areaOutlet['name'] ?? 'N/A'),
+              _buildDetailRow('Created At', storeLocation.createdAt ?? 'N/A'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              '$label:',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ),
+          Expanded(child: Text(value)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorWidget() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+          const SizedBox(height: 16),
+          Text(
+            _errorMessage ?? 'An error occurred',
+            style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: _refreshData,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
     );
   }
 }
