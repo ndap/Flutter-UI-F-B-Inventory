@@ -88,11 +88,11 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
     ];
 
     final stores = [
-      StoreLocation(storeId: 'ST001', storeName: 'Toko Central Jakarta'),
-      StoreLocation(storeId: 'ST002', storeName: 'Toko Bandung'),
-      StoreLocation(storeId: 'ST003', storeName: 'Toko Surabaya'),
-      StoreLocation(storeId: 'ST004', storeName: 'Toko Medan'),
-      StoreLocation(storeId: 'ST005', storeName: 'Toko Makassar'),
+      DirectPurchaseStoreLocation(storeId: 'ST001', storeName: 'Toko Central Jakarta'),
+      DirectPurchaseStoreLocation(storeId: 'ST002', storeName: 'Toko Bandung'),
+      DirectPurchaseStoreLocation(storeId: 'ST003', storeName: 'Toko Surabaya'),
+      DirectPurchaseStoreLocation(storeId: 'ST004', storeName: 'Toko Medan'),
+      DirectPurchaseStoreLocation(storeId: 'ST005', storeName: 'Toko Makassar'),
     ];
 
     final items = [

@@ -36,7 +36,7 @@ class DesktopAreaOutletTable extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  flex: 3,
+                  flex: 4,
                   child: Text(
                     'Area Outlet',
                     style: TextStyle(
@@ -47,18 +47,7 @@ class DesktopAreaOutletTable extends StatelessWidget {
                     textAlign: TextAlign.left,
                   ),
                 ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'Manager Area',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      color: Color(0xFF374151),
-                    ),
-                    textAlign: TextAlign.left,
-                  ),
-                ),
+
                 Expanded(
                   flex: 2,
                   child: Text(
@@ -131,7 +120,7 @@ class DesktopAreaOutletRow extends StatelessWidget {
         children: [
           // Area Outlet Info
           Expanded(
-            flex: 3,
+            flex: 4,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -159,20 +148,7 @@ class DesktopAreaOutletRow extends StatelessWidget {
               ],
             ),
           ),
-          // Manager
-          Expanded(
-            flex: 2,
-            child: Text(
-              areaOutlet['manager_area'] ?? 'N/A',
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF111827),
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.left,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+
           // Outlet Count
           Expanded(
             flex: 2,
