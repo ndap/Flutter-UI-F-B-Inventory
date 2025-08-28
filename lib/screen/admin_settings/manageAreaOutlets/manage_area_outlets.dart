@@ -151,7 +151,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Authentication gagal. Silakan login ulang.'),
-              backgroundColor: Colors.red,
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
         }
@@ -169,7 +169,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
               content: Text(
                 'Tidak dapat terhubung ke server. Silakan cek koneksi internet dan coba lagi.',
               ),
-              backgroundColor: Colors.red,
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
         }
@@ -188,7 +188,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Area berhasil dibuat'),
-            backgroundColor: Colors.green,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -211,7 +211,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFE91E63),
             duration: const Duration(seconds: 5),
           ),
         );
@@ -234,7 +234,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Area berhasil diupdate'),
-            backgroundColor: Colors.green,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -243,7 +243,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error updating area: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -277,7 +277,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
                     ? 'Area berhasil dinonaktifkan'
                     : 'Area berhasil diaktifkan',
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
         }
@@ -287,7 +287,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error toggling area status: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -372,7 +372,9 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(),
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+            ),
             SizedBox(height: 16),
             Text('Loading area outlets...'),
           ],
@@ -393,7 +395,14 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            ElevatedButton(onPressed: _loadAreas, child: const Text('Retry')),
+            ElevatedButton(
+              onPressed: _loadAreas,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Retry'),
+            ),
           ],
         ),
       );
@@ -412,7 +421,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFFE91E63)),
                 ),
                 const SizedBox(width: 8),
                 const Text(
@@ -420,7 +429,6 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF333333),
                   ),
                 ),
                 const Spacer(),
@@ -440,7 +448,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
                 const SizedBox(width: 16),
                 IconButton(
                   onPressed: _isLoading ? null : _loadAreas,
-                  icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.refresh, color: Color(0xFFE91E63)),
                   tooltip: 'Refresh',
                 ),
               ],
@@ -465,11 +473,18 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
                   MediaQuery.of(context).size.height *
                   0.45, // Reduced height for better scrolling
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFFE91E63),
+                        ),
+                      ),
+                    )
                   : _errorMessage != null
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _loadAreas,
+                      color: const Color(0xFFE91E63),
                       child: _buildAreaOutletsList(),
                     ),
             ),
@@ -542,7 +557,14 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
-          ElevatedButton(onPressed: _loadAreas, child: const Text('Retry')),
+          ElevatedButton(
+            onPressed: _loadAreas,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE91E63),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry'),
+          ),
         ],
       ),
     );

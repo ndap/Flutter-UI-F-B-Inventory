@@ -462,8 +462,8 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
                     _isActive = value ? 1 : 0; // Convert to tinyint
                   });
                 },
-                activeColor: const Color(0xFF10B981),
-                activeTrackColor: const Color(0xFF10B981).withOpacity(0.3),
+                activeColor: const Color(0xFFE91E63),
+                activeTrackColor: const Color(0xFFE91E63).withOpacity(0.3),
                 inactiveThumbColor: Colors.grey[400],
                 inactiveTrackColor: Colors.grey[300],
               ),

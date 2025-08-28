@@ -7,6 +7,8 @@ class UserDetailDialog extends StatefulWidget {
   final Map<String, dynamic> user;
   final VoidCallback? onApprove;
   final VoidCallback? onReject;
+  final VoidCallback? onInactive;
+  final VoidCallback? onReactivate;
   final Function(Map<String, dynamic>)? onDataUpdated;
 
   const UserDetailDialog({
@@ -14,6 +16,8 @@ class UserDetailDialog extends StatefulWidget {
     required this.user,
     this.onApprove,
     this.onReject,
+    this.onInactive,
+    this.onReactivate,
     this.onDataUpdated,
   });
 
@@ -213,7 +217,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Data user berhasil diupdate'),
-              backgroundColor: Colors.green,
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
         }
@@ -510,23 +514,25 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.green.shade50,
+                          color: const Color(0xFFE91E63).withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.green.shade200),
+                          border: Border.all(
+                            color: const Color(0xFFE91E63).withOpacity(0.3),
+                          ),
                         ),
                         child: Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.check_circle_outline,
-                              color: Colors.green.shade600,
+                              color: Color(0xFFE91E63),
                               size: 20,
                             ),
                             const SizedBox(width: 8),
-                            Expanded(
+                            const Expanded(
                               child: Text(
                                 'User sudah aktif dan tidak memerlukan approval',
                                 style: TextStyle(
-                                  color: Colors.green.shade700,
+                                  color: Color(0xFFE91E63),
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -540,74 +546,18 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                 ),
               ),
             ),
-            // Action Buttons - Only show if user is pending and not active
-            if (widget.user['status'] == 'pending' && !_isUserActive()) ...[
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _isSubmitting ? null : widget.onReject,
-                        icon: const Icon(Icons.close, size: 18),
-                        label: const Text('Reject'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFDC2626),
-                          side: const BorderSide(
-                            color: Color(0xFFDC2626),
-                            width: 1.5,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _isSubmitting ? null : _handleApprove,
-                        icon: _isSubmitting
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Icon(Icons.check, size: 18),
-                        label: Text(
-                          _isSubmitting ? 'Processing...' : 'Approve',
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE91E63),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 2,
-                          shadowColor: const Color(0xFFE91E63).withOpacity(0.3),
-                        ),
-                      ),
-                    ),
-                  ],
+            // Action Buttons
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(20),
+                  bottomRight: Radius.circular(20),
                 ),
               ),
-            ] else ...[
-              const SizedBox(height: 24),
-            ],
+              child: _buildActionButtons(),
+            ),
           ],
         ),
       ),
@@ -957,6 +907,133 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       return isActive.toLowerCase() == 'true' || isActive == '1';
     }
     return false;
+  }
+
+  /// Build action buttons based on user status
+  Widget _buildActionButtons() {
+    final bool isUserActive = _isUserActive();
+    final bool isPending = widget.user['status'] == 'pending';
+
+    // If user is pending and not active, show approve/reject buttons
+    if (isPending && !isUserActive) {
+      return Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _isSubmitting ? null : widget.onReject,
+              icon: const Icon(Icons.close, size: 18),
+              label: const Text('Reject'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFE91E63),
+                side: const BorderSide(color: Color(0xFFE91E63), width: 1.5),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: _isSubmitting ? null : _handleApprove,
+              icon: _isSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Icon(Icons.check, size: 18),
+              label: Text(_isSubmitting ? 'Processing...' : 'Approve'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 2,
+                shadowColor: const Color(0xFFE91E63).withOpacity(0.3),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // If user is active, show inactive button
+    if (isUserActive) {
+      return Row(
+        children: [
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: _isSubmitting ? null : widget.onInactive,
+              icon: _isSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Icon(Icons.block, size: 18),
+              label: Text(_isSubmitting ? 'Processing...' : 'Set Inactive'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 2,
+                shadowColor: const Color(0xFFE91E63).withOpacity(0.3),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // If user is inactive (not active and not pending), show reactivate button
+    if (!isUserActive && !isPending) {
+      return Row(
+        children: [
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: _isSubmitting ? null : widget.onReactivate,
+              icon: _isSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Icon(Icons.refresh, size: 18),
+              label: Text(_isSubmitting ? 'Processing...' : 'Reactivate'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 2,
+                shadowColor: Colors.green.withOpacity(0.3),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // If user is rejected or other status, show no buttons
+    return const SizedBox.shrink();
   }
 
   String _getAreaName() {

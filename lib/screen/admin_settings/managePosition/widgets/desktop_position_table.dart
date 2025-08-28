@@ -189,14 +189,14 @@ class DesktopPositionTable extends StatelessWidget {
                 children: [
                   IconButton(
                     onPressed: () => onDetail(position),
-                    icon: Icon(
+                    icon: const Icon(
                       Icons.visibility,
                       size: 18,
-                      color: Color(0xFF6B7280),
+                      color: Color(0xFFE91E63),
                     ),
                     tooltip: 'Detail Position',
                     style: IconButton.styleFrom(
-                      backgroundColor: Color(0xFFF3F4F6),
+                      backgroundColor: const Color(0xFFE91E63).withOpacity(0.1),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),
@@ -205,10 +205,14 @@ class DesktopPositionTable extends StatelessWidget {
                   const SizedBox(width: 8),
                   IconButton(
                     onPressed: () => onEdit(position),
-                    icon: Icon(Icons.edit, size: 18, color: Color(0xFF6B7280)),
+                    icon: const Icon(
+                      Icons.edit,
+                      size: 18,
+                      color: Color(0xFFE91E63),
+                    ),
                     tooltip: 'Edit Position',
                     style: IconButton.styleFrom(
-                      backgroundColor: Color(0xFFF3F4F6),
+                      backgroundColor: const Color(0xFFE91E63).withOpacity(0.1),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),

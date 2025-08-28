@@ -11,7 +11,7 @@ class AreaOutletStatsCards extends StatelessWidget {
       title: 'Total Areas',
       value: totalAreas.toString(),
       icon: Icons.location_on,
-      color: const Color(0xFF3B82F6),
+      color: const Color(0xFFE91E63),
     );
   }
 

@@ -293,16 +293,12 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFFE91E63)),
                 ),
                 const SizedBox(width: 8),
                 const Text(
                   'Manage Positions',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF333333),
-                  ),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
                 const Spacer(),
                 ElevatedButton.icon(
@@ -325,7 +321,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                 const SizedBox(width: 8),
                 IconButton(
                   onPressed: _isLoading ? null : _loadPositions,
-                  icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.refresh, color: Color(0xFFE91E63)),
                   tooltip: 'Refresh',
                 ),
               ],
@@ -366,6 +362,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _loadPositions,
+                      color: const Color(0xFFE91E63),
                       child: TabBarView(
                         controller: _tabController,
                         physics: const BouncingScrollPhysics(),
@@ -494,7 +491,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               content: Text(
                 'Position ${newStatus == 1 ? "activated" : "deactivated"} successfully',
               ),
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
         }
@@ -505,7 +502,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               content: Text(
                 result['message'] ?? 'Failed to update position status',
               ),
-              backgroundColor: const Color(0xFFEF4444),
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
         }
@@ -515,7 +512,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error updating position status: ${e.toString()}'),
-            backgroundColor: const Color(0xFFEF4444),
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }

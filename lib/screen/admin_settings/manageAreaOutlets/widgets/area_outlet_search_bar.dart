@@ -31,10 +31,10 @@ class AreaOutletSearchBar extends StatelessWidget {
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: 'Search area outlets...',
-          prefixIcon: const Icon(Icons.search, color: Color(0xFF6B7280)),
+          prefixIcon: const Icon(Icons.search, color: Color(0xFFE91E63)),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear, color: Color(0xFF6B7280)),
+                  icon: const Icon(Icons.clear, color: Color(0xFFE91E63)),
                   onPressed: onClear,
                 )
               : null,

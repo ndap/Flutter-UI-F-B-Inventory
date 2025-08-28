@@ -17,7 +17,7 @@ class UserSearchBar extends StatelessWidget {
       onChanged: onChanged,
       decoration: InputDecoration(
         hintText: 'Search users...',
-        prefixIcon: const Icon(Icons.search, color: Color(0xFF6B7280)),
+        prefixIcon: const Icon(Icons.search, color: Color(0xFFE91E63)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -28,7 +28,7 @@ class UserSearchBar extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFF3B82F6)),
+          borderSide: const BorderSide(color: Color(0xFFE91E63)),
         ),
         filled: true,
         fillColor: Colors.white,

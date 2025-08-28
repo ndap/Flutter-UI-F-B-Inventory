@@ -31,11 +31,11 @@ class OutletLocationSearchBar extends StatelessWidget {
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: 'Search outlet locations...',
-          prefixIcon: const Icon(Icons.search, color: Color(0xFF6B7280)),
+          prefixIcon: const Icon(Icons.search, color: Color(0xFFE91E63)),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
                   onPressed: onClear,
-                  icon: const Icon(Icons.clear, color: Color(0xFF6B7280)),
+                  icon: const Icon(Icons.clear, color: Color(0xFFE91E63)),
                 )
               : null,
           border: OutlineInputBorder(
