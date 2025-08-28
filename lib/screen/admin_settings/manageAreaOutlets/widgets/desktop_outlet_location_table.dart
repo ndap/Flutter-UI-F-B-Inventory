@@ -79,6 +79,7 @@ class DesktopStoreLocationTable extends StatelessWidget {
             child: ListView.builder(
               itemCount: storeLocations.length,
               physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.zero,
               itemBuilder: (context, index) {
                 final storeLocation = storeLocations[index];
                 return DesktopStoreLocationRow(

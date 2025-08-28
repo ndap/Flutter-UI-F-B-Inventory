@@ -104,6 +104,8 @@ class DesktopPositionTable extends StatelessWidget {
           Expanded(
             child: ListView.builder(
               itemCount: positions.length,
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.zero,
               itemBuilder: (context, index) {
                 final position = positions[index];
                 return _buildTableRow(position, index);

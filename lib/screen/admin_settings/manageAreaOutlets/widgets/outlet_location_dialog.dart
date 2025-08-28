@@ -83,30 +83,23 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header with pure primary color
+              // Header with title and close button
               Container(
-                decoration: BoxDecoration(
-                  color: Colors.pink,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(20),
-                    topRight: Radius.circular(20),
-                  ),
-                ),
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
+                        color: const Color(0xFFE91E63).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         widget.isEditing
                             ? Icons.edit_location
                             : Icons.add_location,
-                        color: Colors.white,
-                        size: 24,
+                        color: const Color(0xFFE91E63),
+                        size: 22,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -119,9 +112,9 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
                                 ? 'Edit Outlet Location'
                                 : 'Add New Outlet Location',
                             style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF111827),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -129,12 +122,26 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
                             widget.isEditing
                                 ? 'Update outlet location information'
                                 : 'Create a new outlet location',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white.withOpacity(0.9),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF6B7280),
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Color(0xFF6B7280),
+                        size: 20,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.grey.shade100,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -143,24 +150,24 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
 
               // Area Info Section
               Container(
-                margin: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                margin: const EdgeInsets.fromLTRB(24, 0, 24, 0),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.pink.shade50,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: Colors.pink.shade200),
+                  color: const Color(0xFFF9FAFB),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.pink.shade100,
+                        color: const Color(0xFFE91E63).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(
+                      child: const Icon(
                         Icons.location_on,
-                        color: Colors.pink.shade700,
+                        color: Color(0xFFE91E63),
                         size: 20,
                       ),
                     ),
@@ -169,21 +176,21 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Area Information',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Colors.pink.shade700,
+                              color: Color(0xFF6B7280),
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${widget.areaOutlet['name']} (${widget.areaOutlet['code']})',
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: Colors.grey.shade800,
+                              color: Color(0xFF111827),
                             ),
                           ),
                         ],
@@ -239,9 +246,16 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
                 ),
               ),
 
-              // Enhanced Action Buttons
+              // Action Buttons
               Container(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(20),
+                    bottomRight: Radius.circular(20),
+                  ),
+                ),
                 child: Row(
                   children: [
                     Expanded(child: _buildCancelButton()),
@@ -271,10 +285,10 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.grey.shade700,
+            color: Color(0xFF374151),
           ),
         ),
         const SizedBox(height: 8),
@@ -283,50 +297,53 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
           maxLines: maxLines,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
             prefixIcon: Icon(
               icon,
-              color: isValid ? Colors.pink.shade400 : Colors.grey.shade400,
+              color: isValid
+                  ? const Color(0xFFE91E63)
+                  : const Color(0xFF9CA3AF),
             ),
             suffixIcon: isValid && controller.text.isNotEmpty
-                ? Icon(
+                ? const Icon(
                     Icons.check_circle,
-                    color: Colors.green.shade400,
+                    color: Color(0xFF10B981),
                     size: 20,
                   )
                 : null,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: isValid ? Colors.grey.shade300 : Colors.red.shade300,
+                color: isValid
+                    ? const Color(0xFFD1D5DB)
+                    : const Color(0xFFEF4444),
               ),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: isValid ? Colors.grey.shade300 : Colors.red.shade300,
+                color: isValid
+                    ? const Color(0xFFD1D5DB)
+                    : const Color(0xFFEF4444),
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide(
-                color: isValid ? Colors.pink.shade400 : Colors.red.shade400,
-                width: 2,
-              ),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 2),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 2),
             ),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 16,
+              horizontal: 16,
+              vertical: 14,
             ),
           ),
           validator: validator,
@@ -340,87 +357,63 @@ class _OutletLocationDialogState extends State<OutletLocationDialog> {
   }
 
   Widget _buildCancelButton() {
-    return Container(
-      height: 50,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade300),
+    return OutlinedButton(
+      onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF6B7280),
+        side: const BorderSide(color: Color(0xFFD1D5DB)),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      child: TextButton(
-        onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-        style: TextButton.styleFrom(
-          foregroundColor: Colors.grey.shade700,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-        ),
-        child: const Text(
-          'Cancel',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
+      child: const Text(
+        'Cancel',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
     );
   }
 
   Widget _buildSubmitButton() {
-    return Container(
-      height: 50,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        gradient: LinearGradient(
-          colors: _isLoading
-              ? [Colors.grey.shade400, Colors.grey.shade500]
-              : [Colors.pink.shade400, Colors.pink.shade600],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.pink.shade200.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+    return ElevatedButton(
+      onPressed: _isLoading ? null : _submitForm,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFFE91E63),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 2,
+        shadowColor: const Color(0xFFE91E63).withOpacity(0.3),
       ),
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _submitForm,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-        ),
-        child: _isLoading
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
+      child: _isLoading
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Processing...',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              )
-            : Text(
-                widget.isEditing ? 'Update Outlet' : 'Create Outlet',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
                 ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Processing...',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            )
+          : Text(
+              widget.isEditing ? 'Update Outlet' : 'Create Outlet',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
-      ),
+            ),
     );
   }
 

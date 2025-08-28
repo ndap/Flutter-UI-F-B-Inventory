@@ -6,12 +6,12 @@ import 'utils/mobile_restriction_wrapper.dart';
 
 void main() {
   runApp(
-    MobileRestrictionWrapper(showDialogOnMobile: true, child: const MyApp()),
+    MobileRestrictionWrapper(showDialogOnMobile: true, child: const HausApp()),
   );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class HausApp extends StatelessWidget {
+  const HausApp({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -80,6 +80,7 @@ class DesktopAreaOutletTable extends StatelessWidget {
             child: ListView.builder(
               itemCount: areaOutlets.length,
               physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.zero,
               itemBuilder: (context, index) {
                 final areaOutlet = areaOutlets[index];
                 return DesktopAreaOutletRow(
