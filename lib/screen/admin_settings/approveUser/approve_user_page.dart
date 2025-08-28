@@ -219,7 +219,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFFE91E63)),
                 ),
                 const SizedBox(width: 8),
                 const Text(
@@ -227,13 +227,12 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF333333),
                   ),
                 ),
                 const Spacer(),
                 IconButton(
                   onPressed: _isLoading ? null : _loadUsers,
-                  icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.refresh, color: Color(0xFFE91E63)),
                   tooltip: 'Refresh',
                 ),
               ],
@@ -268,16 +267,23 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             const SizedBox(height: 16),
 
             // Users Table
-            Container(
+            SizedBox(
               height:
                   MediaQuery.of(context).size.height *
                   0.5, // Reduced height for better scrolling
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFFE91E63),
+                        ),
+                      ),
+                    )
                   : _errorMessage != null
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _loadUsers,
+                      color: const Color(0xFFE91E63),
                       child: TabBarView(
                         controller: _tabController,
                         physics: const BouncingScrollPhysics(),
@@ -388,7 +394,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                 return DesktopUserRow(
                   user: user,
                   onApprove: () => _approveUser(user['id']),
-                  onReject: () => _rejectUser(user['id']),
+                  onReject: () => _performRejectUser(user['id']),
                   onDetail: () => _showUserDetail(user),
                 );
               },
@@ -406,7 +412,11 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
+      builder: (_) => const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+        ),
+      ),
     );
 
     try {
@@ -424,14 +434,14 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message'] ?? 'User approved successfully'),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message'] ?? 'Failed to approve user'),
-            backgroundColor: const Color(0xFFEF4444),
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -441,43 +451,60 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error approving user: ${e.toString()}'),
-          backgroundColor: const Color(0xFFEF4444),
+          backgroundColor: const Color(0xFFE91E63),
         ),
       );
     }
   }
 
-  void _rejectUser(dynamic userId) {
-    // Show confirmation dialog
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reject User'),
-        content: const Text(
-          'Are you sure you want to reject this user? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _performRejectUser(userId);
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFEF4444),
-            ),
-            child: const Text('Reject'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _performRejectUser(dynamic userId) async {
     try {
+      // Show confirmation dialog
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text(
+            'Konfirmasi Reject',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin menolak (reject) user ini? User akan dihapus dari sistem.',
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, false),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF6B7280),
+                side: const BorderSide(color: Color(0xFFE5E7EB)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Reject'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm != true) return;
+
       // Show loading dialog
       showDialog(
         context: context,
@@ -486,7 +513,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           content: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+              ),
               SizedBox(width: 16),
               Text('Rejecting user...'),
             ],
@@ -494,11 +523,8 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ),
       );
 
-      // Call deactivateUser service with default reason
-      final result = await UserService.deactivateUser(
-        userId.toString(),
-        'User registration rejected by admin',
-      );
+      // Call rejectUser service (delete user)
+      final result = await UserService.rejectUser(userId.toString());
 
       if (mounted) {
         Navigator.of(context).pop(); // Close loading dialog
@@ -507,7 +533,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result['message'] ?? 'User rejected successfully'),
-              backgroundColor: Colors.green,
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
           // Refresh the user list
@@ -550,7 +576,21 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           onReject: user['status'] == 'pending'
               ? () {
                   Navigator.of(context).pop();
-                  _rejectUser(user['id']);
+                  _performRejectUser(user['id']);
+                }
+              : null,
+          onInactive: user['isActive'] == 1 || user['isActive'] == true
+              ? () {
+                  Navigator.of(context).pop();
+                  _setUserInactive(user['id']);
+                }
+              : null,
+          onReactivate:
+              (user['isActive'] == 0 || user['isActive'] == false) &&
+                  user['status'] != 'pending'
+              ? () {
+                  Navigator.of(context).pop();
+                  _setUserActive(user['id']);
                 }
               : null,
           onDataUpdated: (updatedUserData) {
@@ -572,6 +612,214 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         );
       },
     );
+  }
+
+  Future<void> _setUserActive(int userId) async {
+    try {
+      // Show confirmation dialog
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text(
+            'Konfirmasi Reactivate',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin mengaktifkan kembali user ini? User akan bisa login ke sistem.',
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, false),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF6B7280),
+                side: const BorderSide(color: Color(0xFFE5E7EB)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Reactivate'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm != true) return;
+
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+              ),
+              SizedBox(width: 16),
+              Text('Activating user...'),
+            ],
+          ),
+        ),
+      );
+
+      // Call reactivate service
+      final result = await UserService.reactivateUser(userId.toString());
+
+      if (mounted) {
+        Navigator.of(context).pop(); // Close loading dialog
+
+        if (result['success'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'User activated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          // Refresh the user list
+          _loadUsers();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'Failed to activate user'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.of(context).pop(); // Close loading dialog
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _setUserInactive(int userId) async {
+    try {
+      // Show confirmation dialog
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text(
+            'Konfirmasi Deactivate',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin menonaktifkan user ini? User tidak akan bisa login ke sistem.',
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, false),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF6B7280),
+                side: const BorderSide(color: Color(0xFFE5E7EB)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE91E63),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text('Deactivate'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm != true) return;
+
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+              ),
+              SizedBox(width: 16),
+              Text('Setting user inactive...'),
+            ],
+          ),
+        ),
+      );
+
+      // Call deactivate service
+      final result = await UserService.deactivateUser(userId.toString());
+
+      if (mounted) {
+        Navigator.of(context).pop(); // Close loading dialog
+
+        if (result['success'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result['message'] ?? 'User set inactive successfully',
+              ),
+              backgroundColor: const Color(0xFFE91E63),
+            ),
+          );
+          // Refresh the user list
+          _loadUsers();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'Failed to set user inactive'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.of(context).pop(); // Close loading dialog
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override

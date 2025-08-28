@@ -11,7 +11,7 @@ class OutletLocationStatsCards extends StatelessWidget {
       title: 'Total Outlets',
       value: totalOutlets.toString(),
       icon: Icons.store,
-      color: const Color(0xFF3B82F6),
+      color: const Color(0xFFE91E63),
     );
   }
 

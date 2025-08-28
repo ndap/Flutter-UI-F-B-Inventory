@@ -156,14 +156,14 @@ class DesktopStoreLocationRow extends StatelessWidget {
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF3B82F6).withOpacity(0.1),
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: IconButton(
                     onPressed: onViewDetails,
                     icon: const Icon(
                       Icons.info_outline,
-                      color: Color(0xFF3B82F6),
+                      color: Color(0xFFE91E63),
                       size: 16,
                     ),
                     tooltip: 'Detail',
@@ -177,14 +177,14 @@ class DesktopStoreLocationRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B).withOpacity(0.1),
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: IconButton(
                     onPressed: onEdit,
                     icon: const Icon(
                       Icons.edit,
-                      color: Color(0xFFF59E0B),
+                      color: Color(0xFFE91E63),
                       size: 16,
                     ),
                     tooltip: 'Edit',
