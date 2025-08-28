@@ -6,6 +6,63 @@ import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import 'profile_widget.dart';
 import '../utils/navigation_helper.dart';
+import 'dart:collection';
+
+// Performance optimization: Cache for frequently accessed data
+class _SidebarCache {
+  static final Map<String, dynamic> _cache = HashMap();
+  static const int _maxCacheSize = 100;
+  static const Duration _cacheExpiry = Duration(minutes: 5);
+  static final Map<String, DateTime> _cacheTimestamps = HashMap();
+
+  static T? get<T>(String key) {
+    if (_cache.containsKey(key)) {
+      final timestamp = _cacheTimestamps[key];
+      if (timestamp != null && DateTime.now().difference(timestamp) < _cacheExpiry) {
+        return _cache[key] as T?;
+      } else {
+        _remove(key);
+      }
+    }
+    return null;
+  }
+
+  static void set(String key, dynamic value) {
+    if (_cache.length >= _maxCacheSize) {
+      _evictOldest();
+    }
+    _cache[key] = value;
+    _cacheTimestamps[key] = DateTime.now();
+  }
+
+  static void _remove(String key) {
+    _cache.remove(key);
+    _cacheTimestamps.remove(key);
+  }
+
+  static void _evictOldest() {
+    if (_cacheTimestamps.isEmpty) return;
+    
+    String? oldestKey;
+    DateTime? oldestTime;
+    
+    for (final entry in _cacheTimestamps.entries) {
+      if (oldestTime == null || entry.value.isBefore(oldestTime)) {
+        oldestTime = entry.value;
+        oldestKey = entry.key;
+      }
+    }
+    
+    if (oldestKey != null) {
+      _remove(oldestKey);
+    }
+  }
+
+  static void clear() {
+    _cache.clear();
+    _cacheTimestamps.clear();
+  }
+}
 
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
@@ -21,11 +78,14 @@ class _SidebarState extends State<Sidebar>
     with
         TickerProviderStateMixin,
         ProfileImageListenerMixin,
+        UserDataListenerMixin,
         NavigationOptimizer {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
   String? activeSubmenuItem;
+  String? hoveredMenuItem;
+  String? hoveredSubmenuItem;
 
   late AnimationController _purchasingController;
   late AnimationController _stockController;
@@ -40,12 +100,115 @@ class _SidebarState extends State<Sidebar>
     initProfileImageListener(() {
       if (mounted) {
         setState(() {});
-        _loadUserData();
       }
     });
+    initUserDataListener(_onUserDataChanged);
     _initializeAnimations();
     _setActiveMenuFromRoute();
     _loadUserData();
+    
+    // Start periodic user data consistency check
+    _startUserDataConsistencyCheck();
+  }
+
+  // Performance optimization: Force refresh sidebar with latest user data
+  void _forceRefreshSidebar() {
+    if (mounted) {
+      setState(() {
+        // Force rebuild with latest data
+        _refreshUserDataFromListener();
+        _ensureUserDataConsistency();
+      });
+    }
+  }
+
+  // Performance optimization: Enhanced user data refresh with immediate UI update
+  void _refreshUserDataFromListener() {
+    if (currentUserData != null) {
+      // Update local user data with latest from listener
+      _userData = currentUserData;
+      
+      // Update profile image if changed
+      final photoProfile = currentUserData!['photo_profile'];
+      if (photoProfile != null) {
+        ProfileImageManager().updateProfileImage(photoProfile);
+      }
+      
+      debugPrint('Sidebar: User data refreshed from listener - Name: ${currentUserData!['full_name']}');
+    }
+  }
+
+  // Performance optimization: Enhanced user data loading with real-time sync
+  Future<void> _loadUserData() async {
+    try {
+      final authService = AuthService();
+      final result = await authService.getCurrentUser();
+
+      if (result?['success'] == true && result?['data'] != null) {
+        if (mounted) {
+          setState(() => _userData = result?['data']);
+          
+          // Update UserDataManager to ensure consistency
+          await _updateUserDataManager(result?['data']);
+          
+          final photoProfile = result?['data']['photo_profile'];
+          if (photoProfile != null) {
+            ProfileImageManager().updateProfileImage(photoProfile);
+          }
+        }
+      } else {
+        await _loadUserDataFromPrefs();
+      }
+    } catch (e) {
+      debugPrint('Error loading user data: $e');
+      await _loadUserDataFromPrefs();
+    }
+  }
+
+  // Performance optimization: Update UserDataManager for real-time sync
+  Future<void> _updateUserDataManager(Map<String, dynamic>? userData) async {
+    if (userData != null) {
+      try {
+        // Update SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user', jsonEncode(userData));
+        
+        // Update UserDataManager to notify all listeners
+        final userDataManager = UserDataManager();
+        await userDataManager.updateUserData(userData);
+        
+        debugPrint('Sidebar: UserDataManager updated with new data');
+      } catch (e) {
+        debugPrint('Error updating UserDataManager: $e');
+      }
+    }
+  }
+
+  // Performance optimization: Ensure user data consistency
+  void _ensureUserDataConsistency() {
+    if (currentUserData != null && _userData != null) {
+      // Check if there are differences in key fields
+      final currentName = currentUserData!['full_name']?.toString();
+      final localName = _userData!['full_name']?.toString();
+      
+      if (currentName != localName) {
+        debugPrint('Sidebar: User name inconsistency detected - Current: $currentName, Local: $localName');
+        // Update local data to match current data
+        setState(() {
+          _userData = currentUserData;
+        });
+      }
+    }
+  }
+
+  // Performance optimization: Enhanced user data listener callback
+  void _onUserDataChanged() {
+    if (mounted && currentUserData != null) {
+      setState(() {
+        _refreshUserDataFromListener();
+        _ensureUserDataConsistency();
+      });
+    }
   }
 
   @override
@@ -57,8 +220,27 @@ class _SidebarState extends State<Sidebar>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _checkCurrentRoute();
+    _ensureUserDataConsistency();
+  }
+
+  // Performance optimization: Periodic user data consistency check
+  void _startUserDataConsistencyCheck() {
+    // Check for user data consistency every 2 seconds
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        _ensureUserDataConsistency();
+        _startUserDataConsistencyCheck(); // Continue checking
+      }
+    });
+  }
+
+  @override
   void dispose() {
     disposeProfileImageListener();
+    disposeUserDataListener();
     _purchasingController.dispose();
     _stockController.dispose();
     super.dispose();
@@ -154,6 +336,10 @@ class _SidebarState extends State<Sidebar>
     String? submenuItem,
     String? parentMenu,
   ) {
+    // Reset hover states when navigation changes
+    hoveredMenuItem = null;
+    hoveredSubmenuItem = null;
+    
     if (parentMenu != null) {
       activeMenuItem = parentMenu;
       activeSubmenuItem = submenuItem;
@@ -248,28 +434,6 @@ class _SidebarState extends State<Sidebar>
       activeSubmenuItem == submenuTitle;
   bool _isParentMenuActive(String menuTitle) => activeMenuItem == menuTitle;
 
-  Future<void> _loadUserData() async {
-    try {
-      final authService = AuthService();
-      final result = await authService.getCurrentUser();
-
-      if (result?['success'] == true && result?['data'] != null) {
-        if (mounted) {
-          setState(() => _userData = result?['data']);
-          final photoProfile = result?['data']['photo_profile'];
-          if (photoProfile != null) {
-            ProfileImageManager().updateProfileImage(photoProfile);
-          }
-        }
-      } else {
-        await _loadUserDataFromPrefs();
-      }
-    } catch (e) {
-      debugPrint('Error loading user data: $e');
-      await _loadUserDataFromPrefs();
-    }
-  }
-
   Future<void> _loadUserDataFromPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     final userString = prefs.getString('user');
@@ -298,6 +462,13 @@ class _SidebarState extends State<Sidebar>
   }
 
   String _getUserName() {
+    // Prioritize current user data from listener
+    if (currentUserData != null) {
+      final name = currentUserData!['full_name']?.toString();
+      if (name != null && name.isNotEmpty) return name;
+    }
+    
+    // Fallback to local user data
     if (_userData == null) return 'User';
     return _userData!['full_name']?.toString().isNotEmpty == true
         ? _userData!['full_name']
@@ -305,6 +476,18 @@ class _SidebarState extends State<Sidebar>
   }
 
   String _getUserPosition() {
+    // Prioritize current user data from listener
+    if (currentUserData != null) {
+      final position = currentUserData!['position'];
+      if (position is Map && position['position_name'] != null) {
+        return position['position_name'];
+      }
+      if (position is String && position.isNotEmpty) {
+        return position;
+      }
+    }
+    
+    // Fallback to local user data
     if (_userData == null) return 'Position';
     final position = _userData!['position'] ?? _userData!['data']?['position'];
     if (position is Map && position['position_name'] != null) {
@@ -729,25 +912,41 @@ class _SidebarState extends State<Sidebar>
     Color? iconColor,
     required VoidCallback onTap,
   }) {
+    final isHovered = hoveredMenuItem == title;
+    
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       decoration: BoxDecoration(
-        color: isActive ? Colors.pink.withOpacity(0.1) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        color: isActive 
+            ? const Color(0xFFFCE4EC) 
+            : isHovered 
+                ? const Color(0xFFFCE4EC).withOpacity(0.5)
+                : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           onTap: onTap,
+          onHover: (isHovered) {
+            if (mounted) {
+              setState(() {
+                if (isHovered) {
+                  hoveredMenuItem = title;
+                } else if (hoveredMenuItem == title) {
+                  hoveredMenuItem = null;
+                }
+              });
+            }
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
                 Icon(
                   icon,
-                  color:
-                      iconColor ?? (isActive ? Colors.pink : Colors.grey[600]),
+                  color: iconColor ?? (isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[600]),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -755,9 +954,7 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color:
-                          textColor ??
-                          (isActive ? Colors.pink : Colors.black87),
+                      color: textColor ?? (isActive || isHovered ? const Color(0xFFE91E63) : Colors.black87),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 14,
                     ),
@@ -770,7 +967,7 @@ class _SidebarState extends State<Sidebar>
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       size: 18,
-                      color: isActive ? Colors.pink : Colors.grey[600],
+                      color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[600],
                     ),
                   ),
               ],
@@ -786,17 +983,34 @@ class _SidebarState extends State<Sidebar>
     bool isActive = false,
     required VoidCallback onTap,
   }) {
+    final isHovered = hoveredSubmenuItem == title;
+    
     return Container(
       margin: const EdgeInsets.only(left: 48, right: 16, top: 2, bottom: 2),
       decoration: BoxDecoration(
-        color: isActive ? Colors.pink.withOpacity(0.1) : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        color: isActive 
+            ? const Color(0xFFFCE4EC) 
+            : isHovered 
+                ? const Color(0xFFFCE4EC).withOpacity(0.5)
+                : Colors.transparent,
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
           onTap: onTap,
+          onHover: (isHovered) {
+            if (mounted) {
+              setState(() {
+                if (isHovered) {
+                  hoveredSubmenuItem = title;
+                } else if (hoveredSubmenuItem == title) {
+                  hoveredSubmenuItem = null;
+                }
+              });
+            }
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
@@ -805,7 +1019,7 @@ class _SidebarState extends State<Sidebar>
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: isActive ? Colors.pink : Colors.grey[400],
+                    color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[400],
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -814,7 +1028,7 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: isActive ? Colors.pink : Colors.black87,
+                      color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.black87,
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 13,
                     ),
@@ -1193,5 +1407,79 @@ class _SidebarState extends State<Sidebar>
         );
       },
     );
+  }
+
+  // Performance optimization: Memoized route checking with caching
+  void _checkCurrentRoute() {
+    if (mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          final route = ModalRoute.of(context)?.settings.name;
+          if (route != null) {
+            // Check cache first for performance
+            final cachedMenu = _SidebarCache.get<String>('route_$route');
+            if (cachedMenu != null && cachedMenu != activeMenuItem) {
+              setState(() {
+                _updateActiveStatesForRoute(route);
+              });
+              return;
+            }
+            
+            // If not in cache, calculate and cache
+            final expectedMenu = _getMenuFromRoute(route);
+            if (expectedMenu != null && expectedMenu != activeMenuItem) {
+              _SidebarCache.set('route_$route', expectedMenu);
+              setState(() {
+                _updateActiveStatesForRoute(route);
+              });
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Performance optimization: Memoized route to menu mapping with caching
+  String? _getMenuFromRoute(String route) {
+    // Check cache first for performance
+    final cachedMenu = _SidebarCache.get<String>('menu_$route');
+    if (cachedMenu != null) {
+      return cachedMenu;
+    }
+    
+    // Lazy loading: Only load route config when needed
+    final routeConfig = _getRouteConfig();
+    final menu = routeConfig[route];
+    
+    if (menu != null) {
+      _SidebarCache.set('menu_$route', menu);
+    }
+    return menu;
+  }
+
+  // Performance optimization: Lazy loading for route configuration
+  static Map<String, String>? _cachedRouteConfig;
+  Map<String, String> _getRouteConfig() {
+    if (_cachedRouteConfig != null) {
+      return _cachedRouteConfig!;
+    }
+    
+    _cachedRouteConfig = {
+      '/dashboard': 'Dashboard',
+      '/direct_purchase': 'Purchasing',
+      '/grpo': 'Purchasing',
+      '/inbound_mtp': 'Purchasing',
+      '/transfer_stock': 'Stock Management',
+      '/material_request': 'Stock Management',
+      '/stock_opname': 'Stock Management',
+      '/waste': 'Stock Management',
+      '/material_calculate': 'Stock Management',
+      '/account_settings': 'Account & Settings',
+      '/admin_settings': 'Admin Settings',
+      '/inventory_report': 'Inventory Report',
+      '/help': 'Help',
+    };
+    
+    return _cachedRouteConfig!;
   }
 }

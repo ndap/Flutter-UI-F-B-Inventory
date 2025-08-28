@@ -47,11 +47,6 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget>
         setState(() {});
       }
     });
-
-    // Enable auto-update jika diminta
-    if (widget.enableAutoUpdate) {
-      ProfileImageManager().enableAutoRefresh();
-    }
   }
 
   @override
@@ -65,9 +60,6 @@ class _ProfileImageWidgetState extends State<ProfileImageWidget>
     // Gunakan imagePath dari widget atau dari mixin
     final imagePath = widget.imagePath ?? currentProfileImage;
     final profileImageUrl = ProfileImageManager().getProfileImageUrl(imagePath);
-    
-    debugPrint('ProfileImageWidget: Building with imagePath: $imagePath');
-    debugPrint('ProfileImageWidget: Constructed URL: $profileImageUrl');
 
     return GestureDetector(
       onTap: widget.onTap,

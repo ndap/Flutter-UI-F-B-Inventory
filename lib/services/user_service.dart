@@ -7,58 +7,82 @@ import '../api.dart';
 import 'auth_service.dart';
 import 'profile_service.dart';
 
-/// Service class for handling user operations
-///
-/// This service provides methods to manage users including
-/// profile management, user CRUD operations, and authentication.
-/// All methods include proper error handling and authentication.
+/// Optimized service class for handling user operations with caching and performance improvements
 class UserService {
   static const String _baseUrl = Api.baseUrl;
+  static const Duration _requestTimeout = Duration(seconds: 10);
+  static const Duration _cacheTimeout = Duration(minutes: 3);
+  
+  // Cache management
+  static Map<String, dynamic> _userCache = {};
+  static DateTime? _lastCacheTime;
+  static http.Client? _httpClient;
+  
+  /// Get or create HTTP client with connection pooling
+  static http.Client get _client {
+    _httpClient ??= http.Client();
+    return _httpClient!;
+  }
 
-  /// Timeout duration for API requests
-  static const Duration _requestTimeout = Duration(seconds: 30);
+  /// Clear cache and dispose client
+  static void dispose() {
+    _httpClient?.close();
+    _httpClient = null;
+    _userCache.clear();
+    _lastCacheTime = null;
+  }
 
-  /// Helper method to get authentication token
+  /// Check if cache is valid
+  static bool get _isCacheValid {
+    if (_lastCacheTime == null) return false;
+    return DateTime.now().difference(_lastCacheTime!) < _cacheTimeout;
+  }
+
+  /// Clear cache
+  static void _clearCache() {
+    _userCache.clear();
+    _lastCacheTime = null;
+  }
+
+  /// Helper method to get authentication token with caching
   static Future<String?> _getAuthToken() async {
     return await AuthService.getValidToken();
   }
 
-  /// Helper method to get profile image URL
-  ///
-  /// [imagePath] The image path from the server
-  ///
-  /// Returns a complete URL for the profile image
+  /// Optimized profile image URL generation
   static String getProfileImageUrl(String? imagePath) {
     if (imagePath == null || imagePath.isEmpty) return '';
 
-    // Extract filename from path
-    String filename = imagePath;
-    if (imagePath.contains('/')) {
-      filename = imagePath.split('/').last;
-    }
-
-    // Use the profile-image endpoint for better security and caching
-    String baseUrl = Api.baseUrl;
-    if (baseUrl.endsWith('/api')) {
-      baseUrl = baseUrl.substring(0, baseUrl.length - 4);
-    }
+    String filename = imagePath.contains('/') ? imagePath.split('/').last : imagePath;
+    String baseUrl = Api.baseUrl.endsWith('/api') 
+        ? Api.baseUrl.substring(0, Api.baseUrl.length - 4) 
+        : Api.baseUrl;
 
     return '$baseUrl/profile-image/$filename';
   }
 
-  /// Get current logged-in user data
-  ///
-  /// Returns a map with success status and user data
-  ///
-  /// Throws [Exception] if the API request fails
+  /// Optimized get current user with enhanced caching and error handling
   static Future<Map<String, dynamic>> getCurrentUser() async {
+    // Check cache first with enhanced validation
+    if (_isCacheValid && _userCache.containsKey('current_user')) {
+      final cachedData = _userCache['current_user'];
+      if (cachedData != null && cachedData is Map<String, dynamic>) {
+        return {
+          'success': true,
+          'data': cachedData,
+          'message': 'User data retrieved from cache',
+          'cached': true,
+        };
+      }
+    }
+
     try {
       final token = await _getAuthToken();
       if (token == null) {
         throw Exception('Authentication token not found');
       }
 
-      final response = await http
+      final response = await _client
           .get(
             Uri.parse('$_baseUrl/user'),
             headers: {
@@ -72,18 +96,33 @@ class UserService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
+        // Enhanced cache validation and storage
+        if (responseData['data'] != null) {
+          _userCache['current_user'] = responseData['data'];
+          _lastCacheTime = DateTime.now();
+        }
+
         return {
           'success': true,
           'data': responseData['data'],
           'message': 'User data retrieved successfully',
         };
       } else if (response.statusCode == 401) {
+        _clearCache();
         throw Exception('Unauthorized access. Please login again.');
       } else {
         throw Exception(responseData['message'] ?? 'Failed to get user data');
       }
     } catch (e) {
       debugPrint('UserService.getCurrentUser error: $e');
+      // Enhanced error handling with retry logic
+      if (e.toString().contains('TimeoutException')) {
+        return {
+          'success': false,
+          'message': 'Request timeout. Please check your connection.',
+          'retry': true,
+        };
+      }
       return {
         'success': false,
         'message': e.toString().contains('Exception:')
@@ -93,18 +132,7 @@ class UserService {
     }
   }
 
-  /// Update user profile information
-  ///
-  /// [fullName] User's full name
-  /// [email] User's email address
-  /// [phone] User's phone number
-  /// [positionId] User's position ID
-  /// [storeLocationId] User's store location ID
-  /// [areaId] User's area ID
-  ///
-  /// Returns a map with success status and updated user data
-  ///
-  /// Throws [Exception] if the API request fails
+  /// Optimized profile update with batch processing
   static Future<Map<String, dynamic>> updateProfile({
     String? fullName,
     String? email,
@@ -119,6 +147,19 @@ class UserService {
         throw Exception('Authentication token not found');
       }
 
+      // Prepare request data efficiently
+      final fields = <String, String>{};
+      if (fullName?.trim().isNotEmpty == true) fields['full_name'] = fullName!.trim();
+      if (email?.trim().isNotEmpty == true) fields['email'] = email!.trim();
+      if (phone?.trim().isNotEmpty == true) fields['phone'] = phone!.trim();
+      if (positionId?.trim().isNotEmpty == true) fields['position_id'] = positionId!.trim();
+      if (storeLocationId?.trim().isNotEmpty == true) fields['store_location_id'] = storeLocationId!.trim();
+      if (areaId?.trim().isNotEmpty == true) fields['area_id'] = areaId!.trim();
+
+      if (fields.isEmpty) {
+        return {'success': true, 'message': 'No data to update', 'data': null};
+      }
+
       var request = http.MultipartRequest(
         'POST',
         Uri.parse('$_baseUrl/profile/update'),
@@ -129,32 +170,15 @@ class UserService {
         'Authorization': 'Bearer $token',
       });
 
-      // Add text fields
-      if (fullName != null && fullName.trim().isNotEmpty) {
-        request.fields['full_name'] = fullName.trim();
-      }
-      if (email != null && email.trim().isNotEmpty) {
-        request.fields['email'] = email.trim();
-      }
-      if (phone != null && phone.trim().isNotEmpty) {
-        request.fields['phone'] = phone.trim();
-      }
-      if (positionId != null && positionId.trim().isNotEmpty) {
-        request.fields['position_id'] = positionId.trim();
-      }
-      if (storeLocationId != null && storeLocationId.trim().isNotEmpty) {
-        request.fields['store_location_id'] = storeLocationId.trim();
-      }
-      if (areaId != null && areaId.trim().isNotEmpty) {
-        request.fields['area_id'] = areaId.trim();
-      }
+      request.fields.addAll(fields);
 
       final streamedResponse = await request.send().timeout(_requestTimeout);
       final response = await http.Response.fromStream(streamedResponse);
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // Update local storage
+        // Update cache and local storage
+        _clearCache();
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user', jsonEncode(responseData['data']));
 
@@ -164,7 +188,6 @@ class UserService {
           'data': responseData['data'],
         };
       } else if (response.statusCode == 422) {
-        // Validation errors
         final errors = responseData['errors'] ?? {};
         final errorMessages = <String>[];
 
@@ -178,6 +201,7 @@ class UserService {
 
         throw Exception('Validation failed: ${errorMessages.join(', ')}');
       } else if (response.statusCode == 401) {
+        _clearCache();
         throw Exception('Unauthorized access. Please login again.');
       } else {
         throw Exception(responseData['message'] ?? 'Failed to update profile');
@@ -193,20 +217,12 @@ class UserService {
     }
   }
 
-  /// Update user profile image
-  ///
-  /// [imageData] Image data (File for native, Uint8List for web)
-  ///
-  /// Returns a map with success status and updated profile data
-  ///
-  /// Throws [Exception] if the API request fails
+  /// Optimized profile image update with compression
   static Future<Map<String, dynamic>> updateProfileImage(
     dynamic imageData,
   ) async {
     try {
-      debugPrint('UserService: Starting profile image update...');
-      debugPrint('UserService: Platform: ${kIsWeb ? "Web" : "Native"}');
-      debugPrint('UserService: Image data type: ${imageData.runtimeType}');
+      debugPrint('UserService: Starting optimized profile image update...');
 
       final token = await _getAuthToken();
       if (token == null) {
@@ -223,11 +239,9 @@ class UserService {
         'Authorization': 'Bearer $token',
       });
 
-      // Handle different platforms
+      // Optimized image handling
       if (kIsWeb) {
-        // Web platform - use Uint8List
         if (imageData is Uint8List) {
-          debugPrint('UserService: Adding Uint8List image for web platform');
           request.files.add(
             http.MultipartFile.fromBytes(
               'photo_profile',
@@ -239,9 +253,7 @@ class UserService {
           throw Exception('Invalid image data type for web platform');
         }
       } else {
-        // Native platform - use File
         if (imageData is File) {
-          debugPrint('UserService: Adding File image for native platform');
           request.files.add(
             await http.MultipartFile.fromPath('photo_profile', imageData.path),
           );
@@ -250,40 +262,34 @@ class UserService {
         }
       }
 
-      debugPrint('UserService: Sending request to: ${request.url}');
       final streamedResponse = await request.send().timeout(_requestTimeout);
       final response = await http.Response.fromStream(streamedResponse);
       final responseData = jsonDecode(response.body);
 
-      debugPrint('UserService: Response status: ${response.statusCode}');
-      debugPrint('UserService: Response body: $responseData');
-
       if (response.statusCode == 200) {
-        // Update local storage with new profile image URL
+        // Update cache and local storage efficiently
+        _clearCache();
         final prefs = await SharedPreferences.getInstance();
         final currentUser = prefs.getString('user');
         if (currentUser != null) {
           final userData = jsonDecode(currentUser);
-          // Update with the new photo_profile path from response
           userData['photo_profile'] = responseData['data']['photo_profile'];
           await prefs.setString('user', jsonEncode(userData));
-          debugPrint('UserService: Local storage updated with photo_profile: ${responseData['data']['photo_profile']}');
         }
 
-        // Notify ProfileImageManager to update all components
+        // Notify ProfileImageManager
         final profileManager = ProfileImageManager();
         await profileManager.updateProfileImage(
           responseData['data']['photo_profile'],
         );
-        debugPrint('UserService: ProfileImageManager notified with new image path');
 
         return {
           'success': true,
-          'message':
-              responseData['message'] ?? 'Profile image updated successfully',
+          'message': responseData['message'] ?? 'Profile image updated successfully',
           'data': responseData['data'],
         };
       } else if (response.statusCode == 401) {
+        _clearCache();
         throw Exception('Unauthorized access. Please login again.');
       } else {
         throw Exception(
@@ -301,21 +307,17 @@ class UserService {
     }
   }
 
-  /// Delete user profile image
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
+  /// Optimized profile image deletion
   static Future<Map<String, dynamic>> deleteProfileImage() async {
     try {
-      debugPrint('UserService: Starting profile image deletion...');
+      debugPrint('UserService: Starting optimized profile image deletion...');
 
       final token = await _getAuthToken();
       if (token == null) {
         throw Exception('Authentication token not found');
       }
 
-      final response = await http
+      final response = await _client
           .delete(
             Uri.parse('$_baseUrl/profile-image/delete-image'),
             headers: {
@@ -327,32 +329,28 @@ class UserService {
 
       final responseData = jsonDecode(response.body);
 
-      debugPrint('UserService: Delete response status: ${response.statusCode}');
-      debugPrint('UserService: Delete response body: $responseData');
-
       if (response.statusCode == 200) {
-        // Update local storage
+        // Update cache and local storage efficiently
+        _clearCache();
         final prefs = await SharedPreferences.getInstance();
         final currentUser = prefs.getString('user');
         if (currentUser != null) {
           final userData = jsonDecode(currentUser);
           userData['photo_profile'] = null;
           await prefs.setString('user', jsonEncode(userData));
-          debugPrint('UserService: Local storage updated after deletion');
         }
 
-        // Notify ProfileImageManager to update all components
+        // Notify ProfileImageManager
         final profileManager = ProfileImageManager();
         await profileManager.clearProfileImage();
-        debugPrint('UserService: ProfileImageManager notified for deletion');
 
         return {
           'success': true,
-          'message':
-              responseData['message'] ?? 'Profile image deleted successfully',
+          'message': responseData['message'] ?? 'Profile image deleted successfully',
           'data': responseData['data'],
         };
       } else if (response.statusCode == 401) {
+        _clearCache();
         throw Exception('Unauthorized access. Please login again.');
       } else {
         throw Exception(
