@@ -401,74 +401,83 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
 
     return Container(
       color: const Color(0xFFF5F5F5),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'Manage Area Outlets',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF333333),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
                 ),
-              ),
-              const Spacer(),
-              ElevatedButton.icon(
-                onPressed: () => _showAddEditDialog(),
-                icon: const Icon(Icons.add),
-                label: const Text('Add New Area'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE91E63),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
+                const SizedBox(width: 8),
+                const Text(
+                  'Manage Area Outlets',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF333333),
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              IconButton(
-                onPressed: _isLoading ? null : _loadAreas,
-                icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
-                tooltip: 'Refresh',
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Search Bar
-          AreaOutletSearchBar(
-            controller: _searchController,
-            onChanged: _onSearchChanged,
-            onClear: _onSearchClear,
-          ),
-          const SizedBox(height: 24),
-
-          // Stats Cards
-          AreaOutletStatsCards(totalAreas: _allAreas.length),
-          const SizedBox(height: 24),
-
-          // Area Outlets Table
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _errorMessage != null
-                ? _buildErrorWidget()
-                : RefreshIndicator(
-                    onRefresh: _loadAreas,
-                    child: _buildAreaOutletsList(),
+                const Spacer(),
+                ElevatedButton.icon(
+                  onPressed: () => _showAddEditDialog(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add New Area'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE91E63),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                   ),
-          ),
-        ],
+                ),
+                const SizedBox(width: 16),
+                IconButton(
+                  onPressed: _isLoading ? null : _loadAreas,
+                  icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                  tooltip: 'Refresh',
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Search Bar
+            AreaOutletSearchBar(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              onClear: _onSearchClear,
+            ),
+            const SizedBox(height: 24),
+
+            // Stats Cards
+            AreaOutletStatsCards(totalAreas: _allAreas.length),
+            const SizedBox(height: 24),
+
+            // Area Outlets Table
+            SizedBox(
+              height:
+                  MediaQuery.of(context).size.height *
+                  0.45, // Reduced height for better scrolling
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _errorMessage != null
+                  ? _buildErrorWidget()
+                  : RefreshIndicator(
+                      onRefresh: _loadAreas,
+                      child: _buildAreaOutletsList(),
+                    ),
+            ),
+            const SizedBox(
+              height: 24,
+            ), // Add bottom padding for better scrolling
+          ],
+        ),
       ),
     );
   }

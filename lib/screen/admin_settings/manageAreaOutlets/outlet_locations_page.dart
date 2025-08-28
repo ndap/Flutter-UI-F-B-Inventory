@@ -8,6 +8,7 @@ import 'widgets/outlet_location_stats_cards.dart';
 import 'widgets/outlet_location_search_bar.dart';
 import 'widgets/desktop_outlet_location_table.dart';
 import 'widgets/outlet_location_dialog.dart';
+import 'widgets/outlet_detail_dialog.dart';
 
 class StoreLocationsPage extends StatefulWidget {
   final Map<String, dynamic> areaOutlet;
@@ -286,12 +287,14 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
   Widget _buildContent() {
     return Container(
       color: const Color(0xFFF5F5F5),
-      child: Column(
-        children: [
-          // Header
-          Container(
-            padding: const EdgeInsets.all(24),
-            child: Row(
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
@@ -341,34 +344,25 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 24),
 
-          // Stats Cards
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: OutletLocationStatsCards(
-              totalOutlets: _allStoreLocations.length,
-            ),
-          ),
+            // Stats Cards
+            OutletLocationStatsCards(totalOutlets: _allStoreLocations.length),
+            const SizedBox(height: 24),
 
-          const SizedBox(height: 24),
-
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: OutletLocationSearchBar(
+            // Search Bar
+            OutletLocationSearchBar(
               controller: _searchController,
               onChanged: _onSearchChanged,
               onClear: _onSearchClear,
             ),
-          ),
+            const SizedBox(height: 24),
 
-          const SizedBox(height: 24),
-
-          // Content
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+            // Content
+            Container(
+              height:
+                  MediaQuery.of(context).size.height *
+                  0.4, // Reduced height for better scrolling
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _errorMessage != null
@@ -378,8 +372,11 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                       child: _buildStoreLocationsList(),
                     ),
             ),
-          ),
-        ],
+            const SizedBox(
+              height: 24,
+            ), // Add bottom padding for better scrolling
+          ],
+        ),
       ),
     );
   }
@@ -433,68 +430,15 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
   void _viewStoreLocationDetails(StoreLocation storeLocation) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.store, color: const Color(0xFFE91E63), size: 24),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                storeLocation.storeName,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildDetailRow('Name', storeLocation.storeName),
-              _buildDetailRow('Address', storeLocation.storeAddress ?? 'N/A'),
-              _buildDetailRow(
-                'Status',
-                storeLocation.isActive ? 'Active' : 'Inactive',
-              ),
-              _buildDetailRow('Area', widget.areaOutlet['name'] ?? 'N/A'),
-              _buildDetailRow('Created At', storeLocation.createdAt ?? 'N/A'),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              '$label:',
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF374151),
-              ),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
+      builder: (context) => OutletDetailDialog(
+        storeLocation: {
+          'name': storeLocation.storeName,
+          'address': storeLocation.storeAddress,
+          'isActive': storeLocation.isActive,
+          'createdAt': storeLocation.createdAt,
+          'updatedAt': storeLocation.updatedAt,
+        },
+        areaOutlet: widget.areaOutlet,
       ),
     );
   }

@@ -64,30 +64,23 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header with pure primary color
+              // Header with title and close button
               Container(
-                decoration: BoxDecoration(
-                  color: Colors.pink,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(20),
-                    topRight: Radius.circular(20),
-                  ),
-                ),
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
+                        color: const Color(0xFFE91E63).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         widget.isEditing
                             ? Icons.edit_location
                             : Icons.add_location,
-                        color: Colors.white,
-                        size: 24,
+                        color: const Color(0xFFE91E63),
+                        size: 22,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -98,9 +91,9 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                           Text(
                             widget.isEditing ? 'Edit Area' : 'Add New Area',
                             style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF111827),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -108,12 +101,26 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                             widget.isEditing
                                 ? 'Update area information'
                                 : 'Create a new area',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white.withOpacity(0.9),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF6B7280),
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Color(0xFF6B7280),
+                        size: 20,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.grey.shade100,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -146,9 +153,16 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                 ),
               ),
 
-              // Enhanced Action Buttons
+              // Action Buttons
               Container(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(20),
+                    bottomRight: Radius.circular(20),
+                  ),
+                ),
                 child: Row(
                   children: [
                     Expanded(child: _buildCancelButton()),
@@ -177,10 +191,10 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.grey.shade700,
+            color: Color(0xFF374151),
           ),
         ),
         const SizedBox(height: 8),
@@ -188,50 +202,53 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
           controller: controller,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
             prefixIcon: Icon(
               icon,
-              color: isValid ? Colors.pink.shade400 : Colors.grey.shade400,
+              color: isValid
+                  ? const Color(0xFFE91E63)
+                  : const Color(0xFF9CA3AF),
             ),
             suffixIcon: isValid && controller.text.isNotEmpty
-                ? Icon(
+                ? const Icon(
                     Icons.check_circle,
-                    color: Colors.green.shade400,
+                    color: Color(0xFF10B981),
                     size: 20,
                   )
                 : null,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: isValid ? Colors.grey.shade300 : Colors.red.shade300,
+                color: isValid
+                    ? const Color(0xFFD1D5DB)
+                    : const Color(0xFFEF4444),
               ),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: isValid ? Colors.grey.shade300 : Colors.red.shade300,
+                color: isValid
+                    ? const Color(0xFFD1D5DB)
+                    : const Color(0xFFEF4444),
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide(
-                color: isValid ? Colors.pink.shade400 : Colors.red.shade400,
-                width: 2,
-              ),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 2),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide(color: Colors.red.shade400, width: 2),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 2),
             ),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 16,
+              horizontal: 16,
+              vertical: 14,
             ),
           ),
           validator: validator,
@@ -245,87 +262,63 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
   }
 
   Widget _buildCancelButton() {
-    return Container(
-      height: 50,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade300),
+    return OutlinedButton(
+      onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF6B7280),
+        side: const BorderSide(color: Color(0xFFD1D5DB)),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      child: TextButton(
-        onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-        style: TextButton.styleFrom(
-          foregroundColor: Colors.grey.shade700,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-        ),
-        child: const Text(
-          'Cancel',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
+      child: const Text(
+        'Cancel',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
     );
   }
 
   Widget _buildSubmitButton() {
-    return Container(
-      height: 50,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        gradient: LinearGradient(
-          colors: _isLoading
-              ? [Colors.grey.shade400, Colors.grey.shade500]
-              : [Colors.pink.shade400, Colors.pink.shade600],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.pink.shade200.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+    return ElevatedButton(
+      onPressed: _isLoading ? null : _submitForm,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFFE91E63),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 2,
+        shadowColor: const Color(0xFFE91E63).withOpacity(0.3),
       ),
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _submitForm,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-        ),
-        child: _isLoading
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
+      child: _isLoading
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Processing...',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              )
-            : Text(
-                widget.isEditing ? 'Update Area' : 'Create Area',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
                 ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Processing...',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            )
+          : Text(
+              widget.isEditing ? 'Update Area' : 'Create Area',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
-      ),
+            ),
     );
   }
 

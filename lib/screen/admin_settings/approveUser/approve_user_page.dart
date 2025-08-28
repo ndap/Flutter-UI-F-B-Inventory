@@ -208,82 +208,91 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   Widget _buildContent() {
     return Container(
       color: const Color(0xFFF5F5F5),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'Approve User',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF333333),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
                 ),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: _isLoading ? null : _loadUsers,
-                icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
-                tooltip: 'Refresh',
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Search Bar
-          UserSearchBar(
-            controller: _searchController,
-            onChanged: (value) {
-              setState(() {
-                _searchQuery = value;
-              });
-            },
-          ),
-          const SizedBox(height: 24),
-
-          // Stats Cards
-          UserStatsCards(
-            totalCount: _users.length,
-            pendingCount: _pendingUsers.length,
-            approvedCount: _approvedUsers.length,
-          ),
-          const SizedBox(height: 24),
-
-          // Tab Bar
-          UserTabBar(
-            tabController: _tabController,
-            pendingCount: _pendingUsers.length,
-            approvedCount: _approvedUsers.length,
-          ),
-          const SizedBox(height: 16),
-
-          // Users Table
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _errorMessage != null
-                ? _buildErrorWidget()
-                : RefreshIndicator(
-                    onRefresh: _loadUsers,
-                    child: TabBarView(
-                      controller: _tabController,
-                      physics: const BouncingScrollPhysics(),
-                      children: [
-                        _buildUsersList(_pendingUsers), // Pending users
-                        _buildUsersList(_approvedUsers), // Approved users
-                      ],
-                    ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Approve User',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF333333),
                   ),
-          ),
-        ],
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: _isLoading ? null : _loadUsers,
+                  icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                  tooltip: 'Refresh',
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Search Bar
+            UserSearchBar(
+              controller: _searchController,
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value;
+                });
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // Stats Cards
+            UserStatsCards(
+              totalCount: _users.length,
+              pendingCount: _pendingUsers.length,
+              approvedCount: _approvedUsers.length,
+            ),
+            const SizedBox(height: 24),
+
+            // Tab Bar
+            UserTabBar(
+              tabController: _tabController,
+              pendingCount: _pendingUsers.length,
+              approvedCount: _approvedUsers.length,
+            ),
+            const SizedBox(height: 16),
+
+            // Users Table
+            Container(
+              height:
+                  MediaQuery.of(context).size.height *
+                  0.5, // Reduced height for better scrolling
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _errorMessage != null
+                  ? _buildErrorWidget()
+                  : RefreshIndicator(
+                      onRefresh: _loadUsers,
+                      child: TabBarView(
+                        controller: _tabController,
+                        physics: const BouncingScrollPhysics(),
+                        children: [
+                          _buildUsersList(_pendingUsers), // Pending users
+                          _buildUsersList(_approvedUsers), // Approved users
+                        ],
+                      ),
+                    ),
+            ),
+            const SizedBox(
+              height: 24,
+            ), // Add bottom padding for better scrolling
+          ],
+        ),
       ),
     );
   }
@@ -373,6 +382,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             child: ListView.builder(
               itemCount: users.length,
               physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.zero,
               itemBuilder: (context, index) {
                 final user = users[index];
                 return DesktopUserRow(
