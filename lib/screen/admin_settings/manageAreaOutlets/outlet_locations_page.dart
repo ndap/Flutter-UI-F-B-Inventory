@@ -136,7 +136,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Store location berhasil dibuat'),
-            backgroundColor: Colors.green,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -145,7 +145,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error creating store location: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -173,7 +173,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Store location berhasil diupdate'),
-            backgroundColor: Colors.green,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -182,7 +182,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error updating store location: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -204,7 +204,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Store location berhasil dinonaktifkan'),
-              backgroundColor: Colors.green,
+              backgroundColor: const Color(0xFFE91E63),
             ),
           );
         }
@@ -214,7 +214,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error toggling store location status: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFE91E63),
           ),
         );
       }
@@ -298,7 +298,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.arrow_back, color: Color(0xFFE91E63)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -310,7 +310,6 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF333333),
                         ),
                       ),
                       Text(
@@ -339,7 +338,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                 const SizedBox(width: 16),
                 IconButton(
                   onPressed: _isLoading ? null : _refreshData,
-                  icon: const Icon(Icons.refresh, color: Color(0xFF333333)),
+                  icon: const Icon(Icons.refresh, color: Color(0xFFE91E63)),
                   tooltip: 'Refresh',
                 ),
               ],
@@ -364,11 +363,18 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                   MediaQuery.of(context).size.height *
                   0.4, // Reduced height for better scrolling
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFFE91E63),
+                        ),
+                      ),
+                    )
                   : _errorMessage != null
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _refreshData,
+                      color: const Color(0xFFE91E63),
                       child: _buildStoreLocationsList(),
                     ),
             ),

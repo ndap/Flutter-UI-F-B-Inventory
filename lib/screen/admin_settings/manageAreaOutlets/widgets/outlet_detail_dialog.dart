@@ -136,7 +136,7 @@ class OutletDetailDialog extends StatelessWidget {
                       color:
                           (storeLocation['isActive'] == 1 ||
                               storeLocation['isActive'] == true)
-                          ? const Color(0xFF10B981).withOpacity(0.1)
+                          ? const Color(0xFFE91E63).withOpacity(0.1)
                           : const Color(0xFFEF4444).withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
@@ -159,7 +159,7 @@ class OutletDetailDialog extends StatelessWidget {
                         color:
                             (storeLocation['isActive'] == 1 ||
                                 storeLocation['isActive'] == true)
-                            ? const Color(0xFF10B981)
+                            ? const Color(0xFFE91E63)
                             : const Color(0xFFEF4444),
                       ),
                     ),
@@ -372,7 +372,7 @@ class OutletDetailDialog extends StatelessWidget {
               size: 20,
               color: isStatus
                   ? (isActive
-                        ? const Color(0xFF10B981)
+                        ? const Color(0xFFE91E63)
                         : const Color(0xFFEF4444))
                   : const Color(0xFFE91E63),
             ),
@@ -398,7 +398,7 @@ class OutletDetailDialog extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: isStatus
                         ? (isActive
-                              ? const Color(0xFF10B981)
+                              ? const Color(0xFFE91E63)
                               : const Color(0xFFEF4444))
                         : const Color(0xFF111827),
                   ),

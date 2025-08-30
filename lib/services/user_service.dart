@@ -551,39 +551,28 @@ class UserService {
     }
   }
 
-  /// Reject a user
+  /// Reject a user (delete user)
   ///
   /// [employeeId] The employee ID of the user to reject
-  /// [reason] Reason for rejection
   ///
   /// Returns a map with success status and message
   ///
   /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> rejectUser(
-    String employeeId,
-    String reason,
-  ) async {
+  static Future<Map<String, dynamic>> rejectUser(String employeeId) async {
     try {
       final token = await _getAuthToken();
       if (token == null) {
         throw Exception('Authentication token not found');
       }
 
-      if (reason.trim().isEmpty) {
-        throw Exception('Rejection reason is required');
-      }
-
-      final requestData = {'reason': reason.trim()};
-
       final response = await http
-          .put(
-            Uri.parse('$_baseUrl/users/$employeeId/reject-user'),
+          .delete(
+            Uri.parse('$_baseUrl/users/$employeeId/reject'),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
               'Authorization': 'Bearer $token',
             },
-            body: jsonEncode(requestData),
           )
           .timeout(_requestTimeout);
 
@@ -616,26 +605,16 @@ class UserService {
   /// Deactivate a user
   ///
   /// [employeeId] The employee ID of the user to deactivate
-  /// [reason] Reason for deactivation
   ///
   /// Returns a map with success status and message
   ///
   /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> deactivateUser(
-    String employeeId,
-    String reason,
-  ) async {
+  static Future<Map<String, dynamic>> deactivateUser(String employeeId) async {
     try {
       final token = await _getAuthToken();
       if (token == null) {
         throw Exception('Authentication token not found');
       }
-
-      if (reason.trim().isEmpty) {
-        throw Exception('Deactivation reason is required');
-      }
-
-      final requestData = {'reason': reason.trim()};
 
       final response = await http
           .put(
@@ -645,7 +624,6 @@ class UserService {
               'Accept': 'application/json',
               'Authorization': 'Bearer $token',
             },
-            body: jsonEncode(requestData),
           )
           .timeout(_requestTimeout);
 
@@ -666,57 +644,6 @@ class UserService {
       }
     } catch (e) {
       debugPrint('UserService.deactivateUser error: $e');
-      return {
-        'success': false,
-        'message': e.toString().contains('Exception:')
-            ? e.toString().replaceFirst('Exception: ', '')
-            : 'Network error: $e',
-      };
-    }
-  }
-
-  /// Reactivate a user
-  ///
-  /// [employeeId] The employee ID of the user to reactivate
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> reactivateUser(String employeeId) async {
-    try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .put(
-            Uri.parse('$_baseUrl/users/$employeeId/reactivate'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'User reactivated successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('User not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(responseData['message'] ?? 'Failed to reactivate user');
-      }
-    } catch (e) {
-      debugPrint('UserService.reactivateUser error: $e');
       return {
         'success': false,
         'message': e.toString().contains('Exception:')
@@ -874,6 +801,57 @@ class UserService {
       }
     } catch (e) {
       debugPrint('UserService.updateUserRole error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
+  /// Reactivate a user
+  ///
+  /// [employeeId] The employee ID of the user to reactivate
+  ///
+  /// Returns a map with success status and message
+  ///
+  /// Throws [Exception] if the API request fails
+  static Future<Map<String, dynamic>> reactivateUser(String employeeId) async {
+    try {
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      final response = await http
+          .put(
+            Uri.parse('$_baseUrl/users/$employeeId/reactivate'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'User reactivated successfully',
+          'data': responseData['data'],
+        };
+      } else if (response.statusCode == 404) {
+        throw Exception('User not found');
+      } else if (response.statusCode == 401) {
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(responseData['message'] ?? 'Failed to reactivate user');
+      }
+    } catch (e) {
+      debugPrint('UserService.reactivateUser error: $e');
       return {
         'success': false,
         'message': e.toString().contains('Exception:')

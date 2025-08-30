@@ -212,7 +212,7 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
             suffixIcon: isValid && controller.text.isNotEmpty
                 ? const Icon(
                     Icons.check_circle,
-                    color: Color(0xFF10B981),
+                    color: Color(0xFFE91E63),
                     size: 20,
                   )
                 : null,
@@ -352,7 +352,7 @@ class _AreaOutletDialogState extends State<AreaOutletDialog> {
                 ),
               ],
             ),
-            backgroundColor: Colors.green.shade600,
+            backgroundColor: const Color(0xFFE91E63),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),

@@ -160,10 +160,10 @@ class DesktopAreaOutletRow extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withOpacity(0.1),
+                  color: const Color(0xFFE91E63).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFF3B82F6),
+                    color: const Color(0xFFE91E63),
                     width: 1.2,
                   ),
                 ),
@@ -171,12 +171,12 @@ class DesktopAreaOutletRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.store, size: 12, color: const Color(0xFF3B82F6)),
+                    Icon(Icons.store, size: 12, color: const Color(0xFFE91E63)),
                     const SizedBox(width: 4),
                     Text(
                       '${areaOutlet['outlet_count'] ?? 0}',
                       style: const TextStyle(
-                        color: Color(0xFF3B82F6),
+                        color: Color(0xFFE91E63),
                         fontWeight: FontWeight.w600,
                         fontSize: 11,
                         letterSpacing: 0.3,
@@ -196,14 +196,14 @@ class DesktopAreaOutletRow extends StatelessWidget {
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF3B82F6).withOpacity(0.1),
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: IconButton(
                     onPressed: onViewOutlets,
                     icon: const Icon(
                       Icons.store,
-                      color: Color(0xFF3B82F6),
+                      color: Color(0xFFE91E63),
                       size: 16,
                     ),
                     tooltip: 'View Outlets',
@@ -217,14 +217,14 @@ class DesktopAreaOutletRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B).withOpacity(0.1),
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: IconButton(
                     onPressed: onEdit,
                     icon: const Icon(
                       Icons.edit,
-                      color: Color(0xFFF59E0B),
+                      color: Color(0xFFE91E63),
                       size: 16,
                     ),
                     tooltip: 'Edit',

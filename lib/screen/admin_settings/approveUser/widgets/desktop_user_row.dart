@@ -32,7 +32,7 @@ class DesktopUserRow extends StatelessWidget {
             child: Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: const Color(0xFF3B82F6),
+                  backgroundColor: const Color(0xFFE91E63),
                   radius: 20,
                   child: Text(
                     user['avatar'],
@@ -125,7 +125,7 @@ class DesktopUserRow extends StatelessWidget {
                   onPressed: onDetail,
                   icon: const Icon(
                     Icons.info_outline,
-                    color: Color(0xFF3B82F6),
+                    color: Color(0xFFE91E63),
                     size: 20,
                   ),
                   tooltip: 'Detail',
