@@ -1,985 +1,615 @@
 import 'dart:convert';
-import 'dart:developer' as developer;
-import 'dart:io';
-import 'package:http/http.dart' as http;
-import '../api.dart';
-import '../models/direct_purchase.dart';
+import 'dart:math';
+import '../../../models/direct_purchase.dart';
 
 class DirectPurchaseService {
-  // Fetch direct purchases dengan pagination dan filter
-  static Future<DirectPurchaseListResponse> getDirectPurchases({
-    String? search,
-    String? status,
-    String? startDate,
-    String? endDate,
-    String? storeId,
-    String? expenseId,
-    String? createdById,
-    double? minTotal,
-    double? maxTotal,
-    String sortBy = 'created_at',
-    String sortOrder = 'desc',
-    int perPage = 15,
-    int page = 1,
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting getDirectPurchases API call',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
+  // Dummy data untuk direct purchase
+  static final List<DirectPurchase> _dummyPurchases = [];
+  static int _nextId = 1;
 
-      final queryParams = <String, String>{
-        'page': page.toString(),
-        'per_page': perPage.toString(),
-        'sort_by': sortBy,
-        'sort_order': sortOrder,
-      };
+  // Generate dummy data saat pertama kali dipanggil
+  static void _initializeDummyData() {
+    if (_dummyPurchases.isNotEmpty) return;
 
-      if (search != null && search.isNotEmpty) {
-        queryParams['search'] = search;
-      }
-      if (status != null && status.isNotEmpty) {
-        queryParams['status'] = status;
-      }
-      if (startDate != null && startDate.isNotEmpty) {
-        queryParams['start_date'] = startDate;
-      }
-      if (endDate != null && endDate.isNotEmpty) {
-        queryParams['end_date'] = endDate;
-      }
-      if (storeId != null && storeId.isNotEmpty) {
-        queryParams['store_id'] = storeId;
-      }
-      if (expenseId != null && expenseId.isNotEmpty) {
-        queryParams['expense_id'] = expenseId;
-      }
-      if (createdById != null && createdById.isNotEmpty) {
-        queryParams['created_by_id'] = createdById;
-      }
-      if (minTotal != null) {
-        queryParams['min_total'] = minTotal.toString();
-      }
-      if (maxTotal != null) {
-        queryParams['max_total'] = maxTotal.toString();
-      }
+    final random = Random();
+    final statuses = [
+      'pending',
+      'approved_am',
+      'approved_scm',
+      'approved',
+      'reject',
+    ];
+    final expenseTypes = [
+      {'id': 'EXP-OPR-001', 'name': 'Operasional'},
+      {'id': 'EXP-MKT-001', 'name': 'Marketing'},
+      {'id': 'EXP-PRD-001', 'name': 'Produksi'},
+      {'id': 'EXP-MNT-001', 'name': 'Maintenance'},
+      {'id': 'EXP-ADM-001', 'name': 'Administrasi'},
+    ];
 
-      final uri = Uri.parse(
-        '${Api.baseUrl}/direct-purchases',
-      ).replace(queryParameters: queryParams);
+    // Generate 50 dummy purchases
+    for (int i = 1; i <= 50; i++) {
+      final status = statuses[random.nextInt(statuses.length)];
+      final expense = expenseTypes[random.nextInt(expenseTypes.length)];
+      final itemCount = random.nextInt(3) + 1; // 1-3 items per purchase
 
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Query Parameters: $queryParams',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Token provided: ${token != null ? 'Yes' : 'No'}',
-        name: 'DirectPurchaseService',
-      );
+      final details = <DirectPurchaseDetail>[];
+      double totalAmount = 0;
 
-      final headers = token != null
-          ? Api.getAuthHeaders(token)
-          : {'Content-Type': 'application/json'};
+      for (int j = 1; j <= itemCount; j++) {
+        final quantity = random.nextInt(20) + 1;
+        final itemPrice = (random.nextDouble() * 100000 + 10000)
+            .roundToDouble();
+        final itemTotal = quantity * itemPrice;
+        totalAmount += itemTotal;
 
-      developer.log(
-        '🔍 [DEBUG] Request Headers: $headers',
-        name: 'DirectPurchaseService',
-      );
-
-      final response = await http
-          .get(uri, headers: headers)
-          .timeout(const Duration(seconds: 30));
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final directPurchases = (data['data'] as List)
-            .map((item) => DirectPurchase.fromJson(item))
-            .toList();
-
-        developer.log(
-          '✅ [DEBUG] Successfully fetched ${directPurchases.length} direct purchases',
-          name: 'DirectPurchaseService',
-        );
-
-        return DirectPurchaseListResponse.success(
-          data: directPurchases,
-          pagination: data['pagination'],
-        );
-      } else {
-        developer.log(
-          '❌ [DEBUG] Failed to fetch direct purchases. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseListResponse.error(
-          'Failed to fetch direct purchases',
-          statusCode: response.statusCode,
+        details.add(
+          DirectPurchaseDetail(
+            item: Item(
+              itemId:
+                  'ITEM-${i.toString().padLeft(3, '0')}-${j.toString().padLeft(2, '0')}',
+              itemName: 'Item ${i}-${j}',
+              description: 'Deskripsi item ${i}-${j}',
+              unit: ['PCS', 'KG', 'LITER', 'BOX'][random.nextInt(4)],
+            ),
+            quantity: quantity,
+            itemPrice: itemPrice,
+            itemTotalPrice: itemTotal,
+          ),
         );
       }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in getDirectPurchases: $e',
-        name: 'DirectPurchaseService',
+
+      final purchase = DirectPurchase(
+        directPurchaseId: 'DP-2024-${i.toString().padLeft(4, '0')}',
+        purchaseStoreName: 'Toko ${status.capitalize()} ${i}',
+        purchaseDate: DateTime.now()
+            .subtract(Duration(days: random.nextInt(30)))
+            .toIso8601String(),
+        status: status,
+        notes: 'Catatan untuk ${status} ${i}',
+        totalDirPurch: totalAmount.toString(),
+        isInterface: false,
+        details: details,
+        expense: Expense(
+          expenseId: expense['id'] as String,
+          expenseName: expense['name'] as String,
+        ),
+        approvedAmBy:
+            status == 'approved_am' ||
+                status == 'approved_scm' ||
+                status == 'approved'
+            ? 'User AM ${i}'
+            : null,
+        approvedAmAt:
+            status == 'approved_am' ||
+                status == 'approved_scm' ||
+                status == 'approved'
+            ? DateTime.now()
+                  .subtract(Duration(days: random.nextInt(7)))
+                  .toIso8601String()
+            : null,
+        approvedScmBy: status == 'approved_scm' || status == 'approved'
+            ? 'User SCM ${i}'
+            : null,
+        approvedScmAt: status == 'approved_scm' || status == 'approved'
+            ? DateTime.now()
+                  .subtract(Duration(days: random.nextInt(5)))
+                  .toIso8601String()
+            : null,
+        approvedAccBy: status == 'approved' ? 'User ACC ${i}' : null,
+        approvedAccAt: status == 'approved'
+            ? DateTime.now()
+                  .subtract(Duration(days: random.nextInt(3)))
+                  .toIso8601String()
+            : null,
+        rejectedById: status == 'reject' ? 'User Reject ${i}' : null,
+        rejectedAt: status == 'reject'
+            ? DateTime.now()
+                  .subtract(Duration(days: random.nextInt(2)))
+                  .toIso8601String()
+            : null,
       );
-      return DirectPurchaseListResponse.error('Error: ${e.toString()}');
+
+      _dummyPurchases.add(purchase);
     }
   }
 
-  // Create new direct purchase
+  // Get all direct purchases (dummy)
+  static Future<DirectPurchaseResponse> getDirectPurchases({
+    int page = 1,
+    int perPage = 20,
+    String? search,
+    String? status,
+  }) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    try {
+      List<DirectPurchase> filteredPurchases = List.from(_dummyPurchases);
+
+      // Apply status filter
+      if (status != null && status != 'all') {
+        filteredPurchases = filteredPurchases
+            .where((p) => p.status == status)
+            .toList();
+      }
+
+      // Apply search filter
+      if (search != null && search.isNotEmpty) {
+        final query = search.toLowerCase();
+        filteredPurchases = filteredPurchases.where((p) {
+          return p.directPurchaseId?.toLowerCase().contains(query) == true ||
+              p.purchaseStoreName.toLowerCase().contains(query) ||
+              p.expense?.expenseName.toLowerCase().contains(query) == true ||
+              p.status.toLowerCase().contains(query) ||
+              p.notes?.toLowerCase().contains(query) == true ||
+              p.details.any(
+                (item) =>
+                    item.getItemName().toLowerCase().contains(query) ||
+                    item.getItemDescription().toLowerCase().contains(query),
+              );
+        }).toList();
+      }
+
+      // Sort by purchase date (newest first)
+      filteredPurchases.sort((a, b) {
+        try {
+          return DateTime.parse(
+            b.purchaseDate,
+          ).compareTo(DateTime.parse(a.purchaseDate));
+        } catch (e) {
+          return 0;
+        }
+      });
+
+      // Apply pagination
+      final startIndex = (page - 1) * perPage;
+      final endIndex = startIndex + perPage;
+      final paginatedPurchases = filteredPurchases.length > startIndex
+          ? filteredPurchases.sublist(
+              startIndex,
+              endIndex > filteredPurchases.length
+                  ? filteredPurchases.length
+                  : endIndex,
+            )
+          : <DirectPurchase>[];
+
+      return DirectPurchaseResponse.success(
+        message: 'Data berhasil dimuat',
+        data: null, // For list response, data is null
+        pagination: {
+          'current_page': page,
+          'per_page': perPage,
+          'total': filteredPurchases.length,
+          'last_page': (filteredPurchases.length / perPage).ceil(),
+          'has_more': endIndex < filteredPurchases.length,
+        },
+      );
+    } catch (e) {
+      return DirectPurchaseResponse.error('Gagal memuat data: ${e.toString()}');
+    }
+  }
+
+  // Get direct purchase detail (dummy)
+  static Future<DirectPurchaseResponse> getDirectPurchaseDetail(
+    String purchaseId,
+  ) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    try {
+      final purchase = _dummyPurchases.firstWhere(
+        (p) => p.directPurchaseId == purchaseId,
+        orElse: () => throw Exception('Direct purchase tidak ditemukan'),
+      );
+
+      return DirectPurchaseResponse.success(
+        message: 'Data berhasil dimuat',
+        data: purchase,
+      );
+    } catch (e) {
+      return DirectPurchaseResponse.error(
+        'Gagal memuat detail: ${e.toString()}',
+      );
+    }
+  }
+
+  // Create dummy direct purchase detail with specific status
+  static DirectPurchaseResponse createDummyDirectPurchaseDetailWithStatus(
+    String purchaseId,
+    String status,
+  ) {
+    final random = Random();
+    final expenseTypes = [
+      {'id': 'EXP-OPR-001', 'name': 'Operasional'},
+      {'id': 'EXP-MKT-001', 'name': 'Marketing'},
+      {'id': 'EXP-PRD-001', 'name': 'Produksi'},
+      {'id': 'EXP-MNT-001', 'name': 'Maintenance'},
+    ];
+
+    final expense = expenseTypes[random.nextInt(expenseTypes.length)];
+    final itemCount = random.nextInt(3) + 1;
+    final details = <DirectPurchaseDetail>[];
+    double totalAmount = 0;
+
+    for (int j = 1; j <= itemCount; j++) {
+      final quantity = random.nextInt(20) + 1;
+      final itemPrice = (random.nextDouble() * 100000 + 10000).roundToDouble();
+      final itemTotal = quantity * itemPrice;
+      totalAmount += itemTotal;
+
+      details.add(
+        DirectPurchaseDetail(
+          item: Item(
+            itemId: 'ITEM-${purchaseId}-${j.toString().padLeft(2, '0')}',
+            itemName: 'Item ${purchaseId}-${j}',
+            description: 'Deskripsi item ${purchaseId}-${j}',
+            unit: ['PCS', 'KG', 'LITER', 'BOX'][random.nextInt(4)],
+          ),
+          quantity: quantity,
+          itemPrice: itemPrice,
+          itemTotalPrice: itemTotal,
+        ),
+      );
+    }
+
+    final purchase = DirectPurchase(
+      directPurchaseId: purchaseId,
+      purchaseStoreName: 'Toko ${status.capitalize()} ${purchaseId}',
+      purchaseDate: DateTime.now()
+          .subtract(Duration(days: random.nextInt(30)))
+          .toIso8601String(),
+      status: status,
+      notes: 'Catatan untuk ${status} ${purchaseId}',
+      totalDirPurch: totalAmount.toString(),
+      isInterface: false,
+      details: details,
+      expense: Expense(
+        expenseId: expense['id'] as String,
+        expenseName: expense['name'] as String,
+      ),
+      approvedAmBy:
+          status == 'approved_am' ||
+              status == 'approved_scm' ||
+              status == 'approved'
+          ? 'User AM ${purchaseId}'
+          : null,
+      approvedAmAt:
+          status == 'approved_am' ||
+              status == 'approved_scm' ||
+              status == 'approved'
+          ? DateTime.now()
+                .subtract(Duration(days: random.nextInt(7)))
+                .toIso8601String()
+          : null,
+      approvedScmBy: status == 'approved_scm' || status == 'approved'
+          ? 'User SCM ${purchaseId}'
+          : null,
+      approvedScmAt: status == 'approved_scm' || status == 'approved'
+          ? DateTime.now()
+                .subtract(Duration(days: random.nextInt(5)))
+                .toIso8601String()
+          : null,
+      approvedAccBy: status == 'approved' ? 'User ACC ${purchaseId}' : null,
+      approvedAccAt: status == 'approved'
+          ? DateTime.now()
+                .subtract(Duration(days: random.nextInt(3)))
+                .toIso8601String()
+          : null,
+      rejectedById: status == 'reject' ? 'User Reject ${purchaseId}' : null,
+      rejectedAt: status == 'reject'
+          ? DateTime.now()
+                .subtract(Duration(days: random.nextInt(2)))
+                .toIso8601String()
+          : null,
+    );
+
+    return DirectPurchaseResponse.success(
+      message: 'Data berhasil dimuat',
+      data: purchase,
+    );
+  }
+
+  // Add direct purchase (dummy)
   static Future<DirectPurchaseResponse> addDirectPurchase({
     required String purchaseStoreName,
     required String expenseId,
     required List<DirectPurchaseDetailRequest> details,
     String? notes,
-    File? attachmentFile,
-    String? token,
+    dynamic attachmentFile,
   }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
     try {
-      developer.log(
-        '🔍 [DEBUG] Starting addDirectPurchase API call',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
+      final newId = 'DP-2024-${_nextId.toString().padLeft(4, '0')}';
+      _nextId++;
 
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/add');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
+      double totalAmount = 0;
+      final purchaseDetails = <DirectPurchaseDetail>[];
 
-      var request = http.MultipartRequest('POST', uri);
+      for (var detail in details) {
+        final itemTotal = detail.quantity * detail.itemPrice;
+        totalAmount += itemTotal;
 
-      if (token != null) {
-        request.headers.addAll(Api.getAuthHeaders(token));
-        developer.log(
-          '🔍 [DEBUG] Token provided: Yes',
-          name: 'DirectPurchaseService',
-        );
-      } else {
-        developer.log(
-          '🔍 [DEBUG] Token provided: No',
-          name: 'DirectPurchaseService',
+        purchaseDetails.add(
+          DirectPurchaseDetail(
+            item: Item(
+              itemId: detail.itemId,
+              itemName: 'Item ${detail.itemId}',
+              description: 'Deskripsi item ${detail.itemId}',
+              unit: 'PCS',
+            ),
+            quantity: detail.quantity,
+            itemPrice: detail.itemPrice,
+            itemTotalPrice: itemTotal,
+          ),
         );
       }
 
-      // Add text fields
-      request.fields['purchase_store_name'] = purchaseStoreName;
-      request.fields['expense_id'] = expenseId;
-      if (notes != null && notes.isNotEmpty) {
-        request.fields['notes'] = notes;
-      }
-
-      developer.log(
-        '🔍 [DEBUG] Request Fields: ${request.fields}',
-        name: 'DirectPurchaseService',
+      final newPurchase = DirectPurchase(
+        directPurchaseId: newId,
+        purchaseStoreName: purchaseStoreName,
+        purchaseDate: DateTime.now().toIso8601String(),
+        status: 'pending',
+        notes: notes,
+        totalDirPurch: totalAmount.toString(),
+        isInterface: false,
+        details: purchaseDetails,
+        expense: Expense(
+          expenseId: expenseId,
+          expenseName: 'Expense ${expenseId}',
+        ),
       );
 
-      // Add details as JSON string
-      final detailsJson = json.encode(details.map((d) => d.toJson()).toList());
-      request.fields['details'] = detailsJson;
-      developer.log(
-        '🔍 [DEBUG] Details JSON: $detailsJson',
-        name: 'DirectPurchaseService',
-      );
+      _dummyPurchases.add(newPurchase);
 
-      // Add attachment file if provided
-      if (attachmentFile != null) {
-        developer.log(
-          '🔍 [DEBUG] Attachment file provided: ${attachmentFile.path}',
-          name: 'DirectPurchaseService',
-        );
-        final stream = http.ByteStream(attachmentFile.openRead());
-        final length = await attachmentFile.length();
-        final multipartFile = http.MultipartFile(
-          'attachment_file',
-          stream,
-          length,
-          filename: attachmentFile.path.split('/').last,
-        );
-        request.files.add(multipartFile);
-        developer.log(
-          '🔍 [DEBUG] Attachment file size: $length bytes',
-          name: 'DirectPurchaseService',
-        );
-      } else {
-        developer.log(
-          '🔍 [DEBUG] No attachment file provided',
-          name: 'DirectPurchaseService',
-        );
-      }
-
-      developer.log(
-        '🔍 [DEBUG] Request Headers: ${request.headers}',
-        name: 'DirectPurchaseService',
+      return DirectPurchaseResponse.success(
+        message: 'Direct purchase berhasil ditambahkan',
+        data: newPurchase,
       );
-
-      final streamedResponse = await request.send().timeout(
-        const Duration(seconds: 60),
-      );
-      final response = await http.Response.fromStream(streamedResponse);
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully created direct purchase',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          message: data['message'] ?? 'Direct purchase created successfully',
-          data: DirectPurchase.fromJson(data['data']),
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to create direct purchase. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to create direct purchase',
-          statusCode: response.statusCode,
-        );
-      }
     } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in addDirectPurchase: $e',
-        name: 'DirectPurchaseService',
+      return DirectPurchaseResponse.error(
+        'Gagal menambahkan direct purchase: ${e.toString()}',
       );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
     }
   }
 
-  // Get direct purchase detail by ID
-  static Future<DirectPurchaseResponse> getDirectPurchaseDetail(
-    String id, {
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting getDirectPurchaseDetail API call for ID: $id',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
-
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-
-      final headers = token != null
-          ? Api.getAuthHeaders(token)
-          : {'Content-Type': 'application/json'};
-
-      developer.log(
-        '🔍 [DEBUG] Token provided: ${token != null ? 'Yes' : 'No'}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Request Headers: $headers',
-        name: 'DirectPurchaseService',
-      );
-
-      final response = await http
-          .get(uri, headers: headers)
-          .timeout(const Duration(seconds: 30));
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully fetched direct purchase detail',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          data: DirectPurchase.fromJson(data['data']),
-        );
-      } else if (response.statusCode == 404) {
-        developer.log(
-          '❌ [DEBUG] Direct purchase not found (404)',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          'Direct purchase not found',
-          statusCode: response.statusCode,
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to fetch direct purchase detail. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to fetch direct purchase detail',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in getDirectPurchaseDetail: $e',
-        name: 'DirectPurchaseService',
-      );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
-    }
-  }
-
-  // Update direct purchase
+  // Update direct purchase (dummy)
   static Future<DirectPurchaseResponse> updateDirectPurchase({
     required String id,
-    String? purchaseStoreName,
-    String? expenseId,
-    List<DirectPurchaseDetailRequest>? details,
-    String? notes,
-    File? attachmentFile,
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting updateDirectPurchase API call for ID: $id',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
-
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-
-      var request = http.MultipartRequest('PUT', uri);
-
-      if (token != null) {
-        request.headers.addAll(Api.getAuthHeaders(token));
-        developer.log(
-          '🔍 [DEBUG] Token provided: Yes',
-          name: 'DirectPurchaseService',
-        );
-      } else {
-        developer.log(
-          '🔍 [DEBUG] Token provided: No',
-          name: 'DirectPurchaseService',
-        );
-      }
-
-      // Add text fields
-      if (purchaseStoreName != null) {
-        request.fields['purchase_store_name'] = purchaseStoreName;
-      }
-      if (expenseId != null) {
-        request.fields['expense_id'] = expenseId;
-      }
-      if (notes != null) {
-        request.fields['notes'] = notes;
-      }
-
-      developer.log(
-        '🔍 [DEBUG] Request Fields: ${request.fields}',
-        name: 'DirectPurchaseService',
-      );
-
-      // Add details as JSON string if provided
-      if (details != null) {
-        final detailsJson = json.encode(
-          details.map((d) => d.toJson()).toList(),
-        );
-        request.fields['details'] = detailsJson;
-        developer.log(
-          '🔍 [DEBUG] Details JSON: $detailsJson',
-          name: 'DirectPurchaseService',
-        );
-      }
-
-      // Add attachment file if provided
-      if (attachmentFile != null) {
-        developer.log(
-          '🔍 [DEBUG] Attachment file provided: ${attachmentFile.path}',
-          name: 'DirectPurchaseService',
-        );
-        final stream = http.ByteStream(attachmentFile.openRead());
-        final length = await attachmentFile.length();
-        final multipartFile = http.MultipartFile(
-          'attachment_file',
-          stream,
-          length,
-          filename: attachmentFile.path.split('/').last,
-        );
-        request.files.add(multipartFile);
-        developer.log(
-          '🔍 [DEBUG] Attachment file size: $length bytes',
-          name: 'DirectPurchaseService',
-        );
-      } else {
-        developer.log(
-          '🔍 [DEBUG] No attachment file provided',
-          name: 'DirectPurchaseService',
-        );
-      }
-
-      developer.log(
-        '🔍 [DEBUG] Request Headers: ${request.headers}',
-        name: 'DirectPurchaseService',
-      );
-
-      final streamedResponse = await request.send().timeout(
-        const Duration(seconds: 60),
-      );
-      final response = await http.Response.fromStream(streamedResponse);
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully updated direct purchase',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          message: data['message'] ?? 'Direct purchase updated successfully',
-          data: DirectPurchase.fromJson(data['data']),
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to update direct purchase. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to update direct purchase',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in updateDirectPurchase: $e',
-        name: 'DirectPurchaseService',
-      );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
-    }
-  }
-
-  // Delete direct purchase
-  static Future<DirectPurchaseResponse> deleteDirectPurchase(
-    String id, {
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting deleteDirectPurchase API call for ID: $id',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
-
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-
-      final headers = token != null
-          ? Api.getAuthHeaders(token)
-          : {'Content-Type': 'application/json'};
-
-      developer.log(
-        '🔍 [DEBUG] Token provided: ${token != null ? 'Yes' : 'No'}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Request Headers: $headers',
-        name: 'DirectPurchaseService',
-      );
-
-      final response = await http
-          .delete(uri, headers: headers)
-          .timeout(const Duration(seconds: 30));
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully deleted direct purchase',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          message: data['message'] ?? 'Direct purchase deleted successfully',
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to delete direct purchase. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to delete direct purchase',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in deleteDirectPurchase: $e',
-        name: 'DirectPurchaseService',
-      );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
-    }
-  }
-
-  // Approve by Area Manager
-  static Future<DirectPurchaseResponse> approveAM(
-    String id, {
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting approveAM API call for ID: $id',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
-
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/approve-am');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-
-      final headers = token != null
-          ? Api.getAuthHeaders(token)
-          : {'Content-Type': 'application/json'};
-
-      developer.log(
-        '🔍 [DEBUG] Token provided: ${token != null ? 'Yes' : 'No'}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Request Headers: $headers',
-        name: 'DirectPurchaseService',
-      );
-
-      final response = await http
-          .post(uri, headers: headers)
-          .timeout(const Duration(seconds: 30));
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully approved by Area Manager',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          message: data['message'] ?? 'Approved by Area Manager successfully',
-          data: DirectPurchase.fromJson(data['data']),
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to approve by Area Manager. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to approve by Area Manager',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in approveAM: $e',
-        name: 'DirectPurchaseService',
-      );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
-    }
-  }
-
-  // Approve by SCM
-  static Future<DirectPurchaseResponse> approveSCM(
-    String id, {
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting approveSCM API call for ID: $id',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
-
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/approve-scm');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-
-      final headers = token != null
-          ? Api.getAuthHeaders(token)
-          : {'Content-Type': 'application/json'};
-
-      developer.log(
-        '🔍 [DEBUG] Token provided: ${token != null ? 'Yes' : 'No'}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Request Headers: $headers',
-        name: 'DirectPurchaseService',
-      );
-
-      final response = await http
-          .post(uri, headers: headers)
-          .timeout(const Duration(seconds: 30));
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully approved by SCM',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          message: data['message'] ?? 'Approved by SCM successfully',
-          data: DirectPurchase.fromJson(data['data']),
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to approve by SCM. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to approve by SCM',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in approveSCM: $e',
-        name: 'DirectPurchaseService',
-      );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
-    }
-  }
-
-  // Approve by Accounting
-  static Future<DirectPurchaseResponse> approveACC(
-    String id, {
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting approveACC API call for ID: $id',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
-
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/approve-acc');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-
-      final headers = token != null
-          ? Api.getAuthHeaders(token)
-          : {'Content-Type': 'application/json'};
-
-      developer.log(
-        '🔍 [DEBUG] Token provided: ${token != null ? 'Yes' : 'No'}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Request Headers: $headers',
-        name: 'DirectPurchaseService',
-      );
-
-      final response = await http
-          .post(uri, headers: headers)
-          .timeout(const Duration(seconds: 30));
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully approved by Accounting',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          message: data['message'] ?? 'Approved by Accounting successfully',
-          data: DirectPurchase.fromJson(data['data']),
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to approve by Accounting. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to approve by Accounting',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in approveACC: $e',
-        name: 'DirectPurchaseService',
-      );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
-    }
-  }
-
-  // Reject direct purchase
-  static Future<DirectPurchaseResponse> rejectDirectPurchase(
-    String id, {
-    String? token,
-  }) async {
-    try {
-      developer.log(
-        '🔍 [DEBUG] Starting rejectDirectPurchase API call for ID: $id',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] API Base URL: ${Api.baseUrl}',
-        name: 'DirectPurchaseService',
-      );
-
-      final uri = Uri.parse('${Api.baseUrl}/direct-purchases/$id/reject');
-      developer.log(
-        '🔍 [DEBUG] Request URL: $uri',
-        name: 'DirectPurchaseService',
-      );
-
-      final headers = token != null
-          ? Api.getAuthHeaders(token)
-          : {'Content-Type': 'application/json'};
-
-      developer.log(
-        '🔍 [DEBUG] Token provided: ${token != null ? 'Yes' : 'No'}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Request Headers: $headers',
-        name: 'DirectPurchaseService',
-      );
-
-      final response = await http
-          .post(uri, headers: headers)
-          .timeout(const Duration(seconds: 30));
-
-      developer.log(
-        '🔍 [DEBUG] Response Status Code: ${response.statusCode}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Headers: ${response.headers}',
-        name: 'DirectPurchaseService',
-      );
-      developer.log(
-        '🔍 [DEBUG] Response Body: ${response.body}',
-        name: 'DirectPurchaseService',
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        developer.log(
-          '✅ [DEBUG] Successfully rejected direct purchase',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.success(
-          message: data['message'] ?? 'Direct purchase rejected successfully',
-          data: DirectPurchase.fromJson(data['data']),
-        );
-      } else {
-        final errorData = json.decode(response.body);
-        developer.log(
-          '❌ [DEBUG] Failed to reject direct purchase. Status: ${response.statusCode}',
-          name: 'DirectPurchaseService',
-        );
-        return DirectPurchaseResponse.error(
-          errorData['message'] ?? 'Failed to reject direct purchase',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      developer.log(
-        '💥 [DEBUG] Exception in rejectDirectPurchase: $e',
-        name: 'DirectPurchaseService',
-      );
-      return DirectPurchaseResponse.error('Error: ${e.toString()}');
-    }
-  }
-
-  // Helper method untuk validasi data sebelum submit
-  static Map<String, dynamic> validateDirectPurchaseData({
-    required String purchaseStoreName,
-    required String expenseId,
-    required List<DirectPurchaseDetailRequest> details,
-  }) {
-    if (purchaseStoreName.trim().isEmpty) {
-      return {
-        'success': false,
-        'message': 'Nama toko pembelian tidak boleh kosong',
-      };
-    }
-
-    if (expenseId.trim().isEmpty) {
-      return {'success': false, 'message': 'Jenis pengeluaran harus dipilih'};
-    }
-
-    if (details.isEmpty) {
-      return {'success': false, 'message': 'Minimal harus ada satu item'};
-    }
-
-    for (int i = 0; i < details.length; i++) {
-      final detail = details[i];
-      if (detail.itemId.trim().isEmpty) {
-        return {'success': false, 'message': 'Item ke-${i + 1} harus dipilih'};
-      }
-      if (detail.quantity <= 0) {
-        return {
-          'success': false,
-          'message': 'Jumlah item ke-${i + 1} harus lebih dari 0',
-        };
-      }
-      if (detail.itemPrice <= 0) {
-        return {
-          'success': false,
-          'message': 'Harga item ke-${i + 1} harus lebih dari 0',
-        };
-      }
-    }
-
-    return {'success': true};
-  }
-
-  // Helper method untuk membuat request object
-  static DirectPurchaseRequest createRequest({
     required String purchaseStoreName,
     required String expenseId,
     required List<DirectPurchaseDetailRequest> details,
     String? notes,
-  }) {
-    return DirectPurchaseRequest(
-      purchaseStoreName: purchaseStoreName,
-      expenseId: expenseId,
-      details: details,
-      notes: notes,
-    );
+    dynamic attachmentFile,
+  }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    try {
+      final index = _dummyPurchases.indexWhere((p) => p.directPurchaseId == id);
+      if (index == -1) {
+        return DirectPurchaseResponse.error('Direct purchase tidak ditemukan');
+      }
+
+      double totalAmount = 0;
+      final purchaseDetails = <DirectPurchaseDetail>[];
+
+      for (var detail in details) {
+        final itemTotal = detail.quantity * detail.itemPrice;
+        totalAmount += itemTotal;
+
+        purchaseDetails.add(
+          DirectPurchaseDetail(
+            item: Item(
+              itemId: detail.itemId,
+              itemName: 'Item ${detail.itemId}',
+              description: 'Deskripsi item ${detail.itemId}',
+              unit: 'PCS',
+            ),
+            quantity: detail.quantity,
+            itemPrice: detail.itemPrice,
+            itemTotalPrice: itemTotal,
+          ),
+        );
+      }
+
+      final updatedPurchase = DirectPurchase(
+        directPurchaseId: id,
+        purchaseStoreName: purchaseStoreName,
+        purchaseDate: _dummyPurchases[index].purchaseDate,
+        status: _dummyPurchases[index].status,
+        notes: notes,
+        totalDirPurch: totalAmount.toString(),
+        isInterface: false,
+        details: purchaseDetails,
+        expense: Expense(
+          expenseId: expenseId,
+          expenseName: 'Expense ${expenseId}',
+        ),
+        approvedAmBy: _dummyPurchases[index].approvedAmBy,
+        approvedAmAt: _dummyPurchases[index].approvedAmAt,
+        approvedScmBy: _dummyPurchases[index].approvedScmBy,
+        approvedScmAt: _dummyPurchases[index].approvedScmAt,
+        approvedAccBy: _dummyPurchases[index].approvedAccBy,
+        approvedAccAt: _dummyPurchases[index].approvedAccAt,
+        rejectedById: _dummyPurchases[index].rejectedById,
+        rejectedAt: _dummyPurchases[index].rejectedAt,
+      );
+
+      _dummyPurchases[index] = updatedPurchase;
+
+      return DirectPurchaseResponse.success(
+        message: 'Direct purchase berhasil diperbarui',
+        data: updatedPurchase,
+      );
+    } catch (e) {
+      return DirectPurchaseResponse.error(
+        'Gagal memperbarui direct purchase: ${e.toString()}',
+      );
+    }
+  }
+
+  // Approve direct purchase (dummy)
+  static Future<DirectPurchaseResponse> approveDirectPurchase({
+    required String id,
+    required String approvalType, // 'am', 'scm', 'acc'
+  }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    try {
+      final index = _dummyPurchases.indexWhere((p) => p.directPurchaseId == id);
+      if (index == -1) {
+        return DirectPurchaseResponse.error('Direct purchase tidak ditemukan');
+      }
+
+      final currentPurchase = _dummyPurchases[index];
+      String newStatus = currentPurchase.status;
+      String? approvedAmBy = currentPurchase.approvedAmBy;
+      String? approvedAmAt = currentPurchase.approvedAmAt;
+      String? approvedScmBy = currentPurchase.approvedScmBy;
+      String? approvedScmAt = currentPurchase.approvedScmAt;
+      String? approvedAccBy = currentPurchase.approvedAccBy;
+      String? approvedAccAt = currentPurchase.approvedAccAt;
+
+      switch (approvalType) {
+        case 'am':
+          if (currentPurchase.status == 'pending') {
+            newStatus = 'approved_am';
+            approvedAmBy = 'User AM';
+            approvedAmAt = DateTime.now().toIso8601String();
+          }
+          break;
+        case 'scm':
+          if (currentPurchase.status == 'approved_am') {
+            newStatus = 'approved_scm';
+            approvedScmBy = 'User SCM';
+            approvedScmAt = DateTime.now().toIso8601String();
+          }
+          break;
+        case 'acc':
+          if (currentPurchase.status == 'approved_scm') {
+            newStatus = 'approved';
+            approvedAccBy = 'User ACC';
+            approvedAccAt = DateTime.now().toIso8601String();
+          }
+          break;
+      }
+
+      final updatedPurchase = DirectPurchase(
+        directPurchaseId: currentPurchase.directPurchaseId,
+        purchaseStoreName: currentPurchase.purchaseStoreName,
+        purchaseDate: currentPurchase.purchaseDate,
+        status: newStatus,
+        notes: currentPurchase.notes,
+        totalDirPurch: currentPurchase.totalDirPurch,
+        isInterface: currentPurchase.isInterface,
+        details: currentPurchase.details,
+        expense: currentPurchase.expense,
+        approvedAmBy: approvedAmBy,
+        approvedAmAt: approvedAmAt,
+        approvedScmBy: approvedScmBy,
+        approvedScmAt: approvedScmAt,
+        approvedAccBy: approvedAccBy,
+        approvedAccAt: approvedAccAt,
+        rejectedById: currentPurchase.rejectedById,
+        rejectedAt: currentPurchase.rejectedAt,
+      );
+
+      _dummyPurchases[index] = updatedPurchase;
+
+      return DirectPurchaseResponse.success(
+        message: 'Direct purchase berhasil disetujui',
+        data: updatedPurchase,
+      );
+    } catch (e) {
+      return DirectPurchaseResponse.error(
+        'Gagal menyetujui direct purchase: ${e.toString()}',
+      );
+    }
+  }
+
+  // Reject direct purchase (dummy)
+  static Future<DirectPurchaseResponse> rejectDirectPurchase({
+    required String id,
+    String? reason,
+  }) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    try {
+      final index = _dummyPurchases.indexWhere((p) => p.directPurchaseId == id);
+      if (index == -1) {
+        return DirectPurchaseResponse.error('Direct purchase tidak ditemukan');
+      }
+
+      final currentPurchase = _dummyPurchases[index];
+      final updatedPurchase = DirectPurchase(
+        directPurchaseId: currentPurchase.directPurchaseId,
+        purchaseStoreName: currentPurchase.purchaseStoreName,
+        purchaseDate: currentPurchase.purchaseDate,
+        status: 'reject',
+        notes: reason ?? currentPurchase.notes,
+        totalDirPurch: currentPurchase.totalDirPurch,
+        isInterface: currentPurchase.isInterface,
+        details: currentPurchase.details,
+        expense: currentPurchase.expense,
+        approvedAmBy: currentPurchase.approvedAmBy,
+        approvedAmAt: currentPurchase.approvedAmAt,
+        approvedScmBy: currentPurchase.approvedScmBy,
+        approvedScmAt: currentPurchase.approvedScmAt,
+        approvedAccBy: currentPurchase.approvedAccBy,
+        approvedAccAt: currentPurchase.approvedAccAt,
+        rejectedById: 'User Reject',
+        rejectedAt: DateTime.now().toIso8601String(),
+      );
+
+      _dummyPurchases[index] = updatedPurchase;
+
+      return DirectPurchaseResponse.success(
+        message: 'Direct purchase berhasil ditolak',
+        data: updatedPurchase,
+      );
+    } catch (e) {
+      return DirectPurchaseResponse.error(
+        'Gagal menolak direct purchase: ${e.toString()}',
+      );
+    }
+  }
+
+  // Delete direct purchase (dummy)
+  static Future<DirectPurchaseResponse> deleteDirectPurchase(String id) async {
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    try {
+      final index = _dummyPurchases.indexWhere((p) => p.directPurchaseId == id);
+      if (index == -1) {
+        return DirectPurchaseResponse.error('Direct purchase tidak ditemukan');
+      }
+
+      _dummyPurchases.removeAt(index);
+
+      return DirectPurchaseResponse.success(
+        message: 'Direct purchase berhasil dihapus',
+      );
+    } catch (e) {
+      return DirectPurchaseResponse.error(
+        'Gagal menghapus direct purchase: ${e.toString()}',
+      );
+    }
+  }
+}
+
+extension StringExtension on String {
+  String capitalize() {
+    if (isEmpty) return this;
+    return "${this[0].toUpperCase()}${substring(1)}";
   }
 }

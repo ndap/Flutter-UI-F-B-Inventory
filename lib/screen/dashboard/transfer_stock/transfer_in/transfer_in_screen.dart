@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-
+import '../../../../services/transfer_service.dart';
+import '../../../../models/transfer.dart';
 import 'transfer_in_utils.dart';
+import 'transfer_in_detail.dart';
 
 class TransferInScreen extends StatefulWidget {
   const TransferInScreen({super.key});
@@ -12,30 +14,40 @@ class TransferInScreen extends StatefulWidget {
 class _TransferInScreenState extends State<TransferInScreen> {
   final TextEditingController _searchController = TextEditingController();
 
-  // Sample data for transfer in requests
-  late List<Map<String, dynamic>> _transferInRequests;
+  List<Transfer> _transferInRequests = [];
+  bool _loading = true;
+  String? _error;
+  String _selectedStatus = 'All Status';
 
   @override
   void initState() {
     super.initState();
+    _loadTransferInData();
+  }
 
-    // Sample data for transfer in
-    _transferInRequests = [
-      {
-        'docNum': 'TI-2024-0123',
-        'date': '12/03/2024',
-        'outlet': 'HAUS Senopati',
-        'qty': 85,
-        'status': 'Received',
-      },
-      {
-        'docNum': 'TI-2024-0124',
-        'date': '13/03/2024',
-        'outlet': 'HAUS Kemang',
-        'qty': 65,
-        'status': 'Pending',
-      },
-    ];
+  Future<void> _loadTransferInData() async {
+    try {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+
+      final data = await TransferService.getTransferInData();
+
+      if (mounted) {
+        setState(() {
+          _transferInRequests = data;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -183,16 +195,252 @@ class _TransferInScreenState extends State<TransferInScreen> {
 
           // Content
           Expanded(
-            child: _transferInRequests.isEmpty
-                ? const Center(child: Text('No transfer in requests'))
-                : TransferInUtils.buildRequestTable(
-                    context,
-                    _transferInRequests,
-                  ),
+            child: _loading
+                ? const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(color: Color(0xFFE91E63)),
+                        SizedBox(height: 16),
+                        Text('Loading transfer data...'),
+                      ],
+                    ),
+                  )
+                : _error != null
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red[300],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Error loading data',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: _loadTransferInData,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  )
+                : _transferInRequests.isEmpty
+                ? const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.inbox_outlined,
+                          size: 64,
+                          color: Colors.grey,
+                        ),
+                        SizedBox(height: 16),
+                        Text(
+                          'No transfer in requests found',
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  )
+                : _buildTransferTable(),
           ),
 
           // Pagination
           TransferInUtils.buildPagination(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTransferTable() {
+    return SingleChildScrollView(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          children: [
+            // Table Header
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8F9FA),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(8),
+                  topRight: Radius.circular(8),
+                ),
+              ),
+              child: Row(
+                children: [
+                  _buildHeaderCell('No. Transfer In', flex: 2),
+                  _buildHeaderCell('Transfer Date', flex: 2),
+                  _buildHeaderCell('From Outlet', flex: 2),
+                  _buildHeaderCell('To Outlet', flex: 2),
+                  _buildHeaderCell('Qty', flex: 1),
+                  _buildHeaderCell('Status', flex: 2),
+                  _buildHeaderCell('Action', flex: 1),
+                ],
+              ),
+            ),
+            // Table Rows
+            ..._transferInRequests.asMap().entries.map((entry) {
+              int index = entry.key;
+              Transfer transfer = entry.value;
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: const Color(0xFFF1F5F9),
+                      width: index == 0 ? 0 : 1,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _buildDataCell(transfer.transferNumber, flex: 2),
+                    _buildDataCell(transfer.transferDate, flex: 2),
+                    _buildDataCell(transfer.fromOutlet, flex: 2),
+                    _buildDataCell(transfer.toOutlet, flex: 2),
+                    _buildDataCell(transfer.totalItems.toString(), flex: 1),
+                    _buildStatusCell(transfer.status, flex: 2),
+                    _buildActionCell(context, transfer.id, flex: 1),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderCell(String text, {required int flex}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+          color: Color(0xFF374151),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataCell(String text, {required int flex}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
+      ),
+    );
+  }
+
+  Widget _buildStatusCell(String status, {required int flex}) {
+    Color backgroundColor;
+    Color textColor;
+    String displayStatus;
+
+    switch (status.toLowerCase()) {
+      case 'draft':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFF92400E);
+        displayStatus = 'Draft';
+        break;
+      case 'pending':
+        backgroundColor = const Color(0xFFDBEAFE);
+        textColor = const Color(0xFF1E40AF);
+        displayStatus = 'Pending';
+        break;
+      case 'approved':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF065F46);
+        displayStatus = 'Approved';
+        break;
+      case 'rejected':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFF991B1B);
+        displayStatus = 'Rejected';
+        break;
+      case 'received':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF065F46);
+        displayStatus = 'Received';
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF374151);
+        displayStatus = status;
+    }
+
+    return Expanded(
+      flex: flex,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: textColor.withOpacity(0.2)),
+        ),
+        child: Text(
+          displayStatus,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: textColor,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionCell(
+    BuildContext context,
+    int transferId, {
+    required int flex,
+  }) {
+    return Expanded(
+      flex: flex,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) =>
+                    TransferInDetailDialog(transferId: transferId),
+              );
+            },
+            icon: const Icon(Icons.visibility, color: Color(0xFFE91E63)),
+            tooltip: 'View Details',
+          ),
         ],
       ),
     );

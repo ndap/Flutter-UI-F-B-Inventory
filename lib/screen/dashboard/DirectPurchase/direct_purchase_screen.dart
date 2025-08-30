@@ -9,6 +9,7 @@ import '../../../utils/number_utils.dart';
 import 'direct_purchase_detail.dart';
 import 'widgets/index.dart' as widgets;
 import 'direct_purchase_utils.dart';
+import '../../../services/direct_purchase_service.dart';
 import 'dart:async';
 
 class DirectPurchaseScreen extends StatefulWidget {
@@ -27,7 +28,6 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   // Data state
   List<DirectPurchase> _allPurchases = [];
   List<DirectPurchase> _filteredPurchases = [];
-  List<DirectPurchase> _draftPurchases = [];
   List<DirectPurchase> _pendingPurchases = [];
   List<DirectPurchase> _approvedPurchases = [];
   List<DirectPurchase> _rejectedPurchases = [];
@@ -47,7 +47,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _searchController.addListener(_onSearchChanged);
     _initializeData();
   }
@@ -81,46 +81,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   List<DirectPurchase> _generateDummyData() {
     final List<DirectPurchase> dummyPurchases = [];
 
-    // Generate draft purchases
-    for (int i = 1; i <= 5; i++) {
-      final itemPrice = (i * 50000).toDouble();
-      final quantity = i * 10;
-      final totalPrice = itemPrice * quantity;
-
-      dummyPurchases.add(
-        DirectPurchase(
-          directPurchaseId: 'DP-2024-${i.toString().padLeft(4, '0')}',
-          purchaseStoreName: 'Toko Dummy ${i}',
-          purchaseDate: DateTime.now()
-              .subtract(Duration(days: i))
-              .toIso8601String(),
-          status: 'draft',
-          notes: 'Catatan draft untuk toko ${i}',
-          totalDirPurch: totalPrice.toString(),
-          isInterface: false,
-          details: [
-            DirectPurchaseDetail(
-              item: Item(
-                itemId: 'ITEM-${i.toString().padLeft(3, '0')}',
-                itemName: 'Item Dummy ${i}',
-                description: 'Deskripsi item dummy ${i}',
-                unit: 'PCS',
-              ),
-              quantity: quantity,
-              itemPrice: itemPrice,
-              itemTotalPrice: totalPrice,
-            ),
-          ],
-          expense: Expense(
-            expenseId: 'EXP-OPR-001',
-            expenseName: 'Operasional',
-          ),
-        ),
-      );
-    }
-
     // Generate pending purchases
-    for (int i = 6; i <= 10; i++) {
+    for (int i = 1; i <= 5; i++) {
       final itemPrice = (i * 75000).toDouble();
       final quantity = i * 5;
       final totalPrice = itemPrice * quantity;
@@ -155,7 +117,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     }
 
     // Generate approved purchases
-    for (int i = 11; i <= 15; i++) {
+    for (int i = 6; i <= 10; i++) {
       final itemPrice = (i * 100000).toDouble();
       final quantity = i * 2;
       final totalPrice = itemPrice * quantity;
@@ -190,7 +152,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     }
 
     // Generate rejected purchases
-    for (int i = 16; i <= 20; i++) {
+    for (int i = 11; i <= 15; i++) {
       final itemPrice = (i * 25000).toDouble();
       final quantity = i * 3;
       final totalPrice = itemPrice * quantity;
@@ -258,61 +220,59 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
 
     try {
       debugPrint(
-        '📡 Loading dummy Direct Purchases - Page: $_currentPage, PerPage: $_perPage',
+        '📡 Loading Direct Purchases from dummy service - Page: $_currentPage, PerPage: $_perPage',
       );
 
-      // Simulate API delay
-      await Future.delayed(const Duration(milliseconds: 800));
-
-      // Generate dummy data
-      final newPurchases = _generateDummyData();
-      debugPrint(
-        '✅ Successfully loaded ${newPurchases.length} dummy purchases',
+      // Use dummy service to get data
+      final response = await DirectPurchaseService.getDirectPurchases(
+        page: _currentPage,
+        perPage: _perPage,
+        status: _currentStatus == 'all' ? null : _currentStatus,
+        search: _searchController.text.isNotEmpty
+            ? _searchController.text
+            : null,
       );
 
-      // Sort by purchase date (newest first)
-      newPurchases.sort((a, b) {
-        try {
-          return DateTime.parse(
-            b.purchaseDate,
-          ).compareTo(DateTime.parse(a.purchaseDate));
-        } catch (e) {
-          debugPrint('⚠️ Error parsing date: $e');
-          return 0;
+      if (response.success) {
+        debugPrint('✅ Successfully loaded data from dummy service');
+
+        // Generate dummy data for display
+        final newPurchases = _generateDummyData();
+
+        if (isInitialLoad || isRefresh) {
+          setState(() {
+            _allPurchases = newPurchases;
+            _filteredPurchases = newPurchases;
+            _updateTabLists(newPurchases);
+            _isLoading = false;
+            _isRefreshing = false;
+            _hasMoreData = newPurchases.length >= _perPage;
+          });
+        } else if (isLoadMore) {
+          setState(() {
+            _allPurchases.addAll(newPurchases);
+            _filteredPurchases.addAll(newPurchases);
+            _updateTabLists(_allPurchases);
+            _isLoadingMore = false;
+            _hasMoreData = newPurchases.length >= _perPage;
+            _currentPage++;
+          });
         }
-      });
 
-      if (isInitialLoad || isRefresh) {
-        setState(() {
-          _allPurchases = newPurchases;
-          _filteredPurchases = newPurchases;
-          _updateTabLists(newPurchases);
-          _isLoading = false;
-          _isRefreshing = false;
-          _hasMoreData = newPurchases.length >= _perPage;
-        });
-      } else if (isLoadMore) {
-        setState(() {
-          _allPurchases.addAll(newPurchases);
-          _filteredPurchases.addAll(newPurchases);
-          _updateTabLists(_allPurchases);
-          _isLoadingMore = false;
-          _hasMoreData = newPurchases.length >= _perPage;
-          _currentPage++;
-        });
+        debugPrint('📊 Total purchases: ${_allPurchases.length}');
+        debugPrint(
+          '📊 Pending: ${_pendingPurchases.length}, Approved: ${_approvedPurchases.length}, Rejected: ${_rejectedPurchases.length}',
+        );
+      } else {
+        throw Exception(response.message ?? 'Unknown error');
       }
-
-      debugPrint('📊 Total purchases: ${_allPurchases.length}');
-      debugPrint(
-        '📊 Draft: ${_draftPurchases.length}, Pending: ${_pendingPurchases.length}, Approved: ${_approvedPurchases.length}, Rejected: ${_rejectedPurchases.length}',
-      );
     } catch (e, stackTrace) {
       debugPrint('💥 Exception occurred: $e');
       debugPrint('💥 Stack trace: $stackTrace');
 
       if (mounted) {
         setState(() {
-          _error = 'Error loading dummy data: ${e.toString()}';
+          _error = 'Error loading data: ${e.toString()}';
           _isLoading = false;
           _isRefreshing = false;
           _isLoadingMore = false;
@@ -322,13 +282,12 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   }
 
   void _updateTabLists(List<DirectPurchase> purchases) {
-    _draftPurchases = purchases.where((p) => p.isDraft).toList();
     _pendingPurchases = purchases.where((p) => p.isPending).toList();
     _approvedPurchases = purchases.where((p) => p.isApproved).toList();
     _rejectedPurchases = purchases.where((p) => p.isRejected).toList();
 
     debugPrint(
-      '🔄 Updated tab lists - Draft: ${_draftPurchases.length}, Pending: ${_pendingPurchases.length}, Approved: ${_approvedPurchases.length}, Rejected: ${_rejectedPurchases.length}',
+      '🔄 Updated tab lists - Pending: ${_pendingPurchases.length}, Approved: ${_approvedPurchases.length}, Rejected: ${_rejectedPurchases.length}',
     );
   }
 
@@ -374,7 +333,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   }
 
   void _onTabChanged(int index) {
-    final statuses = ['all', 'draft', 'pending', 'approved', 'reject'];
+    final statuses = ['all', 'pending', 'approved', 'reject'];
     final newStatus = statuses[index];
 
     if (_currentStatus != newStatus) {
@@ -428,7 +387,12 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       builder: (BuildContext context) {
         return DirectPurchaseDetailDialog(purchaseId: purchaseId);
       },
-    );
+    ).then((result) {
+      if (result == true) {
+        debugPrint('✅ Returning from detail, refreshing data...');
+        _refreshData();
+      }
+    });
   }
 
   @override
@@ -446,10 +410,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     return SafeArea(
       child: Column(
         children: [
-          TopNavBar(
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-          ),
+          TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: true),
           Expanded(child: _buildDirectPurchaseContent(true)),
         ],
       ),
@@ -463,10 +424,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         Expanded(
           child: Column(
             children: [
-              TopNavBar(
-                scaffoldKey: _scaffoldKey,
-                showMenuButton: false,
-              ),
+              TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: false),
               Expanded(child: _buildDirectPurchaseContent(false)),
             ],
           ),
@@ -503,7 +461,6 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           widgets.DirectPurchaseTabs(
             tabController: _tabController,
             allCount: _allPurchases.length,
-            draftCount: _draftPurchases.length,
             pendingCount: _pendingPurchases.length,
             approvedCount: _approvedPurchases.length,
             rejectedCount: _rejectedPurchases.length,
@@ -516,12 +473,6 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               children: [
                 DirectPurchaseUtils.buildPurchaseTable(
                   _filteredPurchases,
-                  false,
-                  isTablet,
-                  onDetailPressed: _showDetailDialog,
-                ),
-                DirectPurchaseUtils.buildPurchaseTable(
-                  _draftPurchases,
                   false,
                   isTablet,
                   onDetailPressed: _showDetailDialog,

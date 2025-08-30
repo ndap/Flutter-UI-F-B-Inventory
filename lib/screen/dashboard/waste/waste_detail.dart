@@ -43,7 +43,13 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
 
   Future<void> _fetchDetail() async {
     try {
+      // Menggunakan data dummy langsung dari service
       final detail = await WasteService.getWasteDetail(widget.wasteId);
+
+      if (detail == null) {
+        throw Exception('Waste not found');
+      }
+
       if (mounted) {
         setState(() {
           _detail = detail;
@@ -483,10 +489,13 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
     return Container(
       padding: EdgeInsets.all(isMobile ? 20 : 32),
       decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
+        color: Colors.white,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(isMobile ? 16 : 20),
           topRight: Radius.circular(isMobile ? 16 : 20),
+        ),
+        border: Border(
+          bottom: BorderSide(color: const Color(0xFFE2E8F0), width: 1),
         ),
       ),
       child: Row(
@@ -494,12 +503,12 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: const Color(0xFFE91E63).withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
               Icons.delete_outline,
-              color: Colors.white,
+              color: Color(0xFFE91E63),
               size: 24,
             ),
           ),
@@ -513,7 +522,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   style: TextStyle(
                     fontSize: isMobile ? 18 : 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: const Color(0xFF1E293B),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -523,7 +532,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                       : 'WS-${widget.wasteId.toString().padLeft(6, '0')}',
                   style: TextStyle(
                     fontSize: isMobile ? 14 : 16,
-                    color: Colors.white.withOpacity(0.9),
+                    color: const Color(0xFF64748B),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -534,11 +543,11 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(
               Icons.close_rounded,
-              color: Colors.white,
+              color: Color(0xFF64748B),
               size: 24,
             ),
             style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: const Color(0xFFF1F5F9),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),

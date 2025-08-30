@@ -7,11 +7,6 @@ import 'package:intl/intl.dart';
 import '../../../services/direct_purchase_service.dart';
 import 'widgets/index.dart' as widgets;
 
-extension StringExtension on String {
-  String capitalize() {
-    return "${this[0].toUpperCase()}${substring(1)}";
-  }
-}
 
 class AddDirectPurchaseDialog extends StatefulWidget {
   const AddDirectPurchaseDialog({super.key});
@@ -247,7 +242,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
           ].map((Map<String, String> value) {
             return DropdownMenuItem<String>(
               value: value['id'],
-              child: Text(value['name']!.capitalize()),
+              child: Text(value['name']!),
             );
           }).toList(),
       onChanged: (newValue) {

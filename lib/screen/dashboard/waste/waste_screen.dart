@@ -5,6 +5,8 @@ import 'waste_utils.dart';
 import 'add_waste_dialog.dart';
 import 'waste_detail.dart';
 import 'widgets/index.dart' as widgets;
+import '../../../services/waste_service.dart';
+import '../../../models/waste.dart';
 
 class WasteScreen extends StatefulWidget {
   const WasteScreen({super.key});
@@ -20,56 +22,57 @@ class _WasteScreenState extends State<WasteScreen>
   final TextEditingController _topSearchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Sample data for pending requests
-  late List<Map<String, dynamic>> _pendingRequests;
-
-  // Sample data for approved requests
-  late List<Map<String, dynamic>> _approvedRequests;
+  List<Waste> _allWasteData = [];
+  List<Waste> _pendingRequests = [];
+  List<Waste> _approvedRequests = [];
+  bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _loadWasteData();
+  }
 
-    // Sample data for pending requests
-    _pendingRequests = [
-      {
-        'no': 'WS-2024-001',
-        'date': '15/01/2024',
-        'outlet': 'Outlet Jakarta',
-        'qty': '3',
-        'status': 'Pending',
-        'id': 1,
-      },
-      {
-        'no': 'WS-2024-003',
-        'date': '17/01/2024',
-        'outlet': 'Outlet Surabaya',
-        'qty': '1',
-        'status': 'Draft',
-        'id': 3,
-      },
-    ];
+  Future<void> _loadWasteData() async {
+    try {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
 
-    // Sample data for approved requests
-    _approvedRequests = [
-      {
-        'no': 'WS-2024-002',
-        'date': '16/01/2024',
-        'outlet': 'Outlet Bandung',
-        'qty': '2',
-        'status': 'Approved',
-        'id': 2,
-      },
-      {
-        'no': 'WS-2024-004',
-        'date': '18/01/2024',
-        'outlet': 'Outlet Medan',
-        'qty': '2',
-        'status': 'Rejected',
-        'id': 4,
-      },
-    ];
+      final data = await WasteService.getWasteData();
+
+      if (mounted) {
+        setState(() {
+          _allWasteData = data;
+          _pendingRequests = data
+              .where(
+                (waste) =>
+                    waste.status.toLowerCase() == 'pending' ||
+                    waste.status.toLowerCase() == 'draft',
+              )
+              .toList();
+          _approvedRequests = data
+              .where(
+                (waste) =>
+                    waste.status.toLowerCase() == 'approved' ||
+                    waste.status.toLowerCase() == 'rejected' ||
+                    waste.status.toLowerCase() == 'completed',
+              )
+              .toList();
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -143,26 +146,104 @@ class _WasteScreenState extends State<WasteScreen>
 
           // Tab Content
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                // Pending Requests Tab
-                _pendingRequests.isEmpty
-                    ? const Center(child: Text('No pending requests'))
-                    : WasteUtils.buildRequestTable(
-                        _pendingRequests,
-                        onDetailPressed: _showDetailDialog,
-                      ),
+            child: _loading
+                ? const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(color: Color(0xFFE91E63)),
+                        SizedBox(height: 16),
+                        Text('Loading waste data...'),
+                      ],
+                    ),
+                  )
+                : _error != null
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red[300],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Error loading data',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: _loadWasteData,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  )
+                : TabBarView(
+                    controller: _tabController,
+                    children: [
+                      // Pending Requests Tab
+                      _pendingRequests.isEmpty
+                          ? const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.inbox_outlined,
+                                    size: 64,
+                                    color: Colors.grey,
+                                  ),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    'No pending requests',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _buildWasteTable(_pendingRequests),
 
-                // Approved Requests Tab
-                _approvedRequests.isEmpty
-                    ? const Center(child: Text('No approved requests'))
-                    : WasteUtils.buildRequestTable(
-                        _approvedRequests,
-                        onDetailPressed: _showDetailDialog,
-                      ),
-              ],
-            ),
+                      // Approved Requests Tab
+                      _approvedRequests.isEmpty
+                          ? const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.inbox_outlined,
+                                    size: 64,
+                                    color: Colors.grey,
+                                  ),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    'No approved requests',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _buildWasteTable(_approvedRequests),
+                    ],
+                  ),
           ),
 
           // Pagination
@@ -186,6 +267,182 @@ class _WasteScreenState extends State<WasteScreen>
       context: context,
       builder: (BuildContext context) => const AddWasteDialog(),
       barrierDismissible: false,
+    );
+  }
+
+  Widget _buildWasteTable(List<Waste> wasteList) {
+    return SingleChildScrollView(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          children: [
+            // Table Header
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8F9FA),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(8),
+                  topRight: Radius.circular(8),
+                ),
+              ),
+              child: Row(
+                children: [
+                  _buildHeaderCell('No. Waste', flex: 2),
+                  _buildHeaderCell('Waste Date', flex: 2),
+                  _buildHeaderCell('Outlet', flex: 2),
+                  _buildHeaderCell('Waste Type', flex: 2),
+                  _buildHeaderCell('Qty', flex: 1),
+                  _buildHeaderCell('Status', flex: 2),
+                  _buildHeaderCell('Action', flex: 1),
+                ],
+              ),
+            ),
+            // Table Rows
+            ...wasteList.asMap().entries.map((entry) {
+              int index = entry.key;
+              Waste waste = entry.value;
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: const Color(0xFFF1F5F9),
+                      width: index == 0 ? 0 : 1,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _buildDataCell(waste.wasteNumber, flex: 2),
+                    _buildDataCell(waste.wasteDate, flex: 2),
+                    _buildDataCell(waste.outletName, flex: 2),
+                    _buildDataCell(waste.wasteType, flex: 2),
+                    _buildDataCell(waste.totalItems.toString(), flex: 1),
+                    _buildStatusCell(waste.status, flex: 2),
+                    _buildActionCell(context, waste.id, flex: 1),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderCell(String text, {required int flex}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+          color: Color(0xFF374151),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataCell(String text, {required int flex}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
+      ),
+    );
+  }
+
+  Widget _buildStatusCell(String status, {required int flex}) {
+    Color backgroundColor;
+    Color textColor;
+    String displayStatus;
+
+    switch (status.toLowerCase()) {
+      case 'draft':
+        backgroundColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFF92400E);
+        displayStatus = 'Draft';
+        break;
+      case 'pending':
+        backgroundColor = const Color(0xFFDBEAFE);
+        textColor = const Color(0xFF1E40AF);
+        displayStatus = 'Pending';
+        break;
+      case 'approved':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF065F46);
+        displayStatus = 'Approved';
+        break;
+      case 'rejected':
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFF991B1B);
+        displayStatus = 'Rejected';
+        break;
+      case 'completed':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF065F46);
+        displayStatus = 'Completed';
+        break;
+      default:
+        backgroundColor = const Color(0xFFF3F4F6);
+        textColor = const Color(0xFF374151);
+        displayStatus = status;
+    }
+
+    return Expanded(
+      flex: flex,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: textColor.withOpacity(0.2)),
+        ),
+        child: Text(
+          displayStatus,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: textColor,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionCell(
+    BuildContext context,
+    int wasteId, {
+    required int flex,
+  }) {
+    return Expanded(
+      flex: flex,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => WasteDetailDialog(wasteId: wasteId),
+              );
+            },
+            icon: const Icon(Icons.visibility, color: Color(0xFFE91E63)),
+            tooltip: 'View Details',
+          ),
+        ],
+      ),
     );
   }
 }

@@ -57,10 +57,7 @@ class _GRPOScreenState extends State<GRPOScreen>
     return SafeArea(
       child: Column(
         children: [
-          TopNavBar(
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-          ),
+          TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: true),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refreshData,
@@ -81,10 +78,7 @@ class _GRPOScreenState extends State<GRPOScreen>
           Expanded(
             child: Column(
               children: [
-                TopNavBar(
-                  scaffoldKey: _scaffoldKey,
-                  showMenuButton: false,
-                ),
+                TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: false),
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _refreshData,

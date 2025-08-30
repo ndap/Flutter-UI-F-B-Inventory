@@ -19,16 +19,30 @@ class MaterialRequestDialogHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1)),
+      padding: EdgeInsets.all(isMobile ? 20 : 32),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(isMobile ? 16 : 20),
+          topRight: Radius.circular(isMobile ? 16 : 20),
+        ),
+        border: Border(
+          bottom: BorderSide(color: const Color(0xFFE2E8F0), width: 1),
+        ),
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: const Color(0xFFE91E63),
-            size: isMobile ? 24 : 28,
+          Container(
+            padding: EdgeInsets.all(isMobile ? 8 : 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE91E63).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
+            ),
+            child: Icon(
+              icon,
+              color: const Color(0xFFE91E63),
+              size: isMobile ? 20 : 24,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -38,30 +52,36 @@ class MaterialRequestDialogHeader extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: isMobile ? 18 : 20,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF111827),
+                    fontSize: isMobile ? 18 : 22,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF1E293B),
                   ),
                 ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF6B7280),
-                    ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: isMobile ? 14 : 16,
+                    color: const Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
                   ),
-                ],
+                ),
               ],
             ),
           ),
           IconButton(
             onPressed: onClose,
-            icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            tooltip: 'Close',
+            icon: const Icon(
+              Icons.close_rounded,
+              color: Color(0xFF64748B),
+              size: 24,
+            ),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFF1F5F9),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
           ),
         ],
       ),

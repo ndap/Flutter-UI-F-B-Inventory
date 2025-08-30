@@ -1,435 +1,426 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/foundation.dart';
-import '../models/grpo.dart';
-import '../api.dart';
-import 'auth_service.dart';
+import 'dart:math';
+import '../../../models/grpo.dart';
 
 class PurchaseOrderService {
-  static const Duration _timeout = Duration(seconds: 30);
+  // Dummy data untuk purchase orders
+  static final List<PurchaseOrder> _dummyPurchaseOrders = [];
+  static int _nextId = 1;
 
-  /// Get authentication token from storage
-  static Future<String?> _getAuthToken() async {
+  // Generate dummy data saat pertama kali dipanggil
+  static void _initializeDummyData() {
+    if (_dummyPurchaseOrders.isNotEmpty) return;
+
+    final random = Random();
+    final statuses = ['pending', 'shipping', 'received'];
+    final suppliers = [
+      'PT Supplier Utama',
+      'CV Mitra Jaya',
+      'UD Maju Bersama',
+      'PT Global Supply',
+      'CV Sukses Mandiri',
+      'PT Maju Bersama',
+      'CV Prima Jaya',
+      'UD Sejahtera',
+      'PT Mitra Abadi',
+      'CV Berkah Jaya',
+    ];
+    final shippers = [
+      'JNE Express',
+      'SiCepat',
+      'J&T Express',
+      'Tiki',
+      'Wahana Express',
+      'Lion Parcel',
+      'Ninja Express',
+      'SAP Express',
+      'Pandu Logistics',
+      'Dakota Cargo',
+    ];
+
+    // Generate 50 dummy purchase orders
+    for (int i = 1; i <= 50; i++) {
+      final status = statuses[random.nextInt(statuses.length)];
+      final supplier = suppliers[random.nextInt(suppliers.length)];
+      final shipper = shippers[random.nextInt(shippers.length)];
+      final itemCount = random.nextInt(5) + 1; // 1-5 items per PO
+
+      final items = <POItem>[];
+      for (int j = 1; j <= itemCount; j++) {
+        items.add(
+          POItem(
+            id: j,
+            purchaseOrderId: 'PO-${i.toString().padLeft(3, '0')}',
+            itemCode:
+                'ITEM-${i.toString().padLeft(3, '0')}-${j.toString().padLeft(2, '0')}',
+            itemName: 'Item ${i}-${j}',
+            qty: (random.nextInt(100) + 10).toString(),
+            unit: ['PCS', 'KG', 'LITER', 'BOX', 'SET'][random.nextInt(5)],
+            createdAt: DateTime.now()
+                .subtract(Duration(days: random.nextInt(30)))
+                .toIso8601String(),
+            updatedAt: DateTime.now()
+                .subtract(Duration(days: random.nextInt(7)))
+                .toIso8601String(),
+          ),
+        );
+      }
+
+      final purchaseOrder = PurchaseOrder(
+        id: i,
+        noPo: 'PO-${i.toString().padLeft(3, '0')}',
+        date: DateTime.now()
+            .subtract(Duration(days: random.nextInt(90)))
+            .toIso8601String(),
+        supplier: supplier,
+        status: status,
+        shipper: shipper,
+        createdAt: DateTime.now()
+            .subtract(Duration(days: random.nextInt(30)))
+            .toIso8601String(),
+        updatedAt: DateTime.now()
+            .subtract(Duration(days: random.nextInt(7)))
+            .toIso8601String(),
+        items: items,
+      );
+
+      _dummyPurchaseOrders.add(purchaseOrder);
+    }
+  }
+
+  // Fetch pending purchase orders (dummy)
+  static Future<List<PurchaseOrder>> fetchPendingPO() async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
     try {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString('auth_token');
+      // Return all purchase orders (both pending and received for demo)
+      return List.from(_dummyPurchaseOrders);
     } catch (e) {
-      debugPrint('Error getting auth token: $e');
+      throw Exception('Gagal memuat data purchase order: ${e.toString()}');
+    }
+  }
+
+  // Get purchase order by ID (dummy)
+  static Future<PurchaseOrder?> getPurchaseOrderById(int id) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    try {
+      final purchaseOrder = _dummyPurchaseOrders.firstWhere(
+        (po) => po.id == id,
+        orElse: () => throw Exception('Purchase order tidak ditemukan'),
+      );
+      return purchaseOrder;
+    } catch (e) {
       return null;
     }
   }
 
-  /// Get all purchase orders with optional filters
-  static Future<List<PurchaseOrder>> getPurchaseOrders({
-    String? status,
-    String? supplier,
-    String? startDate,
-    String? endDate,
-    int? page,
-    int? limit,
+  // Get purchase orders by status (dummy)
+  static Future<List<PurchaseOrder>> getPurchaseOrdersByStatus(
+    String status,
+  ) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    try {
+      return _dummyPurchaseOrders.where((po) => po.status == status).toList();
+    } catch (e) {
+      throw Exception('Gagal memuat data purchase order: ${e.toString()}');
+    }
+  }
+
+  // Search purchase orders (dummy)
+  static Future<List<PurchaseOrder>> searchPurchaseOrders(String query) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 700));
+
+    try {
+      final searchQuery = query.toLowerCase();
+      return _dummyPurchaseOrders.where((po) {
+        return po.noPo.toLowerCase().contains(searchQuery) ||
+            po.supplier.toLowerCase().contains(searchQuery) ||
+            po.status.toLowerCase().contains(searchQuery) ||
+            po.items.any(
+              (item) =>
+                  item.itemName.toLowerCase().contains(searchQuery) ||
+                  item.itemCode.toLowerCase().contains(searchQuery),
+            );
+      }).toList();
+    } catch (e) {
+      throw Exception('Gagal mencari purchase order: ${e.toString()}');
+    }
+  }
+
+  // Create new purchase order (dummy)
+  static Future<PurchaseOrder> createPurchaseOrder({
+    required String supplier,
+    required List<Map<String, dynamic>> items,
+    String? shipper,
   }) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
     try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
+      final newId = _nextId++;
+      final poItems = <POItem>[];
+
+      for (int i = 0; i < items.length; i++) {
+        final item = items[i];
+        poItems.add(
+          POItem(
+            id: i + 1,
+            purchaseOrderId: 'PO-${newId.toString().padLeft(3, '0')}',
+            itemCode:
+                item['itemCode'] ??
+                'ITEM-${newId.toString().padLeft(3, '0')}-${(i + 1).toString().padLeft(2, '0')}',
+            itemName: item['itemName'] ?? 'Item ${newId}-${i + 1}',
+            qty: item['qty']?.toString() ?? '10',
+            unit: item['unit'] ?? 'PCS',
+            createdAt: DateTime.now().toIso8601String(),
+            updatedAt: DateTime.now().toIso8601String(),
+          ),
+        );
       }
 
-      final queryParams = <String, String>{};
-      if (status != null) queryParams['status'] = status;
-      if (supplier != null) queryParams['supplier'] = supplier;
-      if (startDate != null) queryParams['start_date'] = startDate;
-      if (endDate != null) queryParams['end_date'] = endDate;
-      if (page != null) queryParams['page'] = page.toString();
-      if (limit != null) queryParams['limit'] = limit.toString();
+      final newPurchaseOrder = PurchaseOrder(
+        id: newId,
+        noPo: 'PO-${newId.toString().padLeft(3, '0')}',
+        date: DateTime.now().toIso8601String(),
+        supplier: supplier,
+        status: 'pending',
+        shipper: shipper,
+        createdAt: DateTime.now().toIso8601String(),
+        updatedAt: DateTime.now().toIso8601String(),
+        items: poItems,
+      );
 
-      final uri = Uri.parse('${Api.baseUrl}/purchase-orders')
-          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      _dummyPurchaseOrders.add(newPurchaseOrder);
 
-      final response = await http.get(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to load purchase orders: ${response.statusCode}');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to load purchase orders');
-      }
-
-      final List<dynamic> ordersData = data['data'];
-      return ordersData.map((json) => PurchaseOrder.fromJson(json)).toList();
+      return newPurchaseOrder;
     } catch (e) {
-      debugPrint('Error getting purchase orders: $e');
-      rethrow;
+      throw Exception('Gagal membuat purchase order: ${e.toString()}');
     }
   }
 
-  /// Get purchase order by ID
-  static Future<PurchaseOrder?> getPurchaseOrderById(int id) async {
+  // Update purchase order status (dummy)
+  static Future<PurchaseOrder> updatePurchaseOrderStatus(
+    int id,
+    String newStatus,
+  ) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
     try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
+      final index = _dummyPurchaseOrders.indexWhere((po) => po.id == id);
+      if (index == -1) {
+        throw Exception('Purchase order tidak ditemukan');
       }
 
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/purchase-orders/$id'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(_timeout);
+      final currentPO = _dummyPurchaseOrders[index];
+      final updatedPO = PurchaseOrder(
+        id: currentPO.id,
+        noPo: currentPO.noPo,
+        date: currentPO.date,
+        supplier: currentPO.supplier,
+        status: newStatus,
+        shipper: currentPO.shipper,
+        createdAt: currentPO.createdAt,
+        updatedAt: DateTime.now().toIso8601String(),
+        items: currentPO.items,
+      );
 
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
+      _dummyPurchaseOrders[index] = updatedPO;
 
-      if (response.statusCode == 404) {
-        return null;
-      }
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to load purchase order: ${response.statusCode}');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to load purchase order');
-      }
-
-      return PurchaseOrder.fromJson(data['data']);
+      return updatedPO;
     } catch (e) {
-      debugPrint('Error getting purchase order by ID: $e');
-      rethrow;
+      throw Exception(
+        'Gagal memperbarui status purchase order: ${e.toString()}',
+      );
     }
   }
 
-  /// Create new purchase order
-  static Future<PurchaseOrder> createPurchaseOrder(Map<String, dynamic> purchaseOrderData) async {
-    try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      // Validate required fields
-      if (purchaseOrderData['supplier_id'] == null) {
-        throw Exception('Supplier is required');
-      }
-      if (purchaseOrderData['items'] == null || (purchaseOrderData['items'] as List).isEmpty) {
-        throw Exception('At least one item is required');
-      }
-
-      final response = await http.post(
-        Uri.parse('${Api.baseUrl}/purchase-orders'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: json.encode(purchaseOrderData),
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 201) {
-        final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to create purchase order');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to create purchase order');
-      }
-
-      return PurchaseOrder.fromJson(data['data']);
-    } catch (e) {
-      debugPrint('Error creating purchase order: $e');
-      rethrow;
-    }
-  }
-
-  /// Update existing purchase order
-  static Future<PurchaseOrder> updatePurchaseOrder(int id, Map<String, dynamic> purchaseOrderData) async {
-    try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http.put(
-        Uri.parse('${Api.baseUrl}/purchase-orders/$id'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: json.encode(purchaseOrderData),
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to update purchase order');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to update purchase order');
-      }
-
-      return PurchaseOrder.fromJson(data['data']);
-    } catch (e) {
-      debugPrint('Error updating purchase order: $e');
-      rethrow;
-    }
-  }
-
-  /// Delete purchase order
+  // Delete purchase order (dummy)
   static Future<bool> deletePurchaseOrder(int id) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 600));
+
     try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
+      final index = _dummyPurchaseOrders.indexWhere((po) => po.id == id);
+      if (index == -1) {
+        throw Exception('Purchase order tidak ditemukan');
       }
 
-      final response = await http.delete(
-        Uri.parse('${Api.baseUrl}/purchase-orders/$id'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to delete purchase order');
-      }
-
-      final data = json.decode(response.body);
-      return data['success'] == true;
+      _dummyPurchaseOrders.removeAt(index);
+      return true;
     } catch (e) {
-      debugPrint('Error deleting purchase order: $e');
-      rethrow;
+      throw Exception('Gagal menghapus purchase order: ${e.toString()}');
     }
   }
 
-  /// Update purchase order status
-  static Future<PurchaseOrder> updatePurchaseOrderStatus(int id, String status) async {
-    try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http.patch(
-        Uri.parse('${Api.baseUrl}/purchase-orders/$id/status'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: json.encode({'status': status}),
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to update purchase order status');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to update purchase order status');
-      }
-
-      return PurchaseOrder.fromJson(data['data']);
-    } catch (e) {
-      debugPrint('Error updating purchase order status: $e');
-      rethrow;
-    }
-  }
-
-  /// Mark purchase order as shipped
-  static Future<PurchaseOrder> markAsShipped(int id, Map<String, dynamic> shippingData) async {
-    try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http.patch(
-        Uri.parse('${Api.baseUrl}/purchase-orders/$id/ship'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: json.encode(shippingData),
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to mark as shipped');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to mark as shipped');
-      }
-
-      return PurchaseOrder.fromJson(data['data']);
-    } catch (e) {
-      debugPrint('Error marking purchase order as shipped: $e');
-      rethrow;
-    }
-  }
-
-  /// Mark purchase order as received
-  static Future<PurchaseOrder> markAsReceived(int id, Map<String, dynamic> receivingData) async {
-    try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http.patch(
-        Uri.parse('${Api.baseUrl}/purchase-orders/$id/receive'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: json.encode(receivingData),
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to mark as received');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to mark as received');
-      }
-
-      return PurchaseOrder.fromJson(data['data']);
-    } catch (e) {
-      debugPrint('Error marking purchase order as received: $e');
-      rethrow;
-    }
-  }
-
-  /// Get purchase order statistics
+  // Get purchase order statistics (dummy)
   static Future<Map<String, dynamic>> getPurchaseOrderStatistics() async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
+
     try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
+      final totalOrders = _dummyPurchaseOrders.length;
+      final pendingOrders = _dummyPurchaseOrders
+          .where((po) => po.status == 'pending')
+          .length;
+      final shippingOrders = _dummyPurchaseOrders
+          .where((po) => po.status == 'shipping')
+          .length;
+      final receivedOrders = _dummyPurchaseOrders
+          .where((po) => po.status == 'received')
+          .length;
+      final uniqueSuppliers = _dummyPurchaseOrders
+          .map((po) => po.supplier)
+          .toSet()
+          .length;
 
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/purchase-orders/statistics'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to load purchase order statistics: ${response.statusCode}');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to load purchase order statistics');
-      }
-
-      return data['data'];
+      return {
+        'total_orders': totalOrders,
+        'pending_orders': pendingOrders,
+        'shipping_orders': shippingOrders,
+        'received_orders': receivedOrders,
+        'unique_suppliers': uniqueSuppliers,
+        'this_month_orders': _dummyPurchaseOrders
+            .where(
+              (po) => DateTime.parse(po.date).month == DateTime.now().month,
+            )
+            .length,
+      };
     } catch (e) {
-      debugPrint('Error getting purchase order statistics: $e');
-      rethrow;
+      throw Exception('Gagal memuat statistik purchase order: ${e.toString()}');
     }
   }
 
-  /// Get suppliers list
-  static Future<List<Map<String, dynamic>>> getSuppliers() async {
+  // Get purchase orders with pagination (dummy)
+  static Future<Map<String, dynamic>> getPurchaseOrdersWithPagination({
+    int page = 1,
+    int perPage = 15,
+    String? search,
+    String? status,
+    String? sortBy = 'date',
+    String? sortOrder = 'desc',
+  }) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
     try {
-      final token = await _getAuthToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
+      List<PurchaseOrder> filteredOrders = List.from(_dummyPurchaseOrders);
+
+      // Apply status filter
+      if (status != null && status.isNotEmpty) {
+        filteredOrders = filteredOrders
+            .where((po) => po.status == status)
+            .toList();
       }
 
-      final response = await http.get(
-        Uri.parse('${Api.baseUrl}/suppliers'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
+      // Apply search filter
+      if (search != null && search.isNotEmpty) {
+        final query = search.toLowerCase();
+        filteredOrders = filteredOrders.where((po) {
+          return po.noPo.toLowerCase().contains(query) ||
+              po.supplier.toLowerCase().contains(query) ||
+              po.status.toLowerCase().contains(query) ||
+              po.items.any(
+                (item) =>
+                    item.itemName.toLowerCase().contains(query) ||
+                    item.itemCode.toLowerCase().contains(query),
+              );
+        }).toList();
+      }
+
+      // Apply sorting
+      switch (sortBy) {
+        case 'date':
+          filteredOrders.sort((a, b) {
+            final dateA = DateTime.parse(a.date);
+            final dateB = DateTime.parse(b.date);
+            return sortOrder == 'desc'
+                ? dateB.compareTo(dateA)
+                : dateA.compareTo(dateB);
+          });
+          break;
+        case 'supplier':
+          filteredOrders.sort((a, b) {
+            return sortOrder == 'desc'
+                ? b.supplier.compareTo(a.supplier)
+                : a.supplier.compareTo(b.supplier);
+          });
+          break;
+        case 'status':
+          filteredOrders.sort((a, b) {
+            return sortOrder == 'desc'
+                ? b.status.compareTo(a.status)
+                : a.status.compareTo(b.status);
+          });
+          break;
+        default:
+          // Default sort by date desc
+          filteredOrders.sort((a, b) {
+            final dateA = DateTime.parse(a.date);
+            final dateB = DateTime.parse(b.date);
+            return dateB.compareTo(dateA);
+          });
+      }
+
+      // Apply pagination
+      final startIndex = (page - 1) * perPage;
+      final endIndex = startIndex + perPage;
+      final paginatedOrders = filteredOrders.length > startIndex
+          ? filteredOrders.sublist(
+              startIndex,
+              endIndex > filteredOrders.length
+                  ? filteredOrders.length
+                  : endIndex,
+            )
+          : <PurchaseOrder>[];
+
+      return {
+        'success': true,
+        'message': 'Purchase orders retrieved successfully',
+        'data': paginatedOrders,
+        'pagination': {
+          'current_page': page,
+          'last_page': (filteredOrders.length / perPage).ceil(),
+          'per_page': perPage,
+          'total': filteredOrders.length,
+          'from': filteredOrders.isNotEmpty ? startIndex + 1 : 0,
+          'to': endIndex > filteredOrders.length
+              ? filteredOrders.length
+              : endIndex,
         },
-      ).timeout(_timeout);
-
-      if (response.statusCode == 401) {
-        await AuthService().logout();
-        throw Exception('Session expired. Please login again.');
-      }
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to load suppliers: ${response.statusCode}');
-      }
-
-      final data = json.decode(response.body);
-      if (data['success'] != true) {
-        throw Exception(data['message'] ?? 'Failed to load suppliers');
-      }
-
-      return List<Map<String, dynamic>>.from(data['data']);
+        'filters': {
+          'available_statuses': ['pending', 'shipping', 'received'],
+          'available_suppliers': _dummyPurchaseOrders
+              .map((po) => po.supplier)
+              .toSet()
+              .toList(),
+        },
+      };
     } catch (e) {
-      debugPrint('Error getting suppliers: $e');
-      rethrow;
+      throw Exception('Gagal memuat data purchase order: ${e.toString()}');
     }
-  }
-
-  /// Fetch pending purchase orders (legacy method for backward compatibility)
-  static Future<List<PurchaseOrder>> fetchPendingPO() async {
-    return getPurchaseOrders(status: 'pending');
   }
 }
