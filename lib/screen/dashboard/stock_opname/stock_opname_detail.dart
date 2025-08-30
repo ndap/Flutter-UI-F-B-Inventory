@@ -40,7 +40,7 @@ class _StockOpnameDetailDialogState extends State<StockOpnameDetailDialog> {
 
   Future<void> _fetchDetail() async {
     try {
-      final detail = await StockOpnameService.getStockOpnameDetail(
+      final detail = await StockOpnameService.getStockOpnameById(
         widget.opnameId,
       );
       if (mounted) {

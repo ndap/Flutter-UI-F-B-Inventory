@@ -1,641 +1,530 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart';
-import '../api.dart';
-import '../models/material_request.dart';
-import 'auth_service.dart';
+import 'dart:math';
+import '../../../models/material_request.dart';
 
-/// Service class for handling material request operations
-///
-/// This service provides methods to manage material requests including
-/// creating, updating, retrieving, and approving material requests.
-/// All methods include proper error handling and authentication.
 class MaterialRequestService {
-  static const String _baseUrl = Api.baseUrl;
+  // Dummy data untuk material requests
+  static final List<MaterialRequest> _dummyMaterialRequests = [];
+  static int _nextId = 1;
 
-  /// Timeout duration for API requests
-  static const Duration _requestTimeout = Duration(seconds: 30);
+  // Generate dummy data saat pertama kali dipanggil
+  static void _initializeDummyData() {
+    if (_dummyMaterialRequests.isNotEmpty) return;
 
-  /// Get all material requests from the API
-  ///
-  /// [status] Filter by status (pending, approved area manager, rejected, draft, completed)
-  /// [search] Search term for request number or reason
-  /// [startDate] Filter from this date (YYYY-MM-DD format)
-  /// [endDate] Filter until this date (YYYY-MM-DD format)
-  /// [sortBy] Field to sort by (created_at, requested_date, status)
-  /// [sortOrder] Sort order (asc, desc)
-  /// [page] Page number for pagination
-  /// [perPage] Number of items per page
-  ///
-  /// Returns a list of [MaterialRequest] objects
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<List<MaterialRequest>> getMaterialRequests({
-    String? status,
-    String? search,
-    String? startDate,
-    String? endDate,
-    String? sortBy,
-    String? sortOrder,
-    int? page,
-    int? perPage,
-  }) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
+    final random = Random();
+    final statuses = ['draft', 'pending', 'approved', 'completed', 'rejected'];
+    final reasons = [
+      'Kebutuhan operasional harian',
+      'Stok habis',
+      'Maintenance equipment',
+      'Proyek baru',
+      'Penggantian barang rusak',
+      'Persiapan event',
+      'Kebutuhan darurat',
+      'Renovasi outlet',
+      'Upgrade sistem',
+      'Training material',
+    ];
+    final outlets = [
+      'Outlet Jakarta Pusat',
+      'Outlet Jakarta Selatan',
+      'Outlet Jakarta Barat',
+      'Outlet Jakarta Utara',
+      'Outlet Jakarta Timur',
+      'Outlet Bandung',
+      'Outlet Surabaya',
+      'Outlet Medan',
+      'Outlet Semarang',
+      'Outlet Yogyakarta',
+    ];
+    final items = [
+      {'code': 'ITEM-001', 'name': 'Kertas A4', 'uom': 'RIM'},
+      {'code': 'ITEM-002', 'name': 'Tinta Printer', 'uom': 'BOTOL'},
+      {'code': 'ITEM-003', 'name': 'Pulpen', 'uom': 'PCS'},
+      {'code': 'ITEM-004', 'name': 'Stapler', 'uom': 'PCS'},
+      {'code': 'ITEM-005', 'name': 'Kertas HVS', 'uom': 'RIM'},
+      {'code': 'ITEM-006', 'name': 'Toner Printer', 'uom': 'PCS'},
+      {'code': 'ITEM-007', 'name': 'Pensil', 'uom': 'PCS'},
+      {'code': 'ITEM-008', 'name': 'Penghapus', 'uom': 'PCS'},
+      {'code': 'ITEM-009', 'name': 'Penggaris', 'uom': 'PCS'},
+      {'code': 'ITEM-010', 'name': 'Map Folder', 'uom': 'PCS'},
+      {'code': 'ITEM-011', 'name': 'Lem Kertas', 'uom': 'BOTOL'},
+      {'code': 'ITEM-012', 'name': 'Gunting', 'uom': 'PCS'},
+      {'code': 'ITEM-013', 'name': 'Isolasi', 'uom': 'ROLL'},
+      {'code': 'ITEM-014', 'name': 'Kertas Karbon', 'uom': 'BOX'},
+      {'code': 'ITEM-015', 'name': 'Binder Clip', 'uom': 'BOX'},
+    ];
 
-      // Build query parameters
-      final queryParams = <String, String>{};
-      if (status != null && status.isNotEmpty) queryParams['status'] = status;
-      if (search != null && search.isNotEmpty) queryParams['search'] = search;
-      if (startDate != null && startDate.isNotEmpty)
-        queryParams['start_date'] = startDate;
-      if (endDate != null && endDate.isNotEmpty)
-        queryParams['end_date'] = endDate;
-      if (sortBy != null && sortBy.isNotEmpty) queryParams['sort_by'] = sortBy;
-      if (sortOrder != null && sortOrder.isNotEmpty)
-        queryParams['sort_order'] = sortOrder;
-      if (page != null) queryParams['page'] = page.toString();
-      if (perPage != null) queryParams['per_page'] = perPage.toString();
+    // Generate 50 dummy material requests
+    for (int i = 1; i <= 50; i++) {
+      final status = statuses[random.nextInt(statuses.length)];
+      final outlet = outlets[random.nextInt(outlets.length)];
+      final reason = reasons[random.nextInt(reasons.length)];
+      final itemCount = random.nextInt(5) + 1; // 1-5 items per request
 
-      final uri = Uri.parse(
-        '$_baseUrl/material-requests',
-      ).replace(queryParameters: queryParams);
-
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-
-        if (responseData['data'] != null) {
-          final List<dynamic> requestsData = responseData['data'];
-          return requestsData
-              .map((json) => MaterialRequest.fromJson(json))
-              .toList();
-        } else {
-          throw Exception(
-            responseData['message'] ?? 'Failed to fetch material requests',
-          );
-        }
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception('HTTP ${response.statusCode}: ${response.body}');
-      }
-    } catch (e) {
-      debugPrint('MaterialRequestService.getMaterialRequests error: $e');
-      rethrow;
-    }
-  }
-
-  /// Get a specific material request by ID
-  ///
-  /// [requestId] The ID of the material request to retrieve
-  ///
-  /// Returns a [MaterialRequest] object or null if not found
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<MaterialRequest?> getMaterialRequestById(int requestId) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .get(
-            Uri.parse('$_baseUrl/material-requests/$requestId'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-
-        if (responseData['data'] != null) {
-          return MaterialRequest.fromJson(responseData['data']);
-        } else {
-          throw Exception(
-            responseData['message'] ?? 'Failed to fetch material request',
-          );
-        }
-      } else if (response.statusCode == 404) {
-        return null;
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception('HTTP ${response.statusCode}: ${response.body}');
-      }
-    } catch (e) {
-      debugPrint('MaterialRequestService.getMaterialRequestById error: $e');
-      rethrow;
-    }
-  }
-
-  /// Create a new material request
-  ///
-  /// [requestData] Map containing material request data:
-  /// - requested_date: Date of request (YYYY-MM-DD)
-  /// - due_date: Due date (YYYY-MM-DD)
-  /// - reason: Reason for the request
-  /// - details: List of requested items with item_id and quantity
-  ///
-  /// Returns a map with success status and created request data
-  ///
-  /// Throws [Exception] if the API request fails or validation fails
-  static Future<Map<String, dynamic>> createMaterialRequest(
-    Map<String, dynamic> requestData,
-  ) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      // Validate required fields
-      _validateMaterialRequestData(requestData);
-
-      final response = await http
-          .post(
-            Uri.parse('$_baseUrl/material-requests/add'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 201) {
-        return {
-          'success': true,
-          'message':
-              responseData['message'] ??
-              'Material request created successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 422) {
-        // Validation errors
-        final errors = responseData['errors'] ?? {};
-        final errorMessages = <String>[];
-
-        errors.forEach((field, messages) {
-          if (messages is List) {
-            errorMessages.addAll(messages.cast<String>());
-          } else {
-            errorMessages.add(messages.toString());
-          }
-        });
-
-        throw Exception('Validation failed: ${errorMessages.join(', ')}');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to create material request',
-        );
-      }
-    } catch (e) {
-      debugPrint('MaterialRequestService.createMaterialRequest error: $e');
-      rethrow;
-    }
-  }
-
-  /// Update an existing material request
-  ///
-  /// [requestId] The ID of the material request to update
-  /// [requestData] Map containing updated material request data
-  ///
-  /// Returns a map with success status and updated request data
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> updateMaterialRequest(
-    int requestId,
-    Map<String, dynamic> requestData,
-  ) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      // Validate required fields
-      _validateMaterialRequestData(requestData);
-
-      final response = await http
-          .put(
-            Uri.parse('$_baseUrl/material-requests/$requestId/update'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message':
-              responseData['message'] ??
-              'Material request updated successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 422) {
-        // Validation errors
-        final errors = responseData['errors'] ?? {};
-        final errorMessages = <String>[];
-
-        errors.forEach((field, messages) {
-          if (messages is List) {
-            errorMessages.addAll(messages.cast<String>());
-          } else {
-            errorMessages.add(messages.toString());
-          }
-        });
-
-        throw Exception('Validation failed: ${errorMessages.join(', ')}');
-      } else if (response.statusCode == 404) {
-        throw Exception('Material request not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to update material request',
-        );
-      }
-    } catch (e) {
-      debugPrint('MaterialRequestService.updateMaterialRequest error: $e');
-      rethrow;
-    }
-  }
-
-  /// Delete a material request
-  ///
-  /// [requestId] The ID of the material request to delete
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> deleteMaterialRequest(
-    int requestId,
-  ) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .delete(
-            Uri.parse('$_baseUrl/material-requests/$requestId/delete'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message':
-              responseData['message'] ??
-              'Material request deleted successfully',
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Material request not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to delete material request',
-        );
-      }
-    } catch (e) {
-      debugPrint('MaterialRequestService.deleteMaterialRequest error: $e');
-      rethrow;
-    }
-  }
-
-  /// Approve a material request by area manager
-  ///
-  /// [requestId] The ID of the material request to approve
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> approveMaterialRequest(
-    int requestId,
-  ) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .put(
-            Uri.parse(
-              '$_baseUrl/material-requests/$requestId/approve-area-manager',
+      final details = <MaterialRequestDetail>[];
+      for (int j = 1; j <= itemCount; j++) {
+        final item = items[random.nextInt(items.length)];
+        details.add(
+          MaterialRequestDetail(
+            item: ItemInfo(
+              id: j,
+              itemCode: item['code']!,
+              itemName: item['name']!,
+              uom: item['uom'],
+              transactionType: 'material_request',
             ),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message':
-              responseData['message'] ??
-              'Material request approved successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Material request not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else if (response.statusCode == 422) {
-        throw Exception(
-          responseData['message'] ?? 'Cannot approve this material request',
-        );
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to approve material request',
+            quantity: random.nextInt(50) + 1, // 1-50 quantity
+          ),
         );
       }
-    } catch (e) {
-      debugPrint('MaterialRequestService.approveMaterialRequest error: $e');
-      rethrow;
+
+      final materialRequest = MaterialRequest(
+        id: i,
+        requestNumber: 'MR-${i.toString().padLeft(3, '0')}',
+        requestedDate: DateTime.now()
+            .subtract(Duration(days: random.nextInt(30)))
+            .toIso8601String(),
+        dueDate: DateTime.now()
+            .add(Duration(days: random.nextInt(14) + 1))
+            .toIso8601String(),
+        reason: reason,
+        status: status,
+        createdAt: DateTime.now()
+            .subtract(Duration(days: random.nextInt(30)))
+            .toIso8601String(),
+        updatedAt: DateTime.now()
+            .subtract(Duration(days: random.nextInt(7)))
+            .toIso8601String(),
+        details: details,
+        createdBy: UserInfo(
+          id: random.nextInt(100) + 1,
+          fullName: outlet,
+          email: 'outlet${i}@example.com',
+        ),
+        approvedAreaManagerBy: status == 'approved' || status == 'completed'
+            ? UserInfo(
+                id: random.nextInt(100) + 101,
+                fullName: 'Area Manager ${random.nextInt(10) + 1}',
+                email: 'am${random.nextInt(10) + 1}@example.com',
+              )
+            : null,
+        rejectedBy: status == 'rejected'
+            ? UserInfo(
+                id: random.nextInt(100) + 201,
+                fullName: 'Rejector ${random.nextInt(5) + 1}',
+                email: 'rejector${random.nextInt(5) + 1}@example.com',
+              )
+            : null,
+        approvedAt: status == 'approved' || status == 'completed'
+            ? DateTime.now()
+                  .subtract(Duration(days: random.nextInt(7)))
+                  .toIso8601String()
+            : null,
+        rejectedAt: status == 'rejected'
+            ? DateTime.now()
+                  .subtract(Duration(days: random.nextInt(3)))
+                  .toIso8601String()
+            : null,
+        rejectedReason: status == 'rejected' ? 'Budget tidak tersedia' : null,
+        isSubmission: status == 'draft' ? 0 : 1,
+      );
+
+      _dummyMaterialRequests.add(materialRequest);
     }
   }
 
-  /// Reject a material request
-  ///
-  /// [requestId] The ID of the material request to reject
-  /// [rejectionReason] Reason for rejection
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> rejectMaterialRequest(
-    int requestId,
-    String rejectionReason,
+  // Get all material requests (dummy)
+  static Future<List<MaterialRequest>> getMaterialRequests() async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    try {
+      return List.from(_dummyMaterialRequests);
+    } catch (e) {
+      throw Exception('Gagal memuat data material request: ${e.toString()}');
+    }
+  }
+
+  // Get material request by ID (dummy)
+  static Future<MaterialRequest?> getMaterialRequestById(int id) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    try {
+      final materialRequest = _dummyMaterialRequests.firstWhere(
+        (mr) => mr.id == id,
+        orElse: () => throw Exception('Material request tidak ditemukan'),
+      );
+      return materialRequest;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Get material requests by status (dummy)
+  static Future<List<MaterialRequest>> getMaterialRequestsByStatus(
+    String status,
   ) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 600));
+
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      if (rejectionReason.trim().isEmpty) {
-        throw Exception('Rejection reason is required');
-      }
-
-      final requestData = {'rejected_reason': rejectionReason.trim()};
-
-      final response = await http
-          .put(
-            Uri.parse('$_baseUrl/material-requests/$requestId/reject'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message':
-              responseData['message'] ??
-              'Material request rejected successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Material request not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else if (response.statusCode == 422) {
-        throw Exception(
-          responseData['message'] ?? 'Cannot reject this material request',
-        );
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to reject material request',
-        );
-      }
+      return _dummyMaterialRequests
+          .where((mr) => mr.status.toLowerCase() == status.toLowerCase())
+          .toList();
     } catch (e) {
-      debugPrint('MaterialRequestService.rejectMaterialRequest error: $e');
-      rethrow;
+      throw Exception('Gagal memuat data material request: ${e.toString()}');
     }
   }
 
-  /// Get available items for material request
-  ///
-  /// [search] Search term for item name or code
-  /// [category] Filter by item category
-  /// [page] Page number for pagination
-  /// [perPage] Number of items per page
-  ///
-  /// Returns a list of available items
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<List<Map<String, dynamic>>> getAvailableItems({
+  // Search material requests (dummy)
+  static Future<List<MaterialRequest>> searchMaterialRequests(
+    String query,
+  ) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 700));
+
+    try {
+      final searchQuery = query.toLowerCase();
+      return _dummyMaterialRequests.where((mr) {
+        return mr.requestNumber.toLowerCase().contains(searchQuery) ||
+            mr.reason?.toLowerCase().contains(searchQuery) == true ||
+            mr.status.toLowerCase().contains(searchQuery) ||
+            mr.createdBy?.fullName.toLowerCase().contains(searchQuery) ==
+                true ||
+            mr.details.any(
+              (detail) =>
+                  detail.item.itemName.toLowerCase().contains(searchQuery) ||
+                  detail.item.itemCode.toLowerCase().contains(searchQuery),
+            );
+      }).toList();
+    } catch (e) {
+      throw Exception('Gagal mencari material request: ${e.toString()}');
+    }
+  }
+
+  // Create new material request (dummy)
+  static Future<MaterialRequest> createMaterialRequest({
+    required String reason,
+    required String dueDate,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    try {
+      final newId = _nextId++;
+      final details = <MaterialRequestDetail>[];
+
+      for (int i = 0; i < items.length; i++) {
+        final item = items[i];
+        details.add(
+          MaterialRequestDetail(
+            item: ItemInfo(
+              id: i + 1,
+              itemCode:
+                  item['itemCode'] ??
+                  'ITEM-${newId.toString().padLeft(3, '0')}-${(i + 1).toString().padLeft(2, '0')}',
+              itemName: item['itemName'] ?? 'Item ${newId}-${i + 1}',
+              uom: item['uom'] ?? 'PCS',
+              transactionType: 'material_request',
+            ),
+            quantity: int.tryParse(item['quantity']?.toString() ?? '1') ?? 1,
+          ),
+        );
+      }
+
+      final newMaterialRequest = MaterialRequest(
+        id: newId,
+        requestNumber: 'MR-${newId.toString().padLeft(3, '0')}',
+        requestedDate: DateTime.now().toIso8601String(),
+        dueDate: dueDate,
+        reason: reason,
+        status: 'draft',
+        createdAt: DateTime.now().toIso8601String(),
+        updatedAt: DateTime.now().toIso8601String(),
+        details: details,
+        createdBy: UserInfo(
+          id: 1,
+          fullName: 'Outlet Jakarta Pusat',
+          email: 'outlet@example.com',
+        ),
+        isSubmission: 0,
+      );
+
+      _dummyMaterialRequests.add(newMaterialRequest);
+
+      return newMaterialRequest;
+    } catch (e) {
+      throw Exception('Gagal membuat material request: ${e.toString()}');
+    }
+  }
+
+  // Update material request status (dummy)
+  static Future<MaterialRequest> updateMaterialRequestStatus(
+    int id,
+    String newStatus,
+  ) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    try {
+      final index = _dummyMaterialRequests.indexWhere((mr) => mr.id == id);
+      if (index == -1) {
+        throw Exception('Material request tidak ditemukan');
+      }
+
+      final currentMR = _dummyMaterialRequests[index];
+      final updatedMR = MaterialRequest(
+        id: currentMR.id,
+        requestNumber: currentMR.requestNumber,
+        requestedDate: currentMR.requestedDate,
+        dueDate: currentMR.dueDate,
+        reason: currentMR.reason,
+        status: newStatus,
+        createdAt: currentMR.createdAt,
+        updatedAt: DateTime.now().toIso8601String(),
+        details: currentMR.details,
+        createdBy: currentMR.createdBy,
+        approvedAreaManagerBy:
+            newStatus == 'approved' || newStatus == 'completed'
+            ? UserInfo(
+                id: 101,
+                fullName: 'Area Manager 1',
+                email: 'am1@example.com',
+              )
+            : currentMR.approvedAreaManagerBy,
+        rejectedBy: newStatus == 'rejected'
+            ? UserInfo(
+                id: 201,
+                fullName: 'Rejector 1',
+                email: 'rejector1@example.com',
+              )
+            : currentMR.rejectedBy,
+        approvedAt: newStatus == 'approved' || newStatus == 'completed'
+            ? DateTime.now().toIso8601String()
+            : currentMR.approvedAt,
+        rejectedAt: newStatus == 'rejected'
+            ? DateTime.now().toIso8601String()
+            : currentMR.rejectedAt,
+        rejectedReason: newStatus == 'rejected'
+            ? 'Budget tidak tersedia'
+            : currentMR.rejectedReason,
+        isSubmission: newStatus == 'draft' ? 0 : 1,
+      );
+
+      _dummyMaterialRequests[index] = updatedMR;
+
+      return updatedMR;
+    } catch (e) {
+      throw Exception(
+        'Gagal memperbarui status material request: ${e.toString()}',
+      );
+    }
+  }
+
+  // Delete material request (dummy)
+  static Future<bool> deleteMaterialRequest(int id) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    try {
+      final index = _dummyMaterialRequests.indexWhere((mr) => mr.id == id);
+      if (index == -1) {
+        throw Exception('Material request tidak ditemukan');
+      }
+
+      _dummyMaterialRequests.removeAt(index);
+      return true;
+    } catch (e) {
+      throw Exception('Gagal menghapus material request: ${e.toString()}');
+    }
+  }
+
+  // Get material request statistics (dummy)
+  static Future<Map<String, dynamic>> getMaterialRequestStatistics() async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    try {
+      final totalRequests = _dummyMaterialRequests.length;
+      final draftRequests = _dummyMaterialRequests
+          .where((mr) => mr.status == 'draft')
+          .length;
+      final pendingRequests = _dummyMaterialRequests
+          .where((mr) => mr.status == 'pending')
+          .length;
+      final approvedRequests = _dummyMaterialRequests
+          .where((mr) => mr.status == 'approved')
+          .length;
+      final completedRequests = _dummyMaterialRequests
+          .where((mr) => mr.status == 'completed')
+          .length;
+      final rejectedRequests = _dummyMaterialRequests
+          .where((mr) => mr.status == 'rejected')
+          .length;
+      final uniqueOutlets = _dummyMaterialRequests
+          .map((mr) => mr.createdBy?.fullName)
+          .toSet()
+          .length;
+
+      return {
+        'total_requests': totalRequests,
+        'draft_requests': draftRequests,
+        'pending_requests': pendingRequests,
+        'approved_requests': approvedRequests,
+        'completed_requests': completedRequests,
+        'rejected_requests': rejectedRequests,
+        'unique_outlets': uniqueOutlets,
+        'this_month_requests': _dummyMaterialRequests
+            .where(
+              (mr) =>
+                  DateTime.parse(mr.requestedDate).month ==
+                  DateTime.now().month,
+            )
+            .length,
+      };
+    } catch (e) {
+      throw Exception(
+        'Gagal memuat statistik material request: ${e.toString()}',
+      );
+    }
+  }
+
+  // Get material requests with pagination (dummy)
+  static Future<Map<String, dynamic>> getMaterialRequestsWithPagination({
+    int page = 1,
+    int perPage = 15,
     String? search,
-    String? category,
-    int? page,
-    int? perPage,
+    String? status,
+    String? sortBy = 'requestedDate',
+    String? sortOrder = 'desc',
   }) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 800));
+
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
+      List<MaterialRequest> filteredRequests = List.from(
+        _dummyMaterialRequests,
+      );
+
+      // Apply status filter
+      if (status != null && status.isNotEmpty) {
+        filteredRequests = filteredRequests
+            .where((mr) => mr.status.toLowerCase() == status.toLowerCase())
+            .toList();
       }
 
-      // Build query parameters
-      final queryParams = <String, String>{};
-      if (search != null && search.isNotEmpty) queryParams['search'] = search;
-      if (category != null && category.isNotEmpty)
-        queryParams['category'] = category;
-      if (page != null) queryParams['page'] = page.toString();
-      if (perPage != null) queryParams['per_page'] = perPage.toString();
-
-      final uri = Uri.parse(
-        '$_baseUrl/items/available',
-      ).replace(queryParameters: queryParams);
-
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-
-        if (responseData['success'] == true) {
-          final List<dynamic> itemsData = responseData['data'];
-          return itemsData.cast<Map<String, dynamic>>();
-        } else {
-          throw Exception(
-            responseData['message'] ?? 'Failed to fetch available items',
-          );
-        }
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      // Apply search filter
+      if (search != null && search.isNotEmpty) {
+        final query = search.toLowerCase();
+        filteredRequests = filteredRequests.where((mr) {
+          return mr.requestNumber.toLowerCase().contains(query) ||
+              mr.reason?.toLowerCase().contains(query) == true ||
+              mr.status.toLowerCase().contains(query) ||
+              mr.createdBy?.fullName.toLowerCase().contains(query) == true ||
+              mr.details.any(
+                (detail) =>
+                    detail.item.itemName.toLowerCase().contains(query) ||
+                    detail.item.itemCode.toLowerCase().contains(query),
+              );
+        }).toList();
       }
+
+      // Apply sorting
+      switch (sortBy) {
+        case 'requestedDate':
+          filteredRequests.sort((a, b) {
+            final dateA = DateTime.parse(a.requestedDate);
+            final dateB = DateTime.parse(b.requestedDate);
+            return sortOrder == 'desc'
+                ? dateB.compareTo(dateA)
+                : dateA.compareTo(dateB);
+          });
+          break;
+        case 'requestNumber':
+          filteredRequests.sort((a, b) {
+            return sortOrder == 'desc'
+                ? b.requestNumber.compareTo(a.requestNumber)
+                : a.requestNumber.compareTo(b.requestNumber);
+          });
+          break;
+        case 'status':
+          filteredRequests.sort((a, b) {
+            return sortOrder == 'desc'
+                ? b.status.compareTo(a.status)
+                : a.status.compareTo(b.status);
+          });
+          break;
+        default:
+          // Default sort by requestedDate desc
+          filteredRequests.sort((a, b) {
+            final dateA = DateTime.parse(a.requestedDate);
+            final dateB = DateTime.parse(b.requestedDate);
+            return dateB.compareTo(dateA);
+          });
+      }
+
+      // Apply pagination
+      final startIndex = (page - 1) * perPage;
+      final endIndex = startIndex + perPage;
+      final paginatedRequests = filteredRequests.length > startIndex
+          ? filteredRequests.sublist(
+              startIndex,
+              endIndex > filteredRequests.length
+                  ? filteredRequests.length
+                  : endIndex,
+            )
+          : <MaterialRequest>[];
+
+      return {
+        'success': true,
+        'message': 'Material requests retrieved successfully',
+        'data': paginatedRequests,
+        'pagination': {
+          'current_page': page,
+          'last_page': (filteredRequests.length / perPage).ceil(),
+          'per_page': perPage,
+          'total': filteredRequests.length,
+          'from': filteredRequests.isNotEmpty ? startIndex + 1 : 0,
+          'to': endIndex > filteredRequests.length
+              ? filteredRequests.length
+              : endIndex,
+        },
+        'filters': {
+          'available_statuses': [
+            'draft',
+            'pending',
+            'approved',
+            'completed',
+            'rejected',
+          ],
+          'available_outlets': _dummyMaterialRequests
+              .map((mr) => mr.createdBy?.fullName)
+              .toSet()
+              .toList(),
+        },
+      };
     } catch (e) {
-      debugPrint('MaterialRequestService.getAvailableItems error: $e');
-      rethrow;
-    }
-  }
-
-  /// Move material request to revision status
-  ///
-  /// [requestId] The ID of the material request to move to revision
-  /// [remarks] Remarks for the revision
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> revision({
-    required int requestId,
-    required String remarks,
-  }) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      if (remarks.trim().isEmpty) {
-        throw Exception('Remarks are required for revision');
-      }
-
-      final requestData = {'status': 'draft', 'remarks': remarks.trim()};
-
-      final response = await http
-          .put(
-            Uri.parse('$_baseUrl/material-requests/$requestId/update'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message':
-              responseData['message'] ??
-              'Material request moved to revision successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Material request not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else if (response.statusCode == 422) {
-        throw Exception(
-          responseData['message'] ?? 'Cannot move material request to revision',
-        );
-      } else {
-        throw Exception(
-          responseData['message'] ??
-              'Failed to move material request to revision',
-        );
-      }
-    } catch (e) {
-      debugPrint('MaterialRequestService.revision error: $e');
-      rethrow;
-    }
-  }
-
-  /// Validate material request data before sending to API
-  ///
-  /// [requestData] The material request data to validate
-  ///
-  /// Throws [Exception] if validation fails
-  static void _validateMaterialRequestData(Map<String, dynamic> requestData) {
-    if (requestData['requested_date'] == null ||
-        requestData['requested_date'].toString().trim().isEmpty) {
-      throw Exception('Requested date is required');
-    }
-
-    if (requestData['due_date'] == null ||
-        requestData['due_date'].toString().trim().isEmpty) {
-      throw Exception('Due date is required');
-    }
-
-    if (requestData['reason'] == null ||
-        requestData['reason'].toString().trim().isEmpty) {
-      throw Exception('Reason is required');
-    }
-
-    if (requestData['details'] == null ||
-        (requestData['details'] as List).isEmpty) {
-      throw Exception('At least one item detail is required');
-    }
-
-    // Validate each detail
-    final details = requestData['details'] as List;
-    for (int i = 0; i < details.length; i++) {
-      final detail = details[i] as Map<String, dynamic>;
-
-      if (detail['item_id'] == null || detail['item_id'] <= 0) {
-        throw Exception('Valid item ID is required for detail ${i + 1}');
-      }
-
-      if (detail['quantity'] == null || detail['quantity'] <= 0) {
-        throw Exception('Valid quantity is required for detail ${i + 1}');
-      }
+      throw Exception('Gagal memuat data material request: ${e.toString()}');
     }
   }
 }

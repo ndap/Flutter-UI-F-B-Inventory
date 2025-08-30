@@ -19,7 +19,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
   bool _loading = true;
   String? _error;
   String _currentUserPosition = '';
-  final bool _isUpdatingStatus = false;
+  bool _isUpdatingStatus = false;
 
   @override
   void initState() {
@@ -42,11 +42,15 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
 
   Future<void> _fetchDetail() async {
     try {
-      final transferOutData = await TransferService.getTransferOutData();
-      final detail = transferOutData.firstWhere(
-        (transfer) => transfer.id == widget.transferId,
-        orElse: () => throw Exception('Transfer not found'),
+      // Menggunakan data dummy langsung dari service
+      final detail = await TransferService.getTransferById(
+        widget.transferId,
+        false,
       );
+
+      if (detail == null) {
+        throw Exception('Transfer not found');
+      }
 
       if (mounted) {
         setState(() {
@@ -159,10 +163,13 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
     return Container(
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
+        color: Colors.white,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(20),
           topRight: Radius.circular(20),
+        ),
+        border: Border(
+          bottom: BorderSide(color: const Color(0xFFE2E8F0), width: 1),
         ),
       ),
       child: Row(
@@ -170,10 +177,14 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: const Color(0xFFE91E63).withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.swap_horiz, color: Colors.white, size: 24),
+            child: const Icon(
+              Icons.swap_horiz,
+              color: Color(0xFFE91E63),
+              size: 24,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -182,10 +193,10 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
               children: [
                 Text(
                   'Transfer Out Detail',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: Color(0xFF1E293B),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -195,9 +206,9 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                             ? _detail!.transferNumber
                             : 'TO-${DateTime.now().year}-${_detail!.id.toString().padLeft(4, '0')}'
                       : 'TO-${DateTime.now().year}-${widget.transferId.toString().padLeft(4, '0')}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Color(0xFF64748B),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -208,11 +219,11 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(
               Icons.close_rounded,
-              color: Colors.white,
+              color: Color(0xFF64748B),
               size: 24,
             ),
             style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: const Color(0xFFF1F5F9),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -781,7 +792,9 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
             if (canReject)
               Expanded(
                 child: ElevatedButton(
-                  onPressed: _isUpdatingStatus ? null : () {},
+                  onPressed: _isUpdatingStatus
+                      ? null
+                      : () => _handleStatusUpdate('rejected'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,
@@ -790,17 +803,28 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Reject',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
+                  child: _isUpdatingStatus
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Reject',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                 ),
               ),
             if (canApprove) ...[
               if (canReject) const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: _isUpdatingStatus ? null : () {},
+                  onPressed: _isUpdatingStatus
+                      ? null
+                      : () => _handleStatusUpdate('approved'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
                     foregroundColor: Colors.white,
@@ -809,10 +833,19 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Approve',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
+                  child: _isUpdatingStatus
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Approve',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                 ),
               ),
             ],
@@ -829,5 +862,41 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
     return (_currentUserPosition == 'area manager' ||
             _currentUserPosition == 'accounting') &&
         !_detail!.status.toLowerCase().contains('approved');
+  }
+
+  Future<void> _handleStatusUpdate(String newStatus) async {
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
+    try {
+      // Menggunakan service dummy untuk update status
+      final success = await TransferService.updateTransferStatus(
+        widget.transferId,
+        newStatus,
+      );
+
+      if (success && mounted) {
+        setState(() {
+          _detail = _detail!.copyWith(status: newStatus);
+          _isUpdatingStatus = false;
+        });
+
+        _showSuccessMessage(
+          newStatus == 'approved'
+              ? 'Transfer approved successfully!'
+              : 'Transfer rejected successfully!',
+        );
+      } else {
+        throw Exception('Failed to update status');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+        _showErrorMessage('Failed to update status: ${e.toString()}');
+      }
+    }
   }
 }

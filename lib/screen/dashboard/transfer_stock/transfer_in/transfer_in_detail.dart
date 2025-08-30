@@ -4,7 +4,6 @@ import 'dart:convert';
 import '../../../../models/transfer.dart';
 import '../../../../services/transfer_service.dart';
 
-
 class TransferInDetailDialog extends StatefulWidget {
   final int transferId;
   const TransferInDetailDialog({super.key, required this.transferId});
@@ -41,11 +40,15 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
 
   Future<void> _fetchDetail() async {
     try {
-      final transferInData = await TransferService.getTransferInData();
-      final detail = transferInData.firstWhere(
-        (transfer) => transfer.id == widget.transferId,
-        orElse: () => throw Exception('Transfer not found'),
+      // Menggunakan data dummy langsung dari service
+      final detail = await TransferService.getTransferById(
+        widget.transferId,
+        true,
       );
+
+      if (detail == null) {
+        throw Exception('Transfer not found');
+      }
 
       if (mounted) {
         setState(() {
@@ -85,8 +88,6 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-
-
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
@@ -131,11 +132,14 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
   Widget _buildHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: const BoxDecoration(
-        color: Color(0xFFE91E63),
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(16),
           topRight: Radius.circular(16),
+        ),
+        border: Border(
+          bottom: BorderSide(color: const Color(0xFFE2E8F0), width: 1),
         ),
       ),
       child: Row(
@@ -143,12 +147,12 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: const Color(0xFFE91E63).withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(
               Icons.input_rounded,
-              color: Colors.white,
+              color: Color(0xFFE91E63),
               size: 24,
             ),
           ),
@@ -159,18 +163,18 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
               children: [
                 Text(
                   'Transfer In Detail',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: Color(0xFF1E293B),
                   ),
                 ),
                 if (_detail != null)
                   Text(
                     _detail!.transferNumber,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 16,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Color(0xFF64748B),
                     ),
                   ),
               ],
@@ -178,7 +182,13 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
           ),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close, color: Colors.white),
+            icon: const Icon(Icons.close, color: Color(0xFF64748B)),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFF1F5F9),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
           ),
         ],
       ),
@@ -954,10 +964,13 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
     });
 
     try {
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 2));
+      // Menggunakan service dummy untuk update status
+      final success = await TransferService.updateTransferStatus(
+        widget.transferId,
+        newStatus,
+      );
 
-      if (mounted) {
+      if (success && mounted) {
         setState(() {
           _detail = _detail!.copyWith(status: newStatus);
           _isUpdatingStatus = false;
@@ -968,6 +981,8 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
               ? 'Transfer approved successfully!'
               : 'Transfer rejected successfully!',
         );
+      } else {
+        throw Exception('Failed to update status');
       }
     } catch (e) {
       if (mounted) {

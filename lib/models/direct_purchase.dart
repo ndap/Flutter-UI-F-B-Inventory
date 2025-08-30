@@ -270,6 +270,7 @@ class DirectPurchaseDetail {
   final int quantity;
   final double itemPrice;
   final double itemTotalPrice;
+  final String? purchaseProof;
 
   DirectPurchaseDetail({
     this.directPurchaseDetailId,
@@ -277,6 +278,7 @@ class DirectPurchaseDetail {
     required this.quantity,
     required this.itemPrice,
     required this.itemTotalPrice,
+    this.purchaseProof,
   });
 
   factory DirectPurchaseDetail.fromJson(Map<String, dynamic> json) {
@@ -286,6 +288,7 @@ class DirectPurchaseDetail {
       quantity: json['quantity'] ?? 0,
       itemPrice: (json['item_price'] ?? 0).toDouble(),
       itemTotalPrice: (json['item_total_price'] ?? 0).toDouble(),
+      purchaseProof: json['purchase_proof'],
     );
   }
 
@@ -311,6 +314,10 @@ class DirectPurchaseDetail {
 
   String getFormattedItemPrice() {
     return NumberUtils.formatCurrency(itemPrice.toString());
+  }
+
+  String? getPurchaseProof() {
+    return purchaseProof;
   }
 
   Map<String, dynamic> toJson() {

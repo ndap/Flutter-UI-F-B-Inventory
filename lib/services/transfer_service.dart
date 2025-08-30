@@ -1,731 +1,338 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart';
-import '../api.dart';
-import '../models/transfer.dart';
-import 'auth_service.dart';
+import '../../models/transfer.dart';
 
-/// Service class for handling transfer operations
-/// 
-/// This service provides methods to manage stock transfers between outlets
-/// including creating, updating, retrieving, and approving transfer requests.
-/// All methods include proper error handling and authentication.
 class TransferService {
-  static const String _baseUrl = Api.baseUrl;
-  
-  /// Timeout duration for API requests
-  static const Duration _requestTimeout = Duration(seconds: 30);
-
-  /// Get all transfer in data from the API
-  /// 
-  /// [status] Filter by status (pending, approved, rejected, draft, in_transit, received)
-  /// [startDate] Filter from this date (YYYY-MM-DD format)
-  /// [endDate] Filter until this date (YYYY-MM-DD format)
-  /// [fromOutletId] Filter by source outlet ID
-  /// [toOutletId] Filter by destination outlet ID
-  /// [page] Page number for pagination
-  /// [perPage] Number of items per page
-  /// 
-  /// Returns a list of [Transfer] objects
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<List<Transfer>> getTransferInData({
-    String? status,
-    String? startDate,
-    String? endDate,
-    int? fromOutletId,
-    int? toOutletId,
-    int? page,
-    int? perPage,
-  }) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      // Build query parameters
-      final queryParams = <String, String>{};
-      if (status != null && status.isNotEmpty) queryParams['status'] = status;
-      if (startDate != null && startDate.isNotEmpty) queryParams['start_date'] = startDate;
-      if (endDate != null && endDate.isNotEmpty) queryParams['end_date'] = endDate;
-      if (fromOutletId != null) queryParams['from_outlet_id'] = fromOutletId.toString();
-      if (toOutletId != null) queryParams['to_outlet_id'] = toOutletId.toString();
-      if (page != null) queryParams['page'] = page.toString();
-      if (perPage != null) queryParams['per_page'] = perPage.toString();
-
-      final uri = Uri.parse('$_baseUrl/transfers/in').replace(queryParameters: queryParams);
-
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        
-        if (responseData['success'] == true) {
-          final List<dynamic> transfersData = responseData['data'];
-          return transfersData.map((json) => Transfer.fromJson(json)).toList();
-        } else {
-          throw Exception(responseData['message'] ?? 'Failed to fetch transfer in data');
-        }
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception('HTTP ${response.statusCode}: ${response.body}');
-      }
-    } catch (e) {
-      debugPrint('TransferService.getTransferInData error: $e');
-      rethrow;
-    }
+  // Data dummy untuk Transfer In
+  static List<Transfer> getDummyTransferInData() {
+    return [
+      Transfer(
+        id: 1,
+        transferNumber: 'TR-IN-2024-001',
+        transferDate: '2024-01-15',
+        fromOutlet: 'Outlet Jakarta Pusat',
+        toOutlet: 'Outlet Jakarta Selatan',
+        status: 'pending',
+        totalItems: 5,
+        totalAmount: '2,500,000',
+        notes: 'Transfer stok untuk persiapan event tahun baru',
+        createdBy: 'John Doe',
+        approvedBy: null,
+        createdAt: '2024-01-15 09:30:00',
+        updatedAt: '2024-01-15 09:30:00',
+        items: [
+          TransferItem(
+            id: 1,
+            transferId: 1,
+            itemCode: 'ITM-001',
+            itemName: 'Laptop Asus ROG',
+            quantity: 2,
+            unit: 'Unit',
+            unitPrice: '15,000,000',
+            total: '30,000,000',
+          ),
+          TransferItem(
+            id: 2,
+            transferId: 1,
+            itemCode: 'ITM-002',
+            itemName: 'Mouse Gaming',
+            quantity: 10,
+            unit: 'Pcs',
+            unitPrice: '500,000',
+            total: '5,000,000',
+          ),
+          TransferItem(
+            id: 3,
+            transferId: 1,
+            itemCode: 'ITM-003',
+            itemName: 'Keyboard Mechanical',
+            quantity: 5,
+            unit: 'Pcs',
+            unitPrice: '1,200,000',
+            total: '6,000,000',
+          ),
+        ],
+      ),
+      Transfer(
+        id: 2,
+        transferNumber: 'TR-IN-2024-002',
+        transferDate: '2024-01-16',
+        fromOutlet: 'Outlet Bandung',
+        toOutlet: 'Outlet Jakarta Barat',
+        status: 'approved',
+        totalItems: 3,
+        totalAmount: '1,800,000',
+        notes: 'Transfer stok untuk kebutuhan operasional',
+        createdBy: 'Jane Smith',
+        approvedBy: 'Manager Bandung',
+        createdAt: '2024-01-16 10:15:00',
+        updatedAt: '2024-01-16 14:30:00',
+        items: [
+          TransferItem(
+            id: 4,
+            transferId: 2,
+            itemCode: 'ITM-004',
+            itemName: 'Monitor 24 inch',
+            quantity: 3,
+            unit: 'Unit',
+            unitPrice: '2,500,000',
+            total: '7,500,000',
+          ),
+          TransferItem(
+            id: 5,
+            transferId: 2,
+            itemCode: 'ITM-005',
+            itemName: 'Headphone Wireless',
+            quantity: 6,
+            unit: 'Pcs',
+            unitPrice: '800,000',
+            total: '4,800,000',
+          ),
+        ],
+      ),
+      Transfer(
+        id: 3,
+        transferNumber: 'TR-IN-2024-003',
+        transferDate: '2024-01-17',
+        fromOutlet: 'Outlet Surabaya',
+        toOutlet: 'Outlet Malang',
+        status: 'draft',
+        totalItems: 4,
+        totalAmount: '3,200,000',
+        notes: 'Transfer stok untuk pembukaan outlet baru',
+        createdBy: 'Ahmad Rahman',
+        approvedBy: null,
+        createdAt: '2024-01-17 08:45:00',
+        updatedAt: '2024-01-17 08:45:00',
+        items: [
+          TransferItem(
+            id: 6,
+            transferId: 3,
+            itemCode: 'ITM-006',
+            itemName: 'Printer Laser',
+            quantity: 2,
+            unit: 'Unit',
+            unitPrice: '3,500,000',
+            total: '7,000,000',
+          ),
+          TransferItem(
+            id: 7,
+            transferId: 3,
+            itemCode: 'ITM-007',
+            itemName: 'Scanner Document',
+            quantity: 1,
+            unit: 'Unit',
+            unitPrice: '1,800,000',
+            total: '1,800,000',
+          ),
+          TransferItem(
+            id: 8,
+            transferId: 3,
+            itemCode: 'ITM-008',
+            itemName: 'UPS 1000VA',
+            quantity: 3,
+            unit: 'Unit',
+            unitPrice: '1,200,000',
+            total: '3,600,000',
+          ),
+        ],
+      ),
+      Transfer(
+        id: 4,
+        transferNumber: 'TR-IN-2024-004',
+        transferDate: '2024-01-18',
+        fromOutlet: 'Outlet Medan',
+        toOutlet: 'Outlet Palembang',
+        status: 'rejected',
+        totalItems: 2,
+        totalAmount: '1,500,000',
+        notes: 'Transfer stok ditolak karena stok tidak mencukupi',
+        createdBy: 'Siti Aminah',
+        approvedBy: 'Manager Medan',
+        createdAt: '2024-01-18 11:20:00',
+        updatedAt: '2024-01-18 16:45:00',
+        items: [
+          TransferItem(
+            id: 9,
+            transferId: 4,
+            itemCode: 'ITM-009',
+            itemName: 'Tablet Samsung',
+            quantity: 2,
+            unit: 'Unit',
+            unitPrice: '4,500,000',
+            total: '9,000,000',
+          ),
+        ],
+      ),
+      Transfer(
+        id: 5,
+        transferNumber: 'TR-IN-2024-005',
+        transferDate: '2024-01-19',
+        fromOutlet: 'Outlet Semarang',
+        toOutlet: 'Outlet Yogyakarta',
+        status: 'received',
+        totalItems: 6,
+        totalAmount: '4,500,000',
+        notes: 'Transfer stok telah diterima dengan baik',
+        createdBy: 'Budi Santoso',
+        approvedBy: 'Manager Semarang',
+        createdAt: '2024-01-19 09:00:00',
+        updatedAt: '2024-01-19 15:30:00',
+        items: [
+          TransferItem(
+            id: 10,
+            transferId: 5,
+            itemCode: 'ITM-010',
+            itemName: 'Webcam HD',
+            quantity: 8,
+            unit: 'Pcs',
+            unitPrice: '350,000',
+            total: '2,800,000',
+          ),
+          TransferItem(
+            id: 11,
+            transferId: 5,
+            itemCode: 'ITM-011',
+            itemName: 'Microphone USB',
+            quantity: 5,
+            unit: 'Pcs',
+            unitPrice: '400,000',
+            total: '2,000,000',
+          ),
+          TransferItem(
+            id: 12,
+            transferId: 5,
+            itemCode: 'ITM-012',
+            itemName: 'Speaker Bluetooth',
+            quantity: 3,
+            unit: 'Pcs',
+            unitPrice: '800,000',
+            total: '2,400,000',
+          ),
+        ],
+      ),
+    ];
   }
 
-  /// Get all transfer out data from the API
-  /// 
-  /// [status] Filter by status (pending, approved, rejected, draft, in_transit, received)
-  /// [startDate] Filter from this date (YYYY-MM-DD format)
-  /// [endDate] Filter until this date (YYYY-MM-DD format)
-  /// [fromOutletId] Filter by source outlet ID
-  /// [toOutletId] Filter by destination outlet ID
-  /// [page] Page number for pagination
-  /// [perPage] Number of items per page
-  /// 
-  /// Returns a list of [Transfer] objects
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<List<Transfer>> getTransferOutData({
-    String? status,
-    String? startDate,
-    String? endDate,
-    int? fromOutletId,
-    int? toOutletId,
-    int? page,
-    int? perPage,
-  }) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      // Build query parameters
-      final queryParams = <String, String>{};
-      if (status != null && status.isNotEmpty) queryParams['status'] = status;
-      if (startDate != null && startDate.isNotEmpty) queryParams['start_date'] = startDate;
-      if (endDate != null && endDate.isNotEmpty) queryParams['end_date'] = endDate;
-      if (fromOutletId != null) queryParams['from_outlet_id'] = fromOutletId.toString();
-      if (toOutletId != null) queryParams['to_outlet_id'] = toOutletId.toString();
-      if (page != null) queryParams['page'] = page.toString();
-      if (perPage != null) queryParams['per_page'] = perPage.toString();
-
-      final uri = Uri.parse('$_baseUrl/transfers/out').replace(queryParameters: queryParams);
-
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        
-        if (responseData['success'] == true) {
-          final List<dynamic> transfersData = responseData['data'];
-          return transfersData.map((json) => Transfer.fromJson(json)).toList();
-        } else {
-          throw Exception(responseData['message'] ?? 'Failed to fetch transfer out data');
-        }
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception('HTTP ${response.statusCode}: ${response.body}');
-      }
-    } catch (e) {
-      debugPrint('TransferService.getTransferOutData error: $e');
-      rethrow;
-    }
+  // Data dummy untuk Transfer Out
+  static List<Transfer> getDummyTransferOutData() {
+    return [
+      Transfer(
+        id: 101,
+        transferNumber: 'TR-OUT-2024-001',
+        transferDate: '2024-01-15',
+        fromOutlet: 'Outlet Jakarta Selatan',
+        toOutlet: 'Outlet Jakarta Pusat',
+        status: 'pending',
+        totalItems: 3,
+        totalAmount: '1,800,000',
+        notes: 'Transfer stok untuk konsolidasi',
+        createdBy: 'Sarah Johnson',
+        approvedBy: null,
+        createdAt: '2024-01-15 14:20:00',
+        updatedAt: '2024-01-15 14:20:00',
+        items: [
+          TransferItem(
+            id: 201,
+            transferId: 101,
+            itemCode: 'ITM-101',
+            itemName: 'iPad Pro',
+            quantity: 2,
+            unit: 'Unit',
+            unitPrice: '12,000,000',
+            total: '24,000,000',
+          ),
+          TransferItem(
+            id: 202,
+            transferId: 101,
+            itemCode: 'ITM-102',
+            itemName: 'Apple Pencil',
+            quantity: 4,
+            unit: 'Pcs',
+            unitPrice: '1,500,000',
+            total: '6,000,000',
+          ),
+        ],
+      ),
+      Transfer(
+        id: 102,
+        transferNumber: 'TR-OUT-2024-002',
+        transferDate: '2024-01-16',
+        fromOutlet: 'Outlet Jakarta Barat',
+        toOutlet: 'Outlet Bandung',
+        status: 'approved',
+        totalItems: 4,
+        totalAmount: '2,200,000',
+        notes: 'Transfer stok untuk event gaming',
+        createdBy: 'Michael Chen',
+        approvedBy: 'Manager Jakarta Barat',
+        createdAt: '2024-01-16 10:30:00',
+        updatedAt: '2024-01-16 13:45:00',
+        items: [
+          TransferItem(
+            id: 203,
+            transferId: 102,
+            itemCode: 'ITM-103',
+            itemName: 'Gaming Chair',
+            quantity: 2,
+            unit: 'Unit',
+            unitPrice: '2,500,000',
+            total: '5,000,000',
+          ),
+          TransferItem(
+            id: 204,
+            transferId: 102,
+            itemCode: 'ITM-104',
+            itemName: 'Gaming Mouse Pad',
+            quantity: 10,
+            unit: 'Pcs',
+            unitPrice: '200,000',
+            total: '2,000,000',
+          ),
+        ],
+      ),
+    ];
   }
 
-  /// Get a specific transfer by ID
-  /// 
-  /// [transferId] The ID of the transfer to retrieve
-  /// 
-  /// Returns a [Transfer] object or null if not found
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Transfer?> getTransferById(int transferId) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .get(
-            Uri.parse('$_baseUrl/transfers/$transferId'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        
-        if (responseData['success'] == true) {
-          return Transfer.fromJson(responseData['data']);
-        } else {
-          throw Exception(responseData['message'] ?? 'Failed to fetch transfer');
-        }
-      } else if (response.statusCode == 404) {
-        return null;
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception('HTTP ${response.statusCode}: ${response.body}');
-      }
-    } catch (e) {
-      debugPrint('TransferService.getTransferById error: $e');
-      rethrow;
-    }
+  // Method untuk mendapatkan data Transfer In (menggunakan dummy data)
+  static Future<List<Transfer>> getTransferInData() async {
+    // Simulasi delay network
+    await Future.delayed(const Duration(milliseconds: 500));
+    return getDummyTransferInData();
   }
 
-  /// Create a new transfer request
-  /// 
-  /// [transferData] Map containing transfer data:
-  /// - transfer_date: Date of transfer (YYYY-MM-DD)
-  /// - from_outlet_id: ID of the source outlet
-  /// - to_outlet_id: ID of the destination outlet
-  /// - notes: Additional notes
-  /// - items: List of transfer items
-  /// 
-  /// Returns a map with success status and created transfer data
-  /// 
-  /// Throws [Exception] if the API request fails or validation fails
-  static Future<Map<String, dynamic>> createTransfer(
-    Map<String, dynamic> transferData,
-  ) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      // Validate required fields
-      _validateTransferData(transferData);
-
-      final response = await http
-          .post(
-            Uri.parse('$_baseUrl/transfers'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(transferData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 201) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Transfer created successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 422) {
-        // Validation errors
-        final errors = responseData['errors'] ?? {};
-        final errorMessages = <String>[];
-        
-        errors.forEach((field, messages) {
-          if (messages is List) {
-            errorMessages.addAll(messages.cast<String>());
-          } else {
-            errorMessages.add(messages.toString());
-          }
-        });
-        
-        throw Exception('Validation failed: ${errorMessages.join(', ')}');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to create transfer',
-        );
-      }
-    } catch (e) {
-      debugPrint('TransferService.createTransfer error: $e');
-      rethrow;
-    }
+  // Method untuk mendapatkan data Transfer Out (menggunakan dummy data)
+  static Future<List<Transfer>> getTransferOutData() async {
+    // Simulasi delay network
+    await Future.delayed(const Duration(milliseconds: 500));
+    return getDummyTransferOutData();
   }
 
-  /// Update an existing transfer
-  /// 
-  /// [transferId] The ID of the transfer to update
-  /// [transferData] Map containing updated transfer data
-  /// 
-  /// Returns a map with success status and updated transfer data
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> updateTransfer(
+  // Method untuk update status transfer (simulasi)
+  static Future<bool> updateTransferStatus(
     int transferId,
-    Map<String, dynamic> transferData,
+    String newStatus,
   ) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
+    // Simulasi delay network
+    await Future.delayed(const Duration(seconds: 2));
 
-      // Validate required fields
-      _validateTransferData(transferData);
-
-      final response = await http
-          .put(
-            Uri.parse('$_baseUrl/transfers/$transferId'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(transferData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Transfer updated successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 422) {
-        // Validation errors
-        final errors = responseData['errors'] ?? {};
-        final errorMessages = <String>[];
-        
-        errors.forEach((field, messages) {
-          if (messages is List) {
-            errorMessages.addAll(messages.cast<String>());
-          } else {
-            errorMessages.add(messages.toString());
-          }
-        });
-        
-        throw Exception('Validation failed: ${errorMessages.join(', ')}');
-      } else if (response.statusCode == 404) {
-        throw Exception('Transfer not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to update transfer',
-        );
-      }
-    } catch (e) {
-      debugPrint('TransferService.updateTransfer error: $e');
-      rethrow;
-    }
+    // Simulasi success response
+    return true;
   }
 
-  /// Delete a transfer
-  /// 
-  /// [transferId] The ID of the transfer to delete
-  /// 
-  /// Returns a map with success status and message
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> deleteTransfer(int transferId) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .delete(
-            Uri.parse('$_baseUrl/transfers/$transferId'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Transfer deleted successfully',
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Transfer not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to delete transfer',
-        );
-      }
-    } catch (e) {
-      debugPrint('TransferService.deleteTransfer error: $e');
-      rethrow;
-    }
-  }
-
-  /// Approve a transfer request
-  /// 
-  /// [transferId] The ID of the transfer to approve
-  /// [approvalNotes] Optional notes for the approval
-  /// 
-  /// Returns a map with success status and message
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> approveTransfer(
-    int transferId, {
-    String? approvalNotes,
-  }) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final requestData = <String, dynamic>{
-        'status': 'approved',
-      };
-      
-      if (approvalNotes != null && approvalNotes.isNotEmpty) {
-        requestData['approval_notes'] = approvalNotes;
-      }
-
-      final response = await http
-          .patch(
-            Uri.parse('$_baseUrl/transfers/$transferId/approve'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Transfer approved successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Transfer not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to approve transfer',
-        );
-      }
-    } catch (e) {
-      debugPrint('TransferService.approveTransfer error: $e');
-      rethrow;
-    }
-  }
-
-  /// Reject a transfer request
-  /// 
-  /// [transferId] The ID of the transfer to reject
-  /// [rejectionReason] Reason for rejection
-  /// 
-  /// Returns a map with success status and message
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> rejectTransfer(
+  // Method untuk mendapatkan detail transfer berdasarkan ID
+  static Future<Transfer?> getTransferById(
     int transferId,
-    String rejectionReason,
+    bool isTransferIn,
   ) async {
+    // Simulasi delay network
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final data = isTransferIn
+        ? getDummyTransferInData()
+        : getDummyTransferOutData();
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      if (rejectionReason.trim().isEmpty) {
-        throw Exception('Rejection reason is required');
-      }
-
-      final requestData = {
-        'status': 'rejected',
-        'rejection_reason': rejectionReason.trim(),
-      };
-
-      final response = await http
-          .patch(
-            Uri.parse('$_baseUrl/transfers/$transferId/reject'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Transfer rejected successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Transfer not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to reject transfer',
-        );
-      }
+      return data.firstWhere((transfer) => transfer.id == transferId);
     } catch (e) {
-      debugPrint('TransferService.rejectTransfer error: $e');
-      rethrow;
-    }
-  }
-
-  /// Mark transfer as in transit
-  /// 
-  /// [transferId] The ID of the transfer to mark as in transit
-  /// [transitNotes] Optional notes for the transit status
-  /// 
-  /// Returns a map with success status and message
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> markAsInTransit(
-    int transferId, {
-    String? transitNotes,
-  }) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final requestData = <String, dynamic>{
-        'status': 'in_transit',
-      };
-      
-      if (transitNotes != null && transitNotes.isNotEmpty) {
-        requestData['transit_notes'] = transitNotes;
-      }
-
-      final response = await http
-          .patch(
-            Uri.parse('$_baseUrl/transfers/$transferId/transit'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Transfer marked as in transit successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Transfer not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to mark transfer as in transit',
-        );
-      }
-    } catch (e) {
-      debugPrint('TransferService.markAsInTransit error: $e');
-      rethrow;
-    }
-  }
-
-  /// Mark transfer as received
-  /// 
-  /// [transferId] The ID of the transfer to mark as received
-  /// [receivedItems] List of received items with actual quantities
-  /// [receivedNotes] Optional notes for the received status
-  /// 
-  /// Returns a map with success status and message
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> markAsReceived(
-    int transferId,
-    List<Map<String, dynamic>> receivedItems, {
-    String? receivedNotes,
-  }) async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      if (receivedItems.isEmpty) {
-        throw Exception('Received items data is required');
-      }
-
-      final requestData = <String, dynamic>{
-        'status': 'received',
-        'received_items': receivedItems,
-      };
-      
-      if (receivedNotes != null && receivedNotes.isNotEmpty) {
-        requestData['received_notes'] = receivedNotes;
-      }
-
-      final response = await http
-          .patch(
-            Uri.parse('$_baseUrl/transfers/$transferId/receive'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(requestData),
-          )
-          .timeout(_requestTimeout);
-
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Transfer marked as received successfully',
-          'data': responseData['data'],
-        };
-      } else if (response.statusCode == 404) {
-        throw Exception('Transfer not found');
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception(
-          responseData['message'] ?? 'Failed to mark transfer as received',
-        );
-      }
-    } catch (e) {
-      debugPrint('TransferService.markAsReceived error: $e');
-      rethrow;
-    }
-  }
-
-  /// Get transfer statistics
-  /// 
-  /// Returns statistics about transfers including counts by status,
-  /// total amounts, and outlet summaries.
-  /// 
-  /// Throws [Exception] if the API request fails
-  static Future<Map<String, dynamic>> getTransferStatistics() async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .get(
-            Uri.parse('$_baseUrl/transfers/statistics'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        
-        if (responseData['success'] == true) {
-          return responseData['data'] as Map<String, dynamic>;
-        } else {
-          throw Exception(responseData['message'] ?? 'Failed to fetch transfer statistics');
-        }
-      } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
-      } else {
-        throw Exception('HTTP ${response.statusCode}: ${response.body}');
-      }
-    } catch (e) {
-      debugPrint('TransferService.getTransferStatistics error: $e');
-      rethrow;
-    }
-  }
-
-  /// Validate transfer data before sending to API
-  /// 
-  /// [transferData] The transfer data to validate
-  /// 
-  /// Throws [Exception] if validation fails
-  static void _validateTransferData(Map<String, dynamic> transferData) {
-    if (transferData['transfer_date'] == null ||
-        transferData['transfer_date'].toString().trim().isEmpty) {
-      throw Exception('Transfer date is required');
-    }
-
-    if (transferData['from_outlet_id'] == null) {
-      throw Exception('Source outlet ID is required');
-    }
-
-    if (transferData['to_outlet_id'] == null) {
-      throw Exception('Destination outlet ID is required');
-    }
-
-    if (transferData['from_outlet_id'] == transferData['to_outlet_id']) {
-      throw Exception('Source and destination outlets cannot be the same');
-    }
-
-    if (transferData['items'] == null || (transferData['items'] as List).isEmpty) {
-      throw Exception('At least one transfer item is required');
-    }
-
-    // Validate each item
-    final items = transferData['items'] as List;
-    for (int i = 0; i < items.length; i++) {
-      final item = items[i] as Map<String, dynamic>;
-      
-      if (item['item_code'] == null || item['item_code'].toString().trim().isEmpty) {
-        throw Exception('Item code is required for item ${i + 1}');
-      }
-      
-      if (item['quantity'] == null || item['quantity'] <= 0) {
-        throw Exception('Valid quantity is required for item ${i + 1}');
-      }
+      return null;
     }
   }
 }
