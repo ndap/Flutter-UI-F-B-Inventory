@@ -12,12 +12,12 @@ class UserService {
   static const String _baseUrl = Api.baseUrl;
   static const Duration _requestTimeout = Duration(seconds: 10);
   static const Duration _cacheTimeout = Duration(minutes: 3);
-  
+
   // Cache management
   static Map<String, dynamic> _userCache = {};
   static DateTime? _lastCacheTime;
   static http.Client? _httpClient;
-  
+
   /// Get or create HTTP client with connection pooling
   static http.Client get _client {
     _httpClient ??= http.Client();
@@ -53,9 +53,11 @@ class UserService {
   static String getProfileImageUrl(String? imagePath) {
     if (imagePath == null || imagePath.isEmpty) return '';
 
-    String filename = imagePath.contains('/') ? imagePath.split('/').last : imagePath;
-    String baseUrl = Api.baseUrl.endsWith('/api') 
-        ? Api.baseUrl.substring(0, Api.baseUrl.length - 4) 
+    String filename = imagePath.contains('/')
+        ? imagePath.split('/').last
+        : imagePath;
+    String baseUrl = Api.baseUrl.endsWith('/api')
+        ? Api.baseUrl.substring(0, Api.baseUrl.length - 4)
         : Api.baseUrl;
 
     return '$baseUrl/profile-image/$filename';
@@ -149,11 +151,14 @@ class UserService {
 
       // Prepare request data efficiently
       final fields = <String, String>{};
-      if (fullName?.trim().isNotEmpty == true) fields['full_name'] = fullName!.trim();
+      if (fullName?.trim().isNotEmpty == true)
+        fields['full_name'] = fullName!.trim();
       if (email?.trim().isNotEmpty == true) fields['email'] = email!.trim();
       if (phone?.trim().isNotEmpty == true) fields['phone'] = phone!.trim();
-      if (positionId?.trim().isNotEmpty == true) fields['position_id'] = positionId!.trim();
-      if (storeLocationId?.trim().isNotEmpty == true) fields['store_location_id'] = storeLocationId!.trim();
+      if (positionId?.trim().isNotEmpty == true)
+        fields['position_id'] = positionId!.trim();
+      if (storeLocationId?.trim().isNotEmpty == true)
+        fields['store_location_id'] = storeLocationId!.trim();
       if (areaId?.trim().isNotEmpty == true) fields['area_id'] = areaId!.trim();
 
       if (fields.isEmpty) {
@@ -285,7 +290,8 @@ class UserService {
 
         return {
           'success': true,
-          'message': responseData['message'] ?? 'Profile image updated successfully',
+          'message':
+              responseData['message'] ?? 'Profile image updated successfully',
           'data': responseData['data'],
         };
       } else if (response.statusCode == 401) {
@@ -346,7 +352,8 @@ class UserService {
 
         return {
           'success': true,
-          'message': responseData['message'] ?? 'Profile image deleted successfully',
+          'message':
+              responseData['message'] ?? 'Profile image deleted successfully',
           'data': responseData['data'],
         };
       } else if (response.statusCode == 401) {
