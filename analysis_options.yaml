@@ -18,6 +18,7 @@ analyzer:
     avoid_print: ignore
     unused_field: ignore
     dead_code: ignore
+    unnecessary_brace_in_string_interps: ignore
 include: package:flutter_lints/flutter.yaml
 
 linter:

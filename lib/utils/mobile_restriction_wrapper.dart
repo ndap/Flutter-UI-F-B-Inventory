@@ -61,7 +61,7 @@ class _MobileRestrictionWrapperState extends State<MobileRestrictionWrapper> {
       return Scaffold(
         backgroundColor: Colors.grey.shade100,
         body: Center(child: PlatformDetector.buildExpandScreenWidget(context)),
-      );
+        );
     }
 
     return widget.child;

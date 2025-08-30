@@ -34,11 +34,13 @@ class TopNavBar extends StatefulWidget {
   State<TopNavBar> createState() => _TopNavBarState();
 }
 
-class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
+class _TopNavBarState extends State<TopNavBar> 
+    with ProfileImageListenerMixin, UserDataListenerMixin {
   String? _globalUserName;
   String? _globalUserInitials;
   String? _globalProfilePictureUrl;
   dynamic _globalUserPosition; // Bisa String atau Map
+  Map<String, dynamic>? _savedUserData; // Data yang sudah tersimpan
 
   // Helper method untuk mendeteksi ukuran layar
   bool get isTablet =>
@@ -54,11 +56,52 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
       if (mounted) {
         debugPrint('TopNavBar: Profile image changed, triggering rebuild');
         setState(() {});
-        // Also reload global user data to ensure consistency
-        _loadGlobalUserData();
       }
     });
+    initUserDataListener(_onUserDataChanged);
     _loadGlobalUserData();
+  }
+
+  // Callback ketika user data berubah
+  void _onUserDataChanged() {
+    if (mounted && currentUserData != null) {
+      setState(() {
+        _refreshUserDataFromListener();
+        _ensureUserDataConsistency();
+      });
+    }
+  }
+
+  // Refresh user data dari listener
+  void _refreshUserDataFromListener() {
+    if (currentUserData != null) {
+      // Update saved user data dengan data terbaru dari listener
+      _savedUserData = currentUserData;
+      
+      // Update global user data
+      _globalUserName = currentUserData!['full_name'] ?? currentUserData!['name'];
+      _globalUserInitials = _getInitials(_globalUserName ?? '');
+      _globalUserPosition = currentUserData!['position'];
+      
+      debugPrint('TopNavBar: User data refreshed from listener - Name: $_globalUserName');
+    }
+  }
+
+  // Memastikan konsistensi data
+  void _ensureUserDataConsistency() {
+    if (currentUserData != null && _savedUserData != null) {
+      // Check jika ada perbedaan dalam field kunci
+      final currentName = currentUserData!['full_name']?.toString();
+      final savedName = _savedUserData!['full_name']?.toString();
+      
+      if (currentName != savedName) {
+        debugPrint('TopNavBar: User name inconsistency detected - Current: $currentName, Saved: $savedName');
+        // Update saved data agar konsisten
+        _savedUserData = currentUserData;
+        _globalUserName = currentName;
+        _globalUserInitials = _getInitials(currentName ?? '');
+      }
+    }
   }
 
   Future<void> _loadGlobalUserData() async {
@@ -67,22 +110,24 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
       final userString = prefs.getString('user');
       if (userString != null) {
         final userData = json.decode(userString);
+        final newPhotoProfile = userData['photo_profile'];
+        
         setState(() {
           _globalUserName = userData['full_name'] ?? userData['name'];
           _globalUserInitials = _getInitials(_globalUserName ?? '');
-          _globalProfilePictureUrl = userData['photo_profile'];
+          _globalProfilePictureUrl = newPhotoProfile;
           _globalUserPosition = userData['position'];
+          _savedUserData = userData; // Simpan data global ke _savedUserData
 
-          // Update profile image from mixin
-          if (userData['photo_profile'] != null &&
-              userData['photo_profile'].toString().isNotEmpty) {
-            currentProfileImage = userData['photo_profile'];
-            debugPrint(
-              'TopNavBar: Updated currentProfileImage to: ${userData['photo_profile']}',
-            );
-          } else {
-            currentProfileImage = null;
-            debugPrint('TopNavBar: Cleared currentProfileImage');
+          // Update profile image from mixin only if different
+          if (newPhotoProfile != currentProfileImage) {
+            if (newPhotoProfile != null && newPhotoProfile.toString().isNotEmpty) {
+              currentProfileImage = newPhotoProfile;
+              debugPrint('TopNavBar: Updated currentProfileImage to: $newPhotoProfile');
+            } else {
+              currentProfileImage = null;
+              debugPrint('TopNavBar: Cleared currentProfileImage');
+            }
           }
         });
         debugPrint('TopNavBar: Global user data loaded successfully');
@@ -112,6 +157,7 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
   @override
   void dispose() {
     disposeProfileImageListener();
+    disposeUserDataListener();
     super.dispose();
   }
 
@@ -321,27 +367,18 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
     );
   }
 
-  // Method untuk mendapatkan nama user yang konsisten
+  // Method untuk mendapatkan nama user yang konsisten - Hanya data yang sudah tersimpan
   String _getRealUserName() {
-    // Prioritas pertama: gunakan parameter userName yang dikirim langsung
-    if (widget.userName != null &&
-        widget.userName!.isNotEmpty &&
-        widget.userName != 'User') {
-      return widget.userName!;
+    // Prioritas pertama: gunakan data yang sudah tersimpan dari listener
+    if (currentUserData != null) {
+      final name = currentUserData!['full_name']?.toString();
+      if (name != null && name.isNotEmpty) return name;
     }
 
-    // Prioritas kedua: gunakan userData parameter
-    if (widget.userData != null) {
-      // Cek struktur data user dari userData
-      if (widget.userData!['full_name'] != null) {
-        final name = widget.userData!['full_name'];
-        if (name is String && name.isNotEmpty) return name;
-      }
-      // Fallback ke field name langsung
-      if (widget.userData!['name'] != null) {
-        final name = widget.userData!['name'];
-        if (name is String && name.isNotEmpty) return name;
-      }
+    // Prioritas kedua: gunakan data global yang sudah tersimpan
+    if (_savedUserData != null) {
+      final name = _savedUserData!['full_name']?.toString();
+      if (name != null && name.isNotEmpty) return name;
     }
 
     // Prioritas ketiga: gunakan data global dari SharedPreferences
@@ -353,28 +390,21 @@ class _TopNavBarState extends State<TopNavBar> with ProfileImageListenerMixin {
     return 'Guest User';
   }
 
-  // Method untuk mendapatkan posisi user yang konsisten
+  // Method untuk mendapatkan posisi user yang konsisten - Hanya data yang sudah tersimpan
   String _getRealUserPosition() {
-    // Jika tidak ada userData atau data global, langsung return Guest
-    if (widget.userData == null && _globalUserName == null) {
-      return 'Guest';
-    }
-
-    // Prioritas pertama: gunakan userData parameter
-    if (widget.userData != null) {
-      final positionResult = _extractPositionFromData(widget.userData!);
+    // Prioritas pertama: gunakan data yang sudah tersimpan dari listener
+    if (currentUserData != null) {
+      final positionResult = _extractPositionFromData(currentUserData!);
       if (positionResult != null) return positionResult;
-
-      // Cek dari nested data jika ada
-      if (widget.userData!['data'] != null) {
-        final nestedPositionResult = _extractPositionFromData(
-          widget.userData!['data'],
-        );
-        if (nestedPositionResult != null) return nestedPositionResult;
-      }
     }
 
-    // Prioritas kedua: gunakan data global yang sudah di-load
+    // Prioritas kedua: gunakan data global yang sudah tersimpan
+    if (_savedUserData != null) {
+      final positionResult = _extractPositionFromData(_savedUserData!);
+      if (positionResult != null) return positionResult;
+    }
+
+    // Prioritas ketiga: gunakan data global yang sudah di-load
     if (_globalUserName != null && _globalUserName!.isNotEmpty) {
       try {
         return _getPositionFromGlobalData();

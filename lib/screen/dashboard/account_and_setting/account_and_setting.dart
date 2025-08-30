@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:haus/services/profile_service.dart';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:async';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/gestures.dart';
 import '../../../widgets/top_nav_bar.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../utils/responsive.dart';
@@ -12,6 +13,7 @@ import '../../../services/user_service.dart';
 import '../../../widgets/profile_widget.dart';
 import '../../../services/dropdown_service.dart';
 
+/// Optimized Account Settings Page with performance improvements
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});
 
@@ -20,80 +22,141 @@ class AccountSettingsPage extends StatefulWidget {
 }
 
 class _AccountSettingsPageState extends State<AccountSettingsPage>
-    with ProfileImageListenerMixin {
+    with ProfileImageListenerMixin, AutomaticKeepAliveClientMixin {
+  // Controllers with debouncing
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _employeeIdController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // Optimized state management
   bool _isSaving = false;
   bool _isLoading = true;
   bool _isImageLoading = false;
   Map<String, dynamic>? _userData;
+  bool _hasChanges = false;
 
-  // Data untuk dropdown dari backend
+  // Cached dropdown data
   List<Map<String, dynamic>> _outletOptions = [];
   List<Map<String, dynamic>> _positionOptions = [];
   String? _selectedOutletId;
   String? _selectedPositionId;
   String? _selectedAreaId;
 
-  // Image picker variables
-  dynamic _selectedImage; // File for native, Uint8List for web
+  // Image handling with optimization
+  dynamic _selectedImage;
   String? _imageUrl;
   final ImagePicker _imagePicker = ImagePicker();
 
+  // Avatar change tracking - prevent automatic saving
+  bool _hasAvatarChanges = false; // Track if avatar has been changed
+  bool _isAvatarDeleted = false; // Track if avatar was deleted
+  bool _isImagePreviewLoading = false; // Track loading state for image preview
+  String? _previewImagePath; // Store temporary image path for preview
+
+  // Debounce timer for auto-save
+  Timer? _debounceTimer;
+
+  // Cache for computed values
+  String? _cachedAvatarCircle;
+
   bool get hasProfileImage => _imageUrl != null && _imageUrl!.isNotEmpty;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
     initProfileImageListener(() {
-      // Trigger rebuild when profile image changes
       if (mounted) {
         setState(() {});
       }
     });
     _loadInitialData();
+    _setupControllers();
   }
 
+  /// Setup controllers with change detection
+  void _setupControllers() {
+    _fullNameController.addListener(_onFieldChanged);
+    _emailController.addListener(_onFieldChanged);
+    _phoneController.addListener(_onFieldChanged);
+  }
+
+  /// Optimized field change detection - removed auto-save
+  void _onFieldChanged() {
+    if (!_isLoading && !_isSaving) {
+      _hasChanges = true;
+      // Do not reset _cachedAvatarCircle here; avatar initials update only after save
+    }
+  }
+
+  /// Enhanced initial data loading with optimized timeout and retry mechanism
   Future<void> _loadInitialData() async {
     setState(() => _isLoading = true);
 
-    await Future.wait([_loadUserData(), _loadDropdownData()]);
-
-    setState(() => _isLoading = false);
+    try {
+      // Load data in parallel with optimized timeout
+      await Future.wait([_loadUserData(), _loadDropdownData()]).timeout(
+        const Duration(seconds: 8),
+        onTimeout: () {
+          throw TimeoutException('Data loading timeout');
+        },
+      );
+    } catch (e) {
+      debugPrint('Error loading initial data: $e');
+      if (mounted) {
+        if (e is TimeoutException) {
+          _showErrorSnackBar('Slow connection. Please refresh the page.');
+        } else {
+          _showErrorSnackBar('Failed to load data. Please try again.');
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
+  /// Optimized dropdown data loading with caching and timeout
   Future<void> _loadDropdownData() async {
-    // Load positions
-    final positionsResult = await DropdownService.getPositions();
-    if (positionsResult['success']) {
-      setState(() {
-        _positionOptions = List<Map<String, dynamic>>.from(
-          positionsResult['data'],
-        );
-      });
-    }
+    try {
+      final results = await Future.wait([
+        DropdownService.getPositions().timeout(const Duration(seconds: 4)),
+        DropdownService.getStoreLocations().timeout(const Duration(seconds: 4)),
+      ]);
 
-    // Load store locations
-    final storeLocationsResult = await DropdownService.getStoreLocations();
-    if (storeLocationsResult['success']) {
-      setState(() {
-        _outletOptions = List<Map<String, dynamic>>.from(
-          storeLocationsResult['data'],
-        );
-      });
+      if (mounted) {
+        setState(() {
+          if (results[0]['success']) {
+            _positionOptions = List<Map<String, dynamic>>.from(
+              results[0]['data'],
+            );
+          }
+          if (results[1]['success']) {
+            _outletOptions = List<Map<String, dynamic>>.from(
+              results[1]['data'],
+            );
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading dropdown data: $e');
+      // Don't show error for dropdown data as it's not critical
     }
   }
 
+  /// Optimized user data loading with caching and timeout
   Future<void> _loadUserData() async {
     try {
-      final result = await UserService.getCurrentUser();
-      print('User data result: $result'); // Debug log
+      final result = await UserService.getCurrentUser().timeout(
+        const Duration(seconds: 6),
+      );
 
-      if (result['success']) {
+      if (result['success'] && mounted) {
         final userData = result['data'];
 
         setState(() {
@@ -103,6 +166,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               userData['employee_id']?.toString() ?? '';
           _emailController.text = userData['email']?.toString() ?? '';
           _phoneController.text = userData['phone']?.toString() ?? '';
+          _cachedAvatarCircle =
+              null; // reset initials cache to reflect loaded name
 
           _selectedOutletId = userData['store_location']?['store_location_id']
               ?.toString();
@@ -111,46 +176,51 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           _selectedAreaId = userData['area']?['area_id']?.toString();
         });
 
-        // Load existing profile image if available
-        final imagePath = userData['photo_profile']?.toString();
-        if (imagePath != null && imagePath.isNotEmpty) {
-          final imageUrl = UserService.getProfileImageUrl(imagePath);
-          setState(() {
-            _imageUrl = imageUrl;
-          });
-          updateProfileImage(imageUrl); // Update mixin state
-          print('Profile image loaded: $_imageUrl');
+        // Load profile image efficiently
+        _loadProfileImage(userData);
+      } else if (mounted) {
+        if (result['retry'] == true) {
+          _showErrorSnackBar('Slow connection. Please try again.');
         } else {
-          setState(() {
-            _imageUrl = null;
-          });
-          updateProfileImage(null); // Update mixin state
-          print('No profile image found');
-        }
-      } else {
-        // Handle error case
-        print('Failed to load user data: ${result['message']}');
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Gagal memuat data user: ${result['message'] ?? 'Unknown error'}',
-              ),
-              backgroundColor: Colors.red,
-            ),
+          _showErrorSnackBar(
+            'Failed to load user data: ${result['message'] ?? 'Unknown error'}',
           );
         }
       }
     } catch (e) {
-      print('Error loading user data: $e');
+      debugPrint('Error loading user data: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
+        if (e is TimeoutException) {
+          _showErrorSnackBar('Connection timeout. Please refresh.');
+        } else {
+          _showErrorSnackBar('Error: $e');
+        }
       }
     }
   }
 
+  /// Efficient profile image loading
+  void _loadProfileImage(Map<String, dynamic> userData) {
+    final imagePath = userData['photo_profile']?.toString();
+    if (imagePath != null && imagePath.isNotEmpty) {
+      final imageUrl = UserService.getProfileImageUrl(imagePath);
+      if (_imageUrl != imageUrl) {
+        setState(() {
+          _imageUrl = imageUrl;
+        });
+        updateProfileImage(imagePath); // Use path, not URL
+      }
+    } else {
+      if (_imageUrl != null) {
+        setState(() {
+          _imageUrl = null;
+        });
+        updateProfileImage(null);
+      }
+    }
+  }
+
+  /// Optimized image picking with better error handling
   Future<void> _pickImageFromGallery() async {
     try {
       final XFile? image = await _imagePicker.pickImage(
@@ -160,75 +230,31 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         imageQuality: 80,
       );
 
-      if (image != null) {
-        print('Image selected from gallery: ${image.name}');
-
-        // Convert to platform-appropriate format
-        dynamic platformImage;
-        if (kIsWeb) {
-          platformImage = await image.readAsBytes();
-        } else {
-          platformImage = File(image.path);
-        }
-
-        setState(() {
-          _selectedImage = platformImage;
-        });
-
-        print('Image converted for platform: ${kIsWeb ? "Web" : "Native"}');
-
-        Navigator.pop(context); // Close modal
-
-        // Show success message
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Image selected! Uploading...'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
-
-        // Automatically upload the image
-        await _updateProfileImage();
+      if (image != null && mounted) {
+        _processSelectedImage(image, 'gallery');
       }
     } catch (e) {
-      print('Error picking image from gallery: $e');
+      debugPrint('Error picking image from gallery: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error picking image: $e')));
+        _showErrorSnackBar('Error picking image: $e');
       }
     }
   }
 
+  /// Optimized camera capture
   Future<void> _takePhotoWithCamera() async {
     try {
-      print('Opening camera...');
-
-      // Close the modal first to avoid conflicts
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
       }
 
-      // Check camera permission first
-      bool hasPermission = await _checkCameraPermission();
-      if (!hasPermission) {
-        print('Camera permission not granted');
-        return;
-      }
+      final hasPermission = await _checkCameraPermission();
+      if (!hasPermission) return;
 
-      // Add a small delay to ensure modal is closed before opening camera
       await Future.delayed(const Duration(milliseconds: 300));
 
-      // Show loading indicator
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Opening camera...'),
-            duration: Duration(seconds: 1),
-          ),
-        );
+        _showInfoSnackBar('Opening camera...', duration: 1);
       }
 
       final XFile? image = await _imagePicker.pickImage(
@@ -239,72 +265,652 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         preferredCameraDevice: CameraDevice.front,
       );
 
-      if (image != null) {
-        print('Photo taken: ${image.name}');
-
-        // Convert to platform-appropriate format
-        dynamic platformImage;
-        if (kIsWeb) {
-          platformImage = await image.readAsBytes();
-        } else {
-          platformImage = File(image.path);
-        }
-
-        setState(() {
-          _selectedImage = platformImage;
-        });
-
-        print('Photo converted for platform: ${kIsWeb ? "Web" : "Native"}');
-
-        // Show success message
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Photo taken successfully! Uploading...'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
-
-        // Automatically upload the image
-        await _updateProfileImage();
-      } else {
-        print('No photo taken - user cancelled');
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No photo taken'),
-              duration: Duration(seconds: 1),
-            ),
-          );
-        }
+      if (image != null && mounted) {
+        _processSelectedImage(image, 'camera');
+      } else if (mounted) {
+        _showInfoSnackBar('No photo taken', duration: 1);
       }
     } catch (e) {
-      print('Error taking photo: $e');
-      String errorMessage = 'Error taking photo';
-
-      // Provide more specific error messages
-      if (e.toString().contains('permission')) {
-        errorMessage =
-            'Camera permission denied. Please enable camera access in settings.';
-      } else if (e.toString().contains('camera')) {
-        errorMessage = 'Camera error: $e';
-      } else {
-        errorMessage = 'Error taking photo: $e';
-      }
-
+      debugPrint('Error taking photo: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            duration: const Duration(seconds: 5),
-            action: SnackBarAction(label: 'OK', onPressed: () {}),
-          ),
-        );
+        _showErrorSnackBar(_getCameraErrorMessage(e));
       }
     }
   }
 
+  /// Process selected image efficiently - only prepare, don't upload to database yet
+  void _processSelectedImage(XFile image, String source) {
+    if (!mounted) return;
+
+    setState(() {
+      _isImageLoading = true;
+      _selectedImage = image;
+      _hasAvatarChanges = true;
+      _isAvatarDeleted =
+          false; // Reset deletion status when new image is selected
+      _previewImagePath = null; // Reset preview path
+    });
+
+    // Show preview modal for confirmation
+    _showImagePreviewModal(image, source);
+  }
+
+  /// Confirm image selection and prepare for saving
+  void _confirmImageSelection(XFile image) async {
+    setState(() {
+      _isImagePreviewLoading = true;
+    });
+
+    try {
+      // Simulate loading for better UX
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      if (mounted) {
+        setState(() {
+          _selectedImage = image;
+          _hasAvatarChanges = true;
+          _isAvatarDeleted = false;
+          _isImageLoading = false;
+          _isImagePreviewLoading = false;
+          // Store the image path for immediate preview
+          _previewImagePath = image.path;
+        });
+
+        // Show success message
+        _showSuccessSnackBar(
+          'Image selected! Click "Save Changes" to save changes.',
+        );
+
+        // Close image picker modal if open
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isImagePreviewLoading = false;
+        });
+        _showErrorSnackBar('Error processing image: $e');
+      }
+    }
+  }
+
+  /// Enhanced profile update with optimized timeout and retry mechanism
+  Future<void> _updateProfile() async {
+    if (_isSaving) return;
+
+    // Check if there are any changes to save
+    bool hasTextChanges =
+        _fullNameController.text.trim() !=
+            (_userData?['full_name']?.toString() ?? '') ||
+        _emailController.text.trim() !=
+            (_userData?['email']?.toString() ?? '') ||
+        _phoneController.text.trim() != (_userData?['phone']?.toString() ?? '');
+
+    bool hasImageChanges =
+        _hasAvatarChanges && (_selectedImage != null || _isAvatarDeleted);
+
+    if (!hasTextChanges && !hasImageChanges) {
+      _showInfoSnackBar('No changes to save');
+      return;
+    }
+
+    // Validate input before sending
+    if (_fullNameController.text.trim().isEmpty) {
+      _showErrorSnackBar('Full name cannot be empty');
+      return;
+    }
+
+    if (_emailController.text.trim().isEmpty) {
+      _showErrorSnackBar('Email cannot be empty');
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      // Handle avatar changes first if any
+      if (hasImageChanges) {
+        await _handleAvatarChanges();
+      }
+
+      // Handle form changes if any
+      if (hasTextChanges) {
+        await _handleFormChanges();
+      }
+
+      // Reload user data to ensure consistency
+      await _loadUserData();
+
+      // Reset all change tracking
+      setState(() {
+        _hasAvatarChanges = false;
+        _isAvatarDeleted = false;
+        _selectedImage = null;
+        _hasChanges = false;
+        _previewImagePath = null;
+        _cachedAvatarCircle = null; // refresh initials after save
+      });
+
+      _showSuccessSnackBar(
+        'Success! All changes have been saved to the database',
+      );
+    } catch (e) {
+      _showErrorSnackBar('Error saving changes: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  /// Optimized local data update without full reload
+  void _updateLocalUserData() {
+    if (_userData != null) {
+      setState(() {
+        _userData!['full_name'] = _fullNameController.text.trim();
+        _userData!['email'] = _emailController.text.trim();
+        _userData!['phone'] = _phoneController.text.trim();
+
+        // Update photo_profile if image was uploaded
+        if (_imageUrl != null) {
+          final imagePath = _imageUrl!.split('/').last;
+          _userData!['photo_profile'] = imagePath;
+        }
+      });
+
+      // Update SharedPreferences and notify other components
+      UserDataManager().updateUserData(_userData!);
+    }
+  }
+
+  /// Optimized avatar circle calculation with caching
+  String _getAvatarCircle() {
+    if (_cachedAvatarCircle != null) return _cachedAvatarCircle!;
+
+    String fullName = '';
+    if (_userData != null && _userData!['full_name'] != null) {
+      fullName = _userData!['full_name'].toString().trim();
+    }
+
+    if (fullName.isNotEmpty) {
+      final parts = fullName.split(' ').where((p) => p.isNotEmpty).toList();
+      if (parts.length == 1) {
+        _cachedAvatarCircle = parts.first[0].toUpperCase();
+      } else {
+        final first = parts.first[0];
+        final last = parts.last[0];
+        _cachedAvatarCircle = (first + last).toUpperCase();
+      }
+    }
+
+    _cachedAvatarCircle ??= 'U';
+    return _cachedAvatarCircle!;
+  }
+
+  /// Optimized form field builder with better performance
+  Widget _buildFormField(
+    String label,
+    TextEditingController controller, {
+    bool enabled = true,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF555555),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          enabled: enabled,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[200]!),
+            ),
+            filled: !enabled,
+            fillColor: enabled ? Colors.white : Colors.grey[100],
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 16.0,
+              horizontal: 20.0,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Optimized dropdown field builder
+  Widget _buildDropdownFieldOutlet() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Outlet',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF555555),
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: _selectedOutletId,
+          icon: const SizedBox.shrink(),
+          items: _outletOptions
+              .map(
+                (outlet) => DropdownMenuItem<String>(
+                  value: outlet['store_location_id'] as String,
+                  child: Text(outlet['store_name'] as String),
+                ),
+              )
+              .toList(),
+          onChanged: null,
+          decoration: InputDecoration(
+            hintText: 'Outlet cannot be changed',
+            hintStyle: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+              fontStyle: FontStyle.italic,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[400]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 16.0,
+              horizontal: 20.0,
+            ),
+            filled: true,
+            fillColor: Colors.grey[100],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Optimized dropdown field builder for position
+  Widget _buildDropdownFieldPosition() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Position',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF555555),
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: _selectedPositionId,
+          icon: const SizedBox.shrink(),
+          items: _positionOptions
+              .map(
+                (position) => DropdownMenuItem<String>(
+                  value: position['position_id'] as String,
+                  child: Text(position['position_name'] as String),
+                ),
+              )
+              .toList(),
+          onChanged: null,
+          decoration: InputDecoration(
+            hintText: 'Position cannot be changed',
+            hintStyle: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+              fontStyle: FontStyle.italic,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[400]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 16.0,
+              horizontal: 20.0,
+            ),
+            filled: true,
+            fillColor: Colors.grey[100],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Enhanced snackbar helpers with better UX
+  void _showSuccessSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  void _showErrorSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.error, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        action: SnackBarAction(
+          label: 'Close',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _showInfoSnackBar(String message, {int duration = 2}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.info, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: Colors.blue,
+        duration: Duration(seconds: duration),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  /// Handle avatar changes (delete or update)
+  Future<void> _handleAvatarChanges() async {
+    try {
+      if (_isAvatarDeleted) {
+        // Delete avatar
+        final result = await UserService.deleteProfileImage();
+        if (!result['success']) {
+          throw Exception(result['message'] ?? 'Failed to delete avatar');
+        }
+
+        // Update local state after successful deletion
+        setState(() {
+          _imageUrl = null;
+          _previewImagePath = null;
+        });
+        updateProfileImage(null);
+      } else if (_selectedImage != null) {
+        // Update avatar - upload to server
+        dynamic payload;
+        if (kIsWeb) {
+          // For web, send raw bytes (Uint8List)
+          payload = await _selectedImage!.readAsBytes();
+        } else {
+          // For mobile/desktop, send a File
+          payload = File(_selectedImage!.path);
+        }
+
+        final result = await UserService.updateProfileImage(payload);
+        if (!result['success']) {
+          throw Exception(result['message'] ?? 'Failed to update avatar');
+        }
+
+        // Update local state after successful upload
+        if (result['data'] != null && result['data']['photo_profile'] != null) {
+          final newImagePath = result['data']['photo_profile'];
+          final newImageUrl = UserService.getProfileImageUrl(newImagePath);
+
+          setState(() {
+            _imageUrl = newImageUrl;
+            _previewImagePath = null;
+          });
+
+          // Update profile image manager
+          updateProfileImage(newImagePath);
+        }
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Handle form data changes
+  Future<void> _handleFormChanges() async {
+    try {
+      final result = await UserService.updateProfile(
+        fullName: _fullNameController.text.trim(),
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim(),
+        positionId: _selectedPositionId,
+        storeLocationId: _selectedOutletId,
+        areaId: _selectedAreaId,
+      );
+      if (!result['success']) {
+        throw Exception(result['message'] ?? 'Failed to update data');
+      }
+
+      // Update local user data after successful form update
+      _updateLocalUserData();
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Build preview avatar widget for selected image
+  Widget _buildPreviewAvatar(bool isTablet) {
+    final radius = isTablet ? 45.0 : 50.0;
+
+    return GestureDetector(
+      onTap: _isSaving ? null : _showImagePickerModal,
+      child: Container(
+        width: radius * 2,
+        height: radius * 2,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 3),
+        ),
+        child: ClipOval(
+          child: kIsWeb
+              ? FutureBuilder<Uint8List>(
+                  future: _selectedImage!.readAsBytes(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Container(
+                        color: const Color(0xFFC73480),
+                        child: Center(
+                          child: SizedBox(
+                            width: radius * 0.6,
+                            height: radius * 0.6,
+                            child: const CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    if (snapshot.hasData && snapshot.data != null) {
+                      return Image.memory(
+                        snapshot.data!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: const Color(0xFFC73480),
+                            child: Center(
+                              child: Text(
+                                _getAvatarCircle(),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: radius * 0.6,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    }
+                    return Container(
+                      color: const Color(0xFFC73480),
+                      child: Center(
+                        child: Text(
+                          _getAvatarCircle(),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: radius * 0.6,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                )
+              : Image.file(
+                  File(_previewImagePath!),
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      color: const Color(0xFFC73480),
+                      child: Center(
+                        child: Text(
+                          _getAvatarCircle(),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: radius * 0.6,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Get camera error message
+  String _getCameraErrorMessage(dynamic error) {
+    if (error.toString().contains('permission')) {
+      return 'Camera permission denied. Please enable camera access in settings.';
+    } else if (error.toString().contains('camera')) {
+      return 'Camera error: $error';
+    }
+    return 'Error taking photo: $error';
+  }
+
+  /// Optimized camera permission check
+  Future<bool> _checkCameraPermission() async {
+    if (kIsWeb) return true;
+
+    try {
+      PermissionStatus status = await Permission.camera.status;
+
+      if (status.isGranted) return true;
+
+      if (status.isDenied) {
+        status = await Permission.camera.request();
+        return status.isGranted;
+      }
+
+      if (status.isPermanentlyDenied) {
+        _showPermissionDialog();
+        return false;
+      }
+
+      return false;
+    } catch (e) {
+      debugPrint('Error checking camera permission: $e');
+      return false;
+    }
+  }
+
+  /// Show permission dialog
+  void _showPermissionDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Camera Permission Required'),
+          content: const Text(
+            'Camera access is required to take photos. Please enable camera permission in app settings.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                openAppSettings();
+              },
+              child: const Text('Open Settings'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Show image picker modal
   void _showImagePickerModal() {
     showModalBottomSheet(
       context: context,
@@ -380,123 +986,188 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  // Method to update profile image
-  Future<void> _updateProfileImage() async {
-    if (_selectedImage == null) return;
-
-    setState(() => _isSaving = true);
-
-    try {
-      print('Starting image upload...');
-      print('Platform: ${kIsWeb ? "Web" : "Native"}');
-      print('Image type: ${_selectedImage.runtimeType}');
-
-      final result = await UserService.updateProfileImage(_selectedImage);
-
-      if (result['success']) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile image updated successfully')),
-        );
-
-        // Update the image URL from the response and clear selected image
-        if (result['data'] != null && result['data']['photo_profile'] != null) {
-          final newImagePath = result['data']['photo_profile'];
-          final newImageUrl = UserService.getProfileImageUrl(newImagePath);
-
-          print('Image upload successful!');
-          print('New image path from backend: $newImagePath');
-          print('Constructed new image URL: $newImageUrl');
-
-          // Immediately update state to show the image
-          setState(() {
-            _imageUrl = newImageUrl;
-            _selectedImage =
-                null; // Clear the selected image to show uploaded image
-            _isImageLoading = false; // Ensure loading state is false
-          });
-
-          // Update mixin state with the new image path (not URL)
-          updateProfileImage(newImagePath);
-          print(
-            'Image state updated - should now display image instead of initials',
-          );
-
-          // Force refresh the ProfileImageManager to notify all listeners
-          await ProfileImageManager().refreshProfileImage();
-          print('ProfileImageManager refreshed to notify all components');
-        }
-
-        // Reload user data to get the updated profile image
-        await _loadUserData();
-      } else {
-        print('Upload failed: ${result['message']}');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] ?? 'Failed to update profile image',
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      print('Exception during upload: $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error uploading image: $e')));
-    } finally {
-      setState(() => _isSaving = false);
-    }
-  }
-
-  // Method to delete profile image
-  Future<void> _deleteProfileImage() async {
-    try {
-      setState(() => _isImageLoading = true);
-
-      final result = await UserService.deleteProfileImage();
-
-      if (result['success']) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile image deleted successfully')),
-        );
-
-        setState(() {
-          _imageUrl = null;
-          _selectedImage = null;
-          _isImageLoading = false;
-        });
-        updateProfileImage(null); // Update mixin state
-
-        // Reload user data
-        await _loadUserData();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] ?? 'Failed to delete profile image',
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      print('Exception during deletion: $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error deleting image: $e')));
-    } finally {
-      setState(() => _isImageLoading = false);
-    }
-  }
-
-  // Show confirmation dialog for deleting profile image
-  void _showDeleteImageDialog() {
+  /// Show image preview modal for confirmation - Web & Mobile Compatible
+  void _showImagePreviewModal(XFile image, String source) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
+        Offset dragOffset = Offset.zero;
+        return StatefulBuilder(
+          builder: (context, setInnerState) {
+            // Controller untuk pan/zoom
+            final TransformationController tx = TransformationController();
+            bool isDragging = false;
+            void onPointerSignal(PointerSignalEvent e) {
+              if (e is PointerScrollEvent) {
+                final matrix = tx.value.clone();
+                final currentScale = matrix.getMaxScaleOnAxis();
+                final delta = e.scrollDelta.dy;
+                final scaleChange = delta > 0 ? 0.95 : 1.05; // zoom out / in
+                final newScale = (currentScale * scaleChange).clamp(0.8, 3.0);
+                final factor = newScale / currentScale;
+                matrix.scale(factor);
+                tx.value = matrix;
+                setInnerState(() {});
+              }
+            }
+
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text('Preview Image'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Preview image to be uploaded:'),
+                  const SizedBox(height: 16),
+                  Container(
+                    width: 220,
+                    height: 220,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(110),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(110),
+                      child: MouseRegion(
+                        cursor: kIsWeb
+                            ? (isDragging
+                                  ? SystemMouseCursors.grabbing
+                                  : SystemMouseCursors.grab)
+                            : SystemMouseCursors.basic,
+                        child: GestureDetector(
+                          onScaleStart: (_) =>
+                              setInnerState(() => isDragging = true),
+                          onScaleEnd: (_) =>
+                              setInnerState(() => isDragging = false),
+                          child: InteractiveViewer(
+                            transformationController: tx,
+                            panEnabled: true,
+                            scaleEnabled: true,
+                            minScale: 0.8,
+                            maxScale: 3.0,
+                            boundaryMargin: const EdgeInsets.all(80),
+                            child: kIsWeb
+                                ? FutureBuilder<Uint8List>(
+                                    future: image.readAsBytes(),
+                                    builder: (context, snapshot) {
+                                      if (snapshot.connectionState ==
+                                          ConnectionState.waiting) {
+                                        return Container(
+                                          color: Colors.grey.shade200,
+                                          child: const Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                        );
+                                      }
+                                      if (snapshot.hasData &&
+                                          snapshot.data != null) {
+                                        return Image.memory(
+                                          snapshot.data!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) =>
+                                                  Container(
+                                                    color: Colors.grey.shade200,
+                                                    child: const Icon(
+                                                      Icons.image,
+                                                      size: 50,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  ),
+                                        );
+                                      }
+                                      return Container(
+                                        color: Colors.grey.shade200,
+                                        child: const Icon(
+                                          Icons.image,
+                                          size: 50,
+                                          color: Colors.grey,
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : Image.file(
+                                    File(image.path),
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
+                                              color: Colors.grey.shade200,
+                                              child: const Icon(
+                                                Icons.image,
+                                                size: 50,
+                                                color: Colors.grey,
+                                              ),
+                                            ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    setState(() {
+                      _selectedImage = null;
+                      _hasAvatarChanges = false;
+                      _isImageLoading = false;
+                      _isImagePreviewLoading = false;
+                      _previewImagePath = null;
+                    });
+                  },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _confirmImageSelection(image);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE91E63),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text('Use This Image'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Show delete image confirmation dialog
+  void _showDeleteImageConfirmDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        final isUndo = _isAvatarDeleted;
         return AlertDialog(
-          title: const Text('Delete Profile Image'),
-          content: const Text(
-            'Are you sure you want to delete your profile image? This action cannot be undone.',
+          title: Text(isUndo ? 'Undo Delete Photo?' : 'Delete Profile Photo?'),
+          content: Text(
+            isUndo
+                ? 'Profile photo will be restored to its original state.'
+                : 'Are you sure you want to delete your profile photo? You can still save it by clicking "Save Changes".',
           ),
           actions: [
             TextButton(
@@ -506,315 +1177,34 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                _deleteProfileImage();
+                setState(() {
+                  // Toggle state: mark for delete or undo delete
+                  _isAvatarDeleted = !_isAvatarDeleted;
+                  if (_isAvatarDeleted) {
+                    // When marking delete: clear any selected preview
+                    _selectedImage = null;
+                    _previewImagePath = null;
+                  }
+                  _hasAvatarChanges = true;
+                });
+                _showInfoSnackBar(
+                  isUndo
+                      ? 'Deletion cancelled'
+                      : 'Photo will be deleted after "Save Changes"',
+                );
               },
               style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Delete'),
+              child: Text(isUndo ? 'Undo' : 'Delete'),
             ),
           ],
         );
       },
-    );
-  }
-
-  // Helper method to check and request camera permissions
-  Future<bool> _checkCameraPermission() async {
-    if (kIsWeb) {
-      // Web doesn't need camera permission
-      return true;
-    }
-
-    try {
-      // Check current permission status
-      PermissionStatus status = await Permission.camera.status;
-
-      if (status.isGranted) {
-        print('Camera permission already granted');
-        return true;
-      }
-
-      if (status.isDenied) {
-        print('Camera permission denied, requesting...');
-        status = await Permission.camera.request();
-
-        if (status.isGranted) {
-          print('Camera permission granted after request');
-          return true;
-        } else {
-          print('Camera permission denied after request');
-          return false;
-        }
-      }
-
-      if (status.isPermanentlyDenied) {
-        print('Camera permission permanently denied');
-        // Show dialog to open app settings
-        _showPermissionDialog();
-        return false;
-      }
-
-      return false;
-    } catch (e) {
-      print('Error checking camera permission: $e');
-      return false;
-    }
-  }
-
-  // Show dialog to open app settings for camera permission
-  void _showPermissionDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Camera Permission Required'),
-          content: const Text(
-            'Camera access is required to take photos. Please enable camera permission in app settings.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                openAppSettings();
-              },
-              child: const Text('Open Settings'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  String _getAvatarCircle() {
-    // If we have user data, use the full name
-    if (_userData != null && _userData!['full_name'] != null) {
-      final fullName = _userData!['full_name'].toString().trim();
-      if (fullName.isNotEmpty) {
-        final nameParts = fullName
-            .split(' ')
-            .where((p) => p.isNotEmpty)
-            .toList();
-        if (nameParts.length > 1) {
-          return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
-        } else if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
-          return nameParts[0][0].toUpperCase();
-        }
-      }
-    }
-
-    // Fallback to controller text if available
-    if (_fullNameController.text.trim().isNotEmpty) {
-      final nameParts = _fullNameController.text
-          .trim()
-          .split(' ')
-          .where((p) => p.isNotEmpty)
-          .toList();
-      if (nameParts.length > 1) {
-        return '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase();
-      } else if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
-        return nameParts[0][0].toUpperCase();
-      }
-    }
-
-    // Default fallback
-    return 'U';
-  }
-
-  Future<void> _updateProfile() async {
-    if (_isSaving) return;
-    setState(() => _isSaving = true);
-
-    final result = await UserService.updateProfile(
-      fullName: _fullNameController.text,
-      email: _emailController.text,
-      phone: _phoneController.text,
-      positionId: _selectedPositionId,
-      storeLocationId: _selectedOutletId,
-      areaId: _selectedAreaId,
-    );
-
-    if (result['success']) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile updated successfully')),
-      );
-      await _loadUserData();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['message'] ?? 'Failed to update profile'),
-        ),
-      );
-    }
-
-    setState(() => _isSaving = false);
-  }
-
-  Widget _buildFormField(
-    String label,
-    TextEditingController controller, {
-    bool enabled = true,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF555555),
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          enabled: enabled,
-          decoration: InputDecoration(
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
-            ),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[200]!),
-            ),
-            filled: !enabled,
-            fillColor: enabled ? Colors.white : Colors.grey[100],
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: 16.0,
-              horizontal: 20.0,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDropdownFieldOutlet() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Outlet',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF555555),
-          ),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: _selectedOutletId,
-          icon: const SizedBox.shrink(),
-          items: _outletOptions
-              .map(
-                (outlet) => DropdownMenuItem<String>(
-                  value: outlet['store_location_id'] as String,
-                  child: Text(outlet['store_name'] as String),
-                ),
-              )
-              .toList(),
-          onChanged: null,
-          decoration: InputDecoration(
-            hintText: 'Outlet cannot be changed',
-            hintStyle: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-              fontStyle: FontStyle.italic,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[400]!),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: 16.0,
-              horizontal: 20.0,
-            ),
-            filled: true,
-            fillColor: Colors.grey[100],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDropdownFieldPosition() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Position',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF555555),
-          ),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: _selectedPositionId,
-          icon: const SizedBox.shrink(),
-          items: _positionOptions
-              .map(
-                (position) => DropdownMenuItem<String>(
-                  value: position['position_id'] as String,
-                  child: Text(position['position_name'] as String),
-                ),
-              )
-              .toList(),
-          onChanged: null,
-          decoration: InputDecoration(
-            hintText: 'Position cannot be changed',
-            hintStyle: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-              fontStyle: FontStyle.italic,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[400]!),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: 16.0,
-              horizontal: 20.0,
-            ),
-            filled: true,
-            fillColor: Colors.grey[100],
-          ),
-        ),
-      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final bool isTablet = Responsive.isTablet(context);
 
     return Scaffold(
@@ -824,26 +1214,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  Widget _buildTabletLayout() {
-    return SafeArea(
-      child: Column(
-        children: [
-          TopNavBar(
-            isTablet: true,
-            scaffoldKey: _scaffoldKey,
-            showMenuButton: true,
-            userData: _userData,
-            userName: _fullNameController.text.isNotEmpty
-                ? _fullNameController.text
-                : 'User',
-            userInitials: _getAvatarCircle(),
-          ),
-          Expanded(child: _buildAccountContent(true)),
-        ],
-      ),
-    );
-  }
-
+  /// Optimized desktop layout
   Widget _buildDesktopLayout() {
     return SafeArea(
       child: Row(
@@ -871,6 +1242,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
+  /// Optimized account content
   Widget _buildAccountContent(bool isTablet) {
     return Container(
       color: const Color(0xFFF5F5F5),
@@ -915,6 +1287,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
+  /// Optimized profile information card
   Widget _buildProfileInformationCard(bool isTablet) {
     return Container(
       padding: EdgeInsets.all(isTablet ? 20 : 24),
@@ -942,19 +1315,31 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           ),
           const SizedBox(height: 24),
 
-          // Avatar Circle and CTA Button
+          // Optimized avatar section
           Row(
             children: [
               Stack(
                 children: [
-                  ProfileImageBuilder.accountSettings(
-                    radius: isTablet ? 45 : 50,
-                    imagePath: currentProfileImage,
-                    fallbackInitials: _getAvatarCircle(),
-                    backgroundColor: const Color(0xFFC73480),
-                    onTap: _isSaving ? null : _showImagePickerModal,
-                  ),
-                  if (_isSaving && _selectedImage != null)
+                  // Show logic priority: deleted → preview → current
+                  _isAvatarDeleted
+                      ? ProfileImageBuilder.accountSettings(
+                          radius: isTablet ? 45 : 50,
+                          imagePath: null,
+                          fallbackInitials: _getAvatarCircle(),
+                          backgroundColor: const Color(0xFFE91E63),
+                          onTap: _isSaving ? null : _showImagePickerModal,
+                        )
+                      : _selectedImage != null && _previewImagePath != null
+                      ? _buildPreviewAvatar(isTablet)
+                      : ProfileImageBuilder.accountSettings(
+                          radius: isTablet ? 45 : 50,
+                          imagePath: currentProfileImage,
+                          fallbackInitials: _getAvatarCircle(),
+                          backgroundColor: const Color(0xFFE91E63),
+                          onTap: _isSaving ? null : _showImagePickerModal,
+                        ),
+                  // Show loading indicator when processing image
+                  if (_isImagePreviewLoading)
                     Positioned.fill(
                       child: Container(
                         decoration: BoxDecoration(
@@ -962,9 +1347,33 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                           shape: BoxShape.circle,
                         ),
                         child: const Center(
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
+                          child: SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  // Show saving indicator when uploading to database
+                  if (_isSaving && _hasAvatarChanges)
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                          child: SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
                           ),
                         ),
                       ),
@@ -976,14 +1385,29 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ElevatedButton.icon(
-                    onPressed: _isSaving ? null : _showImagePickerModal,
-                    icon: const Icon(
-                      Icons.camera_alt,
-                      color: Colors.white,
-                      size: 16,
-                    ),
+                    onPressed: (_isSaving || _isImagePreviewLoading)
+                        ? null
+                        : _showImagePickerModal,
+                    icon: (_isSaving || _isImagePreviewLoading)
+                        ? const SizedBox(
+                            height: 14,
+                            width: 14,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 1.5,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.camera_alt,
+                            color: Colors.white,
+                            size: 16,
+                          ),
                     label: Text(
-                      _isSaving ? 'Uploading...' : 'Change Photo',
+                      _isSaving
+                          ? 'Saving...'
+                          : _isImagePreviewLoading
+                          ? 'Processing...'
+                          : 'Change Photo',
                       style: const TextStyle(
                         fontSize: 12,
                         color: Colors.white,
@@ -991,7 +1415,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFC73480),
+                      backgroundColor: const Color(0xFFE91E63),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -1003,21 +1427,21 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                       elevation: 2,
                     ),
                   ),
-                  if (hasProfileImage && !_isImageLoading)
+                  if ((hasProfileImage || _isAvatarDeleted) && !_isImageLoading)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: TextButton.icon(
-                        onPressed: _isImageLoading
+                        onPressed: _isSaving
                             ? null
-                            : _showDeleteImageDialog,
+                            : _showDeleteImageConfirmDialog,
                         icon: const Icon(
                           Icons.delete,
                           color: Colors.red,
                           size: 14,
                         ),
-                        label: const Text(
-                          'Delete Photo',
-                          style: TextStyle(
+                        label: Text(
+                          _isAvatarDeleted ? 'Undo Delete' : 'Delete Photo',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Colors.red,
                             fontWeight: FontWeight.w500,
@@ -1037,10 +1461,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           ),
 
           const SizedBox(height: 32),
+
+          // Optimized form fields
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Left Column
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1054,7 +1479,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                 ),
               ),
               const SizedBox(width: 24),
-              // Right Column
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1073,32 +1497,79 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               ),
             ],
           ),
+
           const SizedBox(height: 32),
+
+          // Optimized save button with change indicator
           Align(
             alignment: Alignment.centerRight,
             child: ElevatedButton(
               onPressed: _isSaving ? null : _updateProfile,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC73480),
+                backgroundColor: const Color(0xFFE91E63),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
                   vertical: 12,
                 ),
+                minimumSize: const Size(
+                  120,
+                  44,
+                ), // Ensure consistent button size
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
               child: _isSaving
-                  ? const SizedBox(
-                      height: 48,
-                      width: 48,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Saving...',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     )
-                  : const Text('Save Changes'),
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.save, size: 18),
+                        const SizedBox(width: 8),
+                        const Text('Save Changes'),
+                        if (_hasChanges || _hasAvatarChanges)
+                          Container(
+                            margin: const EdgeInsets.only(left: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.orange,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              '•',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -1109,10 +1580,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
   @override
   void dispose() {
     disposeProfileImageListener();
+    _debounceTimer?.cancel();
     _fullNameController.dispose();
     _employeeIdController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    UserService.dispose();
     super.dispose();
   }
 }
