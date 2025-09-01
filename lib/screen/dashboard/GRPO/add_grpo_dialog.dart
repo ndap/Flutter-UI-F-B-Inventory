@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../../config/theme_config.dart';
 import 'widgets/index.dart' as widgets;
 
 class AddGRPODialog extends StatefulWidget {
@@ -321,10 +322,10 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                     // Add Item Button
                     TextButton.icon(
                       onPressed: _addItem,
-                      icon: const Icon(Icons.add, color: Color(0xFFE91E63)),
-                      label: const Text(
+                      icon: Icon(Icons.add, color: AppTheme.primaryColor),
+                      label: Text(
                         'Add Item',
-                        style: TextStyle(color: Color(0xFFE91E63)),
+                        style: TextStyle(color: AppTheme.primaryColor),
                       ),
                     ),
 
@@ -409,9 +410,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFE91E63),
-                          ),
+                          borderSide: BorderSide(color: AppTheme.primaryColor),
                         ),
                         contentPadding: const EdgeInsets.all(12),
                       ),
@@ -443,7 +442,7 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
                       Navigator.of(context).pop();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE91E63),
+                      backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,

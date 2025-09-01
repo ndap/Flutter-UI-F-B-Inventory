@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import 'profile_widget.dart';
 import '../utils/navigation_helper.dart';
+import '../config/theme_config.dart';
 import 'dart:collection';
 
 // Performance optimization: Cache for frequently accessed data
@@ -18,7 +19,8 @@ class _SidebarCache {
   static T? get<T>(String key) {
     if (_cache.containsKey(key)) {
       final timestamp = _cacheTimestamps[key];
-      if (timestamp != null && DateTime.now().difference(timestamp) < _cacheExpiry) {
+      if (timestamp != null &&
+          DateTime.now().difference(timestamp) < _cacheExpiry) {
         return _cache[key] as T?;
       } else {
         _remove(key);
@@ -42,17 +44,17 @@ class _SidebarCache {
 
   static void _evictOldest() {
     if (_cacheTimestamps.isEmpty) return;
-    
+
     String? oldestKey;
     DateTime? oldestTime;
-    
+
     for (final entry in _cacheTimestamps.entries) {
       if (oldestTime == null || entry.value.isBefore(oldestTime)) {
         oldestTime = entry.value;
         oldestKey = entry.key;
       }
     }
-    
+
     if (oldestKey != null) {
       _remove(oldestKey);
     }
@@ -106,7 +108,7 @@ class _SidebarState extends State<Sidebar>
     _initializeAnimations();
     _setActiveMenuFromRoute();
     _loadUserData();
-    
+
     // Start periodic user data consistency check
     _startUserDataConsistencyCheck();
   }
@@ -127,14 +129,16 @@ class _SidebarState extends State<Sidebar>
     if (currentUserData != null) {
       // Update local user data with latest from listener
       _userData = currentUserData;
-      
+
       // Update profile image if changed
       final photoProfile = currentUserData!['photo_profile'];
       if (photoProfile != null) {
         ProfileImageManager().updateProfileImage(photoProfile);
       }
-      
-      debugPrint('Sidebar: User data refreshed from listener - Name: ${currentUserData!['full_name']}');
+
+      debugPrint(
+        'Sidebar: User data refreshed from listener - Name: ${currentUserData!['full_name']}',
+      );
     }
   }
 
@@ -147,10 +151,10 @@ class _SidebarState extends State<Sidebar>
       if (result?['success'] == true && result?['data'] != null) {
         if (mounted) {
           setState(() => _userData = result?['data']);
-          
+
           // Update UserDataManager to ensure consistency
           await _updateUserDataManager(result?['data']);
-          
+
           final photoProfile = result?['data']['photo_profile'];
           if (photoProfile != null) {
             ProfileImageManager().updateProfileImage(photoProfile);
@@ -172,11 +176,11 @@ class _SidebarState extends State<Sidebar>
         // Update SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user', jsonEncode(userData));
-        
+
         // Update UserDataManager to notify all listeners
         final userDataManager = UserDataManager();
         await userDataManager.updateUserData(userData);
-        
+
         debugPrint('Sidebar: UserDataManager updated with new data');
       } catch (e) {
         debugPrint('Error updating UserDataManager: $e');
@@ -190,9 +194,11 @@ class _SidebarState extends State<Sidebar>
       // Check if there are differences in key fields
       final currentName = currentUserData!['full_name']?.toString();
       final localName = _userData!['full_name']?.toString();
-      
+
       if (currentName != localName) {
-        debugPrint('Sidebar: User name inconsistency detected - Current: $currentName, Local: $localName');
+        debugPrint(
+          'Sidebar: User name inconsistency detected - Current: $currentName, Local: $localName',
+        );
         // Update local data to match current data
         setState(() {
           _userData = currentUserData;
@@ -339,7 +345,7 @@ class _SidebarState extends State<Sidebar>
     // Reset hover states when navigation changes
     hoveredMenuItem = null;
     hoveredSubmenuItem = null;
-    
+
     if (parentMenu != null) {
       activeMenuItem = parentMenu;
       activeSubmenuItem = submenuItem;
@@ -467,7 +473,7 @@ class _SidebarState extends State<Sidebar>
       final name = currentUserData!['full_name']?.toString();
       if (name != null && name.isNotEmpty) return name;
     }
-    
+
     // Fallback to local user data
     if (_userData == null) return 'User';
     return _userData!['full_name']?.toString().isNotEmpty == true
@@ -486,7 +492,7 @@ class _SidebarState extends State<Sidebar>
         return position;
       }
     }
-    
+
     // Fallback to local user data
     if (_userData == null) return 'Position';
     final position = _userData!['position'] ?? _userData!['data']?['position'];
@@ -566,7 +572,7 @@ class _SidebarState extends State<Sidebar>
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
                 return Container(
-                  decoration: const BoxDecoration(color: Colors.pink),
+                  decoration: const BoxDecoration(color: AppTheme.primaryColor),
                   child: const Icon(Icons.store, color: Colors.white, size: 32),
                 );
               },
@@ -599,10 +605,10 @@ class _SidebarState extends State<Sidebar>
       ),
       child: Row(
         children: [
-          const CircleAvatar(
-            backgroundColor: Colors.purple,
+          CircleAvatar(
+            backgroundColor: AppTheme.primaryColor,
             radius: 20,
-            child: Icon(Icons.store, color: Colors.white, size: 20),
+            child: const Icon(Icons.store, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -913,15 +919,15 @@ class _SidebarState extends State<Sidebar>
     required VoidCallback onTap,
   }) {
     final isHovered = hoveredMenuItem == title;
-    
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       decoration: BoxDecoration(
-        color: isActive 
-            ? const Color(0xFFFCE4EC) 
-            : isHovered 
-                ? const Color(0xFFFCE4EC).withOpacity(0.5)
-                : Colors.transparent,
+        color: isActive
+            ? AppTheme.primaryColor.withOpacity(0.1)
+            : isHovered
+            ? AppTheme.primaryColor.withOpacity(0.05)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Material(
@@ -946,7 +952,11 @@ class _SidebarState extends State<Sidebar>
               children: [
                 Icon(
                   icon,
-                  color: iconColor ?? (isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[600]),
+                  color:
+                      iconColor ??
+                      (isActive || isHovered
+                          ? AppTheme.primaryColor
+                          : Colors.grey[600]),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -954,7 +964,11 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: textColor ?? (isActive || isHovered ? const Color(0xFFE91E63) : Colors.black87),
+                      color:
+                          textColor ??
+                          (isActive || isHovered
+                              ? AppTheme.primaryColor
+                              : Colors.black87),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 14,
                     ),
@@ -967,7 +981,9 @@ class _SidebarState extends State<Sidebar>
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       size: 18,
-                      color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[600],
+                      color: isActive || isHovered
+                          ? AppTheme.primaryColor
+                          : Colors.grey[600],
                     ),
                   ),
               ],
@@ -984,15 +1000,15 @@ class _SidebarState extends State<Sidebar>
     required VoidCallback onTap,
   }) {
     final isHovered = hoveredSubmenuItem == title;
-    
+
     return Container(
       margin: const EdgeInsets.only(left: 48, right: 16, top: 2, bottom: 2),
       decoration: BoxDecoration(
-        color: isActive 
-            ? const Color(0xFFFCE4EC) 
-            : isHovered 
-                ? const Color(0xFFFCE4EC).withOpacity(0.5)
-                : Colors.transparent,
+        color: isActive
+            ? AppTheme.primaryColor.withOpacity(0.1)
+            : isHovered
+            ? AppTheme.primaryColor.withOpacity(0.05)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Material(
@@ -1019,7 +1035,9 @@ class _SidebarState extends State<Sidebar>
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[400],
+                    color: isActive || isHovered
+                        ? AppTheme.primaryColor
+                        : Colors.grey[400],
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -1028,7 +1046,9 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.black87,
+                      color: isActive || isHovered
+                          ? AppTheme.primaryColor
+                          : Colors.black87,
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 13,
                     ),
@@ -1246,7 +1266,7 @@ class _SidebarState extends State<Sidebar>
                   height: 28,
                   child: CircularProgressIndicator(
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      Color(0xFFD23F8D),
+                      AppTheme.primaryColor,
                     ),
                     strokeWidth: 3,
                   ),
@@ -1424,7 +1444,7 @@ class _SidebarState extends State<Sidebar>
               });
               return;
             }
-            
+
             // If not in cache, calculate and cache
             final expectedMenu = _getMenuFromRoute(route);
             if (expectedMenu != null && expectedMenu != activeMenuItem) {
@@ -1446,11 +1466,11 @@ class _SidebarState extends State<Sidebar>
     if (cachedMenu != null) {
       return cachedMenu;
     }
-    
+
     // Lazy loading: Only load route config when needed
     final routeConfig = _getRouteConfig();
     final menu = routeConfig[route];
-    
+
     if (menu != null) {
       _SidebarCache.set('menu_$route', menu);
     }
@@ -1463,7 +1483,7 @@ class _SidebarState extends State<Sidebar>
     if (_cachedRouteConfig != null) {
       return _cachedRouteConfig!;
     }
-    
+
     _cachedRouteConfig = {
       '/dashboard': 'Dashboard',
       '/direct_purchase': 'Purchasing',
@@ -1479,7 +1499,7 @@ class _SidebarState extends State<Sidebar>
       '/inventory_report': 'Inventory Report',
       '/help': 'Help',
     };
-    
+
     return _cachedRouteConfig!;
   }
 }

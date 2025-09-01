@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class StockOpnameFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
@@ -48,7 +49,7 @@ class StockOpnameAddButton extends StatelessWidget {
       icon: const Icon(Icons.add, size: 20),
       label: const Text('Add New Stock Opname'),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFE91E63),
+        backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

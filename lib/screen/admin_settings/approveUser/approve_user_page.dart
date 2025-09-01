@@ -4,6 +4,7 @@ import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
 import '../../../services/user_service.dart';
 import '../../../models/user.dart';
+import '../../../config/theme_config.dart';
 import 'widgets/user_stats_cards.dart';
 import 'widgets/user_search_bar.dart';
 import 'widgets/user_tab_bar.dart';
@@ -161,7 +162,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ElevatedButton(
             onPressed: _loadUsers,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
@@ -219,20 +220,17 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Color(0xFFE91E63)),
+                  icon: Icon(Icons.arrow_back, color: AppTheme.primaryColor),
                 ),
                 const SizedBox(width: 8),
                 const Text(
                   'Approve User',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
                 const Spacer(),
                 IconButton(
                   onPressed: _isLoading ? null : _loadUsers,
-                  icon: const Icon(Icons.refresh, color: Color(0xFFE91E63)),
+                  icon: Icon(Icons.refresh, color: AppTheme.primaryColor),
                   tooltip: 'Refresh',
                 ),
               ],
@@ -275,7 +273,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                   ? const Center(
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Color(0xFFE91E63),
+                          AppTheme.primaryColor,
                         ),
                       ),
                     )
@@ -283,7 +281,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _loadUsers,
-                      color: const Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                       child: TabBarView(
                         controller: _tabController,
                         physics: const BouncingScrollPhysics(),
@@ -412,9 +410,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
+      builder: (_) => Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
         ),
       ),
     );
@@ -434,14 +432,14 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message'] ?? 'User approved successfully'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message'] ?? 'Failed to approve user'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       }
@@ -451,7 +449,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error approving user: ${e.toString()}'),
-          backgroundColor: const Color(0xFFE91E63),
+          backgroundColor: AppTheme.primaryColor,
         ),
       );
     }
@@ -533,7 +531,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result['message'] ?? 'User rejected successfully'),
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
           // Refresh the user list
@@ -751,7 +749,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),

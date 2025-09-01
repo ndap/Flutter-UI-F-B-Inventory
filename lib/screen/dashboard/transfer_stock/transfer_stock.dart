@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../config/theme_config.dart';
 import 'transfer_out/transfer_out_screen.dart';
 import 'transfer_in/transfer_in_screen.dart';
 
@@ -98,9 +99,9 @@ class _TransferStock extends State<TransferStock>
             ),
             child: TabBar(
               controller: _tabController,
-              labelColor: const Color(0xFFE91E63),
+              labelColor: AppTheme.primaryColor,
               unselectedLabelColor: const Color(0xFF6B7280),
-              indicatorColor: const Color(0xFFE91E63),
+              indicatorColor: AppTheme.primaryColor,
               indicatorWeight: 3,
               tabs: const [
                 Tab(

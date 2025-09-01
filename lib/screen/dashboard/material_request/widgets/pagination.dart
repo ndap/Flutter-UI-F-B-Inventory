@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class MaterialRequestPagination extends StatelessWidget {
   final bool isMobile;
 
-  const MaterialRequestPagination({
-    super.key,
-    required this.isMobile,
-  });
+  const MaterialRequestPagination({super.key, required this.isMobile});
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +72,7 @@ class MaterialRequestPagination extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isActive ? const Color(0xFFE91E63) : null,
+        color: isActive ? AppTheme.primaryColor : null,
         border: isActive ? null : Border.all(color: const Color(0xFFE5E7EB)),
         borderRadius: BorderRadius.circular(6),
       ),

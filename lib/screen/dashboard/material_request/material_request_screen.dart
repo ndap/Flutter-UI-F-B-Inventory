@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../config/theme_config.dart';
 import 'material_request_utils.dart';
 import 'add_material_request_dialog.dart';
 import 'material_request_detail_dialog.dart';
@@ -148,10 +149,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
             child: Column(
               children: [
                 // Top navigation bar
-                TopNavBar(
-                  scaffoldKey: _scaffoldKey,
-                  showMenuButton: false,
-                ),
+                TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: false),
                 Expanded(child: _buildMaterialRequestContent()),
               ],
             ),
@@ -195,8 +193,10 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
           // Tab Content
           Expanded(
             child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFE91E63)),
+                ? Center(
+                    child: CircularProgressIndicator(
+                      color: AppTheme.primaryColor,
+                    ),
                   )
                 : _errorMessage != null
                 ? _buildErrorState()
@@ -257,7 +257,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
           ElevatedButton(
             onPressed: _retryLoad,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
             ),
             child: const Text('Retry'),

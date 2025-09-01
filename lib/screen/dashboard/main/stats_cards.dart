@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../config/theme_config.dart';
 
 class StatsCards extends StatelessWidget {
   final int directPurchaseCount;
@@ -97,7 +98,7 @@ class _StatsCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFD23F8D),
+                    color: AppTheme.primaryColor,
                   ),
                 ),
               ],

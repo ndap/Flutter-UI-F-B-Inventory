@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class MaterialRequestTabs extends StatelessWidget {
   final TabController tabController;
@@ -23,9 +24,9 @@ class MaterialRequestTabs extends StatelessWidget {
       ),
       child: TabBar(
         controller: tabController,
-        labelColor: const Color(0xFFE91E63),
+        labelColor: AppTheme.primaryColor,
         unselectedLabelColor: const Color(0xFF6B7280),
-        indicatorColor: const Color(0xFFE91E63),
+        indicatorColor: AppTheme.primaryColor,
         indicatorWeight: 3,
         tabs: [
           Tab(text: 'Pending'),
@@ -83,9 +84,9 @@ class MaterialRequestMobileTabs extends StatelessWidget {
                   ),
                   child: Text(
                     pendingCount.toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -110,9 +111,9 @@ class MaterialRequestMobileTabs extends StatelessWidget {
                   ),
                   child: Text(
                     approvedCount.toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

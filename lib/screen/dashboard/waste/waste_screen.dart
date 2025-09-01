@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../config/theme_config.dart';
 import 'waste_utils.dart';
 import 'add_waste_dialog.dart';
 import 'waste_detail.dart';
@@ -151,7 +152,7 @@ class _WasteScreenState extends State<WasteScreen>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        CircularProgressIndicator(color: Color(0xFFE91E63)),
+                        CircularProgressIndicator(color: AppTheme.primaryColor),
                         SizedBox(height: 16),
                         Text('Loading waste data...'),
                       ],
@@ -438,7 +439,7 @@ class _WasteScreenState extends State<WasteScreen>
                 builder: (context) => WasteDetailDialog(wasteId: wasteId),
               );
             },
-            icon: const Icon(Icons.visibility, color: Color(0xFFE91E63)),
+            icon: Icon(Icons.visibility, color: AppTheme.primaryColor),
             tooltip: 'View Details',
           ),
         ],

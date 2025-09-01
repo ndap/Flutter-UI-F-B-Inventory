@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class WasteFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
@@ -48,7 +49,7 @@ class WasteAddButton extends StatelessWidget {
       icon: const Icon(Icons.add, size: 20),
       label: const Text('Add New Waste'),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFE91E63),
+        backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -67,11 +68,11 @@ class WasteFloatingActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFE91E63),
+        color: AppTheme.primaryColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE91E63).withOpacity(0.3),
+            color: AppTheme.primaryColor.withOpacity(0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

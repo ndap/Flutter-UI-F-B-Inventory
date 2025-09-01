@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 import 'add_transfer_out_dialog.dart';
 import 'transfer_out_detail.dart';
 
@@ -158,7 +159,7 @@ class TransferOutUtils {
       child: ElevatedButton(
         onPressed: () => _showTransferOutDetailDialog(context),
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFE91E63),
+          backgroundColor: AppTheme.primaryColor,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -213,7 +214,7 @@ class TransferOutUtils {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text(

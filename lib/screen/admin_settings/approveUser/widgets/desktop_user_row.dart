@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 import 'status_chip.dart';
 
 class DesktopUserRow extends StatelessWidget {
@@ -32,7 +33,7 @@ class DesktopUserRow extends StatelessWidget {
             child: Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: const Color(0xFFE91E63),
+                  backgroundColor: AppTheme.primaryColor,
                   radius: 20,
                   child: Text(
                     user['avatar'],
@@ -123,9 +124,9 @@ class DesktopUserRow extends StatelessWidget {
               children: [
                 IconButton(
                   onPressed: onDetail,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.info_outline,
-                    color: Color(0xFFE91E63),
+                    color: AppTheme.primaryColor,
                     size: 20,
                   ),
                   tooltip: 'Detail',

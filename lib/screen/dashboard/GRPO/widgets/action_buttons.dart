@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class ActionButton extends StatelessWidget {
   final VoidCallback onPressed;
@@ -36,7 +37,7 @@ class ActionButton extends StatelessWidget {
           : Icon(icon, size: 20),
       label: Text(label),
       style: ElevatedButton.styleFrom(
-        backgroundColor: backgroundColor ?? const Color(0xFFE91E63),
+        backgroundColor: backgroundColor ?? AppTheme.primaryColor,
         foregroundColor: textColor ?? Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -68,10 +69,10 @@ class FilterButton extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isActive ? const Color(0xFFE91E63) : const Color(0xFFE5E7EB),
+          color: isActive ? AppTheme.primaryColor : const Color(0xFFE5E7EB),
         ),
         color: isActive
-            ? const Color(0xFFE91E63).withOpacity(0.1)
+            ? AppTheme.primaryColor.withOpacity(0.1)
             : Colors.transparent,
       ),
       child: InkWell(
@@ -82,9 +83,7 @@ class FilterButton extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: isActive
-                  ? const Color(0xFFE91E63)
-                  : const Color(0xFF6B7280),
+              color: isActive ? AppTheme.primaryColor : const Color(0xFF6B7280),
               size: 20,
             ),
             const SizedBox(width: 8),
@@ -92,7 +91,7 @@ class FilterButton extends StatelessWidget {
               label,
               style: TextStyle(
                 color: isActive
-                    ? const Color(0xFFE91E63)
+                    ? AppTheme.primaryColor
                     : const Color(0xFF6B7280),
                 fontWeight: FontWeight.w500,
               ),
@@ -123,7 +122,7 @@ class AddButton extends StatelessWidget {
       icon: Icon(icon, size: 20),
       label: Text(label),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFE91E63),
+        backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -156,7 +155,7 @@ class ActionCell extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor ?? const Color(0xFFE91E63),
+          backgroundColor: backgroundColor ?? AppTheme.primaryColor,
           foregroundColor: textColor ?? Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),

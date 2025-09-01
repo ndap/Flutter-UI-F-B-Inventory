@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class WastePagination extends StatelessWidget {
   final int currentPage;
@@ -37,7 +38,7 @@ class WastePagination extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63),
+                  color: AppTheme.primaryColor,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text('1', style: TextStyle(color: Colors.white)),

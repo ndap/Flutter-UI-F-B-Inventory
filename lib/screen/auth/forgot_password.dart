@@ -6,6 +6,7 @@ import 'login.dart';
 import '../../services/password_reset_service.dart';
 import '../../models/password_reset.dart';
 import '../../utils/responsive.dart';
+import '../../config/theme_config.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -147,7 +148,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         title,
                         style: TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: isError
                               ? const Color(0xFFD32F2F)
                               : const Color(0xFF2E7D32),
@@ -178,7 +179,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           onPressed:
                               onOkPressed ?? () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD23F8D),
+                            backgroundColor: AppTheme.primaryColor,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -273,9 +274,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new,
-                color: Color(0xFFD23F8D),
+                color: AppTheme.primaryColor,
                 size: 20,
               ),
             ),
@@ -290,12 +291,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Title
-        const Text(
+        Text(
           'Forgot Password',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFD23F8D),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(height: 8),
@@ -319,11 +320,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 child: TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Email Address',
                     prefixIcon: Icon(
                       Icons.email_outlined,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(
@@ -350,7 +351,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _requestResetCode,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD23F8D),
+                    backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -385,8 +386,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     children: [
                       TextSpan(
                         text: 'Sign In',
-                        style: const TextStyle(
-                          color: Color(0xFFD23F8D),
+                        style: TextStyle(
+                          color: AppTheme.primaryColor,
                           fontWeight: FontWeight.bold,
                         ),
                         recognizer: TapGestureRecognizer()

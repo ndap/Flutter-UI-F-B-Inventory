@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../../../config/theme_config.dart';
 import 'transfer_out_form_utils.dart';
 
 class AddTransferOutDialog extends StatefulWidget {
@@ -114,7 +115,7 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
                   ElevatedButton(
                     onPressed: _handleCreateTransferOut,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
@@ -294,10 +295,10 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
                       });
                     });
                   },
-                  icon: const Icon(Icons.add, color: Color(0xFF10B981)),
-                  label: const Text(
+                  icon: Icon(Icons.add, color: AppTheme.primaryColor),
+                  label: Text(
                     'Add Item',
-                    style: TextStyle(color: Color(0xFF10B981)),
+                    style: TextStyle(color: AppTheme.primaryColor),
                   ),
                 ),
               ),
@@ -346,10 +347,7 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: Color(0xFF10B981),
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
               ),
               contentPadding: const EdgeInsets.all(12),
             ),
@@ -384,7 +382,7 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
               content: Text(
                 '${result.files.length} file${result.files.length > 1 ? 's' : ''} added successfully!',
               ),
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
         }

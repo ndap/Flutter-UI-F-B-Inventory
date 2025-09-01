@@ -5,6 +5,7 @@ import '../../../widgets/top_nav_bar.dart';
 import '../../../services/position_service.dart';
 import '../../../services/user_service.dart';
 import '../../../models/position.dart';
+import '../../../config/theme_config.dart';
 import 'widgets/position_search_bar.dart';
 import 'widgets/position_stats_cards.dart';
 import 'widgets/position_tab_bar.dart';
@@ -183,7 +184,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               ElevatedButton(
                 onPressed: _loadPositions,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE91E63),
+                  backgroundColor: AppTheme.primaryColor,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
@@ -223,8 +224,8 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+          CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
           ),
           const SizedBox(height: 16),
           Text(
@@ -293,7 +294,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Color(0xFFE91E63)),
+                  icon: Icon(Icons.arrow_back, color: AppTheme.primaryColor),
                 ),
                 const SizedBox(width: 8),
                 const Text(
@@ -310,7 +311,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   icon: const Icon(Icons.add, size: 20),
                   label: const Text('Add Position'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE91E63),
+                    backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -321,7 +322,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                 const SizedBox(width: 8),
                 IconButton(
                   onPressed: _isLoading ? null : _loadPositions,
-                  icon: const Icon(Icons.refresh, color: Color(0xFFE91E63)),
+                  icon: Icon(Icons.refresh, color: AppTheme.primaryColor),
                   tooltip: 'Refresh',
                 ),
               ],
@@ -362,7 +363,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _loadPositions,
-                      color: const Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                       child: TabBarView(
                         controller: _tabController,
                         physics: const BouncingScrollPhysics(),
@@ -491,7 +492,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               content: Text(
                 'Position ${newStatus == 1 ? "activated" : "deactivated"} successfully',
               ),
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
         }
@@ -502,7 +503,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
               content: Text(
                 result['message'] ?? 'Failed to update position status',
               ),
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
         }
@@ -512,7 +513,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error updating position status: ${e.toString()}'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../../../../config/theme_config.dart';
 import 'transfer_out_utils.dart';
 
 class TransferOutScreen extends StatefulWidget {
@@ -106,7 +106,7 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                       icon: const Icon(Icons.add, size: 20),
                       label: Text('Add Transfer Out'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE91E63),
+                        backgroundColor: AppTheme.primaryColor,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
