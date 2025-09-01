@@ -1,9 +1,27 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
+  // Primary color constant
+  static const Color primaryColor = Color(0xFFC73480);
+  static const Color primaryLightColor = Color(
+    0xFFE91E63,
+  ); // Lighter shade for focused states
+
   static ThemeData get lightTheme {
     return ThemeData(
-      primarySwatch: Colors.pink,
+      primarySwatch: MaterialColor(0xFFC73480, {
+        50: const Color(0xFFFCE4EC),
+        100: const Color(0xFFF8BBD9),
+        200: const Color(0xFFF48FB1),
+        300: const Color(0xFFF06292),
+        400: const Color(0xFFEC407A),
+        500: const Color(0xFFC73480), // Primary color
+        600: const Color(0xFFD81B60),
+        700: const Color(0xFFC2185B),
+        800: const Color(0xFFAD1457),
+        900: const Color(0xFF880E4F),
+      }),
+      primaryColor: primaryColor,
       fontFamily: 'Poppins',
       scaffoldBackgroundColor: const Color(0xFFF5F5F5),
       appBarTheme: const AppBarTheme(
@@ -24,7 +42,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: Colors.pink[300]!),
+          borderSide: const BorderSide(color: primaryLightColor),
         ),
         contentPadding: const EdgeInsets.symmetric(
           vertical: 16.0,
@@ -33,7 +51,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.pink,
+          backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
@@ -43,7 +61,7 @@ class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: Colors.pink),
+        style: TextButton.styleFrom(foregroundColor: primaryColor),
       ),
     );
   }

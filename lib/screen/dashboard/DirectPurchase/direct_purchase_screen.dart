@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../utils/responsive.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../config/theme_config.dart';
 import 'add_direct_purchase_dialog.dart';
 import '../../../models/direct_purchase.dart';
 import 'package:intl/intl.dart';
@@ -568,7 +569,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFE91E63)),
+          borderSide: BorderSide(color: AppTheme.primaryColor),
         ),
         filled: true,
         fillColor: const Color(0xFFF9FAFB),
@@ -598,7 +599,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       icon: const Icon(Icons.add),
       label: const Text('Tambah Baru'),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFE91E63),
+        backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -624,7 +625,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               IconButton(
                 onPressed: _currentPage > 1 ? () {} : null,
                 icon: const Icon(Icons.chevron_left),
-                color: _currentPage > 1 ? const Color(0xFFE91E63) : Colors.grey,
+                color: _currentPage > 1 ? AppTheme.primaryColor : Colors.grey,
               ),
               Text(
                 'Page $_currentPage',
@@ -633,7 +634,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               IconButton(
                 onPressed: _hasMoreData ? () {} : null,
                 icon: const Icon(Icons.chevron_right),
-                color: _hasMoreData ? const Color(0xFFE91E63) : Colors.grey,
+                color: _hasMoreData ? AppTheme.primaryColor : Colors.grey,
               ),
             ],
           ),

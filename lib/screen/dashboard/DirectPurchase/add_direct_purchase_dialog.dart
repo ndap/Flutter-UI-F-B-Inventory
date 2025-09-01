@@ -3,10 +3,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:haus/models/direct_purchase.dart';
 
 import '../../../utils/responsive.dart';
+import '../../../config/theme_config.dart';
 import 'package:intl/intl.dart';
 import '../../../services/direct_purchase_service.dart';
 import 'widgets/index.dart' as widgets;
-
 
 class AddDirectPurchaseDialog extends StatefulWidget {
   const AddDirectPurchaseDialog({super.key});
@@ -28,7 +28,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
   final List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
 
   // Constants untuk styling
-  static const _primaryColor = Color(0xFFE91E63);
+  static const _primaryColor = AppTheme.primaryColor;
   static const _borderRadius = 8.0;
   static const _primaryTextColor = Color(0xFF111827);
   static const _secondaryTextColor = Color(0xFF6B7280);

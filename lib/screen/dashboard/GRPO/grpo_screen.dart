@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../config/theme_config.dart';
 import 'add_grpo_dialog.dart';
 import 'grpo_utils.dart';
 import 'widgets/index.dart' as widgets;
@@ -61,7 +62,7 @@ class _GRPOScreenState extends State<GRPOScreen>
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refreshData,
-              color: const Color(0xFFE91E63),
+              color: AppTheme.primaryColor,
               child: _buildGRPOContent(true),
             ),
           ),
@@ -82,7 +83,7 @@ class _GRPOScreenState extends State<GRPOScreen>
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _refreshData,
-                    color: const Color(0xFFE91E63),
+                    color: AppTheme.primaryColor,
                     child: _buildGRPOContent(false),
                   ),
                 ),
@@ -97,7 +98,7 @@ class _GRPOScreenState extends State<GRPOScreen>
   Widget _buildGRPOContent(bool isTablet) {
     return RefreshIndicator(
       onRefresh: _refreshData,
-      color: const Color(0xFFE91E63),
+      color: AppTheme.primaryColor,
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(isTablet ? 16 : 24),

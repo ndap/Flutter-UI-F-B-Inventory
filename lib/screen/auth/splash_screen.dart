@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../utils/auth_routing.dart';
+import '../../config/theme_config.dart';
 import 'login.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -21,19 +22,19 @@ class _SplashScreenState extends State<SplashScreen> {
     try {
       // Show splash screen for at least 2 seconds
       await Future.delayed(const Duration(seconds: 2));
-      
+
       // Check if user is logged in and token is valid
       final isLoggedIn = await AuthService.isLoggedIn();
-      
+
       if (!mounted) return;
-      
+
       if (isLoggedIn) {
         // Validate token
         final authService = AuthService();
         final isTokenValid = await AuthService.validateToken();
-        
+
         if (!mounted) return;
-        
+
         if (isTokenValid) {
           // Token is valid, navigate to appropriate dashboard
           final authRouting = AuthRouting();
@@ -77,56 +78,52 @@ class _SplashScreenState extends State<SplashScreen> {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                color: Colors.pink[50],
+                color: AppTheme.primaryColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(
                 Icons.inventory_2_outlined,
                 size: 60,
-                color: Colors.pink[400],
+                color: AppTheme.primaryColor,
               ),
             ),
             const SizedBox(height: 24),
-            
+
             // App Name
             Text(
               'HAUS Inventory',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Colors.pink[600],
+                color: AppTheme.primaryColor,
               ),
             ),
             const SizedBox(height: 8),
-            
+
             // App Description
             Text(
               'Comprehensive Inventory Management',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
             ),
             const SizedBox(height: 48),
-            
+
             // Loading Indicator
             SizedBox(
               width: 40,
               height: 40,
               child: CircularProgressIndicator(
                 strokeWidth: 3,
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.pink[400]!),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.primaryColor,
+                ),
               ),
             ),
             const SizedBox(height: 16),
-            
+
             // Loading Text
             Text(
               'Initializing...',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[500],
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey[500]),
             ),
           ],
         ),

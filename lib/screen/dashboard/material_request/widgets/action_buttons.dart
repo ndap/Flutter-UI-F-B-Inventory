@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class MaterialRequestFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
@@ -58,7 +59,7 @@ class MaterialRequestAddButton extends StatelessWidget {
       icon: const Icon(Icons.add, size: 20),
       label: Text(isMobile ? 'Add New' : 'Add New Material Request'),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFE91E63),
+        backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

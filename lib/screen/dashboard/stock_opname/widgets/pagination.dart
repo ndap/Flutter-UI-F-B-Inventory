@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class StockOpnamePagination extends StatelessWidget {
   const StockOpnamePagination({super.key});
@@ -52,7 +53,7 @@ class StockOpnamePagination extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isActive ? const Color(0xFFE91E63) : null,
+        color: isActive ? AppTheme.primaryColor : null,
         border: isActive ? null : Border.all(color: const Color(0xFFE5E7EB)),
         borderRadius: BorderRadius.circular(6),
       ),

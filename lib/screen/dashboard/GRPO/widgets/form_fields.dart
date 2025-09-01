@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class GRPOFormField extends StatelessWidget {
   final String label;
@@ -56,7 +57,7 @@ class GRPOFormField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+              borderSide: BorderSide(color: AppTheme.primaryColor),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
@@ -117,7 +118,7 @@ class GRPODateField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+              borderSide: BorderSide(color: AppTheme.primaryColor),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
@@ -186,7 +187,7 @@ class GRPODropdownField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+              borderSide: BorderSide(color: AppTheme.primaryColor),
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,

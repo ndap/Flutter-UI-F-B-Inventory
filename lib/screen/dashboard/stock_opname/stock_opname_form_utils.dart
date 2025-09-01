@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../config/theme_config.dart';
 import 'widgets/index.dart' as widgets;
 
 class StockOpnameFormUtils {
@@ -7,7 +8,7 @@ class StockOpnameFormUtils {
   static const double _smallSpacing = 12.0;
   static const double _borderRadius = 8.0;
   static const double _inputHeight = 48.0;
-  static const Color _primaryColor = Color(0xFFE91E63);
+  static const Color _primaryColor = AppTheme.primaryColor;
   static const Color _textColor = Color(0xFF111827);
   static const Color _labelColor = Color(0xFF374151);
   static const Color _borderColor = Color(0xFFE5E7EB);

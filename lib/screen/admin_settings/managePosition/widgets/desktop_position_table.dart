@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../models/position.dart';
+import '../../../../config/theme_config.dart';
 import 'position_status_chip.dart';
 
 class DesktopPositionTable extends StatelessWidget {
@@ -189,14 +190,14 @@ class DesktopPositionTable extends StatelessWidget {
                 children: [
                   IconButton(
                     onPressed: () => onDetail(position),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.visibility,
                       size: 18,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                     ),
                     tooltip: 'Detail Position',
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFE91E63).withOpacity(0.1),
+                      backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),
@@ -205,14 +206,14 @@ class DesktopPositionTable extends StatelessWidget {
                   const SizedBox(width: 8),
                   IconButton(
                     onPressed: () => onEdit(position),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.edit,
                       size: 18,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                     ),
                     tooltip: 'Edit Position',
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFE91E63).withOpacity(0.1),
+                      backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),

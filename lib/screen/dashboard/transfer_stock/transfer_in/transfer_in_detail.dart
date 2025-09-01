@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../../models/transfer.dart';
 import '../../../../services/transfer_service.dart';
+import '../../../../config/theme_config.dart';
 
 class TransferInDetailDialog extends StatefulWidget {
   final int transferId;
@@ -147,12 +148,12 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFFE91E63).withOpacity(0.1),
+              color: AppTheme.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.input_rounded,
-              color: Color(0xFFE91E63),
+              color: AppTheme.primaryColor,
               size: 24,
             ),
           ),
@@ -200,7 +201,7 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(color: Color(0xFFE91E63)),
+          CircularProgressIndicator(color: AppTheme.primaryColor),
           SizedBox(height: 16),
           Text('Loading transfer details...'),
         ],

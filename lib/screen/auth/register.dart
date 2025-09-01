@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'login.dart';
 import '/services/auth_service.dart'; // Make sure this path is correct
+import '/config/theme_config.dart';
 import 'package:http/http.dart' as http; // Added for API testing
 import '/api.dart'; // Added for API testing
 import 'dart:convert'; // Added for jsonDecode
@@ -17,7 +18,18 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'HAUSSSS Inventory',
       theme: ThemeData(
-        primarySwatch: Colors.pink,
+        primarySwatch: MaterialColor(0xFFC73480, {
+          50: Color(0xFFFCE4EC),
+          100: Color(0xFFF8BBD9),
+          200: Color(0xFFF48FB1),
+          300: Color(0xFFF06292),
+          400: Color(0xFFEC407A),
+          500: Color(0xFFC73480),
+          600: Color(0xFFD81B60),
+          700: Color(0xFFC2185B),
+          800: Color(0xFFAD1457),
+          900: Color(0xFF880E4F),
+        }),
         fontFamily: 'Poppins',
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
@@ -32,7 +44,7 @@ class MyApp extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(15),
-            borderSide: BorderSide(color: Colors.pink[300]!),
+            borderSide: BorderSide(color: AppTheme.primaryColor),
           ),
           contentPadding: EdgeInsets.symmetric(
             vertical: 16.0,
@@ -158,7 +170,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFD23F8D),
+                    color: AppTheme.primaryColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -182,7 +194,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFD23F8D),
+                      backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
@@ -293,10 +305,10 @@ class _RegisterPageState extends State<RegisterPage> {
             children: [
               Text(
                 'Create Account',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFD23F8D),
+                  color: AppTheme.primaryColor,
                 ),
               ),
               const SizedBox(height: 8),
@@ -329,9 +341,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   controller: _employeeIdController,
                   decoration: InputDecoration(
                     labelText: 'Employee ID',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.badge_outlined,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
@@ -362,9 +374,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   controller: _fullNameController,
                   decoration: InputDecoration(
                     labelText: 'Full Name',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.person_outline,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
@@ -396,9 +408,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: 'Email',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.email_outlined,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
@@ -435,9 +447,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
                     labelText: 'Phone Number',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.phone_outlined,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
@@ -469,9 +481,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   obscureText: !_isPasswordVisible,
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.lock_outline,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -588,9 +600,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   obscureText: !_isConfirmPasswordVisible,
                   decoration: InputDecoration(
                     labelText: 'Confirm Password',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.lock_outline,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -633,7 +645,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 height: 55,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD23F8D),
+                    backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
@@ -719,7 +731,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: const Text(
                       'Sign In',
                       style: TextStyle(
-                        color: Color(0xFFD23F8D),
+                        color: AppTheme.primaryColor,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),

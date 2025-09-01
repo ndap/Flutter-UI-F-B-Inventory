@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class GRPOTabs extends StatelessWidget {
   final TabController tabController;
@@ -21,9 +22,9 @@ class GRPOTabs extends StatelessWidget {
       ),
       child: TabBar(
         controller: tabController,
-        labelColor: const Color(0xFFE91E63),
+        labelColor: AppTheme.primaryColor,
         unselectedLabelColor: const Color(0xFF6B7280),
-        indicatorColor: const Color(0xFFE91E63),
+        indicatorColor: AppTheme.primaryColor,
         indicatorWeight: 3,
         tabs: [
           Tab(text: 'Pending ($pendingCount)'),

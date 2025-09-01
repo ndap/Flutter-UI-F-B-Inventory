@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/sidebar.dart';
 import '../../widgets/top_nav_bar.dart';
 import '../../models/direct_purchase.dart';
+import '../../config/theme_config.dart';
 import 'main/index.dart';
 
 class DashboardPageRefactored extends StatefulWidget {
@@ -88,7 +89,10 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
     ];
 
     final stores = [
-      DirectPurchaseStoreLocation(storeId: 'ST001', storeName: 'Toko Central Jakarta'),
+      DirectPurchaseStoreLocation(
+        storeId: 'ST001',
+        storeName: 'Toko Central Jakarta',
+      ),
       DirectPurchaseStoreLocation(storeId: 'ST002', storeName: 'Toko Bandung'),
       DirectPurchaseStoreLocation(storeId: 'ST003', storeName: 'Toko Surabaya'),
       DirectPurchaseStoreLocation(storeId: 'ST004', storeName: 'Toko Medan'),
@@ -206,7 +210,7 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
                       Expanded(
                         child: RefreshIndicator(
                           onRefresh: _loadDirectPurchases,
-                          color: const Color(0xFFE91E63),
+                          color: AppTheme.primaryColor,
                           child: SingleChildScrollView(
                             padding: EdgeInsets.all(isTablet ? 32 : 40),
                             physics: const AlwaysScrollableScrollPhysics(),

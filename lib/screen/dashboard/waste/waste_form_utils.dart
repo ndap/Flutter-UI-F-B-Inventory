@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../../config/theme_config.dart';
 import 'add_waste_dialog.dart';
 
 class WasteFormUtils {
   // Constants
   static const double spacing = 16.0;
   static const double borderRadius = 8.0;
-  static const Color primaryColor = Color(0xFFE91E63);
+  static const Color primaryColor = AppTheme.primaryColor;
   static const Color borderColor = Color(0xFFE5E7EB);
   static const Color fillColor = Color(0xFFF9FAFB);
   static const Color textColor = Color(0xFF374151);

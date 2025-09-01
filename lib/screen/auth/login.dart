@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import '../../services/auth_service.dart';
 import '../../utils/platform_detector.dart';
+import '../../config/theme_config.dart';
 import '../dashboard/dashboard.dart';
 import '../dashboard/guest/index.dart';
 import './register.dart';
@@ -256,7 +257,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isError
-                                ? const Color(0xFFE91E63)
+                                ? AppTheme.primaryColor
                                 : const Color(0xFF4CAF50),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
@@ -369,12 +370,12 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Welcome Back!',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFD23F8D),
+                  color: AppTheme.primaryColor,
                 ),
               ),
               const SizedBox(height: 8),
@@ -403,9 +404,9 @@ class _LoginPageState extends State<LoginPage> {
             controller: _usernameController,
             decoration: InputDecoration(
               labelText: 'EmployeeID/Email/Phone',
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.person_outline,
-                color: Color(0xFFD23F8D),
+                color: AppTheme.primaryColor,
               ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
@@ -432,9 +433,9 @@ class _LoginPageState extends State<LoginPage> {
             obscureText: _obscurePassword,
             decoration: InputDecoration(
               labelText: 'Password',
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.lock_outline,
-                color: Color(0xFFD23F8D),
+                color: AppTheme.primaryColor,
               ),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -475,7 +476,7 @@ class _LoginPageState extends State<LoginPage> {
                           value: _rememberMe,
                           onChanged: (value) =>
                               setState(() => _rememberMe = value ?? false),
-                          activeColor: const Color(0xFFD23F8D),
+                          activeColor: AppTheme.primaryColor,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -505,7 +506,7 @@ class _LoginPageState extends State<LoginPage> {
                         );
                       },
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFD23F8D),
+                        foregroundColor: AppTheme.primaryColor,
                         padding: const EdgeInsets.symmetric(horizontal: 0),
                       ),
                       child: const Text(
@@ -573,13 +574,13 @@ class _LoginPageState extends State<LoginPage> {
           height: 55,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD23F8D),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),
               ),
               elevation: 2,
-              shadowColor: const Color(0xFFD23F8D).withOpacity(0.5),
+              shadowColor: AppTheme.primaryColor.withOpacity(0.5),
             ),
             onPressed: _isLoading ? null : _login,
             child: _isLoading
@@ -613,8 +614,8 @@ class _LoginPageState extends State<LoginPage> {
               children: [
                 TextSpan(
                   text: 'Sign Up',
-                  style: const TextStyle(
-                    color: Color(0xFFD23F8D),
+                  style: TextStyle(
+                    color: AppTheme.primaryColor,
                     fontWeight: FontWeight.bold,
                   ),
                   recognizer: TapGestureRecognizer()

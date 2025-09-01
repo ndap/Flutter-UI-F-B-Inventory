@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../config/theme_config.dart';
 import 'add_stock_opname_dialog.dart';
 import 'stock_opname_utils.dart';
 import 'stock_opname_detail.dart';
@@ -173,8 +174,10 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
           // Tab Content
           Expanded(
             child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFE91E63)),
+                ? Center(
+                    child: CircularProgressIndicator(
+                      color: AppTheme.primaryColor,
+                    ),
                   )
                 : _errorMessage != null
                 ? _buildErrorState()
@@ -262,7 +265,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
           ElevatedButton(
             onPressed: _retryLoad,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
             ),
             child: const Text('Retry'),

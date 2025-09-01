@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../config/theme_config.dart';
 
 class DesktopItemList extends StatefulWidget {
   final List<Map<String, dynamic>> directPurchases;
@@ -90,7 +91,7 @@ class _DesktopItemListState extends State<DesktopItemList> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircularProgressIndicator(color: Color(0xFFE91E63)),
+              CircularProgressIndicator(color: AppTheme.primaryColor),
               SizedBox(height: 16),
               Text(
                 'Loading items...',
@@ -187,12 +188,12 @@ class _DesktopItemListState extends State<DesktopItemList> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           decoration: BoxDecoration(
-            color: isActive ? const Color(0xFFE91E63) : Colors.transparent,
+            color: isActive ? AppTheme.primaryColor : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             boxShadow: isActive
                 ? [
                     BoxShadow(
-                      color: const Color(0xFFE91E63).withOpacity(0.3),
+                      color: AppTheme.primaryColor.withOpacity(0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -406,10 +407,10 @@ class _DesktopItemListState extends State<DesktopItemList> {
             ElevatedButton(
               onPressed: () {},
               style: ElevatedButton.styleFrom(
-                foregroundColor: const Color(0xFFE91E63),
+                foregroundColor: AppTheme.primaryColor,
                 backgroundColor: Colors.white,
                 elevation: 0,
-                side: const BorderSide(color: Color(0xFFE91E63)),
+                side: BorderSide(color: AppTheme.primaryColor),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 8,
@@ -657,7 +658,7 @@ class _DesktopItemListState extends State<DesktopItemList> {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE91E63).withOpacity(0.2),
+            color: AppTheme.primaryColor.withOpacity(0.2),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -666,7 +667,7 @@ class _DesktopItemListState extends State<DesktopItemList> {
       child: ElevatedButton(
         onPressed: () => widget.onShowItemDetails(item),
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFE91E63),
+          backgroundColor: AppTheme.primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
