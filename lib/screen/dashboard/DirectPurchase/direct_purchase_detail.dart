@@ -80,7 +80,6 @@ class _DirectPurchaseDetailDialogState
       'pending',
       'approved',
       'rejected',
-      'draft',
       'approved_am',
       'approved_scm',
     ];
@@ -370,23 +369,7 @@ class _DirectPurchaseDetailDialogState
                   ? _buildErrorState()
                   : _detail == null
                   ? _buildNotFoundState()
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildActionButtons(),
-                          _buildPurchaseInfo(),
-                          const SizedBox(height: 24),
-                          _buildItemsList(),
-                          if (_detail!.createdBy != null) ...[
-                            const SizedBox(height: 24),
-                            _buildUserInfo(),
-                          ],
-                          _buildDeleteButton(),
-                        ],
-                      ),
-                    ),
+                  : _buildDetailContent(),
             ),
             if (_detail != null) _buildBottomActionButtons(context),
           ],
@@ -395,11 +378,31 @@ class _DirectPurchaseDetailDialogState
     );
   }
 
+  Widget _buildDetailContent() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildActionButtons(),
+          _buildPurchaseInfo(),
+          const SizedBox(height: 24),
+          _buildItemsList(),
+          if (_detail!.createdBy != null) ...[
+            const SizedBox(height: 24),
+            _buildUserInfo(),
+          ],
+          _buildDeleteButton(),
+        ],
+      ),
+    );
+  }
+
   Widget _buildActionButtons() {
     if (_detail == null) return const SizedBox.shrink();
 
     final status = _detail!.status.toLowerCase();
-    final canEdit = status == 'draft' || status == 'pending';
+    final canEdit = status == 'pending';
 
     if (!canEdit) return const SizedBox.shrink();
 
@@ -728,7 +731,7 @@ class _DirectPurchaseDetailDialogState
               color: Color(0xFF16A34A),
               size: 16,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(height: 6),
             Text(
               'APPROVED by $approver',
               style: const TextStyle(
@@ -956,7 +959,6 @@ class _DirectPurchaseDetailDialogState
   }
 
   bool _canApprove() {
-    if (_detail?.status.toLowerCase() == 'draft') return false;
     return (_currentUserPosition == 'area manager' ||
             _currentUserPosition == 'accounting') &&
         !_detail!.status.toLowerCase().contains('approved');

@@ -207,7 +207,6 @@ class DirectPurchase {
   bool get isApprovedSCM => status == 'approved_scm';
   bool get isApproved => status == 'approved';
   bool get isRejected => status == 'reject';
-  bool get isDraft => status == 'draft';
 
   // Helper methods untuk approval
   bool get hasAreaManagerApproval => approvedAmBy != null;

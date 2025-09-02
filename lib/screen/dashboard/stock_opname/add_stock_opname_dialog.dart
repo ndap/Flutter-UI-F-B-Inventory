@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/itemRow/stock_opname_item_form_row.dart';
 import 'stock_opname_form_utils.dart';
-import 'widgets/index.dart' as widgets;
 
 class AddStockOpnameDialog extends StatefulWidget {
   const AddStockOpnameDialog({super.key});
@@ -135,15 +135,52 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
 
                     const SizedBox(height: 24),
 
-                    // Items section
-                    widgets.StockOpnameItemsSection(
-                      items: _items,
-                      isMobile: false,
-                      onRemoveItem: _removeItem,
+                    // Items section menggunakan komponen baru
+                    StockOpnameItemFormSection(
+                      title: 'Items',
                       onAddItem: _addItem,
-                      itemCodes: const ['BV-001', 'BV-002', 'BV-003'],
-                      itemNames: const ['Boba', 'Tea', 'Coffee'],
-                      units: const ['gram', 'kg', 'pcs'],
+                      children: [
+                        const StockOpnameItemFormHeader(),
+                        const SizedBox(height: 8),
+                        ..._items.asMap().entries.map((entry) {
+                          int index = entry.key;
+                          Map<String, dynamic> item = entry.value;
+                          return StockOpnameItemFormRow(
+                            index: index,
+                            item: item,
+                            itemCodes: const ['BV-001', 'BV-002', 'BV-003'],
+                            itemNames: const ['Boba', 'Tea', 'Coffee'],
+                            units: const ['gram', 'kg', 'pcs'],
+                            onDelete: _items.length > 1
+                                ? () => _removeItem(index)
+                                : null,
+                            showDeleteButton: _items.length > 1,
+                            onItemCodeChanged: (value) {
+                              setState(() {
+                                item['itemCode'] = value;
+                              });
+                            },
+                            onItemNameChanged: (value) {
+                              setState(() {
+                                item['itemName'] = value;
+                              });
+                            },
+                            onQtyChanged: (value) {
+                              if (item['qtyController']
+                                  is TextEditingController) {
+                                item['qty'] = int.tryParse(value) ?? 0;
+                              } else {
+                                item['qty'] = int.tryParse(value) ?? 0;
+                              }
+                            },
+                            onUomChanged: (value) {
+                              setState(() {
+                                item['uom'] = value;
+                              });
+                            },
+                          );
+                        }),
+                      ],
                     ),
                   ],
                 ),
@@ -151,12 +188,39 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
             ),
 
             // Footer
-            widgets.StockOpnameDialogActions(
-              onClose: () => Navigator.of(context).pop(),
-              onSave: () => _handleSubmit(),
-              onCancel: () => Navigator.of(context).pop(),
-              isSaving: false,
-              showActionButtons: true,
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(color: Color(0xFF6B7280)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: () => _handleSubmit(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF3B82F6),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

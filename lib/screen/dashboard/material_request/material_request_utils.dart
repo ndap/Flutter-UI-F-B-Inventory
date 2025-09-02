@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'widgets/index.dart' as widgets;
+import '../../../models/material_request.dart';
 
 class MaterialRequestUtils {
   // Build title widget
@@ -46,7 +47,7 @@ class MaterialRequestUtils {
 
   // Build request table
   static Widget buildRequestTable(
-    List<Map<String, dynamic>> requests, {
+    List<MaterialRequest> requests, {
     void Function(int)? onDetailPressed,
   }) {
     return widgets.MaterialRequestTable(

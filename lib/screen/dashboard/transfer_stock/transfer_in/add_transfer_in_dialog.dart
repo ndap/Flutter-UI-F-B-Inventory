@@ -260,51 +260,16 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
         const SizedBox(height: 24),
 
         // Items Section
-        TransferInFormUtils.buildFormField(
-          label: 'Item',
-          child: Column(
-            children: [
-              // Item List
-              ..._formItems.asMap().entries.map((entry) {
-                int index = entry.key;
-                Map<String, dynamic> item = entry.value;
-                return TransferInFormUtils.buildItemRow(
-                  item,
-                  index,
-                  (fn) => setState(fn),
-                  () {
-                    setState(() {
-                      _formItems.removeAt(index);
-                    });
-                  },
-                );
-              }),
-
-              // Add Item Button
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _formItems.add({
-                        'itemName': '',
-                        'qty': 0,
-                        'unit': '',
-                        'qtyController': TextEditingController(),
-                      });
-                    });
-                  },
-                  icon: Icon(Icons.add, color: AppTheme.primaryColor),
-                  label: Text(
-                    'Add Item',
-                    style: TextStyle(color: AppTheme.primaryColor),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        TransferInFormUtils.buildItemsSection(_formItems, setState, () {
+          setState(() {
+            _formItems.add({
+              'itemName': '',
+              'qty': 0,
+              'unit': '',
+              'qtyController': TextEditingController(),
+            });
+          });
+        }),
 
         const SizedBox(height: 24),
 

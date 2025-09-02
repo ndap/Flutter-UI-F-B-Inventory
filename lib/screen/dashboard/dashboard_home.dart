@@ -3,7 +3,7 @@ import '../../widgets/sidebar.dart';
 import '../../widgets/top_nav_bar.dart';
 import '../../models/direct_purchase.dart';
 import '../../config/theme_config.dart';
-import 'main/index.dart';
+import 'home/index.dart';
 
 class DashboardPageRefactored extends StatefulWidget {
   const DashboardPageRefactored({super.key});

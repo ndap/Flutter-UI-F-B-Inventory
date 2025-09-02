@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'widgets/index.dart' as widgets;
+import '../../../models/waste.dart';
 
 class WasteUtils {
   // Build title widget
@@ -36,11 +37,13 @@ class WasteUtils {
 
   // Build request table
   static Widget buildRequestTable(
-    List<Map<String, dynamic>> requests, {
+    List<Waste> requests, {
     Function(int)? onDetailPressed,
   }) {
     return widgets.WasteTable(
-      wasteItems: requests,
+      wastes: requests,
+      isMobile: false,
+      isTablet: false,
       onDetailPressed: onDetailPressed,
     );
   }

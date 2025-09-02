@@ -207,9 +207,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                       _pendingRequests.isEmpty
                           ? _buildEmptyState('pending')
                           : MaterialRequestUtils.buildRequestTable(
-                              _pendingRequests
-                                  .map((r) => _convertToMap(r))
-                                  .toList(),
+                              _pendingRequests,
                               onDetailPressed: _showDetailDialog,
                             ),
 
@@ -217,9 +215,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                       _approvedRequests.isEmpty
                           ? _buildEmptyState('approved')
                           : MaterialRequestUtils.buildRequestTable(
-                              _approvedRequests
-                                  .map((r) => _convertToMap(r))
-                                  .toList(),
+                              _approvedRequests,
                               onDetailPressed: _showDetailDialog,
                             ),
                     ],

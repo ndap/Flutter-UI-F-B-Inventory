@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'table_components.dart';
-import 'empty_state.dart';
+import '../../../../widgets/table_components.dart';
+import '../../../../utils/table_utils.dart';
+import '../../../../models/stock_opname.dart';
 
 class StockOpnameTable extends StatelessWidget {
-  final List<Map<String, dynamic>> stockOpnames;
+  final List<StockOpname> stockOpnames;
   final bool isMobile;
   final bool isTablet;
-  final void Function(int)? onDetailPressed;
+  final Function(int)? onDetailPressed;
 
   const StockOpnameTable({
     super.key,
@@ -19,94 +20,75 @@ class StockOpnameTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (stockOpnames.isEmpty) {
-      return const StockOpnameGenericEmptyState(
-        message: 'No stock opname found',
+      return const BaseEmptyState(
+        title: 'Tidak ada data',
+        subtitle: 'Belum ada stock opname yang dibuat',
+        icon: Icons.inventory,
       );
     }
 
-    return SingleChildScrollView(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
+    return BaseTableContainer(
+      children: [
+        // Table Header
+        BaseTableHeaderRow(
           children: [
-            // Table Header
-            _buildTableHeader(),
-            // Table Rows
-            ...stockOpnames.asMap().entries.map((entry) {
-              int index = entry.key;
-              Map<String, dynamic> stockOpname = entry.value;
-              return _buildTableRow(
-                stockOpname,
-                index,
-                stockOpnames.length,
-                onDetailPressed,
-              );
-            }),
+            BaseTableHeader(text: 'Opname Number', flex: 2),
+            BaseTableHeader(text: 'Date', flex: 2),
+            BaseTableHeader(text: 'Outlet', flex: 2),
+            BaseTableHeader(text: 'Total Items', flex: 1),
+            BaseTableHeader(text: 'Variance', flex: 1),
+            BaseTableHeader(text: 'Status', flex: 2),
+            BaseTableHeader(text: 'Action', flex: 1),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTableHeader() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8F9FA),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(8),
-          topRight: Radius.circular(8),
-        ),
-      ),
-      child: Row(
-        children: [
-          StockOpnameTableHeader(text: 'DocNum', flex: 2),
-          StockOpnameTableHeader(text: 'Date', flex: 2),
-          StockOpnameTableHeader(text: 'Outlet', flex: 2),
-          StockOpnameTableHeader(text: 'Qty', flex: 1),
-          StockOpnameTableHeader(text: 'Status', flex: 2),
-          StockOpnameTableHeader(text: 'Action', flex: 1),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTableRow(
-    Map<String, dynamic> stockOpname,
-    int index,
-    int totalLength,
-    Function(int)? onDetailPressed,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: index == totalLength - 1
-                ? Colors.transparent
-                : const Color(0xFFE5E7EB),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          StockOpnameTableCell(text: stockOpname['docNum'], flex: 2),
-          StockOpnameTableCell(text: stockOpname['date'], flex: 2),
-          StockOpnameTableCell(text: stockOpname['outlet'], flex: 2),
-          StockOpnameTableCell(text: stockOpname['qty'].toString(), flex: 1),
-          StockOpnameStatusCell(status: stockOpname['status'], flex: 2),
-          StockOpnameActionCell(
-            flex: 1,
-            onDetailPressed: onDetailPressed,
-            stockOpname: stockOpname,
-          ),
-        ],
-      ),
+        // Table Rows
+        ...stockOpnames.asMap().entries.map((entry) {
+          int index = entry.key;
+          StockOpname opname = entry.value;
+          return BaseTableRow(
+            isLast: index == stockOpnames.length - 1,
+            children: [
+              BaseTableCell(text: opname.opnameNumber, flex: 2),
+              BaseTableCell(
+                text: TableUtils.formatDate(opname.opnameDate),
+                flex: 2,
+              ),
+              BaseTableCell(
+                text: TableUtils.truncateText(opname.outletName, maxLength: 25),
+                flex: 2,
+              ),
+              BaseTableCell(
+                text: TableUtils.formatNumber(opname.totalItems),
+                flex: 1,
+                textAlign: TextAlign.center,
+              ),
+              BaseTableCell(
+                text: TableUtils.formatNumber(opname.totalVariance),
+                flex: 1,
+                textAlign: TextAlign.center,
+              ),
+              Expanded(
+                flex: 2,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: BaseStatusBadge(
+                    status: opname.status,
+                    isCompact: true,
+                  ),
+                ),
+              ),
+              BaseActionCell(
+                flex: 1,
+                onPressed: () {
+                  if (onDetailPressed != null) {
+                    onDetailPressed!(opname.id);
+                  }
+                },
+              ),
+            ],
+          );
+        }),
+      ],
     );
   }
 }

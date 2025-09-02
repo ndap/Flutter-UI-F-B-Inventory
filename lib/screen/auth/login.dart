@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import '../../services/auth_service.dart';
-import '../../utils/platform_detector.dart';
 import '../../config/theme_config.dart';
-import '../dashboard/dashboard.dart';
-import '../dashboard/guest/index.dart';
+import '../dashboard/dashboard_home.dart';
+
 import './register.dart';
 import './forgot_password.dart';
 
@@ -30,13 +29,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _checkPlatformOnInit() {
-    // Cek platform setelah widget selesai dibangun
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (PlatformDetector.isMobilePlatform()) {
-        // Tampilkan dialog restriction untuk mobile
-        PlatformDetector.showMobileRestrictionDialog(context);
-      }
-    });
+    // Platform check removed - no mobile restrictions
   }
 
   @override
@@ -95,19 +88,15 @@ class _LoginPageState extends State<LoginPage> {
             );
           }
         } else if (userStatus == 'pending') {
-          // Show pending status message and redirect to guest dashboard
+          // Show pending status message with dialog only
           if (mounted) {
             _showCustomAlert(
               title: 'Akun anda sedang dalam proses approval',
               message: 'Silakan tunggu hingga proses persetujuan selesai.',
               isError: false,
-              buttonText: 'Login',
+              buttonText: 'OK',
               onOkPressed: () {
                 Navigator.of(context).pop(); // Close dialog
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GuestDashboardPage()),
-                );
               },
             );
           }
@@ -122,13 +111,9 @@ class _LoginPageState extends State<LoginPage> {
               title: 'Akun anda sedang dalam proses approval',
               message: 'Silakan tunggu hingga proses persetujuan selesai.',
               isError: false,
-              buttonText: 'Login',
+              buttonText: 'OK',
               onOkPressed: () {
                 Navigator.of(context).pop(); // Close dialog
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GuestDashboardPage()),
-                );
               },
             );
           }
@@ -292,11 +277,6 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Cek platform untuk menentukan layout
-    if (PlatformDetector.isMobilePlatform()) {
-      return PlatformDetector.buildMobileRestrictionScreen();
-    }
-
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears

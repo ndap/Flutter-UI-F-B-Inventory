@@ -27,6 +27,10 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
   @override
   void initState() {
     super.initState();
+    _initializeControllers();
+  }
+
+  void _initializeControllers() {
     _purchaseDateController = TextEditingController(
       text: widget.directPurchase.purchaseDate,
     );
@@ -43,11 +47,11 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
         'itemName': TextEditingController(text: item.getItemName()),
         'description': TextEditingController(text: item.getItemDescription()),
         'qty': TextEditingController(text: item.quantity.toString()),
-        'unit': item.getItemUnit(), // Gunakan unit dari item atau default PCS
+        'unit': item.getItemUnit(),
         'price': TextEditingController(text: item.itemPrice.toString()),
         'file': null,
         'fileName': null,
-        'purchaseProof': null, // Not available in new model
+        'purchaseProof': null,
       };
     }).toList();
   }
@@ -59,12 +63,16 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
     _notesController.dispose();
     _scrollController.dispose();
     for (var item in _items) {
-      item['itemName'].dispose();
-      item['description'].dispose();
-      item['qty'].dispose();
-      item['price'].dispose();
+      _disposeItemControllers(item);
     }
     super.dispose();
+  }
+
+  void _disposeItemControllers(Map<String, dynamic> item) {
+    item['itemName'].dispose();
+    item['description'].dispose();
+    item['qty'].dispose();
+    item['price'].dispose();
   }
 
   void _addNewItem() {
@@ -73,7 +81,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
         'itemName': TextEditingController(),
         'description': TextEditingController(),
         'qty': TextEditingController(),
-        'unit': 'PCS', // Default unit
+        'unit': 'PCS',
         'price': TextEditingController(),
         'file': null,
         'fileName': null,
@@ -83,10 +91,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
 
   void _removeItem(int index) {
     setState(() {
-      _items[index]['itemName'].dispose();
-      _items[index]['description'].dispose();
-      _items[index]['qty'].dispose();
-      _items[index]['price'].dispose();
+      _disposeItemControllers(_items[index]);
       _items.removeAt(index);
     });
   }
@@ -105,12 +110,7 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error picking file: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        _showErrorSnackBar('Error picking file: ${e.toString()}');
       }
     }
   }
@@ -135,84 +135,60 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
   }
 
   Future<void> _submitForm() async {
-    // Validasi form
+    if (!_validateForm()) return;
+    await _submitData();
+  }
+
+  bool _validateForm() {
     if (_purchaseDateController.text.isEmpty) {
       _showErrorSnackBar('Please select a purchase date');
-      return;
+      return false;
     }
     if (_purchaseStoreNameController.text.isEmpty) {
       _showErrorSnackBar('Please enter a supplier name');
-      return;
+      return false;
     }
     if (_items.isEmpty) {
       _showErrorSnackBar('Please add at least one item');
-      return;
+      return false;
     }
+
     for (var item in _items) {
       if (item['itemName'].text.isEmpty) {
         _showErrorSnackBar('Please enter a name for all items');
-        return;
+        return false;
       }
       if (item['qty'].text.isEmpty) {
         _showErrorSnackBar('Please enter a quantity for all items');
-        return;
+        return false;
       }
       if (item['price'].text.isEmpty) {
         _showErrorSnackBar('Please enter a price for all items');
-        return;
+        return false;
       }
       if (item['unit'] == null || item['unit'].toString().isEmpty) {
         _showErrorSnackBar('Please select a unit for all items');
-        return;
+        return false;
       }
     }
 
+    return true;
+  }
+
+  Future<void> _submitData() async {
     setState(() {
       _isSubmitting = true;
     });
 
     try {
-      // Siapkan data items
-      List<Map<String, dynamic>> itemsData = [];
-      for (var item in _items) {
-        final quantity = item['qty'].text;
-        final unitPrice = item['price'].text;
-        final double qtyValue = double.tryParse(quantity) ?? 0;
-        final double priceValue = double.tryParse(unitPrice) ?? 0;
-        final double totalValue = qtyValue * priceValue;
-
-        final itemData = {
-          if (item['id'] != null) 'id': item['id'],
-          'item_name': item['itemName'].text,
-          'description': item['description'].text,
-          'quantity': quantity,
-          'unit': item['unit'], // Tambahkan field unit
-          'unit_price': unitPrice,
-          'total': totalValue.toString(),
-        };
-        if (item['file'] != null) {
-          itemData['file'] = item['file'];
-        }
-        itemsData.add(itemData);
-      }
-
-      // Panggil API update
-      // Prepare details for API
-      final details = itemsData.map((item) {
-        return DirectPurchaseDetailRequest(
-          itemId: item['itemName'].text, // Using item name as ID for now
-          quantity: int.tryParse(item['qty'].text) ?? 0,
-          itemPrice: double.tryParse(item['price'].text) ?? 0.0,
-        );
-      }).toList();
-
+      final details = _prepareDetailsForAPI();
       final result = await DirectPurchaseService.updateDirectPurchase(
         id: widget.directPurchase.directPurchaseId!,
         purchaseStoreName: _purchaseStoreNameController.text,
         expenseId: _selectedExpenseId,
         details: details,
         notes: _notesController.text,
-        attachmentFile: null, // TODO: Implement file upload
+        attachmentFile: null,
       );
 
       setState(() {
@@ -222,14 +198,9 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
       if (result.success) {
         if (mounted) {
           Navigator.of(context).pop(true);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                result.message ??
-                    'Direct purchase updated and submitted for approval',
-              ),
-              backgroundColor: Colors.green,
-            ),
+          _showSuccessSnackBar(
+            result.message ??
+                'Direct purchase updated and submitted for approval',
           );
         }
       } else {
@@ -245,10 +216,28 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
     }
   }
 
+  List<DirectPurchaseDetailRequest> _prepareDetailsForAPI() {
+    return _items.map((item) {
+      return DirectPurchaseDetailRequest(
+        itemId: item['itemName'].text,
+        quantity: int.tryParse(item['qty'].text) ?? 0,
+        itemPrice: double.tryParse(item['price'].text) ?? 0.0,
+      );
+    }).toList();
+  }
+
   void _showErrorSnackBar(String message) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  void _showSuccessSnackBar(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.green),
       );
     }
   }
@@ -281,254 +270,255 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            children: [_buildHeader(), _buildContent(), _buildFooter()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE91E63),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(Icons.edit, color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Edit Direct Purchase',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF111827),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFF9FAFB),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    return Flexible(
+      child: Scrollbar(
+        controller: _scrollController,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE91E63),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.edit,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'Edit Direct Purchase',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF111827),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFFF9FAFB),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Content
-              Flexible(
-                child: Scrollbar(
-                  controller: _scrollController,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Purchase Date and Supplier Row
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                decoration: _getInputDecoration(),
-                                controller: _purchaseDateController,
-                                onTap: () async {
-                                  DateTime? picked = await showDatePicker(
-                                    context: context,
-                                    initialDate:
-                                        DateTime.tryParse(
-                                          _purchaseDateController.text,
-                                        ) ??
-                                        DateTime.now(),
-                                    firstDate: DateTime(2020),
-                                    lastDate: DateTime(2100),
-                                  );
-                                  if (picked != null) {
-                                    _purchaseDateController.text = DateFormat(
-                                      'yyyy-MM-dd',
-                                    ).format(picked);
-                                    setState(() {});
-                                  }
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 24),
-                            Expanded(
-                              child: TextField(
-                                decoration: _getInputDecoration(),
-                                controller: _purchaseStoreNameController,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        // Expense Type
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Expense Type',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF374151),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              value: _selectedExpenseId,
-                              decoration: _getInputDecoration(),
-                              items:
-                                  [
-                                    {'id': '1', 'name': 'Inventory'},
-                                    {'id': '2', 'name': 'Non-Inventory'},
-                                  ].map((Map<String, String> value) {
-                                    return DropdownMenuItem<String>(
-                                      value: value['id'],
-                                      child: Text(value['name']!),
-                                    );
-                                  }).toList(),
-                              onChanged: (newValue) {
-                                setState(() {
-                                  _selectedExpenseId = newValue!;
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        // Items Section
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Items',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF111827),
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _addNewItem,
-                              icon: const Icon(
-                                Icons.add,
-                                size: 16,
-                                color: Color(0xFFE91E63),
-                              ),
-                              label: const Text(
-                                'Add Item',
-                                style: TextStyle(
-                                  color: Color(0xFFE91E63),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Items List
-                        ..._items.asMap().entries.map((entry) {
-                          int index = entry.key;
-                          Map<String, dynamic> item = entry.value;
-                          return _buildItemRow(item, index);
-                        }),
-
-                        const SizedBox(height: 24),
-
-                        // Notes
-                        TextField(
-                          controller: _notesController,
-                          maxLines: 4,
-                          decoration: _getInputDecoration(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // Footer
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton(
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF6B7280),
-                        side: const BorderSide(color: Color(0xFFE5E7EB)),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: const Text('Cancel'),
-                    ),
-                    const SizedBox(width: 16),
-                    ElevatedButton(
-                      onPressed: _isSubmitting ? null : _submitForm,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE91E63),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
-                              ),
-                            )
-                          : const Text('Save & Submit'),
-                    ),
-                  ],
-                ),
-              ),
+              _buildBasicInfo(),
+              const SizedBox(height: 24),
+              _buildExpenseType(),
+              const SizedBox(height: 24),
+              _buildItemsSection(),
+              const SizedBox(height: 24),
+              _buildNotes(),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _buildBasicInfo() {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            decoration: _getInputDecoration(),
+            controller: _purchaseDateController,
+            onTap: _showDatePicker,
+            readOnly: true,
+          ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          child: TextField(
+            decoration: _getInputDecoration(),
+            controller: _purchaseStoreNameController,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExpenseType() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Expense Type',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: _selectedExpenseId,
+          decoration: _getInputDecoration(),
+          items:
+              [
+                {'id': '1', 'name': 'Inventory'},
+                {'id': '2', 'name': 'Non-Inventory'},
+              ].map((Map<String, String> value) {
+                return DropdownMenuItem<String>(
+                  value: value['id'],
+                  child: Text(value['name']!),
+                );
+              }).toList(),
+          onChanged: (newValue) {
+            setState(() {
+              _selectedExpenseId = newValue!;
+            });
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildItemsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Items',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF111827),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _addNewItem,
+              icon: const Icon(Icons.add, size: 16, color: Color(0xFFE91E63)),
+              label: const Text(
+                'Add Item',
+                style: TextStyle(
+                  color: Color(0xFFE91E63),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ..._items.asMap().entries.map((entry) {
+          int index = entry.key;
+          Map<String, dynamic> item = entry.value;
+          return _buildItemRow(item, index);
+        }),
+      ],
+    );
+  }
+
+  Widget _buildNotes() {
+    return TextField(
+      controller: _notesController,
+      maxLines: 4,
+      decoration: _getInputDecoration().copyWith(
+        hintText: 'Enter additional notes or remarks...',
+      ),
+    );
+  }
+
+  Widget _buildFooter() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          _buildCancelButton(),
+          const SizedBox(width: 16),
+          _buildSaveButton(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCancelButton() {
+    return OutlinedButton(
+      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF6B7280),
+        side: const BorderSide(color: Color(0xFFE5E7EB)),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: const Text('Cancel'),
+    );
+  }
+
+  Widget _buildSaveButton() {
+    return ElevatedButton(
+      onPressed: _isSubmitting ? null : _submitForm,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFFE91E63),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: _isSubmitting
+          ? _buildLoadingIndicator()
+          : const Text('Save & Submit'),
+    );
+  }
+
+  Widget _buildLoadingIndicator() {
+    return const SizedBox(
+      width: 20,
+      height: 20,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+      ),
+    );
+  }
+
+  Future<void> _showDatePicker() async {
+    DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate:
+          DateTime.tryParse(_purchaseDateController.text) ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) {
+      _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+      setState(() {});
+    }
   }
 
   Widget _buildItemRow(Map<String, dynamic> item, int index) {
@@ -543,273 +533,210 @@ class _EditDirectPurchaseDialogState extends State<EditDirectPurchaseDialog> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Item Name
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Item Name',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 40,
-                    child: TextField(
-                      controller: item['itemName'],
-                      decoration: _getInputDecoration(),
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildItemField('Item Name', item['itemName'], flex: 2),
             const SizedBox(width: 12),
-
-            // Description
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Description',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 40,
-                    child: TextField(
-                      controller: item['description'],
-                      decoration: _getInputDecoration(),
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildItemField('Description', item['description'], flex: 2),
             const SizedBox(width: 12),
-
-            // Quantity
-            Expanded(
-              flex: 1,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Qty',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 40,
-                    child: TextField(
-                      controller: item['qty'],
-                      decoration: _getInputDecoration(),
-                      keyboardType: TextInputType.number,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildItemField('Qty', item['qty'], flex: 1, isNumber: true),
             const SizedBox(width: 12),
-
-            // Unit
-            Expanded(
-              flex: 1,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Unit',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 40,
-                    child: DropdownButtonFormField<String>(
-                      value: item['unit'],
-                      isExpanded: true,
-                      style: const TextStyle(fontSize: 14),
-                      decoration: _getInputDecoration(),
-                      items: _unitOptions.map((String unit) {
-                        return DropdownMenuItem<String>(
-                          value: unit,
-                          child: Text(
-                            unit,
-                            style: const TextStyle(fontSize: 14),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          item['unit'] = value!;
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildUnitField(item, index),
             const SizedBox(width: 12),
-
-            // Price
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Price',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 40,
-                    child: TextField(
-                      controller: item['price'],
-                      decoration: _getInputDecoration(),
-                      keyboardType: TextInputType.number,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildItemField('Price', item['price'], flex: 2, isNumber: true),
             const SizedBox(width: 12),
-
-            // Purchase Proof
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Purchase Proof',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 40,
-                    child: InkWell(
-                      onTap: () => _pickFileForItem(index),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF9FAFB),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.upload_file,
-                              color: Color(0xFF6B7280),
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                item['fileName'] ??
-                                    (item['purchaseProof'] != null
-                                        ? 'File sudah diupload'
-                                        : 'Upload file (JPG, PNG, PDF)'),
-                                style: TextStyle(
-                                  color:
-                                      item['fileName'] != null ||
-                                          item['purchaseProof'] != null
-                                      ? const Color(0xFF111827)
-                                      : const Color(0xFF9CA3AF),
-                                  fontSize: 14,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (item['file'] != null)
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.close,
-                                  color: Color(0xFFEF4444),
-                                  size: 20,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    item['file'] = null;
-                                    item['fileName'] = null;
-                                  });
-                                },
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 24,
-                                  minHeight: 24,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildFileField(item, index),
             const SizedBox(width: 12),
-
-            // Delete Button
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: IconButton(
-                    onPressed: () => _removeItem(index),
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      color: Color(0xFFEF4444),
-                      size: 20,
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFFEE2E2),
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _buildDeleteButton(index),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildItemField(
+    String label,
+    TextEditingController controller, {
+    required int flex,
+    bool isNumber = false,
+  }) {
+    return Expanded(
+      flex: flex,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF6B7280),
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 40,
+            child: TextField(
+              controller: controller,
+              decoration: _getInputDecoration(),
+              style: const TextStyle(fontSize: 14),
+              keyboardType: isNumber
+                  ? TextInputType.number
+                  : TextInputType.text,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUnitField(Map<String, dynamic> item, int index) {
+    return Expanded(
+      flex: 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Unit',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF6B7280),
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 40,
+            child: DropdownButtonFormField<String>(
+              value: item['unit'],
+              isExpanded: true,
+              style: const TextStyle(fontSize: 14),
+              decoration: _getInputDecoration(),
+              items: _unitOptions.map((String unit) {
+                return DropdownMenuItem<String>(
+                  value: unit,
+                  child: Text(
+                    unit,
+                    style: const TextStyle(fontSize: 14),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  item['unit'] = value!;
+                });
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFileField(Map<String, dynamic> item, int index) {
+    return Expanded(
+      flex: 2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Purchase Proof',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF6B7280),
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 40,
+            child: InkWell(
+              onTap: () => _pickFileForItem(index),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF9FAFB),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.upload_file,
+                      color: Color(0xFF6B7280),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        item['fileName'] ??
+                            (item['purchaseProof'] != null
+                                ? 'File sudah diupload'
+                                : 'Upload file (JPG, PNG, PDF)'),
+                        style: TextStyle(
+                          color:
+                              item['fileName'] != null ||
+                                  item['purchaseProof'] != null
+                              ? const Color(0xFF111827)
+                              : const Color(0xFF9CA3AF),
+                          fontSize: 14,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (item['file'] != null)
+                      IconButton(
+                        icon: const Icon(
+                          Icons.close,
+                          color: Color(0xFFEF4444),
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            item['file'] = null;
+                            item['fileName'] = null;
+                          });
+                        },
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 24,
+                          minHeight: 24,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeleteButton(int index) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        SizedBox(
+          width: 32,
+          height: 32,
+          child: IconButton(
+            onPressed: () => _removeItem(index),
+            icon: const Icon(
+              Icons.delete_outline,
+              color: Color(0xFFEF4444),
+              size: 20,
+            ),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFFEE2E2),
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

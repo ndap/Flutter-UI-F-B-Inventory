@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/itemRow/material_request_item_form_row.dart';
 import 'widgets/index.dart' as widgets;
 
 class MaterialRequestFormUtils {
@@ -72,21 +73,60 @@ class MaterialRequestFormUtils {
     ];
   }
 
-  // Build items section
+  // Build items section menggunakan komponen baru
   static Widget buildItemsSection(
     List<Map<String, dynamic>> items,
     bool isMobile,
     Function(int) onRemoveItem,
     VoidCallback onAddItem,
   ) {
-    return widgets.MaterialRequestItemsSection(
-      items: items,
-      isMobile: isMobile,
-      onRemoveItem: onRemoveItem,
+    final itemCodes = const ['BV-001', 'BV-002', 'BV-003'];
+    final itemNames = const ['Boba', 'Tea', 'Coffee'];
+    final units = const ['gram', 'kg', 'pcs'];
+
+    return MaterialRequestItemFormSection(
+      title: 'Items',
       onAddItem: onAddItem,
-      itemCodes: const ['BV-001', 'BV-002', 'BV-003'],
-      itemNames: const ['Boba', 'Tea', 'Coffee'],
-      units: const ['gram', 'kg', 'pcs'],
+      children: [
+        const MaterialRequestItemFormHeader(),
+        const SizedBox(height: 8),
+        ...items.asMap().entries.map((entry) {
+          int index = entry.key;
+          Map<String, dynamic> item = entry.value;
+          return MaterialRequestItemFormRow(
+            index: index,
+            item: item,
+            itemCodes: itemCodes,
+            itemNames: itemNames,
+            units: units,
+            onDelete: items.length > 1 ? () => onRemoveItem(index) : null,
+            showDeleteButton: items.length > 1,
+            onItemCodeChanged: (value) {
+              item['itemCode'] = value;
+            },
+            onItemNameChanged: (value) {
+              item['itemName'] = value;
+            },
+            onQtyChanged: (value) {
+              if (item['qtyController'] is TextEditingController) {
+                item['qtyController'].text = value;
+              } else {
+                item['qty'] = value;
+              }
+            },
+            onUomChanged: (value) {
+              item['uom'] = value;
+            },
+            onNotesChanged: (value) {
+              if (item['notesController'] is TextEditingController) {
+                item['notesController'].text = value;
+              } else {
+                item['notes'] = value;
+              }
+            },
+          );
+        }),
+      ],
     );
   }
 

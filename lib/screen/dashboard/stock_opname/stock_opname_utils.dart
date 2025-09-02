@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'widgets/index.dart' as widgets;
+import '../../../models/stock_opname.dart';
 
 class StockOpnameUtils {
   // Build title widget
@@ -39,7 +40,7 @@ class StockOpnameUtils {
 
   // Build request table
   static Widget buildRequestTable(
-    List<Map<String, dynamic>> requests,
+    List<StockOpname> requests,
     bool isMobile,
     bool isTablet, {
     Function(int)? onDetailPressed,

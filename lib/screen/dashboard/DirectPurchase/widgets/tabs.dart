@@ -3,7 +3,6 @@ import '../../../../config/theme_config.dart';
 
 class DirectPurchaseTabs extends StatelessWidget {
   final TabController tabController;
-  final int allCount;
   final int pendingCount;
   final int approvedCount;
   final int rejectedCount;
@@ -11,7 +10,6 @@ class DirectPurchaseTabs extends StatelessWidget {
   const DirectPurchaseTabs({
     super.key,
     required this.tabController,
-    required this.allCount,
     required this.pendingCount,
     required this.approvedCount,
     required this.rejectedCount,
@@ -31,7 +29,6 @@ class DirectPurchaseTabs extends StatelessWidget {
         indicatorColor: AppTheme.primaryColor,
         indicatorWeight: 3,
         tabs: [
-          _buildTab('Semua', allCount, const Color(0xFFF3F4F6)),
           _buildTab('Pending', pendingCount, const Color(0xFFFFF3CD)),
           _buildTab('Approved', approvedCount, const Color(0xFFD4EDDA)),
           _buildTab('Rejected', rejectedCount, const Color(0xFFF8D7DA)),

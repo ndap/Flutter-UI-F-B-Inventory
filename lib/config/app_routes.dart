@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../screen/auth/login.dart';
 import '../screen/auth/splash_screen.dart';
-import '../screen/dashboard/dashboard.dart';
+import '../screen/dashboard/dashboard_home.dart';
 import '../screen/dashboard/account_and_setting/index.dart';
 import '../screen/dashboard/material_request/material_request.dart';
 import '../screen/dashboard/GRPO/grpo.dart';
@@ -13,7 +13,7 @@ import '../screen/dashboard/inbound_mtp/index.dart';
 import '../screen/dashboard/material_calculate/index.dart';
 import '../screen/dashboard/help/index.dart';
 import '../screen/dashboard/DirectPurchase/direct_purchase.dart';
-import '../screen/dashboard/guest/index.dart';
+
 import '../screen/admin_settings/index.dart';
 import '../screen/admin_settings/approveUser/approve_user_page.dart';
 import '../screen/admin_settings/managePosition/manage_position_page.dart';
@@ -23,7 +23,7 @@ class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';
   static const String dashboard = '/dashboard';
-  static const String guestDashboard = '/guest_dashboard';
+
   static const String directPurchase = '/direct_purchase';
   static const String grpo = '/grpo';
   static const String transferStock = '/transfer_stock';
@@ -46,9 +46,9 @@ class AppRoutes {
       splash: (context) => const SplashScreen(),
       login: (context) => const LoginPage(),
       dashboard: (context) => const DashboardPageRefactored(),
-      guestDashboard: (context) => const GuestDashboardPage(),
-      directPurchase: (context) => const DirectPurchase(),
-      grpo: (context) => const GRPO(),
+
+      directPurchase: (context) => const DirectPurchaseScreen(),
+      grpo: (context) => const GRPOScreen(),
       transferStock: (context) => const TransferStock(),
       materialRequest: (context) => const MaterialRequestPage(),
       stockOpname: (context) => const StockOPName(),

@@ -115,7 +115,7 @@ class DirectPurchaseService {
   }
 
   // Get all direct purchases (dummy)
-  static Future<DirectPurchaseResponse> getDirectPurchases({
+  static Future<DirectPurchaseListResponse> getDirectPurchases({
     int page = 1,
     int perPage = 20,
     String? search,
@@ -176,9 +176,9 @@ class DirectPurchaseService {
             )
           : <DirectPurchase>[];
 
-      return DirectPurchaseResponse.success(
+      return DirectPurchaseListResponse.success(
         message: 'Data berhasil dimuat',
-        data: null, // For list response, data is null
+        data: paginatedPurchases,
         pagination: {
           'current_page': page,
           'per_page': perPage,
@@ -188,7 +188,9 @@ class DirectPurchaseService {
         },
       );
     } catch (e) {
-      return DirectPurchaseResponse.error('Gagal memuat data: ${e.toString()}');
+      return DirectPurchaseListResponse.error(
+        'Gagal memuat data: ${e.toString()}',
+      );
     }
   }
 

@@ -190,9 +190,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                               message: 'No pending requests',
                             )
                           : widgets.StockOpnameTable(
-                              stockOpnames: _pendingRequests
-                                  .map((so) => _convertToMap(so))
-                                  .toList(),
+                              stockOpnames: _pendingRequests,
                               isMobile: false,
                               isTablet: false,
                               onDetailPressed: _showDetailDialog,
@@ -204,9 +202,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                               message: 'No completed requests',
                             )
                           : widgets.StockOpnameTable(
-                              stockOpnames: _completedRequests
-                                  .map((so) => _convertToMap(so))
-                                  .toList(),
+                              stockOpnames: _completedRequests,
                               isMobile: false,
                               isTablet: false,
                               onDetailPressed: _showDetailDialog,

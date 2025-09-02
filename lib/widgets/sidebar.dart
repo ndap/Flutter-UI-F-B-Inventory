@@ -7,64 +7,7 @@ import '../services/user_service.dart';
 import 'profile_widget.dart';
 import '../utils/navigation_helper.dart';
 import '../config/theme_config.dart';
-import 'dart:collection';
-
-// Performance optimization: Cache for frequently accessed data
-class _SidebarCache {
-  static final Map<String, dynamic> _cache = HashMap();
-  static const int _maxCacheSize = 100;
-  static const Duration _cacheExpiry = Duration(minutes: 5);
-  static final Map<String, DateTime> _cacheTimestamps = HashMap();
-
-  static T? get<T>(String key) {
-    if (_cache.containsKey(key)) {
-      final timestamp = _cacheTimestamps[key];
-      if (timestamp != null &&
-          DateTime.now().difference(timestamp) < _cacheExpiry) {
-        return _cache[key] as T?;
-      } else {
-        _remove(key);
-      }
-    }
-    return null;
-  }
-
-  static void set(String key, dynamic value) {
-    if (_cache.length >= _maxCacheSize) {
-      _evictOldest();
-    }
-    _cache[key] = value;
-    _cacheTimestamps[key] = DateTime.now();
-  }
-
-  static void _remove(String key) {
-    _cache.remove(key);
-    _cacheTimestamps.remove(key);
-  }
-
-  static void _evictOldest() {
-    if (_cacheTimestamps.isEmpty) return;
-
-    String? oldestKey;
-    DateTime? oldestTime;
-
-    for (final entry in _cacheTimestamps.entries) {
-      if (oldestTime == null || entry.value.isBefore(oldestTime)) {
-        oldestTime = entry.value;
-        oldestKey = entry.key;
-      }
-    }
-
-    if (oldestKey != null) {
-      _remove(oldestKey);
-    }
-  }
-
-  static void clear() {
-    _cache.clear();
-    _cacheTimestamps.clear();
-  }
-}
+import 'logout.dart';
 
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
@@ -108,41 +51,9 @@ class _SidebarState extends State<Sidebar>
     _initializeAnimations();
     _setActiveMenuFromRoute();
     _loadUserData();
-
-    // Start periodic user data consistency check
-    _startUserDataConsistencyCheck();
   }
 
-  // Performance optimization: Force refresh sidebar with latest user data
-  void _forceRefreshSidebar() {
-    if (mounted) {
-      setState(() {
-        // Force rebuild with latest data
-        _refreshUserDataFromListener();
-        _ensureUserDataConsistency();
-      });
-    }
-  }
-
-  // Performance optimization: Enhanced user data refresh with immediate UI update
-  void _refreshUserDataFromListener() {
-    if (currentUserData != null) {
-      // Update local user data with latest from listener
-      _userData = currentUserData;
-
-      // Update profile image if changed
-      final photoProfile = currentUserData!['photo_profile'];
-      if (photoProfile != null) {
-        ProfileImageManager().updateProfileImage(photoProfile);
-      }
-
-      debugPrint(
-        'Sidebar: User data refreshed from listener - Name: ${currentUserData!['full_name']}',
-      );
-    }
-  }
-
-  // Performance optimization: Enhanced user data loading with real-time sync
+  // Enhanced user data loading with real-time sync
   Future<void> _loadUserData() async {
     try {
       final authService = AuthService();
@@ -169,7 +80,7 @@ class _SidebarState extends State<Sidebar>
     }
   }
 
-  // Performance optimization: Update UserDataManager for real-time sync
+  // Update UserDataManager for real-time sync
   Future<void> _updateUserDataManager(Map<String, dynamic>? userData) async {
     if (userData != null) {
       try {
@@ -180,26 +91,19 @@ class _SidebarState extends State<Sidebar>
         // Update UserDataManager to notify all listeners
         final userDataManager = UserDataManager();
         await userDataManager.updateUserData(userData);
-
-        debugPrint('Sidebar: UserDataManager updated with new data');
       } catch (e) {
         debugPrint('Error updating UserDataManager: $e');
       }
     }
   }
 
-  // Performance optimization: Ensure user data consistency
+  // Ensure user data consistency
   void _ensureUserDataConsistency() {
     if (currentUserData != null && _userData != null) {
-      // Check if there are differences in key fields
       final currentName = currentUserData!['full_name']?.toString();
       final localName = _userData!['full_name']?.toString();
 
       if (currentName != localName) {
-        debugPrint(
-          'Sidebar: User name inconsistency detected - Current: $currentName, Local: $localName',
-        );
-        // Update local data to match current data
         setState(() {
           _userData = currentUserData;
         });
@@ -207,11 +111,11 @@ class _SidebarState extends State<Sidebar>
     }
   }
 
-  // Performance optimization: Enhanced user data listener callback
+  // User data listener callback
   void _onUserDataChanged() {
     if (mounted && currentUserData != null) {
       setState(() {
-        _refreshUserDataFromListener();
+        _userData = currentUserData;
         _ensureUserDataConsistency();
       });
     }
@@ -228,19 +132,7 @@ class _SidebarState extends State<Sidebar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _checkCurrentRoute();
     _ensureUserDataConsistency();
-  }
-
-  // Performance optimization: Periodic user data consistency check
-  void _startUserDataConsistencyCheck() {
-    // Check for user data consistency every 2 seconds
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        _ensureUserDataConsistency();
-        _startUserDataConsistencyCheck(); // Continue checking
-      }
-    });
   }
 
   @override
@@ -1063,443 +955,6 @@ class _SidebarState extends State<Sidebar>
   }
 
   void _showLogoutDialog() {
-    final rootContext = context;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          elevation: 16,
-          child: Container(
-            width: 450,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.white, Colors.grey.shade50],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [Colors.red.shade400, Colors.red.shade600],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.red.withOpacity(0.3),
-                        blurRadius: 15,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.logout_rounded,
-                    color: Colors.white,
-                    size: 40,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Konfirmasi Logout',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D3748),
-                    letterSpacing: 0.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Apakah Anda yakin ingin keluar dari aplikasi?',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildDialogButton(
-                        text: 'Batal',
-                        height: 50,
-                        borderRadius: 12,
-                        fontSize: 16,
-                        isPrimary: false,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: _buildDialogButton(
-                        text: 'Logout',
-                        height: 50,
-                        borderRadius: 12,
-                        fontSize: 16,
-                        isPrimary: true,
-                        onTap: () => _handleLogout(rootContext),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildDialogButton({
-    required String text,
-    double? width,
-    required double height,
-    required double borderRadius,
-    required double fontSize,
-    required bool isPrimary,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(borderRadius),
-        gradient: isPrimary
-            ? LinearGradient(colors: [Colors.red.shade500, Colors.red.shade600])
-            : null,
-        border: isPrimary
-            ? null
-            : Border.all(color: Colors.grey.shade300, width: 1.5),
-        boxShadow: isPrimary
-            ? [
-                BoxShadow(
-                  color: Colors.red.withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(borderRadius),
-          onTap: onTap,
-          child: Center(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w600,
-                color: isPrimary ? Colors.white : Colors.grey.shade700,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _handleLogout(BuildContext rootContext) async {
-    Navigator.of(rootContext).pop();
-    _showLoadingDialog(rootContext);
-    final success = await _logoutUser();
-    if (mounted) Navigator.of(rootContext).pop();
-    if (success && mounted) {
-      await _showLogoutSuccessDialog(rootContext);
-      if (mounted) {
-        Navigator.of(
-          rootContext,
-          rootNavigator: true,
-        ).pushNamedAndRemoveUntil('/login', (route) => false);
-      }
-    } else if (mounted) {
-      _showErrorSnackBar(rootContext);
-    }
-  }
-
-  void _showLoadingDialog(BuildContext rootContext) {
-    showDialog(
-      context: rootContext,
-      barrierDismissible: false,
-      builder: (context) {
-        return Center(
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppTheme.primaryColor,
-                    ),
-                    strokeWidth: 3,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Logging out...',
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showErrorSnackBar(BuildContext rootContext) {
-    ScaffoldMessenger.of(rootContext).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.error_outline, color: Colors.white),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Logout gagal. Silakan coba lagi.',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.red.shade600,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-      ),
-    );
-  }
-
-  Future<bool> _logoutUser() async {
-    try {
-      final result = await AuthService().logout();
-      return result['success'] == true;
-    } catch (e) {
-      debugPrint('Logout error in sidebar: $e');
-      return false;
-    }
-  }
-
-  Future<void> _showLogoutSuccessDialog(BuildContext rootContext) async {
-    return showDialog(
-      context: rootContext,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Center(
-          child: Container(
-            width: 450,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.green.shade200,
-                        width: 2,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.check_circle,
-                      size: 40,
-                      color: Colors.green.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Logout Berhasil',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D3748),
-                      letterSpacing: 0.5,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Anda telah berhasil keluar dari aplikasi. Terima kasih telah menggunakan HAUS Inventory.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  Container(
-                    width: double.infinity,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF4CAF50), Color(0xFF45A049)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.green.withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => Navigator.of(context).pop(),
-                        child: const Center(
-                          child: Text(
-                            'OK',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // Performance optimization: Memoized route checking with caching
-  void _checkCurrentRoute() {
-    if (mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          final route = ModalRoute.of(context)?.settings.name;
-          if (route != null) {
-            // Check cache first for performance
-            final cachedMenu = _SidebarCache.get<String>('route_$route');
-            if (cachedMenu != null && cachedMenu != activeMenuItem) {
-              setState(() {
-                _updateActiveStatesForRoute(route);
-              });
-              return;
-            }
-
-            // If not in cache, calculate and cache
-            final expectedMenu = _getMenuFromRoute(route);
-            if (expectedMenu != null && expectedMenu != activeMenuItem) {
-              _SidebarCache.set('route_$route', expectedMenu);
-              setState(() {
-                _updateActiveStatesForRoute(route);
-              });
-            }
-          }
-        }
-      });
-    }
-  }
-
-  // Performance optimization: Memoized route to menu mapping with caching
-  String? _getMenuFromRoute(String route) {
-    // Check cache first for performance
-    final cachedMenu = _SidebarCache.get<String>('menu_$route');
-    if (cachedMenu != null) {
-      return cachedMenu;
-    }
-
-    // Lazy loading: Only load route config when needed
-    final routeConfig = _getRouteConfig();
-    final menu = routeConfig[route];
-
-    if (menu != null) {
-      _SidebarCache.set('menu_$route', menu);
-    }
-    return menu;
-  }
-
-  // Performance optimization: Lazy loading for route configuration
-  static Map<String, String>? _cachedRouteConfig;
-  Map<String, String> _getRouteConfig() {
-    if (_cachedRouteConfig != null) {
-      return _cachedRouteConfig!;
-    }
-
-    _cachedRouteConfig = {
-      '/dashboard': 'Dashboard',
-      '/direct_purchase': 'Purchasing',
-      '/grpo': 'Purchasing',
-      '/inbound_mtp': 'Purchasing',
-      '/transfer_stock': 'Stock Management',
-      '/material_request': 'Stock Management',
-      '/stock_opname': 'Stock Management',
-      '/waste': 'Stock Management',
-      '/material_calculate': 'Stock Management',
-      '/account_settings': 'Account & Settings',
-      '/admin_settings': 'Admin Settings',
-      '/inventory_report': 'Inventory Report',
-      '/help': 'Help',
-    };
-
-    return _cachedRouteConfig!;
+    LogoutDialog.show(context);
   }
 }

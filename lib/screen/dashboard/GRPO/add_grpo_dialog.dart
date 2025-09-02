@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../config/theme_config.dart';
+import '../../../widgets/itemRow/grpo_item_form_row.dart';
 import 'widgets/index.dart' as widgets;
 
 class AddGRPODialog extends StatefulWidget {
@@ -22,10 +23,16 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
   String? _selectedExpenseType;
   final List<Map<String, dynamic>> _items = [];
   String? _selectedFileName;
+  final List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
+  final List<String> _qtyOptions = ['10', '20', '30', '40', '50'];
 
   @override
   void initState() {
     super.initState();
+    _initializeData();
+  }
+
+  void _initializeData() {
     final now = DateTime.now();
     _receiveDateController.text =
         '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
@@ -34,6 +41,11 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
 
   @override
   void dispose() {
+    _disposeControllers();
+    super.dispose();
+  }
+
+  void _disposeControllers() {
     _noPOController.dispose();
     _noGRPOController.dispose();
     _receiveDateController.dispose();
@@ -41,7 +53,6 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
     _receiveByController.dispose();
     _supplierController.dispose();
     _notesController.dispose();
-    super.dispose();
   }
 
   void _addItem() {
@@ -72,39 +83,50 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
         });
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'File "${result.files.single.name}" berhasil dipilih',
-              ),
-              backgroundColor: Colors.green,
-              duration: const Duration(seconds: 2),
-            ),
+          _showSuccessSnackBar(
+            'File "${result.files.single.name}" berhasil dipilih',
           );
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Pemilihan file dibatalkan'),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 2),
-            ),
-          );
+          _showWarningSnackBar('Pemilihan file dibatalkan');
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error memilih file: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
-        );
+        _showErrorSnackBar('Error memilih file: $e');
       }
-      debugPrint('File picker error: $e');
     }
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _showWarningSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.orange,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 3),
+      ),
+    );
   }
 
   @override
@@ -130,331 +152,236 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          children: [_buildHeader(), _buildContent(), _buildFooter()],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+      ),
+      child: Row(
+        children: [
+          const Text(
+            'Add GRPO',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
+          const Spacer(),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.close),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.grey[100],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    return Expanded(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-              ),
-              child: Row(
-                children: [
-                  const Text(
-                    'Add GRPO',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF111827),
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.grey[100],
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildBasicInfo(),
+            const SizedBox(height: 24),
+            _buildItemsSection(),
+            const SizedBox(height: 24),
+            _buildFileUploadSection(),
+            const SizedBox(height: 24),
+            _buildNotesSection(),
+          ],
+        ),
+      ),
+    );
+  }
 
-            // Content
+  Widget _buildBasicInfo() {
+    return Column(
+      children: [
+        // First Row - NO. PO and NO. GRPO
+        Row(
+          children: [
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // First Row - NO. PO and NO. GRPO
-                    Row(
-                      children: [
-                        Expanded(
-                          child: widgets.GRPOFormField(
-                            label: 'NO. PO',
-                            controller: _noPOController,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: widgets.GRPOFormField(
-                            label: 'NO. GRPO',
-                            controller: _noGRPOController,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Second Row - Receive Date and Shipped by
-                    Row(
-                      children: [
-                        Expanded(
-                          child: widgets.GRPODateField(
-                            label: 'Receive Date',
-                            controller: _receiveDateController,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: widgets.GRPOFormField(
-                            label: 'Shipped by',
-                            controller: _shippedByController,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Third Row - Expense Type and Receive by
-                    Row(
-                      children: [
-                        Expanded(
-                          child: widgets.GRPODropdownField(
-                            label: 'Expense Type',
-                            value: _selectedExpenseType,
-                            options: [
-                              'Inventory',
-                              'Office Supplies',
-                              'Equipment',
-                            ],
-                            placeholder: 'Select Expense Type',
-                            onChanged: (val) =>
-                                setState(() => _selectedExpenseType = val),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: widgets.GRPODropdownField(
-                            label: 'Receive by',
-                            value: _receiveByController.text.isEmpty
-                                ? null
-                                : _receiveByController.text,
-                            options: ['John Doe', 'Jane Smith', 'Mike Johnson'],
-                            placeholder: 'Select Receiver',
-                            onChanged: (val) => setState(
-                              () => _receiveByController.text = val ?? '',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Supplier Field
-                    widgets.GRPOFormField(
-                      label: 'Supplier',
-                      controller: _supplierController,
-                      enabled: false,
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Items Section
-                    const Text(
-                      'Item',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF374151),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Items Table Header
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: const Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              'Item Code',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 3,
-                            child: Text(
-                              'Item Name',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 1,
-                            child: Text(
-                              'Qty',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 1,
-                            child: Text(
-                              'Unit',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          SizedBox(width: 48),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Items List
-                    ..._items.asMap().entries.map((entry) {
-                      int index = entry.key;
-                      Map<String, dynamic> item = entry.value;
-                      return _buildItemRow(index, item);
-                    }),
-
-                    const SizedBox(height: 16),
-
-                    // Add Item Button
-                    TextButton.icon(
-                      onPressed: _addItem,
-                      icon: Icon(Icons.add, color: AppTheme.primaryColor),
-                      label: Text(
-                        'Add Item',
-                        style: TextStyle(color: AppTheme.primaryColor),
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Upload Packing Slip
-                    const Text(
-                      'Upload Packing Slip',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF374151),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    GestureDetector(
-                      onTap: _pickFile,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.attach_file,
-                              color: Color(0xFF6B7280),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _selectedFileName ?? 'Choose File...',
-                              style: TextStyle(
-                                color: _selectedFileName != null
-                                    ? const Color(0xFF374151)
-                                    : const Color(0xFF9CA3AF),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Supported formats: JPG, PNG, PDF (Max. 5MB)',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Notes
-                    const Text(
-                      'Notes',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF374151),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    TextField(
-                      controller: _notesController,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        hintText: 'Masukan catatan / remarks',
-                        hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFE5E7EB),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFE5E7EB),
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(color: AppTheme.primaryColor),
-                        ),
-                        contentPadding: const EdgeInsets.all(12),
-                      ),
-                    ),
-                  ],
-                ),
+              child: widgets.GRPOFormField(
+                label: 'NO. PO',
+                controller: _noPOController,
               ),
             ),
-
-            // Footer
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+            const SizedBox(width: 16),
+            Expanded(
+              child: widgets.GRPOFormField(
+                label: 'NO. GRPO',
+                controller: _noGRPOController,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text(
-                      'Close',
-                      style: TextStyle(color: Color(0xFF6B7280)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text('Add'),
-                  ),
-                ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Second Row - Receive Date and Shipped by
+        Row(
+          children: [
+            Expanded(
+              child: widgets.GRPODateField(
+                label: 'Receive Date',
+                controller: _receiveDateController,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: widgets.GRPOFormField(
+                label: 'Shipped by',
+                controller: _shippedByController,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Third Row - Expense Type and Receive by
+        Row(
+          children: [
+            Expanded(
+              child: widgets.GRPODropdownField(
+                label: 'Expense Type',
+                value: _selectedExpenseType,
+                options: ['Inventory', 'Office Supplies', 'Equipment'],
+                placeholder: 'Select Expense Type',
+                onChanged: (val) => setState(() => _selectedExpenseType = val),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: widgets.GRPODropdownField(
+                label: 'Receive by',
+                value: _receiveByController.text.isEmpty
+                    ? null
+                    : _receiveByController.text,
+                options: ['John Doe', 'Jane Smith', 'Mike Johnson'],
+                placeholder: 'Select Receiver',
+                onChanged: (val) =>
+                    setState(() => _receiveByController.text = val ?? ''),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Supplier Field
+        widgets.GRPOFormField(
+          label: 'Supplier',
+          controller: _supplierController,
+          enabled: false,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildItemsSection() {
+    return GRPOItemFormSection(
+      title: 'Item',
+      onAddItem: _addItem,
+      children: [
+        const GRPOItemFormHeader(),
+        const SizedBox(height: 8),
+        ..._items.asMap().entries.map((entry) {
+          int index = entry.key;
+          Map<String, dynamic> item = entry.value;
+          return GRPOItemFormRow(
+            index: index,
+            item: item,
+            unitOptions: _unitOptions,
+            qtyOptions: _qtyOptions,
+            onDelete: _items.length > 1 ? () => _removeItem(index) : null,
+            showDeleteButton: _items.length > 1,
+            onUnitChanged: (String? newValue) {
+              if (newValue != null) {
+                setState(() {
+                  _items[index]['unit'] = newValue;
+                });
+              }
+            },
+            onQtyChanged: (String? newValue) {
+              if (newValue != null) {
+                setState(() {
+                  _items[index]['qty'] = newValue;
+                });
+              }
+            },
+            onItemCodeChanged: (value) {
+              setState(() {
+                _items[index]['itemCode'] = value;
+              });
+            },
+            onItemNameChanged: (value) {
+              setState(() {
+                _items[index]['itemName'] = value;
+              });
+            },
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildFileUploadSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Upload Packing Slip',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _buildFileUploadField(),
+        const SizedBox(height: 8),
+        const Text(
+          'Supported formats: JPG, PNG, PDF (Max. 5MB)',
+          style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFileUploadField() {
+    return GestureDetector(
+      onTap: _pickFile,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.attach_file, color: Color(0xFF6B7280)),
+            const SizedBox(width: 8),
+            Text(
+              _selectedFileName ?? 'Choose File...',
+              style: TextStyle(
+                color: _selectedFileName != null
+                    ? const Color(0xFF374151)
+                    : const Color(0xFF9CA3AF),
               ),
             ),
           ],
@@ -463,137 +390,80 @@ class _AddGRPODialogState extends State<AddGRPODialog> {
     );
   }
 
-  Widget _buildItemRow(int index, Map<String, dynamic> item) {
+  Widget _buildNotesSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Notes',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _notesController,
+          maxLines: 4,
+          decoration: InputDecoration(
+            hintText: 'Masukan catatan / remarks',
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: AppTheme.primaryColor),
+            ),
+            contentPadding: const EdgeInsets.all(12),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooter() {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(8),
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          Expanded(
-            flex: 2,
-            child: TextFormField(
-              initialValue: item['itemCode'],
-              decoration: InputDecoration(
-                hintText: 'Item Code',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
-              onChanged: (value) {
-                setState(() {
-                  _items[index]['itemCode'] = value;
-                });
-              },
-            ),
-          ),
+          _buildCancelButton(),
           const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: TextFormField(
-              initialValue: item['itemName'],
-              decoration: InputDecoration(
-                hintText: 'Item Name',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
-              onChanged: (value) {
-                setState(() {
-                  _items[index]['itemName'] = value;
-                });
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 1,
-            child: DropdownButtonFormField<String>(
-              value: item['qty'],
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
-              items: ['10', '20', '30', '40', '50'].map((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Text(value),
-                );
-              }).toList(),
-              onChanged: (String? newValue) {
-                if (newValue != null) {
-                  setState(() {
-                    _items[index]['qty'] = newValue;
-                  });
-                }
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 1,
-            child: DropdownButtonFormField<String>(
-              value: item['unit'],
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
-              items: ['PCS', 'KG', 'LITER', 'BOX'].map((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Text(value),
-                );
-              }).toList(),
-              onChanged: (String? newValue) {
-                if (newValue != null) {
-                  setState(() {
-                    _items[index]['unit'] = newValue;
-                  });
-                }
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          if (_items.length > 1)
-            IconButton(
-              onPressed: () => _removeItem(index),
-              icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.red[50],
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-            )
-          else
-            const SizedBox(width: 48),
+          _buildAddButton(),
         ],
       ),
+    );
+  }
+
+  Widget _buildCancelButton() {
+    return TextButton(
+      onPressed: () => Navigator.of(context).pop(),
+      child: const Text('Close', style: TextStyle(color: Color(0xFF6B7280))),
+    );
+  }
+
+  Widget _buildAddButton() {
+    return ElevatedButton(
+      onPressed: () {
+        Navigator.of(context).pop();
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: const Text('Add'),
     );
   }
 }
