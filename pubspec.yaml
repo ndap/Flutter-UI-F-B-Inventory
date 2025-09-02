@@ -64,7 +64,6 @@ flutter:
   assets:
     - assets/haus.jpg
     - assets/tanganBawah.png
-    - assets/logo.svg
     - assets/logoSideBar.png
 
   # To add assets to your application, add an assets section, like this:

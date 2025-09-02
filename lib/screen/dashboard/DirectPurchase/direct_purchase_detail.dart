@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
-import 'edit_direct_purchase_dialog.dart';
+import 'widgets/direct_purchase_form_dialog.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
 
@@ -279,7 +279,7 @@ class _DirectPurchaseDetailDialogState
     final result = await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => EditDirectPurchaseDialog(directPurchase: _detail!),
+      builder: (context) => DirectPurchaseFormDialog(directPurchase: _detail!),
     );
     if (result == true) {
       _fetchDetail();

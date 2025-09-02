@@ -2,38 +2,80 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:haus/models/direct_purchase.dart';
 
-import '../../../utils/responsive.dart';
-import '../../../config/theme_config.dart';
+import '../../../../utils/responsive.dart';
+import '../../../../config/theme_config.dart';
 import 'package:intl/intl.dart';
-import '../../../services/direct_purchase_service.dart';
-import '../../../widgets/itemRow/direct_purchase_item_form_row.dart';
+import '../../../../services/direct_purchase_service.dart';
+import '../../../../widgets/itemRow/direct_purchase_item_form_row.dart';
 
-class AddDirectPurchaseDialog extends StatefulWidget {
-  const AddDirectPurchaseDialog({super.key});
+class DirectPurchaseFormDialog extends StatefulWidget {
+  final DirectPurchase? directPurchase; // null untuk add, ada data untuk edit
+
+  const DirectPurchaseFormDialog({super.key, this.directPurchase});
 
   @override
-  State<AddDirectPurchaseDialog> createState() =>
-      _AddDirectPurchaseDialogState();
+  State<DirectPurchaseFormDialog> createState() =>
+      _DirectPurchaseFormDialogState();
 }
 
-class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
-  final TextEditingController _purchaseDateController = TextEditingController();
-  final TextEditingController _purchaseStoreNameController =
-      TextEditingController();
-  final TextEditingController _notesController = TextEditingController();
-  String _selectedExpenseId = '1';
-  final List<Map<String, dynamic>> _items = [];
+class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
+  late TextEditingController _purchaseDateController;
+  late TextEditingController _purchaseStoreNameController;
+  late TextEditingController _notesController;
+  late String _selectedExpenseId;
+  late List<Map<String, dynamic>> _items;
   bool _isSubmitting = false;
   final ScrollController _scrollController = ScrollController();
   final List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
 
+  // Getter untuk menentukan mode dialog
+  bool get _isEditMode => widget.directPurchase != null;
+  String get _dialogTitle =>
+      _isEditMode ? 'Edit Direct Purchase' : 'Add Direct Purchase';
+  String get _saveButtonText => _isEditMode ? 'Update & Submit' : 'Save';
+
   @override
   void initState() {
     super.initState();
-    _purchaseDateController.text = DateFormat(
-      'yyyy-MM-dd',
-    ).format(DateTime.now());
-    _addEmptyItem();
+    _initializeControllers();
+  }
+
+  void _initializeControllers() {
+    if (_isEditMode) {
+      // Mode edit - inisialisasi dengan data yang ada
+      final dp = widget.directPurchase!;
+      _purchaseDateController = TextEditingController(text: dp.purchaseDate);
+      _purchaseStoreNameController = TextEditingController(
+        text: dp.purchaseStoreName,
+      );
+      _notesController = TextEditingController(text: dp.notes ?? '');
+      _selectedExpenseId = dp.expense?.expenseId ?? '1';
+
+      // Inisialisasi items dari data yang ada
+      _items = dp.details.map((item) {
+        return {
+          'id': item.directPurchaseDetailId,
+          'itemName': TextEditingController(text: item.getItemName()),
+          'description': TextEditingController(text: item.getItemDescription()),
+          'qty': TextEditingController(text: item.quantity.toString()),
+          'unit': item.getItemUnit(),
+          'price': TextEditingController(text: item.itemPrice.toString()),
+          'file': null,
+          'fileName': null,
+          'purchaseProof': item.purchaseProof,
+        };
+      }).toList();
+    } else {
+      // Mode add - inisialisasi dengan nilai default
+      _purchaseDateController = TextEditingController(
+        text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+      );
+      _purchaseStoreNameController = TextEditingController();
+      _notesController = TextEditingController();
+      _selectedExpenseId = '1';
+      _items = [];
+      _addEmptyItem();
+    }
   }
 
   void _addEmptyItem() {
@@ -45,6 +87,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       'price': TextEditingController(),
       'file': null,
       'fileName': null,
+      'purchaseProof': null,
     });
   }
 
@@ -145,9 +188,23 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
       ),
       child: Row(
         children: [
-          const Text(
-            'Add Direct Purchase',
-            style: TextStyle(
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppTheme.primaryColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              _isEditMode ? Icons.edit : Icons.add,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            _dialogTitle,
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: Color(0xFF111827),
@@ -183,8 +240,10 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
             _buildItemsSection(),
             const SizedBox(height: 24),
             _buildNotes(),
-            const SizedBox(height: 24),
-            _buildInfoMessage(),
+            if (!_isEditMode) ...[
+              const SizedBox(height: 24),
+              _buildInfoMessage(),
+            ],
           ],
         ),
       ),
@@ -484,7 +543,7 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
-      child: _isSubmitting ? _buildLoadingIndicator() : const Text('Save'),
+      child: _isSubmitting ? _buildLoadingIndicator() : Text(_saveButtonText),
     );
   }
 
@@ -563,24 +622,56 @@ class _AddDirectPurchaseDialogState extends State<AddDirectPurchaseDialog> {
 
     try {
       final details = _prepareDetailsForAPI();
-      final result = await DirectPurchaseService.addDirectPurchase(
-        purchaseStoreName: _purchaseStoreNameController.text,
-        expenseId: _selectedExpenseId,
-        details: details,
-        notes: _notesController.text,
-        attachmentFile: null,
-      );
 
-      if (mounted) {
-        setState(() {
-          _isSubmitting = false;
-        });
+      if (_isEditMode) {
+        // Mode edit - update data
+        final result = await DirectPurchaseService.updateDirectPurchase(
+          id: widget.directPurchase!.directPurchaseId!,
+          purchaseStoreName: _purchaseStoreNameController.text,
+          expenseId: _selectedExpenseId,
+          details: details,
+          notes: _notesController.text,
+          attachmentFile: null,
+        );
 
-        if (result.success) {
-          Navigator.of(context).pop(true);
-          _showSuccessSnackBar('Direct purchase added successfully');
-        } else {
-          _showErrorSnackBar(result.message ?? 'Failed to process request');
+        if (mounted) {
+          setState(() {
+            _isSubmitting = false;
+          });
+
+          if (result.success) {
+            Navigator.of(context).pop(true);
+            _showSuccessSnackBar(
+              result.message ??
+                  'Direct purchase updated and submitted for approval',
+            );
+          } else {
+            _showErrorSnackBar(
+              result.message ?? 'Failed to update direct purchase',
+            );
+          }
+        }
+      } else {
+        // Mode add - create data baru
+        final result = await DirectPurchaseService.addDirectPurchase(
+          purchaseStoreName: _purchaseStoreNameController.text,
+          expenseId: _selectedExpenseId,
+          details: details,
+          notes: _notesController.text,
+          attachmentFile: null,
+        );
+
+        if (mounted) {
+          setState(() {
+            _isSubmitting = false;
+          });
+
+          if (result.success) {
+            Navigator.of(context).pop(true);
+            _showSuccessSnackBar('Direct purchase added successfully');
+          } else {
+            _showErrorSnackBar(result.message ?? 'Failed to process request');
+          }
         }
       }
     } catch (e) {

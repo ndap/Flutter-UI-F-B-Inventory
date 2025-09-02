@@ -23,8 +23,7 @@ class _SidebarState extends State<Sidebar>
     with
         TickerProviderStateMixin,
         ProfileImageListenerMixin,
-        UserDataListenerMixin,
-        NavigationOptimizer {
+        UserDataListenerMixin {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
@@ -53,7 +52,6 @@ class _SidebarState extends State<Sidebar>
     _loadUserData();
   }
 
-  // Enhanced user data loading with real-time sync
   Future<void> _loadUserData() async {
     try {
       final authService = AuthService();
@@ -63,7 +61,6 @@ class _SidebarState extends State<Sidebar>
         if (mounted) {
           setState(() => _userData = result?['data']);
 
-          // Update UserDataManager to ensure consistency
           await _updateUserDataManager(result?['data']);
 
           final photoProfile = result?['data']['photo_profile'];
@@ -84,11 +81,9 @@ class _SidebarState extends State<Sidebar>
   Future<void> _updateUserDataManager(Map<String, dynamic>? userData) async {
     if (userData != null) {
       try {
-        // Update SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user', jsonEncode(userData));
 
-        // Update UserDataManager to notify all listeners
         final userDataManager = UserDataManager();
         await userDataManager.updateUserData(userData);
       } catch (e) {
@@ -97,7 +92,6 @@ class _SidebarState extends State<Sidebar>
     }
   }
 
-  // Ensure user data consistency
   void _ensureUserDataConsistency() {
     if (currentUserData != null && _userData != null) {
       final currentName = currentUserData!['full_name']?.toString();
@@ -111,7 +105,6 @@ class _SidebarState extends State<Sidebar>
     }
   }
 
-  // User data listener callback
   void _onUserDataChanged() {
     if (mounted && currentUserData != null) {
       setState(() {
@@ -220,13 +213,29 @@ class _SidebarState extends State<Sidebar>
   }) async {
     if (!mounted || ModalRoute.of(context)?.settings.name == route) return;
 
-    await navigateOptimized(
-      route,
-      onStateUpdate: () =>
-          _updateNavigationState(route, submenuItem, parentMenu),
-      fallbackRoute: '/dashboard',
-      onNavigationComplete: widget.onNavigate,
-    );
+    try {
+      // Update navigation state
+      _updateNavigationState(route, submenuItem, parentMenu);
+
+      // Perform navigation dengan error handling
+      if (mounted) {
+        await Navigator.pushReplacementNamed(context, route);
+      }
+
+      // Callback setelah navigasi berhasil
+      widget.onNavigate?.call();
+    } catch (e) {
+      debugPrint('Error navigating to $route: $e');
+
+      // Fallback ke dashboard jika ada error
+      if (mounted) {
+        try {
+          await Navigator.pushReplacementNamed(context, '/dashboard');
+        } catch (fallbackError) {
+          debugPrint('Fallback navigation failed: $fallbackError');
+        }
+      }
+    }
   }
 
   void _updateNavigationState(
@@ -234,7 +243,6 @@ class _SidebarState extends State<Sidebar>
     String? submenuItem,
     String? parentMenu,
   ) {
-    // Reset hover states when navigation changes
     hoveredMenuItem = null;
     hoveredSubmenuItem = null;
 
@@ -360,13 +368,11 @@ class _SidebarState extends State<Sidebar>
   }
 
   String _getUserName() {
-    // Prioritize current user data from listener
     if (currentUserData != null) {
       final name = currentUserData!['full_name']?.toString();
       if (name != null && name.isNotEmpty) return name;
     }
 
-    // Fallback to local user data
     if (_userData == null) return 'User';
     return _userData!['full_name']?.toString().isNotEmpty == true
         ? _userData!['full_name']
@@ -374,7 +380,6 @@ class _SidebarState extends State<Sidebar>
   }
 
   String _getUserPosition() {
-    // Prioritize current user data from listener
     if (currentUserData != null) {
       final position = currentUserData!['position'];
       if (position is Map && position['position_name'] != null) {
@@ -395,6 +400,11 @@ class _SidebarState extends State<Sidebar>
       return position;
     }
     return 'Position';
+  }
+
+  bool _isITHeadOffice() {
+    final position = _getUserPosition();
+    return position.toLowerCase() == 'it head office';
   }
 
   String _getInitials(String name) {
@@ -562,6 +572,8 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildPurchasingMenu() {
+    final isITHeadOffice = _isITHeadOffice();
+
     return Column(
       children: [
         _buildMenuItem(
@@ -570,7 +582,8 @@ class _SidebarState extends State<Sidebar>
           isActive: _isParentMenuActive('Purchasing'),
           hasSubmenu: true,
           isExpanded: isPurchasingExpanded,
-          onTap: _togglePurchasing,
+          onTap: isITHeadOffice ? null : _togglePurchasing,
+          isDisabled: isITHeadOffice,
         ),
         ClipRect(
           child: AnimatedContainer(
@@ -586,11 +599,14 @@ class _SidebarState extends State<Sidebar>
                     _buildSubmenuItem(
                       title: 'Direct Purchase',
                       isActive: _isSubmenuActive('Direct Purchase'),
-                      onTap: () => _navigateToPage(
-                        '/direct_purchase',
-                        submenuItem: 'Direct Purchase',
-                        parentMenu: 'Purchasing',
-                      ),
+                      onTap: isITHeadOffice
+                          ? null
+                          : () => _navigateToPage(
+                              '/direct_purchase',
+                              submenuItem: 'Direct Purchase',
+                              parentMenu: 'Purchasing',
+                            ),
+                      isDisabled: isITHeadOffice,
                     ),
                     _buildSubmenuItem(
                       title: 'Inbound MTP',
@@ -604,11 +620,14 @@ class _SidebarState extends State<Sidebar>
                     _buildSubmenuItem(
                       title: 'GRPO',
                       isActive: _isSubmenuActive('GRPO'),
-                      onTap: () => _navigateToPage(
-                        '/grpo',
-                        submenuItem: 'GRPO',
-                        parentMenu: 'Purchasing',
-                      ),
+                      onTap: isITHeadOffice
+                          ? null
+                          : () => _navigateToPage(
+                              '/grpo',
+                              submenuItem: 'GRPO',
+                              parentMenu: 'Purchasing',
+                            ),
+                      isDisabled: isITHeadOffice,
                     ),
                   ],
                 ),
@@ -621,6 +640,8 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildStockManagementMenu() {
+    final isITHeadOffice = _isITHeadOffice();
+
     return Column(
       children: [
         _buildMenuItem(
@@ -629,7 +650,8 @@ class _SidebarState extends State<Sidebar>
           isActive: _isParentMenuActive('Stock Management'),
           hasSubmenu: true,
           isExpanded: isStockManagementExpanded,
-          onTap: _toggleStockManagement,
+          onTap: isITHeadOffice ? null : _toggleStockManagement,
+          isDisabled: isITHeadOffice,
         ),
         ClipRect(
           child: AnimatedContainer(
@@ -645,47 +667,62 @@ class _SidebarState extends State<Sidebar>
                     _buildSubmenuItem(
                       title: 'Transfer Stock',
                       isActive: _isSubmenuActive('Transfer Stock'),
-                      onTap: () => _navigateToPage(
-                        '/transfer_stock',
-                        submenuItem: 'Transfer Stock',
-                        parentMenu: 'Stock Management',
-                      ),
+                      onTap: isITHeadOffice
+                          ? null
+                          : () => _navigateToPage(
+                              '/transfer_stock',
+                              submenuItem: 'Transfer Stock',
+                              parentMenu: 'Stock Management',
+                            ),
+                      isDisabled: isITHeadOffice,
                     ),
                     _buildSubmenuItem(
                       title: 'Material Request',
                       isActive: _isSubmenuActive('Material Request'),
-                      onTap: () => _navigateToPage(
-                        '/material_request',
-                        submenuItem: 'Material Request',
-                        parentMenu: 'Stock Management',
-                      ),
+                      onTap: isITHeadOffice
+                          ? null
+                          : () => _navigateToPage(
+                              '/material_request',
+                              submenuItem: 'Material Request',
+                              parentMenu: 'Stock Management',
+                            ),
+                      isDisabled: isITHeadOffice,
                     ),
                     _buildSubmenuItem(
                       title: 'Stock Opname',
                       isActive: _isSubmenuActive('Stock Opname'),
-                      onTap: () => _navigateToPage(
-                        '/stock_opname',
-                        submenuItem: 'Stock Opname',
-                        parentMenu: 'Stock Management',
-                      ),
+                      onTap: isITHeadOffice
+                          ? null
+                          : () => _navigateToPage(
+                              '/stock_opname',
+                              submenuItem: 'Stock Opname',
+                              parentMenu: 'Stock Management',
+                            ),
+                      isDisabled: isITHeadOffice,
                     ),
                     _buildSubmenuItem(
                       title: 'Material Calculate',
                       isActive: _isSubmenuActive('Material Calculate'),
-                      onTap: () => _navigateToPage(
-                        '/material_calculate',
-                        submenuItem: 'Material Calculate',
-                        parentMenu: 'Stock Management',
-                      ),
+                      onTap: isITHeadOffice
+                          ? null
+                          : () => _navigateToPage(
+                              '/material_calculate',
+                              submenuItem: 'Material Calculate',
+                              parentMenu: 'Stock Management',
+                            ),
+                      isDisabled: isITHeadOffice,
                     ),
                     _buildSubmenuItem(
                       title: 'Waste',
                       isActive: _isSubmenuActive('Waste'),
-                      onTap: () => _navigateToPage(
-                        '/waste',
-                        submenuItem: 'Waste',
-                        parentMenu: 'Stock Management',
-                      ),
+                      onTap: isITHeadOffice
+                          ? null
+                          : () => _navigateToPage(
+                              '/waste',
+                              submenuItem: 'Waste',
+                              parentMenu: 'Stock Management',
+                            ),
+                      isDisabled: isITHeadOffice,
                     ),
                   ],
                 ),
@@ -698,6 +735,8 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildToolsSection() {
+    final isITHeadOffice = _isITHeadOffice();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -720,12 +759,13 @@ class _SidebarState extends State<Sidebar>
           isActive: _isMainMenuActive('Account & Settings'),
           onTap: () => _navigateToPage('/account_settings'),
         ),
-        _buildMenuItem(
-          icon: Icons.settings_outlined,
-          title: 'Admin Settings',
-          isActive: _isMainMenuActive('Admin Settings'),
-          onTap: () => _navigateToPage('/admin_settings'),
-        ),
+        if (isITHeadOffice)
+          _buildMenuItem(
+            icon: Icons.settings_outlined,
+            title: 'Admin Settings',
+            isActive: _isMainMenuActive('Admin Settings'),
+            onTap: () => _navigateToPage('/admin_settings'),
+          ),
         _buildMenuItem(
           icon: Icons.support_outlined,
           title: 'Help',
@@ -808,7 +848,8 @@ class _SidebarState extends State<Sidebar>
     bool isExpanded = false,
     Color? textColor,
     Color? iconColor,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
+    bool isDisabled = false,
   }) {
     final isHovered = hoveredMenuItem == title;
 
@@ -826,18 +867,20 @@ class _SidebarState extends State<Sidebar>
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          onHover: (isHovered) {
-            if (mounted) {
-              setState(() {
-                if (isHovered) {
-                  hoveredMenuItem = title;
-                } else if (hoveredMenuItem == title) {
-                  hoveredMenuItem = null;
-                }
-              });
-            }
-          },
+          onTap: isDisabled ? null : onTap,
+          onHover: isDisabled
+              ? null
+              : (isHovered) {
+                  if (mounted) {
+                    setState(() {
+                      if (isHovered) {
+                        hoveredMenuItem = title;
+                      } else if (hoveredMenuItem == title) {
+                        hoveredMenuItem = null;
+                      }
+                    });
+                  }
+                },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
@@ -846,7 +889,9 @@ class _SidebarState extends State<Sidebar>
                   icon,
                   color:
                       iconColor ??
-                      (isActive || isHovered
+                      (isDisabled
+                          ? Colors.grey[400]
+                          : isActive || isHovered
                           ? AppTheme.primaryColor
                           : Colors.grey[600]),
                   size: 20,
@@ -858,7 +903,9 @@ class _SidebarState extends State<Sidebar>
                     style: TextStyle(
                       color:
                           textColor ??
-                          (isActive || isHovered
+                          (isDisabled
+                              ? Colors.grey[400]
+                              : isActive || isHovered
                               ? AppTheme.primaryColor
                               : Colors.black87),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
@@ -873,7 +920,9 @@ class _SidebarState extends State<Sidebar>
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       size: 18,
-                      color: isActive || isHovered
+                      color: isDisabled
+                          ? Colors.grey[400]
+                          : isActive || isHovered
                           ? AppTheme.primaryColor
                           : Colors.grey[600],
                     ),
@@ -889,14 +938,17 @@ class _SidebarState extends State<Sidebar>
   Widget _buildSubmenuItem({
     required String title,
     bool isActive = false,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
+    bool isDisabled = false,
   }) {
     final isHovered = hoveredSubmenuItem == title;
 
     return Container(
       margin: const EdgeInsets.only(left: 48, right: 16, top: 2, bottom: 2),
       decoration: BoxDecoration(
-        color: isActive
+        color: isDisabled
+            ? Colors.grey[100]
+            : isActive
             ? AppTheme.primaryColor.withOpacity(0.1)
             : isHovered
             ? AppTheme.primaryColor.withOpacity(0.05)
@@ -907,18 +959,20 @@ class _SidebarState extends State<Sidebar>
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: onTap,
-          onHover: (isHovered) {
-            if (mounted) {
-              setState(() {
-                if (isHovered) {
-                  hoveredSubmenuItem = title;
-                } else if (hoveredSubmenuItem == title) {
-                  hoveredSubmenuItem = null;
-                }
-              });
-            }
-          },
+          onTap: isDisabled ? null : onTap,
+          onHover: isDisabled
+              ? null
+              : (isHovered) {
+                  if (mounted) {
+                    setState(() {
+                      if (isHovered) {
+                        hoveredSubmenuItem = title;
+                      } else if (hoveredSubmenuItem == title) {
+                        hoveredSubmenuItem = null;
+                      }
+                    });
+                  }
+                },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
@@ -927,7 +981,9 @@ class _SidebarState extends State<Sidebar>
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: isActive || isHovered
+                    color: isDisabled
+                        ? Colors.grey[300]
+                        : isActive || isHovered
                         ? AppTheme.primaryColor
                         : Colors.grey[400],
                     shape: BoxShape.circle,
@@ -938,7 +994,9 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: isActive || isHovered
+                      color: isDisabled
+                          ? Colors.grey[400]
+                          : isActive || isHovered
                           ? AppTheme.primaryColor
                           : Colors.black87,
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,

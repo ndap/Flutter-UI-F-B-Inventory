@@ -18,7 +18,6 @@ class _TransferInScreenState extends State<TransferInScreen> {
   List<Transfer> _transferInRequests = [];
   bool _loading = true;
   String? _error;
-  String _selectedStatus = 'All Status';
 
   @override
   void initState() {

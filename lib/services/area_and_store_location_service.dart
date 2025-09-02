@@ -43,7 +43,7 @@ class AreaAndStoreLocationService {
       }
 
       throw Exception(
-        'Server returned invalid response format. Expected JSON but got: ${responseBody.length > 100 ? responseBody.substring(0, 100) + '...' : responseBody}',
+        'Server returned invalid response format. Expected JSON but got: ${responseBody.length > 100 ? '${responseBody.substring(0, 100)}...' : responseBody}',
       );
     }
 

@@ -7,24 +7,20 @@ import '../api.dart';
 import 'auth_service.dart';
 import 'profile_service.dart';
 
-/// Optimized service class for handling user operations with caching and performance improvements
 class UserService {
   static const String _baseUrl = Api.baseUrl;
   static const Duration _requestTimeout = Duration(seconds: 10);
   static const Duration _cacheTimeout = Duration(minutes: 3);
 
-  // Cache management
-  static Map<String, dynamic> _userCache = {};
+  static final Map<String, dynamic> _userCache = {};
   static DateTime? _lastCacheTime;
   static http.Client? _httpClient;
 
-  /// Get or create HTTP client with connection pooling
   static http.Client get _client {
     _httpClient ??= http.Client();
     return _httpClient!;
   }
 
-  /// Clear cache and dispose client
   static void dispose() {
     _httpClient?.close();
     _httpClient = null;
@@ -32,24 +28,20 @@ class UserService {
     _lastCacheTime = null;
   }
 
-  /// Check if cache is valid
   static bool get _isCacheValid {
     if (_lastCacheTime == null) return false;
     return DateTime.now().difference(_lastCacheTime!) < _cacheTimeout;
   }
 
-  /// Clear cache
   static void _clearCache() {
     _userCache.clear();
     _lastCacheTime = null;
   }
 
-  /// Helper method to get authentication token with caching
   static Future<String?> _getAuthToken() async {
     return await AuthService.getValidToken();
   }
 
-  /// Optimized profile image URL generation
   static String getProfileImageUrl(String? imagePath) {
     if (imagePath == null || imagePath.isEmpty) return '';
 
@@ -63,9 +55,7 @@ class UserService {
     return '$baseUrl/profile-image/$filename';
   }
 
-  /// Optimized get current user with enhanced caching and error handling
   static Future<Map<String, dynamic>> getCurrentUser() async {
-    // Check cache first with enhanced validation
     if (_isCacheValid && _userCache.containsKey('current_user')) {
       final cachedData = _userCache['current_user'];
       if (cachedData != null && cachedData is Map<String, dynamic>) {
@@ -98,7 +88,6 @@ class UserService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // Enhanced cache validation and storage
         if (responseData['data'] != null) {
           _userCache['current_user'] = responseData['data'];
           _lastCacheTime = DateTime.now();
@@ -117,7 +106,6 @@ class UserService {
       }
     } catch (e) {
       debugPrint('UserService.getCurrentUser error: $e');
-      // Enhanced error handling with retry logic
       if (e.toString().contains('TimeoutException')) {
         return {
           'success': false,
@@ -134,7 +122,6 @@ class UserService {
     }
   }
 
-  /// Optimized profile update with batch processing
   static Future<Map<String, dynamic>> updateProfile({
     String? fullName,
     String? email,
@@ -149,16 +136,18 @@ class UserService {
         throw Exception('Authentication token not found');
       }
 
-      // Prepare request data efficiently
       final fields = <String, String>{};
-      if (fullName?.trim().isNotEmpty == true)
+      if (fullName?.trim().isNotEmpty == true) {
         fields['full_name'] = fullName!.trim();
+      }
       if (email?.trim().isNotEmpty == true) fields['email'] = email!.trim();
       if (phone?.trim().isNotEmpty == true) fields['phone'] = phone!.trim();
-      if (positionId?.trim().isNotEmpty == true)
+      if (positionId?.trim().isNotEmpty == true) {
         fields['position_id'] = positionId!.trim();
-      if (storeLocationId?.trim().isNotEmpty == true)
+      }
+      if (storeLocationId?.trim().isNotEmpty == true) {
         fields['store_location_id'] = storeLocationId!.trim();
+      }
       if (areaId?.trim().isNotEmpty == true) fields['area_id'] = areaId!.trim();
 
       if (fields.isEmpty) {
@@ -182,7 +171,6 @@ class UserService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // Update cache and local storage
         _clearCache();
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user', jsonEncode(responseData['data']));
@@ -222,7 +210,6 @@ class UserService {
     }
   }
 
-  /// Optimized profile image update with compression
   static Future<Map<String, dynamic>> updateProfileImage(
     dynamic imageData,
   ) async {
@@ -244,7 +231,6 @@ class UserService {
         'Authorization': 'Bearer $token',
       });
 
-      // Optimized image handling
       if (kIsWeb) {
         if (imageData is Uint8List) {
           request.files.add(
@@ -272,7 +258,6 @@ class UserService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // Update cache and local storage efficiently
         _clearCache();
         final prefs = await SharedPreferences.getInstance();
         final currentUser = prefs.getString('user');
@@ -282,7 +267,6 @@ class UserService {
           await prefs.setString('user', jsonEncode(userData));
         }
 
-        // Notify ProfileImageManager
         final profileManager = ProfileImageManager();
         await profileManager.updateProfileImage(
           responseData['data']['photo_profile'],
@@ -313,7 +297,6 @@ class UserService {
     }
   }
 
-  /// Optimized profile image deletion
   static Future<Map<String, dynamic>> deleteProfileImage() async {
     try {
       debugPrint('UserService: Starting optimized profile image deletion...');
@@ -336,7 +319,6 @@ class UserService {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // Update cache and local storage efficiently
         _clearCache();
         final prefs = await SharedPreferences.getInstance();
         final currentUser = prefs.getString('user');
@@ -346,7 +328,6 @@ class UserService {
           await prefs.setString('user', jsonEncode(userData));
         }
 
-        // Notify ProfileImageManager
         final profileManager = ProfileImageManager();
         await profileManager.clearProfileImage();
 
@@ -375,19 +356,6 @@ class UserService {
     }
   }
 
-  /// Get all users with optional filtering and pagination
-  ///
-  /// [search] Search term for user name or email
-  /// [role] Filter by user role
-  /// [status] Filter by user status (active, inactive, pending)
-  /// [sortBy] Field to sort by (name, email, created_at)
-  /// [sortOrder] Sort order (asc, desc)
-  /// [page] Page number for pagination
-  /// [perPage] Number of users per page
-  ///
-  /// Returns a map with success status and users data
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getAllUsers({
     String? search,
     String? role,
@@ -403,7 +371,6 @@ class UserService {
         throw Exception('Authentication token not found');
       }
 
-      // Build query parameters
       final queryParams = <String, String>{};
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
       if (role != null && role.isNotEmpty) queryParams['role'] = role;
@@ -456,13 +423,6 @@ class UserService {
     }
   }
 
-  /// Get user by employee ID
-  ///
-  /// [employeeId] The employee ID of the user to retrieve
-  ///
-  /// Returns a map with success status and user data
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getUserById(String employeeId) async {
     try {
       final token = await AuthService.getValidToken();
@@ -507,13 +467,6 @@ class UserService {
     }
   }
 
-  /// Approve a user
-  ///
-  /// [employeeId] The employee ID of the user to approve
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> approveUser(String employeeId) async {
     try {
       final token = await _getAuthToken();
@@ -558,13 +511,6 @@ class UserService {
     }
   }
 
-  /// Reject a user (delete user)
-  ///
-  /// [employeeId] The employee ID of the user to reject
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> rejectUser(String employeeId) async {
     try {
       final token = await _getAuthToken();
@@ -609,13 +555,6 @@ class UserService {
     }
   }
 
-  /// Deactivate a user
-  ///
-  /// [employeeId] The employee ID of the user to deactivate
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> deactivateUser(String employeeId) async {
     try {
       final token = await _getAuthToken();
@@ -660,16 +599,6 @@ class UserService {
     }
   }
 
-  /// Update user data by admin
-  ///
-  /// [employeeId] The employee ID of the user to update
-  /// [positionId] New position ID for the user
-  /// [storeLocationId] New store location ID for the user
-  /// [areaId] New area ID for the user
-  ///
-  /// Returns a map with success status and updated user data
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> updateUserData(
     String employeeId, {
     String? positionId,
@@ -721,7 +650,6 @@ class UserService {
       } else if (response.statusCode == 404) {
         throw Exception('User not found');
       } else if (response.statusCode == 422) {
-        // Validation errors
         final errors = responseData['errors'] ?? {};
         final errorMessages = <String>[];
 
@@ -752,14 +680,6 @@ class UserService {
     }
   }
 
-  /// Update user role
-  ///
-  /// [employeeId] The employee ID of the user
-  /// [roleId] New role ID for the user
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> updateUserRole(
     String employeeId,
     String roleId,
@@ -817,13 +737,6 @@ class UserService {
     }
   }
 
-  /// Reactivate a user
-  ///
-  /// [employeeId] The employee ID of the user to reactivate
-  ///
-  /// Returns a map with success status and message
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> reactivateUser(String employeeId) async {
     try {
       final token = await _getAuthToken();
@@ -868,12 +781,6 @@ class UserService {
     }
   }
 
-  /// Get user statistics
-  ///
-  /// Returns statistics about users including total count, active count,
-  /// pending approvals, and role distribution.
-  ///
-  /// Throws [Exception] if the API request fails
   static Future<Map<String, dynamic>> getUserStatistics() async {
     try {
       final token = await AuthService.getValidToken();

@@ -353,7 +353,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             const SizedBox(height: 16),
 
             // Positions Table
-            Container(
+            SizedBox(
               height:
                   MediaQuery.of(context).size.height *
                   0.45, // Reduced height for better scrolling

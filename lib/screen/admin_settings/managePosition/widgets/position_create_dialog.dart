@@ -21,7 +21,7 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
   // Map untuk menyimpan data role dari API
   Map<String, Role> _rolesMap = {};
   // Set untuk menyimpan role IDs yang dipilih
-  Set<String> _selectedRoleIds = {};
+  final Set<String> _selectedRoleIds = {};
 
   @override
   void initState() {

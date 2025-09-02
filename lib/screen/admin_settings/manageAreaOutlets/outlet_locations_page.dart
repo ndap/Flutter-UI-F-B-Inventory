@@ -136,7 +136,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Store location berhasil dibuat'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: Color(0xFFE91E63),
           ),
         );
       }
@@ -145,7 +145,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error creating store location: $e'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: Color(0xFFE91E63),
           ),
         );
       }
@@ -173,7 +173,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Store location berhasil diupdate'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: Color(0xFFE91E63),
           ),
         );
       }
@@ -182,7 +182,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error updating store location: $e'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: Color(0xFFE91E63),
           ),
         );
       }
@@ -204,7 +204,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Store location berhasil dinonaktifkan'),
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: Color(0xFFE91E63),
             ),
           );
         }
@@ -214,7 +214,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error toggling store location status: $e'),
-            backgroundColor: const Color(0xFFE91E63),
+            backgroundColor: Color(0xFFE91E63),
           ),
         );
       }
@@ -358,7 +358,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
             const SizedBox(height: 24),
 
             // Content
-            Container(
+            SizedBox(
               height:
                   MediaQuery.of(context).size.height *
                   0.4, // Reduced height for better scrolling
