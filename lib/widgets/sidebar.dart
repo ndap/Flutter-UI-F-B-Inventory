@@ -186,6 +186,7 @@ class _SidebarState extends State<Sidebar>
         'menu': 'Stock Management',
         'submenu': 'Material Calculate',
       },
+      '/master_data': {'menu': 'Master Data'},
       '/account_settings': {'menu': 'Account & Settings'},
       '/admin_settings': {'menu': 'Admin Settings'},
       '/inventory_report': {'menu': 'Inventory Report'},
@@ -278,6 +279,7 @@ class _SidebarState extends State<Sidebar>
   void _setMainMenuActive(String route) {
     final mainMenuMap = {
       '/dashboard': 'Dashboard',
+      '/master_data': 'Master Data',
       '/account_settings': 'Account & Settings',
       '/admin_settings': 'Admin Settings',
       '/inventory_report': 'Inventory Report',
@@ -567,6 +569,13 @@ class _SidebarState extends State<Sidebar>
           isActive: _isMainMenuActive('Inventory Report'),
           onTap: () => _navigateToPage('/inventory_report'),
         ),
+        if (_isITHeadOffice())
+          _buildMenuItem(
+            icon: Icons.storage_outlined,
+            title: 'Master Data',
+            isActive: _isMainMenuActive('Master Data'),
+            onTap: () => _navigateToPage('/master_data'),
+          ),
       ],
     );
   }
