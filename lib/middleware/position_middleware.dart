@@ -18,6 +18,7 @@ class PositionMiddleware {
     '/approve_user',
     '/manage_position',
     '/manage_area_outlets',
+    '/master_data',
   ];
 
   static bool isITHeadOffice(Map<String, dynamic>? userData) {

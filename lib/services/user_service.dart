@@ -467,11 +467,27 @@ class UserService {
     }
   }
 
-  static Future<Map<String, dynamic>> approveUser(String employeeId) async {
+  static Future<Map<String, dynamic>> approveUser(
+    String employeeId, {
+    String? positionId,
+    String? areaId,
+    String? storeLocationId,
+  }) async {
     try {
       final token = await _getAuthToken();
       if (token == null) {
         throw Exception('Authentication token not found');
+      }
+
+      final Map<String, dynamic> body = {};
+      if (positionId != null && positionId.trim().isNotEmpty) {
+        body['position_id'] = positionId.trim();
+      }
+      if (areaId != null && areaId.trim().isNotEmpty) {
+        body['area_id'] = areaId.trim();
+      }
+      if (storeLocationId != null && storeLocationId.trim().isNotEmpty) {
+        body['store_location_id'] = storeLocationId.trim();
       }
 
       final response = await http
@@ -482,6 +498,7 @@ class UserService {
               'Accept': 'application/json',
               'Authorization': 'Bearer $token',
             },
+            body: jsonEncode(body),
           )
           .timeout(_requestTimeout);
 
