@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
 import '../../../config/theme_config.dart';
-import 'add_grpo_dialog.dart';
+import 'grpo_form_dialog.dart';
 import 'grpo_utils.dart';
 import 'widgets/index.dart' as widgets;
 import '../../../models/grpo.dart';
@@ -232,7 +232,7 @@ class _GRPOScreenState extends State<GRPOScreen>
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return const AddGRPODialog();
+        return const GRPOFormDialog();
       },
     );
   }

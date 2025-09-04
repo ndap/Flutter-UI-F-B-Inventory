@@ -113,14 +113,6 @@ class TransferInFormUtils {
     Function(VoidCallback) setState,
     VoidCallback onAddItem,
   ) {
-    final itemOptions = [
-      'Sofa 3 Seater',
-      'Sofa 2 Seater',
-      'Coffee Table',
-      'Dining Chair',
-    ];
-    final unitOptions = ['PCS', 'BOX', 'SET'];
-
     return TransferItemFormSection(
       title: 'Item',
       onAddItem: onAddItem,
@@ -131,8 +123,6 @@ class TransferInFormUtils {
           return TransferItemFormRow(
             index: index,
             item: item,
-            itemOptions: itemOptions,
-            unitOptions: unitOptions,
             onDelete: items.length > 1
                 ? () {
                     setState(() {
@@ -141,23 +131,24 @@ class TransferInFormUtils {
                   }
                 : null,
             showDeleteButton: items.length > 1,
+            onUnitChanged: (value) {
+              setState(() {
+                item['unit'] = value;
+              });
+            },
             onItemNameChanged: (value) {
               setState(() {
-                item['itemName'] = value!;
+                item['itemName'] = value;
+              });
+            },
+            onDescriptionChanged: (value) {
+              setState(() {
+                item['description'] = value;
               });
             },
             onQtyChanged: (value) {
               setState(() {
-                if (item['qtyController'] is TextEditingController) {
-                  item['qty'] = int.tryParse(value) ?? 0;
-                } else {
-                  item['qty'] = int.tryParse(value) ?? 0;
-                }
-              });
-            },
-            onUnitChanged: (value) {
-              setState(() {
-                item['unit'] = value!;
+                item['qty'] = value;
               });
             },
           );

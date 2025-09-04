@@ -1,29 +1,33 @@
 import 'package:flutter/material.dart';
+import '../../services/masterDataService/item_service.dart';
+import '../../services/masterDataService/uom_service.dart';
+import '../../models/item.dart';
+import '../../utils/number_utils.dart';
+import '../../utils/rupiah_input_formatter.dart';
+import 'direct_purchase_item_form_row.dart';
 
 class GRPOItemFormRow extends StatelessWidget {
   final int index;
   final Map<String, dynamic> item;
-  final List<String> unitOptions;
-  final List<String> qtyOptions;
   final VoidCallback? onDelete;
   final bool showDeleteButton;
   final Function(String?) onUnitChanged;
-  final Function(String?) onQtyChanged;
-  final Function(String) onItemCodeChanged;
   final Function(String) onItemNameChanged;
+  final Function(String) onDescriptionChanged;
+  final Function(String) onQtyChanged;
+  final Function(String) onPriceChanged;
 
   const GRPOItemFormRow({
     super.key,
     required this.index,
     required this.item,
-    required this.unitOptions,
-    required this.qtyOptions,
     this.onDelete,
     this.showDeleteButton = true,
     required this.onUnitChanged,
-    required this.onQtyChanged,
-    required this.onItemCodeChanged,
     required this.onItemNameChanged,
+    required this.onDescriptionChanged,
+    required this.onQtyChanged,
+    required this.onPriceChanged,
   });
 
   @override
@@ -39,29 +43,41 @@ class GRPOItemFormRow extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: TextFormField(
-              initialValue: item['itemCode'] ?? '',
-              decoration: InputDecoration(
-                hintText: 'Item Code',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
-              onChanged: onItemCodeChanged,
+            child: ItemDropdownField(
+              initialId: (item['itemId'] ?? '').toString(),
+              initialLabel: item['itemName']?.toString() ?? '',
+              onSelected: (ItemModel selected) {
+                item['itemId'] = selected.itemId;
+                item['itemName'] = selected.itemName;
+                item['uomId'] = selected.uomId;
+                Future(() async {
+                  String? uomName = selected.uomName;
+                  final selUomId = selected.uomId ?? item['uomId']?.toString();
+                  if ((uomName == null || uomName.isEmpty) &&
+                      selUomId != null &&
+                      selUomId.isNotEmpty) {
+                    final res = await UomService.getUomById(selUomId);
+                    if (res['success'] == true && res['data'] != null) {
+                      try {
+                        uomName = res['data'].uomName?.toString();
+                      } catch (_) {}
+                    }
+                  }
+                  final effectiveUom = uomName ?? item['unit'] ?? 'PCS';
+                  item['unit'] = effectiveUom;
+                  onUnitChanged(effectiveUom);
+                });
+                onItemNameChanged(selected.itemName);
+              },
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
             child: TextFormField(
-              initialValue: item['itemName'] ?? '',
+              initialValue: item['description'] ?? '',
               decoration: InputDecoration(
-                hintText: 'Item Name',
+                hintText: 'Enter description',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -71,15 +87,17 @@ class GRPOItemFormRow extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              onChanged: onItemNameChanged,
+              onChanged: onDescriptionChanged,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 1,
-            child: DropdownButtonFormField<String>(
-              value: item['qty'] ?? '10',
+            child: TextFormField(
+              initialValue: item['qty']?.toString() ?? '',
+              keyboardType: TextInputType.number,
               decoration: InputDecoration(
+                hintText: '0',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -89,20 +107,16 @@ class GRPOItemFormRow extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              items: qtyOptions.map((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Text(value),
-                );
-              }).toList(),
               onChanged: onQtyChanged,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            flex: 1,
-            child: DropdownButtonFormField<String>(
-              value: item['unit'] ?? 'PCS',
+            flex: 2,
+            child: TextFormField(
+              key: ValueKey(item['unit']?.toString() ?? ''),
+              enabled: false,
+              initialValue: (item['unit'] ?? 'PCS').toString(),
               decoration: InputDecoration(
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
@@ -113,13 +127,32 @@ class GRPOItemFormRow extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              items: unitOptions.map((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Text(value),
-                );
-              }).toList(),
-              onChanged: onUnitChanged,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: TextFormField(
+              initialValue: NumberUtils.formatCurrency(
+                item['price']?.toString() ?? '',
+              ),
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                hintText: '0.00',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
+              ),
+              inputFormatters: [RupiahInputFormatter()],
+              onChanged: (val) {
+                final parsed = NumberUtils.parseInt(val).toString();
+                onPriceChanged(parsed);
+              },
             ),
           ),
           const SizedBox(width: 12),
@@ -160,14 +193,14 @@ class GRPOItemFormHeader extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(
-              'Item Code',
+              'Item Name',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           Expanded(
             flex: 3,
             child: Text(
-              'Item Name',
+              'Description',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
@@ -176,8 +209,12 @@ class GRPOItemFormHeader extends StatelessWidget {
             child: Text('Qty', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           Expanded(
-            flex: 1,
-            child: Text('Unit', style: TextStyle(fontWeight: FontWeight.w600)),
+            flex: 2,
+            child: Text('UoM', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text('Price', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           SizedBox(width: 48),
         ],

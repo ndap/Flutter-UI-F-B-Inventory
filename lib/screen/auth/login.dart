@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import '../../services/auth_service.dart';
+import '../../services/authService/auth_service.dart';
 import '../../config/theme_config.dart';
 import '../dashboard/dashboard_home.dart';
 

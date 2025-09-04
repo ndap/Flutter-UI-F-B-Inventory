@@ -80,10 +80,6 @@ class MaterialRequestFormUtils {
     Function(int) onRemoveItem,
     VoidCallback onAddItem,
   ) {
-    final itemCodes = const ['BV-001', 'BV-002', 'BV-003'];
-    final itemNames = const ['Boba', 'Tea', 'Coffee'];
-    final units = const ['gram', 'kg', 'pcs'];
-
     return MaterialRequestItemFormSection(
       title: 'Items',
       onAddItem: onAddItem,
@@ -96,33 +92,19 @@ class MaterialRequestFormUtils {
           return MaterialRequestItemFormRow(
             index: index,
             item: item,
-            itemCodes: itemCodes,
-            itemNames: itemNames,
-            units: units,
             onDelete: items.length > 1 ? () => onRemoveItem(index) : null,
             showDeleteButton: items.length > 1,
-            onItemCodeChanged: (value) {
-              item['itemCode'] = value;
+            onUnitChanged: (value) {
+              item['uom'] = value;
             },
             onItemNameChanged: (value) {
               item['itemName'] = value;
             },
+            onDescriptionChanged: (value) {
+              item['description'] = value;
+            },
             onQtyChanged: (value) {
-              if (item['qtyController'] is TextEditingController) {
-                item['qtyController'].text = value;
-              } else {
-                item['qty'] = value;
-              }
-            },
-            onUomChanged: (value) {
-              item['uom'] = value;
-            },
-            onNotesChanged: (value) {
-              if (item['notesController'] is TextEditingController) {
-                item['notesController'].text = value;
-              } else {
-                item['notes'] = value;
-              }
+              item['qty'] = value;
             },
           );
         }),

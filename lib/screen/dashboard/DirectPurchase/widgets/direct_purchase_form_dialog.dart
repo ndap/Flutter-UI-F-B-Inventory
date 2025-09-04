@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:haus/models/direct_purchase.dart';
+import '../../../../models/direct_purchase.dart';
+import '../../../../services/masterDataService/item_service.dart';
+import '../../../../models/item.dart';
+import '../../../../services/masterDataService/expense_service.dart';
+import '../../../../models/expense.dart';
 
 import '../../../../utils/responsive.dart';
 import '../../../../config/theme_config.dart';
@@ -22,11 +26,15 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   late TextEditingController _purchaseDateController;
   late TextEditingController _purchaseStoreNameController;
   late TextEditingController _notesController;
-  late String _selectedExpenseId;
+  String _selectedExpenseId = '';
   late List<Map<String, dynamic>> _items;
   bool _isSubmitting = false;
   final ScrollController _scrollController = ScrollController();
   final List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
+  // Expense state
+  List<ExpenseModel> _expenses = [];
+  bool _loadingExpenses = true;
+  String? _expenseError;
 
   // Getter untuk menentukan mode dialog
   bool get _isEditMode => widget.directPurchase != null;
@@ -38,6 +46,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   void initState() {
     super.initState();
     _initializeControllers();
+    _loadExpenses();
   }
 
   void _initializeControllers() {
@@ -49,11 +58,12 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         text: dp.purchaseStoreName,
       );
       _notesController = TextEditingController(text: dp.notes ?? '');
-      _selectedExpenseId = dp.expense?.expenseId ?? '1';
+      _selectedExpenseId = dp.expense?.expenseId ?? '';
 
       // Inisialisasi items dari data yang ada
       _items = dp.details.map((item) {
         return {
+          'itemId': item.itemId,
           'id': item.directPurchaseDetailId,
           'itemName': TextEditingController(text: item.getItemName()),
           'description': TextEditingController(text: item.getItemDescription()),
@@ -72,9 +82,33 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       );
       _purchaseStoreNameController = TextEditingController();
       _notesController = TextEditingController();
-      _selectedExpenseId = '1';
+      _selectedExpenseId = '';
       _items = [];
       _addEmptyItem();
+    }
+  }
+
+  Future<void> _loadExpenses() async {
+    setState(() {
+      _loadingExpenses = true;
+      _expenseError = null;
+    });
+    final res = await ExpenseService.getExpenses(
+      perPage: 100,
+      sortBy: 'expense_name',
+      sortOrder: 'asc',
+    );
+    if (!mounted) return;
+    if (res['success'] == true) {
+      setState(() {
+        _expenses = (res['data'] as List<ExpenseModel>);
+        _loadingExpenses = false;
+      });
+    } else {
+      setState(() {
+        _expenseError = res['message']?.toString();
+        _loadingExpenses = false;
+      });
     }
   }
 
@@ -273,15 +307,93 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   }
 
   Widget _buildExpenseType() {
-    return _buildDropdownField(
-      label: 'Expense Type',
-      value: _selectedExpenseId,
-      options: [
-        {'id': '1', 'name': 'Inventory'},
-        {'id': '2', 'name': 'Non-Inventory'},
+    if (_loadingExpenses) {
+      return const SizedBox(
+        height: 48,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              SizedBox(width: 8),
+              Text('Memuat expense type...'),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_expenseError != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Gagal memuat expense: ${_expenseError!}',
+              style: const TextStyle(color: Colors.red),
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: _loadExpenses,
+            icon: const Icon(Icons.refresh, size: 16),
+            label: const Text('Coba lagi'),
+          ),
+        ],
+      );
+    }
+
+    final items = <DropdownMenuItem<String?>>[
+      const DropdownMenuItem<String?>(
+        value: null,
+        child: Text('Select Expense Type'),
+      ),
+      ..._expenses.map(
+        (e) => DropdownMenuItem<String?>(
+          value: e.expenseId,
+          child: Text(e.expenseName),
+        ),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Expense Type',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String?>(
+          value: _selectedExpenseId.isEmpty ? null : _selectedExpenseId,
+          items: items,
+          onChanged: (val) => setState(() => _selectedExpenseId = val ?? ''),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: AppTheme.primaryColor),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+          ),
+        ),
       ],
-      placeholder: 'Select Expense Type',
-      onChanged: (val) => setState(() => _selectedExpenseId = val!),
     );
   }
 
@@ -308,9 +420,8 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
                 });
               }
             },
-            onItemNameChanged: (value) {
-              item['itemName'].text = value;
-            },
+            onPickItem: () => _openItemPicker(index),
+            onItemNameChanged: (_) {},
             onDescriptionChanged: (value) {
               item['description'].text = value;
             },
@@ -362,6 +473,21 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         ),
       ],
     );
+  }
+
+  Future<void> _openItemPicker(int index) async {
+    final selected = await showDialog<ItemModel>(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => _ItemPickerDialog(),
+    );
+    if (selected != null) {
+      setState(() {
+        _items[index]['itemId'] = selected.itemId;
+        _items[index]['itemName'].text = selected.itemName;
+        _items[index]['unit'] = selected.uomName ?? _items[index]['unit'];
+      });
+    }
   }
 
   Widget _buildInfoMessage() {
@@ -477,7 +603,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
 
   Widget _buildDropdownField({
     required String label,
-    required String value,
+    required String? value,
     required List<Map<String, String>> options,
     required String placeholder,
     required Function(String?) onChanged,
@@ -494,7 +620,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           ),
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
+        DropdownButtonFormField<String?>(
           value: value,
           decoration: InputDecoration(
             hintText: placeholder,
@@ -515,12 +641,15 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
               vertical: 12,
             ),
           ),
-          items: options.map((Map<String, String> option) {
-            return DropdownMenuItem<String>(
-              value: option['id'],
-              child: Text(option['name']!),
-            );
-          }).toList(),
+          items: [
+            DropdownMenuItem<String?>(value: null, child: Text(placeholder)),
+            ...options.map((Map<String, String> option) {
+              return DropdownMenuItem<String?>(
+                value: option['id'],
+                child: Text(option['name']!),
+              );
+            }).toList(),
+          ],
           onChanged: onChanged,
         ),
       ],
@@ -593,6 +722,11 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       return false;
     }
 
+    if (_selectedExpenseId.isEmpty) {
+      _showErrorSnackBar('Please select expense type');
+      return false;
+    }
+
     for (var item in _items) {
       if (item['itemName'].text.isEmpty) {
         _showErrorSnackBar('Please enter a name for all items');
@@ -653,7 +787,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         }
       } else {
         // Mode add - create data baru
-        final result = await DirectPurchaseService.addDirectPurchase(
+        final result = await DirectPurchaseService.createDirectPurchase(
           purchaseStoreName: _purchaseStoreNameController.text,
           expenseId: _selectedExpenseId,
           details: details,
@@ -684,18 +818,19 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     }
   }
 
-  List<DirectPurchaseDetailRequest> _prepareDetailsForAPI() {
+  List<Map<String, dynamic>> _prepareDetailsForAPI() {
     return _items.map((item) {
       final quantity = item['qty'].text.isNotEmpty ? item['qty'].text : '0';
       final unitPrice = item['price'].text.isNotEmpty
           ? item['price'].text
           : '0';
 
-      return DirectPurchaseDetailRequest(
-        itemId: item['itemName'].text,
-        quantity: int.tryParse(quantity) ?? 0,
-        itemPrice: double.tryParse(unitPrice) ?? 0.0,
-      );
+      final itemId = (item['itemId'] ?? '').toString().trim();
+      return {
+        'item_id': itemId.isNotEmpty ? itemId : item['itemName'].text,
+        'quantity': int.tryParse(quantity) ?? 0,
+        'item_price': double.tryParse(unitPrice) ?? 0.0,
+      };
     }).toList();
   }
 
@@ -713,5 +848,114 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         SnackBar(content: Text(message), backgroundColor: Colors.red),
       );
     }
+  }
+}
+
+class _ItemPickerDialog extends StatefulWidget {
+  @override
+  State<_ItemPickerDialog> createState() => _ItemPickerDialogState();
+}
+
+class _ItemPickerDialogState extends State<_ItemPickerDialog> {
+  final TextEditingController _search = TextEditingController();
+  bool _loading = true;
+  String? _error;
+  List<ItemModel> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({String? q}) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final res = await ItemService.getItems(search: q, perPage: 20);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      setState(() {
+        _items = (res['data'] as List<ItemModel>);
+        _loading = false;
+      });
+    } else {
+      setState(() {
+        _error = res['message']?.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: SizedBox(
+        width: 600,
+        height: 520,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const Icon(Icons.inventory_2_outlined),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Pilih Item',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: _search,
+                decoration: InputDecoration(
+                  hintText: 'Cari nama item...',
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onSubmitted: (v) => _load(q: v.trim()),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? Center(child: Text(_error!))
+                  : ListView.separated(
+                      itemCount: _items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, i) {
+                        final it = _items[i];
+                        return ListTile(
+                          title: Text(it.itemName),
+                          subtitle: Text(it.uomName ?? '-'),
+                          onTap: () => Navigator.pop(context, it),
+                        );
+                      },
+                    ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
   }
 }

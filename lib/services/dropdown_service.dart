@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
-import 'auth_service.dart';
+import 'authService/auth_service.dart';
 
 class DropdownService {
   static Future<String?> _getAuthToken() async {

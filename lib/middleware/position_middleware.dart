@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart';
+import '../services/authService/auth_service.dart';
 import '../utils/auth_routing.dart';
 
 class PositionMiddleware {

@@ -9,7 +9,7 @@
 
 // Core screens
 export 'grpo_screen.dart';
-export 'add_grpo_dialog.dart';
+export 'grpo_form_dialog.dart';
 export 'grpo_detail.dart';
 
 // Utility functions

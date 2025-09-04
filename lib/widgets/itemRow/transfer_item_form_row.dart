@@ -1,28 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/masterDataService/item_service.dart';
+import '../../services/masterDataService/uom_service.dart';
+import '../../models/item.dart';
+import 'direct_purchase_item_form_row.dart';
 
 class TransferItemFormRow extends StatelessWidget {
   final int index;
   final Map<String, dynamic> item;
-  final List<String> itemOptions;
-  final List<String> unitOptions;
   final VoidCallback? onDelete;
   final bool showDeleteButton;
-  final Function(String?) onItemNameChanged;
-  final Function(String) onQtyChanged;
   final Function(String?) onUnitChanged;
+  final Function(String) onItemNameChanged;
+  final Function(String) onDescriptionChanged;
+  final Function(String) onQtyChanged;
 
   const TransferItemFormRow({
     super.key,
     required this.index,
     required this.item,
-    required this.itemOptions,
-    required this.unitOptions,
     this.onDelete,
     this.showDeleteButton = true,
-    required this.onItemNameChanged,
-    required this.onQtyChanged,
     required this.onUnitChanged,
+    required this.onItemNameChanged,
+    required this.onDescriptionChanged,
+    required this.onQtyChanged,
   });
 
   @override
@@ -67,14 +69,45 @@ class TransferItemFormRow extends StatelessWidget {
           Row(
             children: [
               Expanded(
+                flex: 2,
+                child: ItemDropdownField(
+                  initialId: (item['itemId'] ?? '').toString(),
+                  initialLabel: item['itemName']?.toString() ?? '',
+                  onSelected: (ItemModel selected) {
+                    item['itemId'] = selected.itemId;
+                    item['itemName'] = selected.itemName;
+                    item['uomId'] = selected.uomId;
+                    Future(() async {
+                      String? uomName = selected.uomName;
+                      final selUomId =
+                          selected.uomId ?? item['uomId']?.toString();
+                      if ((uomName == null || uomName.isEmpty) &&
+                          selUomId != null &&
+                          selUomId.isNotEmpty) {
+                        final res = await UomService.getUomById(selUomId);
+                        if (res['success'] == true && res['data'] != null) {
+                          try {
+                            uomName = res['data'].uomName?.toString();
+                          } catch (_) {}
+                        }
+                      }
+                      final effectiveUom = uomName ?? item['unit'] ?? 'PCS';
+                      item['unit'] = effectiveUom;
+                      onUnitChanged(effectiveUom);
+                    });
+                    onItemNameChanged(selected.itemName);
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
                 flex: 3,
-                child: DropdownButtonFormField<String>(
-                  value: item['itemName']?.isNotEmpty == true
-                      ? item['itemName']
-                      : null,
+                child: TextFormField(
+                  initialValue: item['description'] is TextEditingController
+                      ? item['description'].text
+                      : item['description'] ?? '',
                   decoration: InputDecoration(
-                    hintText: 'Select item',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    hintText: 'Enter description',
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -103,105 +136,20 @@ class TransferItemFormRow extends StatelessWidget {
                       vertical: 16,
                     ),
                   ),
-                  items: itemOptions.map((String item) {
-                    return DropdownMenuItem<String>(
-                      value: item,
-                      child: Text(item),
-                    );
-                  }).toList(),
-                  onChanged: onItemNameChanged,
+                  onChanged: onDescriptionChanged,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 flex: 1,
-                child: item['qtyController'] is TextEditingController
-                    ? TextField(
-                        controller: item['qtyController'],
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          hintText: 'Qty',
-                          hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE5E7EB),
-                              width: 1,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE5E7EB),
-                              width: 1,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF10B981),
-                              width: 2,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 16,
-                          ),
-                        ),
-                        onChanged: onQtyChanged,
-                      )
-                    : TextFormField(
-                        initialValue: item['qty']?.toString() ?? '',
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          hintText: 'Qty',
-                          hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE5E7EB),
-                              width: 1,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE5E7EB),
-                              width: 1,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF10B981),
-                              width: 2,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 16,
-                          ),
-                        ),
-                        onChanged: onQtyChanged,
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 1,
-                child: DropdownButtonFormField<String>(
-                  value: item['unit']?.isNotEmpty == true ? item['unit'] : null,
+                child: TextFormField(
+                  initialValue: item['qty'] is TextEditingController
+                      ? item['qty'].text
+                      : item['qty']?.toString() ?? '',
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
-                    hintText: 'Unit',
+                    hintText: 'Qty',
                     hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     filled: true,
                     fillColor: Colors.white,
@@ -231,13 +179,31 @@ class TransferItemFormRow extends StatelessWidget {
                       vertical: 16,
                     ),
                   ),
-                  items: unitOptions.map((String unit) {
-                    return DropdownMenuItem<String>(
-                      value: unit,
-                      child: Text(unit),
-                    );
-                  }).toList(),
-                  onChanged: onUnitChanged,
+                  onChanged: onQtyChanged,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: TextFormField(
+                  key: ValueKey(item['unit']?.toString() ?? ''),
+                  enabled: false,
+                  initialValue: (item['unit'] ?? 'PCS').toString(),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 16,
+                    ),
+                  ),
                 ),
               ),
             ],

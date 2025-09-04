@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import '../services/auth_service.dart';
+import '../services/authService/auth_service.dart';
 import '../services/user_service.dart';
 import 'profile_widget.dart';
 import '../utils/navigation_helper.dart';

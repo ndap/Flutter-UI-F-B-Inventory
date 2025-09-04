@@ -7,7 +7,7 @@ class DirectPurchaseUtils {
     List<dynamic> purchases,
     bool isMobile,
     bool isTablet, {
-    Function(int)? onDetailPressed,
+    Function(String)? onDetailPressed,
   }) {
     if (purchases.isEmpty) {
       return _buildEmptyState();

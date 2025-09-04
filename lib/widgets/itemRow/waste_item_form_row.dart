@@ -1,33 +1,29 @@
 import 'package:flutter/material.dart';
+import '../../services/masterDataService/item_service.dart';
+import '../../services/masterDataService/uom_service.dart';
+import '../../models/item.dart';
+import 'direct_purchase_item_form_row.dart';
 
 class WasteItemFormRow extends StatelessWidget {
   final int index;
   final Map<String, dynamic> item;
-  final List<String> itemCodes;
-  final List<String> itemNames;
-  final List<String> uomOptions;
   final VoidCallback? onDelete;
   final bool showDeleteButton;
-  final Function(String?) onItemCodeChanged;
-  final Function(String?) onItemNameChanged;
+  final Function(String?) onUnitChanged;
+  final Function(String) onItemNameChanged;
+  final Function(String) onDescriptionChanged;
   final Function(String) onQtyChanged;
-  final Function(String?) onUomChanged;
-  final Function(String) onNotesChanged;
 
   const WasteItemFormRow({
     super.key,
     required this.index,
     required this.item,
-    required this.itemCodes,
-    required this.itemNames,
-    required this.uomOptions,
     this.onDelete,
     this.showDeleteButton = true,
-    required this.onItemCodeChanged,
+    required this.onUnitChanged,
     required this.onItemNameChanged,
+    required this.onDescriptionChanged,
     required this.onQtyChanged,
-    required this.onUomChanged,
-    required this.onNotesChanged,
   });
 
   @override
@@ -73,60 +69,44 @@ class WasteItemFormRow extends StatelessWidget {
             children: [
               Expanded(
                 flex: 2,
-                child: DropdownButtonFormField<String>(
-                  value: item['itemCode']?.isNotEmpty == true
-                      ? item['itemCode']
-                      : null,
-                  decoration: InputDecoration(
-                    hintText: 'Select Item Code',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF10B981),
-                        width: 2,
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 16,
-                    ),
-                  ),
-                  items: itemCodes.map((String code) {
-                    return DropdownMenuItem<String>(
-                      value: code,
-                      child: Text(code),
-                    );
-                  }).toList(),
-                  onChanged: onItemCodeChanged,
+                child: ItemDropdownField(
+                  initialId: (item['itemId'] ?? '').toString(),
+                  initialLabel: item['itemName']?.toString() ?? '',
+                  onSelected: (ItemModel selected) {
+                    item['itemId'] = selected.itemId;
+                    item['itemName'] = selected.itemName;
+                    item['uomId'] = selected.uomId;
+                    Future(() async {
+                      String? uomName = selected.uomName;
+                      final selUomId =
+                          selected.uomId ?? item['uomId']?.toString();
+                      if ((uomName == null || uomName.isEmpty) &&
+                          selUomId != null &&
+                          selUomId.isNotEmpty) {
+                        final res = await UomService.getUomById(selUomId);
+                        if (res['success'] == true && res['data'] != null) {
+                          try {
+                            uomName = res['data'].uomName?.toString();
+                          } catch (_) {}
+                        }
+                      }
+                      final effectiveUom = uomName ?? item['uom'] ?? 'PCS';
+                      item['uom'] = effectiveUom;
+                      onUnitChanged(effectiveUom);
+                    });
+                    onItemNameChanged(selected.itemName);
+                  },
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                flex: 2,
-                child: DropdownButtonFormField<String>(
-                  value: item['itemName']?.isNotEmpty == true
-                      ? item['itemName']
-                      : null,
+                flex: 3,
+                child: TextFormField(
+                  initialValue: item['description'] is TextEditingController
+                      ? item['description'].text
+                      : item['description'] ?? (item['notes'] ?? ''),
                   decoration: InputDecoration(
-                    hintText: 'Select Item Name',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    hintText: 'Enter description',
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -155,13 +135,7 @@ class WasteItemFormRow extends StatelessWidget {
                       vertical: 16,
                     ),
                   ),
-                  items: itemNames.map((String name) {
-                    return DropdownMenuItem<String>(
-                      value: name,
-                      child: Text(name),
-                    );
-                  }).toList(),
-                  onChanged: onItemNameChanged,
+                  onChanged: onDescriptionChanged,
                 ),
               ),
               const SizedBox(width: 12),
@@ -206,57 +180,12 @@ class WasteItemFormRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                flex: 1,
-                child: DropdownButtonFormField<String>(
-                  value: item['uom']?.isNotEmpty == true ? item['uom'] : null,
-                  decoration: InputDecoration(
-                    hintText: 'Select Unit',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF10B981),
-                        width: 2,
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 16,
-                    ),
-                  ),
-                  items: uomOptions.map((String unit) {
-                    return DropdownMenuItem<String>(
-                      value: unit,
-                      child: Text(unit),
-                    );
-                  }).toList(),
-                  onChanged: onUomChanged,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
                 flex: 2,
                 child: TextFormField(
-                  initialValue: item['notes'] ?? '',
+                  key: ValueKey(item['uom']?.toString() ?? ''),
+                  enabled: false,
+                  initialValue: (item['uom'] ?? 'PCS').toString(),
                   decoration: InputDecoration(
-                    hintText: 'Notes',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -266,27 +195,11 @@ class WasteItemFormRow extends StatelessWidget {
                         width: 1,
                       ),
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF10B981),
-                        width: 2,
-                      ),
-                    ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 16,
                     ),
                   ),
-                  maxLines: 1,
-                  onChanged: onNotesChanged,
                 ),
               ),
             ],

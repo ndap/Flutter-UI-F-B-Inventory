@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'login.dart';
-import '/services/auth_service.dart'; // Make sure this path is correct
+import '../../services/authService/auth_service.dart'; // Make sure this path is correct
 import '/config/theme_config.dart';
 import 'package:http/http.dart' as http; // Added for API testing
 import '/api.dart'; // Added for API testing

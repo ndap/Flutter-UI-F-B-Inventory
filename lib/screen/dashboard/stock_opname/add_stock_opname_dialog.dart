@@ -44,10 +44,11 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
 
     // Add initial item
     _items.add({
-      'itemCode': '',
+      'itemId': '',
       'itemName': '',
-      'qtyController': TextEditingController(),
-      'uom': '',
+      'description': '',
+      'qty': '',
+      'uom': 'PCS',
     });
   }
 
@@ -69,18 +70,17 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
   void _addItem() {
     setState(() {
       _items.add({
-        'itemCode': '',
+        'itemId': '',
         'itemName': '',
-        'qtyController': TextEditingController(),
-        'uom': '',
+        'description': '',
+        'qty': '',
+        'uom': 'PCS',
       });
     });
   }
 
   void _removeItem(int index) {
     setState(() {
-      final item = _items[index];
-      (item['qtyController'] as TextEditingController).dispose();
       _items.removeAt(index);
     });
   }
@@ -148,16 +148,13 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
                           return StockOpnameItemFormRow(
                             index: index,
                             item: item,
-                            itemCodes: const ['BV-001', 'BV-002', 'BV-003'],
-                            itemNames: const ['Boba', 'Tea', 'Coffee'],
-                            units: const ['gram', 'kg', 'pcs'],
                             onDelete: _items.length > 1
                                 ? () => _removeItem(index)
                                 : null,
                             showDeleteButton: _items.length > 1,
-                            onItemCodeChanged: (value) {
+                            onUnitChanged: (value) {
                               setState(() {
-                                item['itemCode'] = value;
+                                item['uom'] = value;
                               });
                             },
                             onItemNameChanged: (value) {
@@ -165,17 +162,14 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
                                 item['itemName'] = value;
                               });
                             },
-                            onQtyChanged: (value) {
-                              if (item['qtyController']
-                                  is TextEditingController) {
-                                item['qty'] = int.tryParse(value) ?? 0;
-                              } else {
-                                item['qty'] = int.tryParse(value) ?? 0;
-                              }
-                            },
-                            onUomChanged: (value) {
+                            onDescriptionChanged: (value) {
                               setState(() {
-                                item['uom'] = value;
+                                item['description'] = value;
+                              });
+                            },
+                            onQtyChanged: (value) {
+                              setState(() {
+                                item['qty'] = value;
                               });
                             },
                           );

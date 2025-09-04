@@ -9,7 +9,7 @@ import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
 
 class DirectPurchaseDetailDialog extends StatefulWidget {
-  final int purchaseId;
+  final String purchaseId;
   const DirectPurchaseDetailDialog({super.key, required this.purchaseId});
 
   @override
@@ -46,8 +46,15 @@ class _DirectPurchaseDetailDialogState
     if (userString != null) {
       final userData = json.decode(userString);
       final user = userData['user'] ?? userData;
+      String pos = '';
+      final dynamic positionField = user['position'];
+      if (positionField is Map) {
+        pos = (positionField['position_name'] ?? '').toString();
+      } else if (positionField is String) {
+        pos = positionField;
+      }
       setState(() {
-        _currentUserPosition = (user['position'] ?? '').toLowerCase();
+        _currentUserPosition = pos.toLowerCase();
       });
     }
   }
@@ -55,7 +62,7 @@ class _DirectPurchaseDetailDialogState
   Future<void> _fetchDetail() async {
     try {
       final response = await DirectPurchaseService.getDirectPurchaseDetail(
-        widget.purchaseId.toString(),
+        widget.purchaseId,
       );
 
       if (mounted) {
@@ -83,18 +90,12 @@ class _DirectPurchaseDetailDialogState
       'approved_am',
       'approved_scm',
     ];
-    final statusIndex = widget.purchaseId % statuses.length;
-    final selectedStatus = statuses[statusIndex];
-
-    final dummyResponse =
-        DirectPurchaseService.createDummyDirectPurchaseDetailWithStatus(
-          widget.purchaseId.toString(),
-          selectedStatus,
-        );
+    // Dummy handler tidak digunakan lagi untuk string id; tandai error saja
 
     setState(() {
-      _detail = dummyResponse.data;
+      _detail = null;
       _loading = false;
+      _error = 'Data tidak ditemukan';
     });
   }
 
@@ -186,24 +187,24 @@ class _DirectPurchaseDetailDialogState
     setState(() => _isUpdatingStatus = true);
 
     try {
-      final result = await DirectPurchaseService.rejectDirectPurchase(
-        id: widget.purchaseId.toString(),
-      );
+      final result = status == 'approved'
+          ? await _doApproveFlow()
+          : await _doRejectFlow();
 
       if (!mounted) return;
 
       setState(() => _isUpdatingStatus = false);
 
-      if (result.success) {
-        setState(() => _detail = result.data);
+      if (result?.success == true) {
+        setState(() => _detail = result!.data);
         _showMessage(
-          'Status updated: ${result.data?.status ?? 'rejected'}',
+          'Status updated: ${_detail?.status ?? status}',
           isSuccess: true,
         );
         Navigator.of(context).pop(true);
       } else {
         _showMessage(
-          result.message ?? 'Failed to update status',
+          result?.message ?? 'Failed to update status',
           isSuccess: false,
         );
       }
@@ -213,6 +214,27 @@ class _DirectPurchaseDetailDialogState
         _showMessage('Error: ${e.toString()}', isSuccess: false);
       }
     }
+  }
+
+  Future<ApiResult<DirectPurchase?>?> _doApproveFlow() async {
+    if (_detail == null) return null;
+    final status = _detail!.status;
+    if (status == 'pending') {
+      return DirectPurchaseService.approveAM(_detail!.directPurchaseId!);
+    } else if (status == 'approved_am') {
+      return DirectPurchaseService.approveSCM(_detail!.directPurchaseId!);
+    } else if (status == 'approved_scm') {
+      return DirectPurchaseService.approveACC(_detail!.directPurchaseId!);
+    }
+    return null;
+  }
+
+  Future<ApiResult<DirectPurchase?>?> _doRejectFlow() async {
+    if (_detail == null) return null;
+    return DirectPurchaseService.reject(
+      _detail!.directPurchaseId!,
+      reason: 'Rejected via UI',
+    );
   }
 
   Widget _buildButton(
@@ -476,8 +498,7 @@ class _DirectPurchaseDetailDialogState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _detail?.directPurchaseId ??
-                      'DP-${DateTime.now().year}-${widget.purchaseId.toString().padLeft(4, '0')}',
+                  _detail?.directPurchaseId ?? widget.purchaseId,
                   style: const TextStyle(
                     fontSize: 16,
                     color: _secondaryTextColor,
@@ -943,9 +964,7 @@ class _DirectPurchaseDetailDialogState
 
   Widget _buildBottomActionButtons(BuildContext context) {
     final canApprove = _canApprove();
-    final canReject =
-        (_currentUserPosition == 'area manager' ||
-        _currentUserPosition == 'accounting');
+    final canReject = _canReject();
 
     return widgets.DetailActionButtons(
       status: _detail!.status,
@@ -959,8 +978,31 @@ class _DirectPurchaseDetailDialogState
   }
 
   bool _canApprove() {
-    return (_currentUserPosition == 'area manager' ||
-            _currentUserPosition == 'accounting') &&
-        !_detail!.status.toLowerCase().contains('approved');
+    if (_detail == null) return false;
+    final status = _detail!.status.toLowerCase();
+    if (status == 'pending') {
+      return _currentUserPosition == 'area manager';
+    }
+    if (status == 'approved_am') {
+      return _currentUserPosition == 'scm' ||
+          _currentUserPosition == 'supply chain' ||
+          _currentUserPosition == 'supply chain management';
+    }
+    if (status == 'approved_scm') {
+      return _currentUserPosition == 'accounting' ||
+          _currentUserPosition == 'acc';
+    }
+    return false;
+  }
+
+  bool _canReject() {
+    if (_detail == null) return false;
+    final status = _detail!.status.toLowerCase();
+    if (status == 'approved') return false;
+    return _currentUserPosition == 'area manager' ||
+        _currentUserPosition == 'accounting' ||
+        _currentUserPosition == 'scm' ||
+        _currentUserPosition == 'supply chain' ||
+        _currentUserPosition == 'supply chain management';
   }
 }

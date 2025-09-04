@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../api.dart';
-import '../auth_service.dart';
+import '../authService/auth_service.dart';
 import '../../models/item.dart';
 
 class ItemService {
   static const String _baseUrl = Api.baseUrl;
-  static const Duration _requestTimeout = Duration(seconds: 10);
+  static const Duration _requestTimeout = Duration(seconds: 12);
 
   static Future<Map<String, dynamic>> getItems({
     String? search,
@@ -73,10 +73,10 @@ class ItemService {
         throw Exception(responseData['message'] ?? 'Failed to fetch items');
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': e.toString().replaceFirst('Exception: ', ''),
-      };
+      final msg = e.toString().contains('TimeoutException')
+          ? 'Request timeout. Silakan coba lagi.'
+          : e.toString().replaceFirst('Exception: ', '');
+      return {'success': false, 'message': msg};
     }
   }
 

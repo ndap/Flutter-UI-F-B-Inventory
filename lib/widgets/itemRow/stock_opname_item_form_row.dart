@@ -1,31 +1,29 @@
 import 'package:flutter/material.dart';
+import '../../services/masterDataService/item_service.dart';
+import '../../services/masterDataService/uom_service.dart';
+import '../../models/item.dart';
+import 'direct_purchase_item_form_row.dart';
 
 class StockOpnameItemFormRow extends StatelessWidget {
   final int index;
   final Map<String, dynamic> item;
-  final List<String> itemCodes;
-  final List<String> itemNames;
-  final List<String> units;
   final VoidCallback? onDelete;
   final bool showDeleteButton;
-  final Function(String?) onItemCodeChanged;
-  final Function(String?) onItemNameChanged;
+  final Function(String?) onUnitChanged;
+  final Function(String) onItemNameChanged;
+  final Function(String) onDescriptionChanged;
   final Function(String) onQtyChanged;
-  final Function(String?) onUomChanged;
 
   const StockOpnameItemFormRow({
     super.key,
     required this.index,
     required this.item,
-    required this.itemCodes,
-    required this.itemNames,
-    required this.units,
     this.onDelete,
     this.showDeleteButton = true,
-    required this.onItemCodeChanged,
+    required this.onUnitChanged,
     required this.onItemNameChanged,
+    required this.onDescriptionChanged,
     required this.onQtyChanged,
-    required this.onUomChanged,
   });
 
   @override
@@ -41,12 +39,43 @@ class StockOpnameItemFormRow extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: DropdownButtonFormField<String>(
-              value: item['itemCode']?.isNotEmpty == true
-                  ? item['itemCode']
-                  : null,
+            child: ItemDropdownField(
+              initialId: (item['itemId'] ?? '').toString(),
+              initialLabel: item['itemName']?.toString() ?? '',
+              onSelected: (ItemModel selected) {
+                item['itemId'] = selected.itemId;
+                item['itemName'] = selected.itemName;
+                item['uomId'] = selected.uomId;
+                Future(() async {
+                  String? uomName = selected.uomName;
+                  final selUomId = selected.uomId ?? item['uomId']?.toString();
+                  if ((uomName == null || uomName.isEmpty) &&
+                      selUomId != null &&
+                      selUomId.isNotEmpty) {
+                    final res = await UomService.getUomById(selUomId);
+                    if (res['success'] == true && res['data'] != null) {
+                      try {
+                        uomName = res['data'].uomName?.toString();
+                      } catch (_) {}
+                    }
+                  }
+                  final effectiveUom = uomName ?? item['uom'] ?? 'PCS';
+                  item['uom'] = effectiveUom;
+                  onUnitChanged(effectiveUom);
+                });
+                onItemNameChanged(selected.itemName);
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: TextFormField(
+              initialValue: item['description'] is TextEditingController
+                  ? item['description'].text
+                  : item['description'] ?? '',
               decoration: InputDecoration(
-                hintText: 'Select Item Code',
+                hintText: 'Enter description',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -56,21 +85,39 @@ class StockOpnameItemFormRow extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              items: itemCodes.map((String code) {
-                return DropdownMenuItem<String>(value: code, child: Text(code));
-              }).toList(),
-              onChanged: onItemCodeChanged,
+              onChanged: onDescriptionChanged,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 1,
+            child: TextFormField(
+              initialValue: item['qty'] is TextEditingController
+                  ? item['qty'].text
+                  : item['qty']?.toString() ?? '',
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                hintText: '0',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
+              ),
+              onChanged: onQtyChanged,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 2,
-            child: DropdownButtonFormField<String>(
-              value: item['itemName']?.isNotEmpty == true
-                  ? item['itemName']
-                  : null,
+            child: TextFormField(
+              key: ValueKey(item['uom']?.toString() ?? ''),
+              enabled: false,
+              initialValue: (item['uom'] ?? 'PCS').toString(),
               decoration: InputDecoration(
-                hintText: 'Select Item Name',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -80,69 +127,6 @@ class StockOpnameItemFormRow extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              items: itemNames.map((String name) {
-                return DropdownMenuItem<String>(value: name, child: Text(name));
-              }).toList(),
-              onChanged: onItemNameChanged,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 1,
-            child: item['qtyController'] is TextEditingController
-                ? TextField(
-                    controller: item['qtyController'],
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      hintText: '0',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
-                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 8,
-                      ),
-                    ),
-                    onChanged: onQtyChanged,
-                  )
-                : TextFormField(
-                    initialValue: item['qty']?.toString() ?? '',
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      hintText: '0',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
-                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 8,
-                      ),
-                    ),
-                    onChanged: onQtyChanged,
-                  ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 1,
-            child: DropdownButtonFormField<String>(
-              value: item['uom']?.isNotEmpty == true ? item['uom'] : null,
-              decoration: InputDecoration(
-                hintText: 'Select Unit',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
-              items: units.map((String unit) {
-                return DropdownMenuItem<String>(value: unit, child: Text(unit));
-              }).toList(),
-              onChanged: onUomChanged,
             ),
           ),
           const SizedBox(width: 12),
@@ -183,14 +167,14 @@ class StockOpnameItemFormHeader extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(
-              'Item Code',
+              'Item Name',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           Expanded(
-            flex: 2,
+            flex: 3,
             child: Text(
-              'Item Name',
+              'Description',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
@@ -199,7 +183,7 @@ class StockOpnameItemFormHeader extends StatelessWidget {
             child: Text('Qty', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           Expanded(
-            flex: 1,
+            flex: 2,
             child: Text('UoM', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           SizedBox(width: 36),

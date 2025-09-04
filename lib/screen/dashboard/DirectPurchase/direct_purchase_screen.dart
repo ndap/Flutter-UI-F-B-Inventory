@@ -32,6 +32,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   List<DirectPurchase> _pendingPurchases = [];
   List<DirectPurchase> _approvedPurchases = [];
   List<DirectPurchase> _rejectedPurchases = [];
+  // Raw lists per status untuk penggabungan tab Pending
+  List<DirectPurchase> _pendingOnly = [];
+  List<DirectPurchase> _approvedAmPurchases = [];
+  List<DirectPurchase> _approvedScmPurchases = [];
 
   // UI state
   bool _isLoading = true;
@@ -44,6 +48,27 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   final int _perPage = 20;
   bool _hasMoreData = true;
   bool _isLoadingMore = false;
+  final Map<String, int> _pageByStatus = {
+    'pending': 1,
+    'approved_am': 1,
+    'approved_scm': 1,
+    'approved': 1,
+    'reject': 1,
+  };
+  final Map<String, bool> _hasMoreByStatus = {
+    'pending': true,
+    'approved_am': true,
+    'approved_scm': true,
+    'approved': true,
+    'reject': true,
+  };
+  final Map<String, bool> _isLoadingMoreByStatus = {
+    'pending': false,
+    'approved_am': false,
+    'approved_scm': false,
+    'approved': false,
+    'reject': false,
+  };
 
   // Search debounce
   Timer? _searchDebounce;
@@ -52,12 +77,17 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        _onTabChanged(_tabController.index);
+      }
+    });
     _searchController.addListener(_onSearchChanged);
     _initializeData();
   }
 
   void _initializeData() {
-    _loadDirectPurchases(isInitialLoad: true);
+    _loadAllStatusesInitial();
   }
 
   void _onSearchChanged() {
@@ -67,7 +97,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   void _debounceSearch() {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 500), () {
-      _filterPurchases();
+      _loadAllStatusesInitial();
     });
   }
 
@@ -106,39 +136,16 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     }
 
     try {
-      final response = await DirectPurchaseService.getDirectPurchases(
-        page: _currentPage,
-        perPage: _perPage,
-        status: _currentStatus,
-        search: _searchController.text.isNotEmpty
-            ? _searchController.text
-            : null,
-      );
+      // Untuk kompatibilitas, arahkan initial/refresh ke load seluruh status.
+      if (isInitialLoad || isRefresh) {
+        await _loadAllStatusesInitial();
+        return;
+      }
 
-      if (response.success) {
-        final newPurchases = response.data;
-
-        if (isInitialLoad || isRefresh) {
-          setState(() {
-            _allPurchases = newPurchases;
-            _filteredPurchases = newPurchases;
-            _updateTabLists(newPurchases);
-            _isLoading = false;
-            _isRefreshing = false;
-            _hasMoreData = newPurchases.length >= _perPage;
-          });
-        } else if (isLoadMore) {
-          setState(() {
-            _allPurchases.addAll(newPurchases);
-            _filteredPurchases.addAll(newPurchases);
-            _updateTabLists(_allPurchases);
-            _isLoadingMore = false;
-            _hasMoreData = newPurchases.length >= _perPage;
-            _currentPage++;
-          });
-        }
-      } else {
-        throw Exception(response.message ?? 'Unknown error');
+      // Load more hanya untuk status aktif
+      if (isLoadMore) {
+        await _loadMoreForStatus(_currentStatus);
+        return;
       }
     } catch (e) {
       if (mounted) {
@@ -152,6 +159,206 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     }
   }
 
+  Future<void> _loadAllStatusesInitial() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final searchQuery = _searchController.text.isNotEmpty
+          ? _searchController.text
+          : null;
+
+      final List<ApiResult<List<DirectPurchase>>> results = await Future.wait([
+        DirectPurchaseService.getDirectPurchases(
+          page: 1,
+          perPage: _perPage,
+          status: 'pending',
+          search: searchQuery,
+        ),
+        DirectPurchaseService.getDirectPurchases(
+          page: 1,
+          perPage: _perPage,
+          status: 'approved_am',
+          search: searchQuery,
+        ),
+        DirectPurchaseService.getDirectPurchases(
+          page: 1,
+          perPage: _perPage,
+          status: 'approved_scm',
+          search: searchQuery,
+        ),
+        DirectPurchaseService.getDirectPurchases(
+          page: 1,
+          perPage: _perPage,
+          status: 'approved',
+          search: searchQuery,
+        ),
+        DirectPurchaseService.getDirectPurchases(
+          page: 1,
+          perPage: _perPage,
+          status: 'reject',
+          search: searchQuery,
+        ),
+      ]);
+
+      final ApiResult<List<DirectPurchase>> pendingRes = results[0];
+      final ApiResult<List<DirectPurchase>> approvedAmRes = results[1];
+      final ApiResult<List<DirectPurchase>> approvedScmRes = results[2];
+      final ApiResult<List<DirectPurchase>> approvedRes = results[3];
+      final ApiResult<List<DirectPurchase>> rejectedRes = results[4];
+
+      if (!pendingRes.success &&
+          !approvedAmRes.success &&
+          !approvedScmRes.success &&
+          !approvedRes.success &&
+          !rejectedRes.success) {
+        throw Exception(
+          pendingRes.message ??
+              approvedAmRes.message ??
+              approvedScmRes.message ??
+              approvedRes.message ??
+              rejectedRes.message ??
+              'Gagal memuat data',
+        );
+      }
+
+      final pendingList = pendingRes.success
+          ? pendingRes.data
+          : <DirectPurchase>[];
+      final approvedAmList = approvedAmRes.success
+          ? approvedAmRes.data
+          : <DirectPurchase>[];
+      final approvedScmList = approvedScmRes.success
+          ? approvedScmRes.data
+          : <DirectPurchase>[];
+      final approvedList = approvedRes.success
+          ? approvedRes.data
+          : <DirectPurchase>[];
+      final rejectedList = rejectedRes.success
+          ? rejectedRes.data
+          : <DirectPurchase>[];
+
+      setState(() {
+        _pendingOnly = pendingList;
+        _approvedAmPurchases = approvedAmList;
+        _approvedScmPurchases = approvedScmList;
+        _pendingPurchases = [
+          ..._pendingOnly,
+          ..._approvedAmPurchases,
+          ..._approvedScmPurchases,
+        ];
+        _approvedPurchases = approvedList;
+        _rejectedPurchases = rejectedList;
+
+        _pageByStatus['pending'] = 1;
+        _pageByStatus['approved_am'] = 1;
+        _pageByStatus['approved_scm'] = 1;
+        _pageByStatus['approved'] = 1;
+        _pageByStatus['reject'] = 1;
+
+        _hasMoreByStatus['pending'] = pendingList.length >= _perPage;
+        _hasMoreByStatus['approved_am'] = approvedAmList.length >= _perPage;
+        _hasMoreByStatus['approved_scm'] = approvedScmList.length >= _perPage;
+        _hasMoreByStatus['approved'] = approvedList.length >= _perPage;
+        _hasMoreByStatus['reject'] = rejectedList.length >= _perPage;
+
+        _allPurchases = [
+          ..._pendingPurchases,
+          ..._approvedPurchases,
+          ..._rejectedPurchases,
+        ];
+        _filteredPurchases = _allPurchases;
+        _isLoading = false;
+        _isRefreshing = false;
+        _hasMoreData =
+            _hasMoreByStatus[_mapTabToStatusKey(_currentStatus)] ?? true;
+        _currentPage = _pageByStatus[_mapTabToStatusKey(_currentStatus)] ?? 1;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Error loading data: ${e.toString()}';
+        _isLoading = false;
+        _isRefreshing = false;
+      });
+    }
+  }
+
+  Future<void> _loadMoreForStatus(String status) async {
+    if (!mounted) return;
+    if (!(_hasMoreByStatus[status] ?? true)) return;
+
+    setState(() {
+      _isLoadingMoreByStatus[status] = true;
+    });
+
+    try {
+      final nextPage = (_pageByStatus[status] ?? 1) + 1;
+      final response = await DirectPurchaseService.getDirectPurchases(
+        page: nextPage,
+        perPage: _perPage,
+        status: status,
+        search: _searchController.text.isNotEmpty
+            ? _searchController.text
+            : null,
+      );
+
+      if (!response.success) {
+        throw Exception(response.message ?? 'Unknown error');
+      }
+
+      final newPurchases = response.data;
+
+      setState(() {
+        if (status == 'pending') {
+          _pendingOnly.addAll(newPurchases);
+        } else if (status == 'approved_am') {
+          _approvedAmPurchases.addAll(newPurchases);
+        } else if (status == 'approved_scm') {
+          _approvedScmPurchases.addAll(newPurchases);
+        } else if (status == 'approved') {
+          _approvedPurchases.addAll(newPurchases);
+        } else if (status == 'reject') {
+          _rejectedPurchases.addAll(newPurchases);
+        }
+
+        _pendingPurchases = [
+          ..._pendingOnly,
+          ..._approvedAmPurchases,
+          ..._approvedScmPurchases,
+        ];
+
+        _pageByStatus[status] = nextPage;
+        _hasMoreByStatus[status] = newPurchases.length >= _perPage;
+
+        _allPurchases = [
+          ..._pendingPurchases,
+          ..._approvedPurchases,
+          ..._rejectedPurchases,
+        ];
+        _filteredPurchases = _allPurchases;
+
+        _isLoadingMoreByStatus[status] = false;
+        if (_mapTabToStatusKey(_currentStatus) == status) {
+          _isLoadingMore = false;
+          _hasMoreData = _hasMoreByStatus[status] ?? true;
+          _currentPage = _pageByStatus[status] ?? 1;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Error loading data: ${e.toString()}';
+        _isLoadingMoreByStatus[status] = false;
+        if (status == _currentStatus) {
+          _isLoadingMore = false;
+        }
+      });
+    }
+  }
+
   void _updateTabLists(List<DirectPurchase> purchases) {
     _pendingPurchases = purchases.where((p) => p.isPending).toList();
     _approvedPurchases = purchases.where((p) => p.isApproved).toList();
@@ -159,23 +366,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   }
 
   void _filterPurchases() {
-    final query = _searchController.text.toLowerCase().trim();
-
-    if (query.isEmpty) {
-      setState(() {
-        _filteredPurchases = _allPurchases;
-        _updateTabLists(_allPurchases);
-      });
-      return;
-    }
-
-    final filtered = _allPurchases.where((purchase) {
-      return _purchaseMatchesQuery(purchase, query);
-    }).toList();
-
+    // Client-side filter tidak digunakan lagi, reset ke full data
     setState(() {
-      _filteredPurchases = filtered;
-      _updateTabLists(filtered);
+      _filteredPurchases = _allPurchases;
+      _updateTabLists(_allPurchases);
     });
   }
 
@@ -195,36 +389,60 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   }
 
   void _onTabChanged(int index) {
-    final statuses = ['pending', 'approved', 'reject'];
+    final statuses = ['pending', 'approved', 'rejected'];
     final newStatus = statuses[index];
 
     if (_currentStatus != newStatus) {
       setState(() {
         _currentStatus = newStatus;
-        _currentPage = 1;
-        _hasMoreData = true;
+        final statusKey = _mapTabToStatusKey(newStatus);
+        _currentPage = _pageByStatus[statusKey] ?? 1;
+        _hasMoreData = _hasMoreByStatus[statusKey] ?? true;
+        _isLoadingMore = _isLoadingMoreByStatus[statusKey] ?? false;
       });
-      _loadDirectPurchases(isInitialLoad: true);
     }
   }
 
   Future<void> _refreshData() async {
-    await _loadDirectPurchases(isRefresh: true);
+    await _loadAllStatusesInitial();
   }
 
   void _loadPreviousPage() {
-    if (_currentPage > 1) {
-      setState(() {
-        _currentPage--;
-        _hasMoreData = true;
-      });
-      _loadDirectPurchases(isLoadMore: true);
-    }
+    // Opsional: biasanya pagination mundur tidak perlu request baru jika kita tidak menyimpan halaman terpisah.
+    // Untuk kesederhanaan, abaikan previous page dan fokus pada load more.
   }
 
   void _loadNextPage() {
-    if (_hasMoreData) {
-      _loadDirectPurchases(isLoadMore: true);
+    // Pending tab: load pending -> approved_am -> approved_scm
+    if (_currentStatus == 'pending') {
+      if (_hasMoreByStatus['pending'] == true) {
+        _isLoadingMore = true;
+        _loadMoreForStatus('pending');
+        return;
+      }
+      if (_hasMoreByStatus['approved_am'] == true) {
+        _isLoadingMore = true;
+        _loadMoreForStatus('approved_am');
+        return;
+      }
+      if (_hasMoreByStatus['approved_scm'] == true) {
+        _isLoadingMore = true;
+        _loadMoreForStatus('approved_scm');
+        return;
+      }
+      return;
+    }
+
+    if (_currentStatus == 'approved' && _hasMoreByStatus['approved'] == true) {
+      _isLoadingMore = true;
+      _loadMoreForStatus('approved');
+      return;
+    }
+
+    if (_currentStatus == 'rejected' && _hasMoreByStatus['reject'] == true) {
+      _isLoadingMore = true;
+      _loadMoreForStatus('reject');
+      return;
     }
   }
 
@@ -239,7 +457,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     });
   }
 
-  void _showDetailDialog(int purchaseId) {
+  void _showDetailDialog(String purchaseId) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -331,6 +549,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           const SizedBox(width: 16),
           _buildFilterButton(),
           const SizedBox(width: 16),
+          _buildRefreshButton(),
+          const SizedBox(width: 16),
           _buildAddButton(),
         ],
       ),
@@ -377,25 +597,48 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   Widget _buildPagination(bool isTablet) {
     if (isTablet) {
       return CompactPaginationWidget(
-        currentPage: _currentPage,
-        totalItems: _allPurchases.length,
+        currentPage:
+            _pageByStatus[_mapTabToStatusKey(_currentStatus)] ?? _currentPage,
+        totalItems: _currentStatus == 'approved'
+            ? _approvedPurchases.length
+            : _currentStatus == 'rejected'
+            ? _rejectedPurchases.length
+            : _pendingPurchases.length,
         perPage: _perPage,
-        hasMoreData: _hasMoreData,
-        isLoading: _isLoadingMore,
+        hasMoreData:
+            _hasMoreByStatus[_mapTabToStatusKey(_currentStatus)] ??
+            _hasMoreData,
+        isLoading:
+            _isLoadingMoreByStatus[_mapTabToStatusKey(_currentStatus)] ??
+            _isLoadingMore,
         onPreviousPage: _currentPage > 1 ? () => _loadPreviousPage() : null,
         onNextPage: _hasMoreData ? () => _loadNextPage() : null,
       );
     }
 
     return PaginationWidget(
-      currentPage: _currentPage,
-      totalItems: _allPurchases.length,
+      currentPage:
+          _pageByStatus[_mapTabToStatusKey(_currentStatus)] ?? _currentPage,
+      totalItems: _currentStatus == 'approved'
+          ? _approvedPurchases.length
+          : _currentStatus == 'rejected'
+          ? _rejectedPurchases.length
+          : _pendingPurchases.length,
       perPage: _perPage,
-      hasMoreData: _hasMoreData,
-      isLoading: _isLoadingMore,
+      hasMoreData:
+          _hasMoreByStatus[_mapTabToStatusKey(_currentStatus)] ?? _hasMoreData,
+      isLoading:
+          _isLoadingMoreByStatus[_mapTabToStatusKey(_currentStatus)] ??
+          _isLoadingMore,
       onPreviousPage: _currentPage > 1 ? () => _loadPreviousPage() : null,
       onNextPage: _hasMoreData ? () => _loadNextPage() : null,
     );
+  }
+
+  String _mapTabToStatusKey(String tab) {
+    if (tab == 'approved') return 'approved';
+    if (tab == 'rejected') return 'reject';
+    return 'pending';
   }
 
   Widget _buildSearchBar() {
@@ -455,6 +698,32 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       style: ElevatedButton.styleFrom(
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+    );
+  }
+
+  Widget _buildRefreshButton() {
+    final bool isBusy = _isLoading || _isRefreshing || _isLoadingMore;
+    return OutlinedButton.icon(
+      onPressed: isBusy ? null : () => _refreshData(),
+      icon: isBusy
+          ? SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.primaryColor,
+                ),
+              ),
+            )
+          : const Icon(Icons.refresh),
+      label: const Text('Refresh'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF6B7280),
+        side: const BorderSide(color: Color(0xFFE5E7EB)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),

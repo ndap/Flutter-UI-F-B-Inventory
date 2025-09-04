@@ -4,6 +4,8 @@ import '../../widgets/top_nav_bar.dart';
 import '../../models/direct_purchase.dart';
 import '../../config/theme_config.dart';
 import 'home/index.dart';
+import '../../services/direct_purchase_service.dart';
+import 'package:intl/intl.dart';
 
 class DashboardPageRefactored extends StatefulWidget {
   const DashboardPageRefactored({super.key});
@@ -52,23 +54,31 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
     });
 
     try {
-      // Simulate API delay
-      await Future.delayed(const Duration(milliseconds: 600)); // Reduced delay
+      final res = await DirectPurchaseService.getDirectPurchases(
+        page: 1,
+        perPage: 10,
+        sortBy: 'created_at',
+        sortOrder: 'desc',
+      );
 
       if (!mounted) return;
 
-      // Generate dummy data
-      final dummyData = _generateDummyDirectPurchases();
-
-      setState(() {
-        _directPurchases = dummyData;
-        _isLoadingDirectPurchases = false;
-      });
+      if (res.success) {
+        setState(() {
+          _directPurchases = res.data;
+          _isLoadingDirectPurchases = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = res.message ?? 'Gagal memuat Direct Purchase';
+          _isLoadingDirectPurchases = false;
+        });
+      }
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = 'Error generating dummy data: ${e.toString()}';
+        _errorMessage = 'Error memuat data: ${e.toString()}';
         _isLoadingDirectPurchases = false;
       });
 
@@ -76,96 +86,6 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
       );
     }
-  }
-
-  List<DirectPurchase> _generateDummyDirectPurchases() {
-    // Pre-define static data to avoid regeneration
-    final expenses = [
-      Expense(expenseId: 'EXP001', expenseName: 'Operasional Toko'),
-      Expense(expenseId: 'EXP002', expenseName: 'Peralatan Kantor'),
-      Expense(expenseId: 'EXP003', expenseName: 'Pemeliharaan'),
-      Expense(expenseId: 'EXP004', expenseName: 'Marketing'),
-      Expense(expenseId: 'EXP005', expenseName: 'Utilitas'),
-    ];
-
-    final stores = [
-      DirectPurchaseStoreLocation(
-        storeId: 'ST001',
-        storeName: 'Toko Central Jakarta',
-      ),
-      DirectPurchaseStoreLocation(storeId: 'ST002', storeName: 'Toko Bandung'),
-      DirectPurchaseStoreLocation(storeId: 'ST003', storeName: 'Toko Surabaya'),
-      DirectPurchaseStoreLocation(storeId: 'ST004', storeName: 'Toko Medan'),
-      DirectPurchaseStoreLocation(storeId: 'ST005', storeName: 'Toko Makassar'),
-    ];
-
-    final items = [
-      Item(itemId: 'ITM001', itemName: 'Kertas A4', unit: 'Rim'),
-      Item(itemId: 'ITM002', itemName: 'Tinta Printer', unit: 'Botol'),
-      Item(itemId: 'ITM003', itemName: 'Pulpen', unit: 'Pcs'),
-      Item(itemId: 'ITM004', itemName: 'Stapler', unit: 'Pcs'),
-      Item(itemId: 'ITM005', itemName: 'Kalkulator', unit: 'Pcs'),
-    ];
-
-    final statuses = [
-      'pending',
-      'approved_am',
-      'approved_scm',
-      'approved',
-      'reject',
-    ];
-
-    final List<DirectPurchase> dummyPurchases = [];
-
-    // Generate 10 dummy direct purchases
-    for (int i = 1; i <= 10; i++) {
-      final randomExpense = expenses[i % expenses.length];
-      final randomStore = stores[i % stores.length];
-      final randomItem = items[i % items.length];
-
-      // Generate random details
-      final details = [
-        DirectPurchaseDetail(
-          item: randomItem,
-          quantity: 5 + (i * 2),
-          itemPrice: 15000.0 + (i * 1000),
-          itemTotalPrice: (5 + (i * 2)) * (15000.0 + (i * 1000)),
-        ),
-        DirectPurchaseDetail(
-          item: items[(i + 1) % items.length],
-          quantity: 3 + i,
-          itemPrice: 25000.0 + (i * 1500),
-          itemTotalPrice: (3 + i) * (25000.0 + (i * 1500)),
-        ),
-      ];
-
-      final totalAmount = details.fold<double>(
-        0,
-        (sum, detail) => sum + detail.itemTotalPrice,
-      );
-
-      final randomStatus = statuses[i % statuses.length];
-
-      final purchase = DirectPurchase(
-        directPurchaseId: 'DP${i.toString().padLeft(3, '0')}',
-        purchaseDate: DateTime.now()
-            .subtract(Duration(days: i * 2))
-            .toIso8601String(),
-        purchaseStoreName: randomStore.storeName,
-        expense: randomExpense,
-        storeLocation: randomStore,
-        createdBy: 'User $i',
-        totalDirPurch: totalAmount.toString(),
-        notes: i % 2 == 0 ? 'Catatan untuk pembelian $i' : null,
-        status: randomStatus,
-        isInterface: i % 3 == 0,
-        details: details,
-      );
-
-      dummyPurchases.add(purchase);
-    }
-
-    return dummyPurchases;
   }
 
   @override
@@ -322,7 +242,7 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
           (dp) => {
             'id': dp.directPurchaseId,
             'no': dp.directPurchaseId,
-            'date': dp.getFormattedPurchaseDate(),
+            'date': _formatDate(dp.purchaseDate),
             'supplier': dp.purchaseStoreName,
             'amount': dp.getFormattedTotalAmount(),
             'status': dp.status,
@@ -334,6 +254,15 @@ class _DashboardPageRefactoredState extends State<DashboardPageRefactored>
           },
         )
         .toList();
+  }
+
+  String _formatDate(String dateString) {
+    try {
+      final dt = DateTime.parse(dateString);
+      return DateFormat('dd MMM yyyy').format(dt);
+    } catch (_) {
+      return dateString;
+    }
   }
 
   // Show item details dialog

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../services/auth_service.dart';
+import '../services/authService/auth_service.dart';
 import '../screen/auth/login.dart';
 import '../utils/auth_routing.dart';
 
