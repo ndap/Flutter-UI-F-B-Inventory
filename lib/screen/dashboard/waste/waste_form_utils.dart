@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../config/theme_config.dart';
-import 'add_waste_dialog.dart';
 
 class WasteFormUtils {
   // Constants
@@ -59,6 +58,8 @@ class WasteFormUtils {
   static Widget buildDialogFooter({
     required VoidCallback onCancel,
     required VoidCallback onSubmit,
+    String submitLabel = 'Submit',
+    bool isSubmitting = false,
   }) {
     return Container(
       padding: const EdgeInsets.all(24),
@@ -74,7 +75,7 @@ class WasteFormUtils {
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           OutlinedButton(
-            onPressed: onCancel,
+            onPressed: isSubmitting ? null : onCancel,
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: borderColor),
               shape: RoundedRectangleBorder(
@@ -86,7 +87,7 @@ class WasteFormUtils {
           ),
           const SizedBox(width: 12),
           ElevatedButton(
-            onPressed: onSubmit,
+            onPressed: isSubmitting ? null : onSubmit,
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
@@ -95,10 +96,19 @@ class WasteFormUtils {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
-            child: const Text(
-              'Submit',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
+            child: isSubmitting
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Text(
+                    submitLabel,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
           ),
         ],
       ),
@@ -113,6 +123,8 @@ class WasteFormUtils {
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
     List<TextInputFormatter>? inputFormatters,
+    bool enabled = true,
+    String? hintText,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,6 +153,7 @@ class WasteFormUtils {
           maxLines: maxLines,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
+          enabled: enabled,
           validator: isRequired
               ? (value) {
                   if (value == null || value.isEmpty) {
@@ -160,7 +173,8 @@ class WasteFormUtils {
             ),
             contentPadding: const EdgeInsets.all(12),
             filled: true,
-            fillColor: fillColor,
+            fillColor: enabled ? fillColor : Colors.grey.shade100,
+            hintText: hintText,
           ),
         ),
       ],
@@ -336,201 +350,7 @@ class WasteFormUtils {
     );
   }
 
-  // Build item section
-  static Widget buildItemSection({
-    required List<WasteItem> wasteItems,
-    required List<String> itemCodes,
-    required List<String> itemNames,
-    required List<String> uomOptions,
-    required VoidCallback onAddItem,
-    required Function(int) onRemoveItem,
-    required Function(int, WasteItem) onItemChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Item',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF111827),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Item List
-        ...List.generate(wasteItems.length, (index) {
-          return _buildItemRow(
-            index: index,
-            item: wasteItems[index],
-            itemCodes: itemCodes,
-            itemNames: itemNames,
-            uomOptions: uomOptions,
-            onRemoveItem: onRemoveItem,
-            onItemChanged: onItemChanged,
-          );
-        }),
-
-        // Add Item Button
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: onAddItem,
-          icon: const Icon(Icons.add, size: 20, color: primaryColor),
-          label: const Text('Add Item', style: TextStyle(color: primaryColor)),
-          style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: primaryColor),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(borderRadius),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Build item row
-  static Widget _buildItemRow({
-    required int index,
-    required WasteItem item,
-    required List<String> itemCodes,
-    required List<String> itemNames,
-    required List<String> uomOptions,
-    required Function(int) onRemoveItem,
-    required Function(int, WasteItem) onItemChanged,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(borderRadius),
-        color: const Color(0xFFFAFAFA),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: buildDropdownField(
-              label: 'Item Code',
-              value: item.itemCode,
-              items: itemCodes,
-              onChanged: (value) {
-                if (value != null) {
-                  final updatedItem = WasteItem(
-                    itemCode: value,
-                    itemName: item.itemName,
-                    qty: item.qty,
-                    uom: item.uom,
-                    notes: item.notes,
-                  );
-                  onItemChanged(index, updatedItem);
-                }
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: buildDropdownField(
-              label: 'Item Name',
-              value: item.itemName,
-              items: itemNames,
-              onChanged: (value) {
-                if (value != null) {
-                  final updatedItem = WasteItem(
-                    itemCode: item.itemCode,
-                    itemName: value,
-                    qty: item.qty,
-                    uom: item.uom,
-                    notes: item.notes,
-                  );
-                  onItemChanged(index, updatedItem);
-                }
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 1,
-            child: buildNumberField(
-              label: 'Qty',
-              value: item.qty,
-              onChanged: (value) {
-                final updatedItem = WasteItem(
-                  itemCode: item.itemCode,
-                  itemName: item.itemName,
-                  qty: value,
-                  uom: item.uom,
-                  notes: item.notes,
-                );
-                onItemChanged(index, updatedItem);
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 1,
-            child: buildDropdownField(
-              label: 'UOM',
-              value: item.uom,
-              items: uomOptions,
-              onChanged: (value) {
-                if (value != null) {
-                  final updatedItem = WasteItem(
-                    itemCode: item.itemCode,
-                    itemName: item.itemName,
-                    qty: item.qty,
-                    uom: value,
-                    notes: item.notes,
-                  );
-                  onItemChanged(index, updatedItem);
-                }
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: buildTextField(
-              label: 'Notes',
-              controller: TextEditingController(text: item.notes)
-                ..addListener(() {
-                  final updatedItem = WasteItem(
-                    itemCode: item.itemCode,
-                    itemName: item.itemName,
-                    qty: item.qty,
-                    uom: item.uom,
-                    notes: TextEditingController(text: item.notes).text,
-                  );
-                  onItemChanged(index, updatedItem);
-                }),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Padding(
-            padding: const EdgeInsets.only(top: 24),
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: IconButton(
-                onPressed: () => onRemoveItem(index),
-                icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFFEE2E2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(borderRadius),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // buildItemSection dan _buildItemRow dihapus karena kini item row diganti ke widget kustom di dialog
 
   // Build file upload section
   static Widget buildFileUploadSection({
@@ -552,116 +372,57 @@ class WasteFormUtils {
         ),
         const SizedBox(height: 8),
 
-        // File Upload Container
-        if (selectedFile == null) ...[
-          Container(
-            width: double.infinity,
-            height: 120,
-            decoration: BoxDecoration(
-              border: Border.all(color: borderColor),
+        // Compact field-like appearance
+        TextFormField(
+          readOnly: true,
+          controller: TextEditingController(text: selectedFile?.name ?? ''),
+          decoration: InputDecoration(
+            hintText: isUploading
+                ? 'Selecting file...'
+                : (selectedFile == null
+                      ? 'Choose file (JPG, PNG, PDF ≤ 5MB)'
+                      : selectedFile.name),
+            hintStyle: const TextStyle(color: hintColor),
+            border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(borderRadius),
-              color: const Color(0xFFF9FAFB),
+              borderSide: const BorderSide(color: borderColor),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+              borderSide: const BorderSide(color: primaryColor),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  isUploading
-                      ? Icons.hourglass_empty
-                      : Icons.cloud_upload_outlined,
-                  size: 32,
-                  color: hintColor,
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
+                if (selectedFile != null)
+                  IconButton(
+                    tooltip: 'Remove',
+                    onPressed: onRemoveFile,
+                    icon: const Icon(Icons.close, color: hintColor, size: 20),
+                  ),
+                IconButton(
+                  tooltip: 'Choose file',
                   onPressed: isUploading ? null : onPickFile,
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: borderColor),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                  ),
-                  child: Text(
-                    isUploading ? 'Selecting...' : 'Choose File',
-                    style: const TextStyle(color: hintColor),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ] else ...[
-          // Selected File Display
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              border: Border.all(color: borderColor),
-              borderRadius: BorderRadius.circular(borderRadius),
-              color: const Color(0xFFF0FDF4),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF16A34A).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(
-                    _getFileIcon(selectedFile.extension ?? ''),
-                    color: const Color(0xFF16A34A),
+                  icon: Icon(
+                    Icons.attach_file,
+                    color: isUploading ? Colors.grey : primaryColor,
                     size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        selectedFile.name,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF111827),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _formatFileSize(selectedFile.size),
-                        style: const TextStyle(fontSize: 12, color: hintColor),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: onRemoveFile,
-                  icon: const Icon(Icons.close, color: hintColor, size: 20),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: onPickFile,
-            icon: const Icon(Icons.refresh, size: 16, color: primaryColor),
-            label: const Text(
-              'Change File',
-              style: TextStyle(color: primaryColor, fontSize: 12),
-            ),
-          ),
-        ],
+        ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         const Text(
-          'Supported formats: JPG, PNG, PDF (Max. 5MB)',
+          'Supported: JPG, PNG, PDF (max 5MB)',
           style: TextStyle(fontSize: 12, color: hintColor),
         ),
       ],

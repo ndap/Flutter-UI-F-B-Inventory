@@ -8,7 +8,7 @@ import '../../../models/expense.dart';
 import '../../../models/grpo.dart';
 
 class GRPOFormDialog extends StatefulWidget {
-  final PurchaseOrder? purchaseOrder; // null => add, not null => edit
+  final PurchaseOrder? purchaseOrder;
 
   const GRPOFormDialog({super.key, this.purchaseOrder});
 

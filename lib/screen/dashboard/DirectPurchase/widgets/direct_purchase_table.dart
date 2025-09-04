@@ -59,9 +59,11 @@ class DirectPurchaseTable extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  DirectPurchaseTableHeader(text: 'Purchase ID', flex: 2),
-                  DirectPurchaseTableHeader(text: 'Date', flex: 2),
-                  DirectPurchaseTableHeader(text: 'Store Name', flex: 2),
+                  DirectPurchaseTableHeader(
+                    text: 'No Direct Purchase',
+                    flex: 2,
+                  ),
+                  DirectPurchaseTableHeader(text: 'Supplier', flex: 2),
                   DirectPurchaseTableHeader(text: 'Total', flex: 2),
                   DirectPurchaseTableHeader(text: 'Status', flex: 2),
                   DirectPurchaseTableHeader(text: 'Action', flex: 1),
@@ -91,10 +93,6 @@ class DirectPurchaseTable extends StatelessWidget {
                   children: [
                     DirectPurchaseTableCell(
                       text: purchase.directPurchaseId ?? '',
-                      flex: 2,
-                    ),
-                    DirectPurchaseTableCell(
-                      text: _formatDate(purchase.purchaseDate),
                       flex: 2,
                     ),
                     DirectPurchaseTableCell(
@@ -129,16 +127,6 @@ class DirectPurchaseTable extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatDate(String? dateString) {
-    if (dateString == null) return 'N/A';
-    try {
-      final date = DateTime.parse(dateString);
-      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-    } catch (e) {
-      return 'Invalid Date';
-    }
   }
 
   String _formatCurrency(String? amount) {

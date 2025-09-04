@@ -149,6 +149,7 @@ class DirectPurchaseService {
     required String expenseId,
     required List<Map<String, dynamic>> details,
     String? notes,
+    String? attachmentId,
     File? attachmentFile,
     Uint8List? webAttachmentBytes,
     String? webAttachmentFilename,
@@ -166,6 +167,9 @@ class DirectPurchaseService {
 
       request.fields['purchase_store_name'] = purchaseStoreName;
       request.fields['expense_id'] = expenseId;
+      if (attachmentId != null && attachmentId.isNotEmpty) {
+        request.fields['attachment_id'] = attachmentId;
+      }
       // Kirim details sebagai array form-data agar lolos validasi Laravel
       for (int i = 0; i < details.length; i++) {
         final d = details[i];
@@ -182,7 +186,9 @@ class DirectPurchaseService {
       }
       if (notes != null) request.fields['notes'] = notes;
 
-      if (kIsWeb && webAttachmentBytes != null) {
+      if ((attachmentId == null || attachmentId.isEmpty) &&
+          kIsWeb &&
+          webAttachmentBytes != null) {
         request.files.add(
           http.MultipartFile.fromBytes(
             'attachment_file',
@@ -192,7 +198,9 @@ class DirectPurchaseService {
                 'attachment_${DateTime.now().millisecondsSinceEpoch}.bin',
           ),
         );
-      } else if (!kIsWeb && attachmentFile != null) {
+      } else if ((attachmentId == null || attachmentId.isEmpty) &&
+          !kIsWeb &&
+          attachmentFile != null) {
         request.files.add(
           await http.MultipartFile.fromPath(
             'attachment_file',
@@ -228,6 +236,7 @@ class DirectPurchaseService {
     String? expenseId,
     List<Map<String, dynamic>>? details,
     String? notes,
+    String? attachmentId,
     File? attachmentFile,
     Uint8List? webAttachmentBytes,
     String? webAttachmentFilename,
@@ -263,8 +272,13 @@ class DirectPurchaseService {
         }
       }
       if (notes != null) request.fields['notes'] = notes;
+      if (attachmentId != null && attachmentId.isNotEmpty) {
+        request.fields['attachment_id'] = attachmentId;
+      }
 
-      if (kIsWeb && webAttachmentBytes != null) {
+      if ((attachmentId == null || attachmentId.isEmpty) &&
+          kIsWeb &&
+          webAttachmentBytes != null) {
         request.files.add(
           http.MultipartFile.fromBytes(
             'attachment_file',
@@ -274,7 +288,9 @@ class DirectPurchaseService {
                 'attachment_${DateTime.now().millisecondsSinceEpoch}.bin',
           ),
         );
-      } else if (!kIsWeb && attachmentFile != null) {
+      } else if ((attachmentId == null || attachmentId.isEmpty) &&
+          !kIsWeb &&
+          attachmentFile != null) {
         request.files.add(
           await http.MultipartFile.fromPath(
             'attachment_file',

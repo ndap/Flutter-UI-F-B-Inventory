@@ -78,11 +78,13 @@ class DirectPurchaseAttachment {
   final String? attachmentId;
   final String? attachmentName;
   final String? attachmentUrl;
+  final String? attachmentPath;
 
   DirectPurchaseAttachment({
     this.attachmentId,
     this.attachmentName,
     this.attachmentUrl,
+    this.attachmentPath,
   });
 
   factory DirectPurchaseAttachment.fromJson(Map<String, dynamic> json) {
@@ -90,6 +92,7 @@ class DirectPurchaseAttachment {
       attachmentId: json['attachment_id']?.toString(),
       attachmentName: json['attachment_name']?.toString(),
       attachmentUrl: json['attachment_url']?.toString(),
+      attachmentPath: json['attachment_path']?.toString(),
     );
   }
 
@@ -98,6 +101,7 @@ class DirectPurchaseAttachment {
       if (attachmentId != null) 'attachment_id': attachmentId,
       if (attachmentName != null) 'attachment_name': attachmentName,
       if (attachmentUrl != null) 'attachment_url': attachmentUrl,
+      if (attachmentPath != null) 'attachment_path': attachmentPath,
     };
   }
 }
@@ -157,8 +161,41 @@ class DirectPurchase {
   bool get isRejected => status == 'reject' || status == 'rejected';
 
   factory DirectPurchase.fromJson(Map<String, dynamic> json) {
-    final detailsJson = json['details'];
-    final attachmentJson = json['attachment'];
+    final detailsJson = json['details'] ?? json['directPurchaseDetail'];
+    // Support beberapa bentuk struktur attachment dari resource backend
+    dynamic attachmentJson = json['attachment'];
+    if (attachmentJson == null) {
+      final dirAttachCamel = json['dirAttachTrans'];
+      final dirAttachSnake = json['dir_attach_trans'];
+      dynamic pickAttachment(dynamic node) {
+        if (node is Map<String, dynamic>) {
+          // Jika langsung memiliki field attachment_*, gunakan node tsb
+          if (node.containsKey('attachment_url') ||
+              node.containsKey('attachment_id')) {
+            return node;
+          }
+          final inner = node['attachment'];
+          if (inner is Map<String, dynamic>) return inner;
+        }
+        if (node is List) {
+          for (final it in node) {
+            if (it is Map<String, dynamic> &&
+                it['attachment'] is Map<String, dynamic>) {
+              return it['attachment'];
+            }
+            if (it is Map<String, dynamic> &&
+                (it.containsKey('attachment_url') ||
+                    it.containsKey('attachment_id'))) {
+              return it;
+            }
+          }
+        }
+        return null;
+      }
+
+      attachmentJson =
+          pickAttachment(dirAttachCamel) ?? pickAttachment(dirAttachSnake);
+    }
     return DirectPurchase(
       directPurchaseId: json['direct_purchase_id']?.toString(),
       purchaseDate: json['purchase_date']?.toString() ?? '',

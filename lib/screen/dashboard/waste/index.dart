@@ -3,7 +3,7 @@ export 'waste.dart';
 export 'waste_screen.dart';
 export 'waste_utils.dart';
 export 'waste_form_utils.dart';
-export 'add_waste_dialog.dart';
+export 'waste_form_dialog.dart';
 export 'waste_detail.dart';
 export 'widgets/index.dart';
 

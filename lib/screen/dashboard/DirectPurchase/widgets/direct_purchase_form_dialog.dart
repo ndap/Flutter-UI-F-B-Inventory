@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'dart:io';
 import '../../../../models/direct_purchase.dart';
 import '../../../../services/masterDataService/item_service.dart';
 import '../../../../models/item.dart';
@@ -35,6 +37,10 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   List<ExpenseModel> _expenses = [];
   bool _loadingExpenses = true;
   String? _expenseError;
+
+  // Purchase proof upload
+  PlatformFile? _purchaseProofFile;
+  String? _purchaseProofError;
 
   // Getter untuk menentukan mode dialog
   bool get _isEditMode => widget.directPurchase != null;
@@ -274,6 +280,8 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
             _buildItemsSection(),
             const SizedBox(height: 24),
             _buildNotes(),
+            const SizedBox(height: 24),
+            _buildPurchaseProofField(),
             if (!_isEditMode) ...[
               const SizedBox(height: 24),
               _buildInfoMessage(),
@@ -746,6 +754,26 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       }
     }
 
+    // Validasi file upload (opsional; jika ada periksa size/tipe)
+    if (_purchaseProofFile != null) {
+      final name = _purchaseProofFile!.name.toLowerCase();
+      final allowed = ['.jpg', '.jpeg', '.png', '.pdf'];
+      final isAllowed = allowed.any((ext) => name.endsWith(ext));
+      final int sizeBytes = _purchaseProofFile!.size;
+      const int maxSize = 5 * 1024 * 1024; // 5MB
+      if (!isAllowed) {
+        _purchaseProofError = 'File harus JPG/PNG/PDF';
+        _showErrorSnackBar(_purchaseProofError!);
+        return false;
+      }
+      if (sizeBytes > maxSize) {
+        _purchaseProofError = 'Ukuran file maksimal 5MB';
+        _showErrorSnackBar(_purchaseProofError!);
+        return false;
+      }
+      _purchaseProofError = null;
+    }
+
     return true;
   }
 
@@ -765,7 +793,11 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           expenseId: _selectedExpenseId,
           details: details,
           notes: _notesController.text,
-          attachmentFile: null,
+          attachmentFile: (!kIsWeb && _purchaseProofFile?.path != null)
+              ? File(_purchaseProofFile!.path!)
+              : null,
+          webAttachmentBytes: (kIsWeb) ? _purchaseProofFile?.bytes : null,
+          webAttachmentFilename: (kIsWeb) ? _purchaseProofFile?.name : null,
         );
 
         if (mounted) {
@@ -792,7 +824,11 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           expenseId: _selectedExpenseId,
           details: details,
           notes: _notesController.text,
-          attachmentFile: null,
+          attachmentFile: (!kIsWeb && _purchaseProofFile?.path != null)
+              ? File(_purchaseProofFile!.path!)
+              : null,
+          webAttachmentBytes: (kIsWeb) ? _purchaseProofFile?.bytes : null,
+          webAttachmentFilename: (kIsWeb) ? _purchaseProofFile?.name : null,
         );
 
         if (mounted) {
@@ -847,6 +883,109 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: Colors.red),
       );
+    }
+  }
+
+  // UI: Upload purchase proof
+  Widget _buildPurchaseProofField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Upload Purchase proof',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            ElevatedButton.icon(
+              onPressed: _pickPurchaseProof,
+              icon: const Icon(Icons.attach_file, size: 18),
+              label: const Text('Choose File'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppTheme.primaryColor,
+                side: BorderSide(color: AppTheme.primaryColor),
+                elevation: 0,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                _purchaseProofFile?.name ??
+                    'Belum ada file dipilih (JPG/PNG/PDF, max 5MB)',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _purchaseProofError != null
+                      ? Colors.red
+                      : const Color(0xFF374151),
+                ),
+              ),
+            ),
+            if (_purchaseProofFile != null)
+              IconButton(
+                tooltip: 'Hapus file',
+                onPressed: () {
+                  setState(() {
+                    _purchaseProofFile = null;
+                    _purchaseProofError = null;
+                  });
+                },
+                icon: const Icon(Icons.clear, color: Colors.redAccent),
+              ),
+          ],
+        ),
+        if (_purchaseProofError != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            _purchaseProofError!,
+            style: const TextStyle(color: Colors.red, fontSize: 12),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _pickPurchaseProof() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+        withData: kIsWeb, // perlu bytes saat web
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        // Validasi awal cepat
+        final name = file.name.toLowerCase();
+        final allowed = ['.jpg', '.jpeg', '.png', '.pdf'];
+        final isAllowed = allowed.any((ext) => name.endsWith(ext));
+        final int sizeBytes = file.size;
+        const int maxSize = 5 * 1024 * 1024;
+        if (!isAllowed) {
+          setState(() {
+            _purchaseProofFile = null;
+            _purchaseProofError = 'File harus JPG/PNG/PDF';
+          });
+          return;
+        }
+        if (sizeBytes > maxSize) {
+          setState(() {
+            _purchaseProofFile = null;
+            _purchaseProofError = 'Ukuran file maksimal 5MB';
+          });
+          return;
+        }
+        setState(() {
+          _purchaseProofFile = file;
+          _purchaseProofError = null;
+        });
+      }
+    } catch (e) {
+      _showErrorSnackBar('Gagal memilih file: ${e.toString()}');
     }
   }
 }

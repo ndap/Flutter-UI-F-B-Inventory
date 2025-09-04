@@ -22,6 +22,7 @@ class WasteTabs extends StatelessWidget {
         tabs: const [
           Tab(text: 'Pending'),
           Tab(text: 'Approved'),
+          Tab(text: 'Rejected'),
         ],
       ),
     );

@@ -47,13 +47,4 @@ class WasteUtils {
       onDetailPressed: onDetailPressed,
     );
   }
-
-  // Build pagination
-  static Widget buildPagination() {
-    return widgets.WastePagination(
-      currentPage: 1,
-      totalPages: 3,
-      totalItems: 13,
-    );
-  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/direct_purchase.dart';
@@ -409,6 +410,8 @@ class _DirectPurchaseDetailDialogState
           _buildActionButtons(),
           _buildPurchaseInfo(),
           const SizedBox(height: 24),
+          if (_detail?.attachment != null) _buildAttachmentSection(),
+          if (_detail?.attachment != null) const SizedBox(height: 24),
           _buildItemsList(),
           if (_detail!.createdBy != null) ...[
             const SizedBox(height: 24),
@@ -696,6 +699,113 @@ class _DirectPurchaseDetailDialogState
     }
   }
 
+  // Attachment (Purchase Proof)
+  Widget _buildAttachmentSection() {
+    final attachment = _detail!.attachment!;
+    final url = _resolveAttachmentUrl(attachment.attachmentUrl);
+    final fileName = attachment.attachmentName ?? url.split('/').last;
+    final isImage = _isImageUrl(url);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _backgroundColor,
+        borderRadius: BorderRadius.circular(_borderRadius),
+        border: Border.all(color: _borderColor, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader('Purchase Proof', Icons.attachment_outlined),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(
+                Icons.insert_drive_file_outlined,
+                color: _secondaryTextColor,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  fileName,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _primaryTextColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: () => _handleOpenAttachment(url, isImage),
+                icon: Icon(
+                  isImage ? Icons.image_outlined : Icons.link,
+                  size: 18,
+                ),
+                label: Text(isImage ? 'Lihat' : 'Salin URL'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _primaryColor,
+                  side: const BorderSide(color: _primaryColor),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(_borderRadius),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (isImage) ...[
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: () => _handleOpenAttachment(url, isImage),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(
+                  url,
+                  height: 160,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: 160,
+                    color: Colors.white,
+                    alignment: Alignment.center,
+                    child: const Text('Gagal memuat preview'),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _resolveAttachmentUrl(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    // fallback ke storage lokal default (sesuaikan base URL backend jika perlu)
+    return 'http://192.168.1.17:8000/storage/$raw';
+  }
+
+  bool _isImageUrl(String url) {
+    final lower = url.toLowerCase();
+    return lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.contains('=image');
+  }
+
+  Future<void> _handleOpenAttachment(String url, bool isImage) async {
+    if (url.isEmpty) return;
+    if (isImage) {
+      _showImageDialog(url);
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: url));
+    _showMessage('URL purchase proof disalin ke clipboard');
+  }
+
   Widget _buildInfoItem(String label, String value, {bool isStatus = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -871,7 +981,7 @@ class _DirectPurchaseDetailDialogState
                 onPressed: () {
                   final url = item.getPurchaseProof()!.startsWith('http')
                       ? item.getPurchaseProof()!
-                      : 'http://127.0.0.1:8000/storage/${item.getPurchaseProof()!}';
+                      : 'http://192.168.1.17:8000/storage/${item.getPurchaseProof()!}';
                   _showImageDialog(url);
                 },
                 icon: const Icon(Icons.image_outlined, size: 18),

@@ -12,6 +12,8 @@ import 'widgets/index.dart' as widgets;
 import 'direct_purchase_utils.dart';
 import '../../../services/direct_purchase_service.dart';
 import 'dart:async';
+import '../../../middleware/position_middleware.dart';
+import '../../../services/authService/auth_service.dart';
 
 class DirectPurchaseScreen extends StatefulWidget {
   const DirectPurchaseScreen({super.key});
@@ -42,6 +44,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   bool _isRefreshing = false;
   String? _error;
   String _currentStatus = 'pending';
+  bool _canCreate = true;
 
   // Pagination state
   int _currentPage = 1;
@@ -84,10 +87,31 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     });
     _searchController.addListener(_onSearchChanged);
     _initializeData();
+    _checkCreatePermission();
   }
 
   void _initializeData() {
     _loadAllStatusesInitial();
+  }
+
+  Future<void> _checkCreatePermission() async {
+    try {
+      final auth = AuthService();
+      final user = await auth.getCurrentUser();
+      final isIT = PositionMiddleware.isITHeadOffice(user);
+      if (mounted) {
+        setState(() {
+          _canCreate = !isIT;
+        });
+      }
+    } catch (e) {
+      // Jika gagal cek, default izinkan (tidak memblokir UI)
+      if (mounted) {
+        setState(() {
+          _canCreate = true;
+        });
+      }
+    }
   }
 
   void _onSearchChanged() {
@@ -550,8 +574,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           _buildFilterButton(),
           const SizedBox(width: 16),
           _buildRefreshButton(),
-          const SizedBox(width: 16),
-          _buildAddButton(),
+          if (_canCreate) ...[const SizedBox(width: 16), _buildAddButton()],
         ],
       ),
     );
@@ -694,7 +717,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     return ElevatedButton.icon(
       onPressed: () => _showAddDirectPurchaseDialog(context),
       icon: const Icon(Icons.add),
-      label: const Text('Tambah Baru'),
+      label: const Text('Add new Direct Purchase'),
       style: ElevatedButton.styleFrom(
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
@@ -720,7 +743,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
               ),
             )
           : const Icon(Icons.refresh),
-      label: const Text('Refresh'),
+      label: const Text('Refresh Data'),
       style: OutlinedButton.styleFrom(
         foregroundColor: const Color(0xFF6B7280),
         side: const BorderSide(color: Color(0xFFE5E7EB)),

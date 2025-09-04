@@ -3,6 +3,7 @@ import '../../services/masterDataService/item_service.dart';
 import '../../services/masterDataService/uom_service.dart';
 import '../../models/item.dart';
 import 'direct_purchase_item_form_row.dart';
+import '../../config/theme_config.dart';
 
 class WasteItemFormRow extends StatelessWidget {
   final int index;
@@ -292,7 +293,7 @@ class WasteItemFormSection extends StatelessWidget {
               icon: const Icon(Icons.add, size: 20),
               label: const Text('Add Item'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

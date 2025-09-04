@@ -581,8 +581,6 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildPurchasingMenu() {
-    final isITHeadOffice = _isITHeadOffice();
-
     return Column(
       children: [
         _buildMenuItem(
@@ -591,8 +589,7 @@ class _SidebarState extends State<Sidebar>
           isActive: _isParentMenuActive('Purchasing'),
           hasSubmenu: true,
           isExpanded: isPurchasingExpanded,
-          onTap: isITHeadOffice ? null : _togglePurchasing,
-          isDisabled: isITHeadOffice,
+          onTap: _togglePurchasing,
         ),
         ClipRect(
           child: AnimatedContainer(
@@ -608,14 +605,11 @@ class _SidebarState extends State<Sidebar>
                     _buildSubmenuItem(
                       title: 'Direct Purchase',
                       isActive: _isSubmenuActive('Direct Purchase'),
-                      onTap: isITHeadOffice
-                          ? null
-                          : () => _navigateToPage(
-                              '/direct_purchase',
-                              submenuItem: 'Direct Purchase',
-                              parentMenu: 'Purchasing',
-                            ),
-                      isDisabled: isITHeadOffice,
+                      onTap: () => _navigateToPage(
+                        '/direct_purchase',
+                        submenuItem: 'Direct Purchase',
+                        parentMenu: 'Purchasing',
+                      ),
                     ),
                     _buildSubmenuItem(
                       title: 'Inbound MTP',
@@ -629,14 +623,11 @@ class _SidebarState extends State<Sidebar>
                     _buildSubmenuItem(
                       title: 'GRPO',
                       isActive: _isSubmenuActive('GRPO'),
-                      onTap: isITHeadOffice
-                          ? null
-                          : () => _navigateToPage(
-                              '/grpo',
-                              submenuItem: 'GRPO',
-                              parentMenu: 'Purchasing',
-                            ),
-                      isDisabled: isITHeadOffice,
+                      onTap: () => _navigateToPage(
+                        '/grpo',
+                        submenuItem: 'GRPO',
+                        parentMenu: 'Purchasing',
+                      ),
                     ),
                   ],
                 ),
@@ -649,8 +640,6 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildStockManagementMenu() {
-    final isITHeadOffice = _isITHeadOffice();
-
     return Column(
       children: [
         _buildMenuItem(
@@ -659,8 +648,7 @@ class _SidebarState extends State<Sidebar>
           isActive: _isParentMenuActive('Stock Management'),
           hasSubmenu: true,
           isExpanded: isStockManagementExpanded,
-          onTap: isITHeadOffice ? null : _toggleStockManagement,
-          isDisabled: isITHeadOffice,
+          onTap: _toggleStockManagement,
         ),
         ClipRect(
           child: AnimatedContainer(
@@ -676,62 +664,47 @@ class _SidebarState extends State<Sidebar>
                     _buildSubmenuItem(
                       title: 'Transfer Stock',
                       isActive: _isSubmenuActive('Transfer Stock'),
-                      onTap: isITHeadOffice
-                          ? null
-                          : () => _navigateToPage(
-                              '/transfer_stock',
-                              submenuItem: 'Transfer Stock',
-                              parentMenu: 'Stock Management',
-                            ),
-                      isDisabled: isITHeadOffice,
+                      onTap: () => _navigateToPage(
+                        '/transfer_stock',
+                        submenuItem: 'Transfer Stock',
+                        parentMenu: 'Stock Management',
+                      ),
                     ),
                     _buildSubmenuItem(
                       title: 'Material Request',
                       isActive: _isSubmenuActive('Material Request'),
-                      onTap: isITHeadOffice
-                          ? null
-                          : () => _navigateToPage(
-                              '/material_request',
-                              submenuItem: 'Material Request',
-                              parentMenu: 'Stock Management',
-                            ),
-                      isDisabled: isITHeadOffice,
+                      onTap: () => _navigateToPage(
+                        '/material_request',
+                        submenuItem: 'Material Request',
+                        parentMenu: 'Stock Management',
+                      ),
                     ),
                     _buildSubmenuItem(
                       title: 'Stock Opname',
                       isActive: _isSubmenuActive('Stock Opname'),
-                      onTap: isITHeadOffice
-                          ? null
-                          : () => _navigateToPage(
-                              '/stock_opname',
-                              submenuItem: 'Stock Opname',
-                              parentMenu: 'Stock Management',
-                            ),
-                      isDisabled: isITHeadOffice,
+                      onTap: () => _navigateToPage(
+                        '/stock_opname',
+                        submenuItem: 'Stock Opname',
+                        parentMenu: 'Stock Management',
+                      ),
                     ),
                     _buildSubmenuItem(
                       title: 'Material Calculate',
                       isActive: _isSubmenuActive('Material Calculate'),
-                      onTap: isITHeadOffice
-                          ? null
-                          : () => _navigateToPage(
-                              '/material_calculate',
-                              submenuItem: 'Material Calculate',
-                              parentMenu: 'Stock Management',
-                            ),
-                      isDisabled: isITHeadOffice,
+                      onTap: () => _navigateToPage(
+                        '/material_calculate',
+                        submenuItem: 'Material Calculate',
+                        parentMenu: 'Stock Management',
+                      ),
                     ),
                     _buildSubmenuItem(
                       title: 'Waste',
                       isActive: _isSubmenuActive('Waste'),
-                      onTap: isITHeadOffice
-                          ? null
-                          : () => _navigateToPage(
-                              '/waste',
-                              submenuItem: 'Waste',
-                              parentMenu: 'Stock Management',
-                            ),
-                      isDisabled: isITHeadOffice,
+                      onTap: () => _navigateToPage(
+                        '/waste',
+                        submenuItem: 'Waste',
+                        parentMenu: 'Stock Management',
+                      ),
                     ),
                   ],
                 ),
