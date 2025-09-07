@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/theme_config.dart';
 
 // Base Table Header Component
 class BaseTableHeader extends StatelessWidget {
@@ -183,7 +184,7 @@ class BaseActionCell extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: buttonColor ?? const Color(0xFFE91E63),
+          backgroundColor: buttonColor ?? AppTheme.primaryColor,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),

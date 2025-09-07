@@ -24,7 +24,6 @@ class MaterialRequestUtils {
     VoidCallback onAddPressed,
   ) {
     return widgets.MaterialRequestHeader(
-      isMobile: false,
       searchController: searchController,
       onAddPressed: onAddPressed,
       onFilterPressed: () {},
@@ -36,30 +35,24 @@ class MaterialRequestUtils {
     TabController tabController, {
     int pendingCount = 0,
     int approvedCount = 0,
+    int rejectedCount = 0,
   }) {
     return widgets.MaterialRequestTabs(
       tabController: tabController,
-      isMobile: false,
       pendingCount: pendingCount,
       approvedCount: approvedCount,
+      rejectedCount: rejectedCount,
     );
   }
 
   // Build request table
   static Widget buildRequestTable(
     List<MaterialRequest> requests, {
-    void Function(int)? onDetailPressed,
+    void Function(String)? onDetailPressed,
   }) {
     return widgets.MaterialRequestTable(
       materialRequests: requests,
-      isMobile: false,
-      isTablet: false,
       onDetailPressed: onDetailPressed,
     );
-  }
-
-  // Build pagination
-  static Widget buildPagination() {
-    return widgets.MaterialRequestPagination(isMobile: false);
   }
 }

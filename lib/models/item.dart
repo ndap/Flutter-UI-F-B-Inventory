@@ -6,6 +6,8 @@ class ItemModel {
   final bool? isActive;
   final String? createdAt;
   final String? updatedAt;
+  final bool hasUomConfig;
+  final bool hasTransactionType;
 
   ItemModel({
     required this.itemId,
@@ -15,10 +17,22 @@ class ItemModel {
     this.isActive,
     this.createdAt,
     this.updatedAt,
+    this.hasUomConfig = false,
+    this.hasTransactionType = false,
   });
 
   factory ItemModel.fromJson(Map<String, dynamic> json) {
     final uomJson = json['uom'];
+    final uomTypeTrans =
+        json['uom_type_trans'] ??
+        json['uom_type_transaction'] ??
+        json['item_uom_type_trans'] ??
+        json['uom_type_trans_id'];
+    // Cek konfigurasi dengan heuristik: jika ada uom (obj atau id) dan ada uom_type_trans (obj atau id)
+    final hasUom =
+        (uomJson is Map<String, dynamic>) || (json['uom_id'] != null);
+    final hasTrans = (uomTypeTrans != null);
+
     return ItemModel(
       itemId: json['item_id']?.toString() ?? '',
       itemName: json['item_name']?.toString() ?? '',
@@ -34,6 +48,8 @@ class ItemModel {
                 json['isActive'] == 1),
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
+      hasUomConfig: hasUom,
+      hasTransactionType: hasTrans,
     );
   }
 
@@ -56,6 +72,8 @@ class ItemModel {
     bool? isActive,
     String? createdAt,
     String? updatedAt,
+    bool? hasUomConfig,
+    bool? hasTransactionType,
   }) {
     return ItemModel(
       itemId: itemId ?? this.itemId,
@@ -65,6 +83,8 @@ class ItemModel {
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      hasUomConfig: hasUomConfig ?? this.hasUomConfig,
+      hasTransactionType: hasTransactionType ?? this.hasTransactionType,
     );
   }
 }

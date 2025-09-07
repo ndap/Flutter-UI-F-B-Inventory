@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'material_request_screen.dart';
 
 export 'material_request_screen.dart';
-export 'add_material_request_dialog.dart';
+export 'material_request_form_dialog.dart';
 export 'material_request_utils.dart';
 export 'material_request_form_utils.dart';
 export 'material_request_detail_dialog.dart';

@@ -1,112 +1,18 @@
-class MaterialRequest {
-  final int id;
-  final String requestNumber;
-  final String requestedDate;
-  final String dueDate;
-  final String? reason;
-  final String status;
-  final String createdAt;
-  final String updatedAt;
-  final List<MaterialRequestDetail> details;
-  final UserInfo? createdBy;
-  final UserInfo? approvedAreaManagerBy;
-  final UserInfo? rejectedBy;
-  final String? approvedAt;
-  final String? rejectedAt;
-  final String? rejectedReason;
-  final int isSubmission;
-
-  MaterialRequest({
-    required this.id,
-    required this.requestNumber,
-    required this.requestedDate,
-    required this.dueDate,
-    this.reason,
-    required this.status,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.details,
-    this.createdBy,
-    this.approvedAreaManagerBy,
-    this.rejectedBy,
-    this.approvedAt,
-    this.rejectedAt,
-    this.rejectedReason,
-    this.isSubmission = 0,
-  });
-
-  factory MaterialRequest.fromJson(Map<String, dynamic> json) {
-    return MaterialRequest(
-      id: json['material_request_id'] is int
-          ? json['material_request_id']
-          : int.tryParse(json['material_request_id'].toString()) ?? 0,
-      requestNumber: json['material_request_id']?.toString() ?? '',
-      requestedDate: json['requested_date']?.toString() ?? '',
-      dueDate: json['due_date']?.toString() ?? '',
-      reason: json['reason']?.toString(),
-      status: json['status']?.toString() ?? '',
-      createdAt: json['created_at']?.toString() ?? '',
-      updatedAt: json['updated_at']?.toString() ?? '',
-      details: (json['details'] as List<dynamic>? ?? [])
-          .map((detail) => MaterialRequestDetail.fromJson(detail))
-          .toList(),
-      createdBy: json['created_by_id'] != null
-          ? UserInfo.fromJson(json['created_by_id'])
-          : null,
-      approvedAreaManagerBy: json['approved_AM_by_id'] != null
-          ? UserInfo.fromJson(json['approved_AM_by_id'])
-          : null,
-      rejectedBy: json['rejected_by_id'] != null
-          ? UserInfo.fromJson(json['rejected_by_id'])
-          : null,
-      approvedAt: json['approved_AM_at']?.toString(),
-      rejectedAt: json['rejected_at']?.toString(),
-      rejectedReason: json['rejected_reason']?.toString(),
-      isSubmission: json['isSubmission'] is int
-          ? json['isSubmission']
-          : (json['isSubmission'] == true ? 1 : 0),
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'material_request_id': id,
-      'requested_date': requestedDate,
-      'due_date': dueDate,
-      'reason': reason,
-      'status': status,
-      'created_at': createdAt,
-      'updated_at': updatedAt,
-      'details': details.map((detail) => detail.toJson()).toList(),
-      'created_by_id': createdBy?.toJson(),
-      'approved_AM_by_id': approvedAreaManagerBy?.toJson(),
-      'rejected_by_id': rejectedBy?.toJson(),
-      'approved_AM_at': approvedAt,
-      'rejected_at': rejectedAt,
-      'rejected_reason': rejectedReason,
-      'isSubmission': isSubmission,
-    };
-  }
-
-  /// Helper method to check if this is a submission
-  bool get isSubmissionBool => isSubmission == 1;
-
-  /// Helper method to set submission status
-  int setSubmissionStatus(bool value) => value ? 1 : 0;
-}
+import 'item.dart';
+import 'user.dart';
 
 class MaterialRequestDetail {
-  final ItemInfo item;
+  final ItemModel item;
   final int quantity;
 
   MaterialRequestDetail({required this.item, required this.quantity});
 
   factory MaterialRequestDetail.fromJson(Map<String, dynamic> json) {
     return MaterialRequestDetail(
-      item: ItemInfo.fromJson(json['item']),
-      quantity: json['quantity'] is int
-          ? json['quantity']
-          : int.tryParse(json['quantity'].toString()) ?? 0,
+      item: ItemModel.fromJson(
+        json['item'] is Map<String, dynamic> ? json['item'] : const {},
+      ),
+      quantity: _parseInt(json['quantity']) ?? 0,
     );
   }
 
@@ -115,62 +21,157 @@ class MaterialRequestDetail {
   }
 }
 
-class ItemInfo {
-  final int id;
-  final String itemCode;
-  final String itemName;
-  final String? uom;
-  final String? transactionType;
+class MaterialRequest {
+  final String materialRequestId;
+  final DateTime? requestedDate;
+  final DateTime? dueDate;
+  final String reason;
+  final String status;
+  final List<MaterialRequestDetail> details;
+  final User? createdBy;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final User? approvedAreaManagerBy;
+  final DateTime? approvedAmAt;
+  final User? rejectedBy;
+  final DateTime? rejectedAt;
+  final String? rejectedReason;
+  final bool isSubmission;
 
-  ItemInfo({
-    required this.id,
-    required this.itemCode,
-    required this.itemName,
-    this.uom,
-    this.transactionType,
+  MaterialRequest({
+    required this.materialRequestId,
+    required this.requestedDate,
+    required this.dueDate,
+    required this.reason,
+    required this.status,
+    required this.details,
+    this.createdBy,
+    this.createdAt,
+    this.updatedAt,
+    this.approvedAreaManagerBy,
+    this.approvedAmAt,
+    this.rejectedBy,
+    this.rejectedAt,
+    this.rejectedReason,
+    this.isSubmission = false,
   });
 
-  factory ItemInfo.fromJson(Map<String, dynamic> json) {
-    return ItemInfo(
-      id: json['item_id'] is int
-          ? json['item_id']
-          : int.tryParse(json['item_id'].toString()) ?? 0,
-      itemCode: json['item_code']?.toString() ?? '',
-      itemName: json['item_name']?.toString() ?? '',
-      uom: json['uom']?.toString(),
-      transactionType: json['transaction_type']?.toString(),
+  factory MaterialRequest.fromJson(Map<String, dynamic> json) {
+    // Backend memakai key yang sedikit membingungkan: created_by_id berisi objek UserResource
+    final createdByJson = json['created_by_id'];
+    final approvedAmJson = json['approved_AM_by_id'];
+    final rejectedByJson = json['rejected_by_id'];
+
+    return MaterialRequest(
+      materialRequestId: json['material_request_id']?.toString() ?? '',
+      requestedDate: _parseDate(json['requested_date']),
+      dueDate: _parseDate(json['due_date']),
+      reason: json['reason']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      details: (json['details'] is List)
+          ? (json['details'] as List)
+                .whereType<Map<String, dynamic>>()
+                .map(MaterialRequestDetail.fromJson)
+                .toList()
+          : <MaterialRequestDetail>[],
+      createdBy: createdByJson is Map<String, dynamic>
+          ? User.fromJson(createdByJson)
+          : null,
+      createdAt: _parseDate(json['created_at']),
+      updatedAt: _parseDate(json['updated_at']),
+      approvedAreaManagerBy: approvedAmJson is Map<String, dynamic>
+          ? User.fromJson(approvedAmJson)
+          : null,
+      approvedAmAt:
+          _parseDate(json['approved_AM_at']) ??
+          _parseDate(json['approved_am_at']),
+      rejectedBy: rejectedByJson is Map<String, dynamic>
+          ? User.fromJson(rejectedByJson)
+          : null,
+      rejectedAt: _parseDate(json['rejected_at']),
+      rejectedReason: json['rejected_reason']?.toString(),
+      isSubmission: _parseBool(json['isSubmission']) ?? false,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'item_id': id,
-      'item_code': itemCode,
-      'item_name': itemName,
-      'uom': uom,
-      'transaction_type': transactionType,
+      'material_request_id': materialRequestId,
+      'requested_date': requestedDate?.toIso8601String(),
+      'due_date': dueDate?.toIso8601String(),
+      'reason': reason,
+      'status': status,
+      'details': details.map((e) => e.toJson()).toList(),
+      if (createdBy != null) 'created_by_id': createdBy!.toJson(),
+      'created_at': createdAt?.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String(),
+      if (approvedAreaManagerBy != null)
+        'approved_AM_by_id': approvedAreaManagerBy!.toJson(),
+      'approved_AM_at': approvedAmAt?.toIso8601String(),
+      if (rejectedBy != null) 'rejected_by_id': rejectedBy!.toJson(),
+      'rejected_at': rejectedAt?.toIso8601String(),
+      'rejected_reason': rejectedReason,
+      'isSubmission': isSubmission,
     };
   }
 }
 
-class UserInfo {
-  final int id;
-  final String fullName;
-  final String? email;
+class PaginatedMaterialRequestResponse {
+  final List<MaterialRequest> data;
+  final int currentPage;
+  final int lastPage;
+  final int perPage;
+  final int total;
 
-  UserInfo({required this.id, required this.fullName, this.email});
+  PaginatedMaterialRequestResponse({
+    required this.data,
+    required this.currentPage,
+    required this.lastPage,
+    required this.perPage,
+    required this.total,
+  });
 
-  factory UserInfo.fromJson(Map<String, dynamic> json) {
-    return UserInfo(
-      id: json['employee_id'] is int
-          ? json['employee_id']
-          : int.tryParse(json['employee_id'].toString()) ?? 0,
-      fullName: json['full_name']?.toString() ?? '',
-      email: json['email']?.toString(),
+  factory PaginatedMaterialRequestResponse.fromJson(Map<String, dynamic> json) {
+    final list = json['data'];
+    final pagination = json['pagination'] ?? {};
+
+    return PaginatedMaterialRequestResponse(
+      data: (list is List)
+          ? list
+                .whereType<Map<String, dynamic>>()
+                .map(MaterialRequest.fromJson)
+                .toList()
+          : <MaterialRequest>[],
+      currentPage: _parseInt(pagination['current_page']) ?? 1,
+      lastPage: _parseInt(pagination['last_page']) ?? 1,
+      perPage:
+          _parseInt(pagination['per_page']) ?? (list is List ? list.length : 0),
+      total: _parseInt(pagination['total']) ?? (list is List ? list.length : 0),
     );
   }
+}
 
-  Map<String, dynamic> toJson() {
-    return {'employee_id': id, 'full_name': fullName, 'email': email};
+int? _parseInt(dynamic v) {
+  if (v == null) return null;
+  if (v is int) return v;
+  if (v is double) return v.toInt();
+  return int.tryParse(v.toString());
+}
+
+DateTime? _parseDate(dynamic v) {
+  if (v == null) return null;
+  try {
+    return DateTime.parse(v.toString());
+  } catch (_) {
+    return null;
   }
+}
+
+bool? _parseBool(dynamic v) {
+  if (v == null) return null;
+  if (v is bool) return v;
+  final s = v.toString().toLowerCase();
+  if (s == '1' || s == 'true') return true;
+  if (s == '0' || s == 'false') return false;
+  return null;
 }

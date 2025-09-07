@@ -785,7 +785,7 @@ class _DirectPurchaseDetailDialogState
     if (raw == null || raw.isEmpty) return '';
     if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
     // fallback ke storage lokal default (sesuaikan base URL backend jika perlu)
-    return 'http://192.168.1.17:8000/storage/$raw';
+    return 'http://127.0.0.1:8000/storage/$raw';
   }
 
   bool _isImageUrl(String url) {
@@ -981,7 +981,7 @@ class _DirectPurchaseDetailDialogState
                 onPressed: () {
                   final url = item.getPurchaseProof()!.startsWith('http')
                       ? item.getPurchaseProof()!
-                      : 'http://192.168.1.17:8000/storage/${item.getPurchaseProof()!}';
+                      : 'http://127.0.0.1:8000/storage/${item.getPurchaseProof()!}';
                   _showImageDialog(url);
                 },
                 icon: const Icon(Icons.image_outlined, size: 18),
