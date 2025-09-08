@@ -115,10 +115,10 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   void _initializeUsers() {
     final userDisplayMaps = _users.map((user) => user.toDisplayMap()).toList();
     _pendingUsers = userDisplayMaps
-        .where((user) => user['isActive'] == 0)
+        .where((user) => user['isActive'] == 0 || user['isActive'] == '0')
         .toList();
     _approvedUsers = userDisplayMaps
-        .where((user) => user['isActive'] == 1)
+        .where((user) => user['isActive'] == 1 || user['isActive'] == '1')
         .toList();
   }
 

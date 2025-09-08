@@ -15,7 +15,6 @@ class ItemFormRow extends StatelessWidget {
   final bool showDeleteButton;
   final Function(String?) onUnitChanged;
   final Function(String) onItemNameChanged;
-  final Function(String) onDescriptionChanged;
   final Function(String) onQtyChanged;
   final Function(String) onPriceChanged;
   final VoidCallback? onPickItem;
@@ -29,7 +28,6 @@ class ItemFormRow extends StatelessWidget {
     this.showDeleteButton = true,
     required this.onUnitChanged,
     required this.onItemNameChanged,
-    required this.onDescriptionChanged,
     required this.onQtyChanged,
     required this.onPriceChanged,
     this.onPickItem,
@@ -84,27 +82,7 @@ class ItemFormRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: TextFormField(
-              initialValue: item['description'] is TextEditingController
-                  ? item['description'].text
-                  : item['description'] ?? '',
-              decoration: InputDecoration(
-                hintText: 'Enter description',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
-              onChanged: onDescriptionChanged,
-            ),
-          ),
-          const SizedBox(width: 12),
+          // Description field removed
           Expanded(
             flex: 1,
             child: TextFormField(
@@ -415,6 +393,15 @@ class _ItemDropdownFieldState extends State<ItemDropdownField> {
     _loadInitial();
   }
 
+  @override
+  void didUpdateWidget(covariant ItemDropdownField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialId != oldWidget.initialId) {
+      _selectedId = widget.initialId;
+      setState(() {});
+    }
+  }
+
   Future<void> _loadInitial() async {
     setState(() {
       _loading = true;
@@ -548,13 +535,6 @@ class ItemFormHeader extends StatelessWidget {
             flex: 2,
             child: Text(
               'Item Name',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Description',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),

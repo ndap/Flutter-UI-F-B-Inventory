@@ -5,15 +5,11 @@ import '../../../../models/material_request.dart';
 
 class MaterialRequestTable extends StatelessWidget {
   final List<MaterialRequest> materialRequests;
-  final bool isMobile;
-  final bool isTablet;
-  final Function(int)? onDetailPressed;
+  final Function(String)? onDetailPressed;
 
   const MaterialRequestTable({
     super.key,
     required this.materialRequests,
-    required this.isMobile,
-    required this.isTablet,
     this.onDetailPressed,
   });
 
@@ -32,10 +28,11 @@ class MaterialRequestTable extends StatelessWidget {
         // Table Header
         BaseTableHeaderRow(
           children: [
-            BaseTableHeader(text: 'Request Number', flex: 2),
-            BaseTableHeader(text: 'Requested Date', flex: 2),
+            BaseTableHeader(text: 'No. Request', flex: 2),
+            BaseTableHeader(text: 'Tanggal', flex: 2),
+            BaseTableHeader(text: 'Outlet/Store', flex: 2),
+            BaseTableHeader(text: 'Qty', flex: 1),
             BaseTableHeader(text: 'Due Date', flex: 2),
-            BaseTableHeader(text: 'Created By', flex: 2),
             BaseTableHeader(text: 'Status', flex: 2),
             BaseTableHeader(text: 'Action', flex: 1),
           ],
@@ -47,19 +44,33 @@ class MaterialRequestTable extends StatelessWidget {
           return BaseTableRow(
             isLast: index == materialRequests.length - 1,
             children: [
-              BaseTableCell(text: request.requestNumber, flex: 2),
+              // No. Request
+              BaseTableCell(text: request.materialRequestId, flex: 2),
+              // Tanggal
               BaseTableCell(
-                text: TableUtils.formatDate(request.requestedDate),
+                text: TableUtils.formatDate(
+                  request.requestedDate?.toIso8601String(),
+                ),
                 flex: 2,
               ),
-              BaseTableCell(
-                text: TableUtils.formatDate(request.dueDate),
-                flex: 2,
-              ),
+              // Outlet/Store
               BaseTableCell(
                 text: request.createdBy?.fullName ?? 'N/A',
                 flex: 2,
               ),
+              // Qty (sum of item quantities)
+              BaseTableCell(
+                text: request.details
+                    .fold<int>(0, (sum, d) => sum + (d.quantity))
+                    .toString(),
+                flex: 1,
+              ),
+              // Due Date
+              BaseTableCell(
+                text: TableUtils.formatDate(request.dueDate?.toIso8601String()),
+                flex: 2,
+              ),
+              // Status
               Expanded(
                 flex: 2,
                 child: Align(
@@ -70,11 +81,12 @@ class MaterialRequestTable extends StatelessWidget {
                   ),
                 ),
               ),
+              // Action
               BaseActionCell(
                 flex: 1,
                 onPressed: () {
                   if (onDetailPressed != null) {
-                    onDetailPressed!(request.id);
+                    onDetailPressed!(request.materialRequestId);
                   }
                 },
               ),

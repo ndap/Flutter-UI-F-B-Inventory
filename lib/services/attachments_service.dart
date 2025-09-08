@@ -112,6 +112,6 @@ class AttachmentsService {
   static String resolveUrl(String? raw) {
     if (raw == null || raw.isEmpty) return '';
     if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-    return 'http://127.0.0.1:8000/storage/$raw';
+    return 'http://192.168.1.10:8000/storage/$raw';
   }
 }

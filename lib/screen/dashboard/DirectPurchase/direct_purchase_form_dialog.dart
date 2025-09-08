@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:io';
-import '../../../../models/direct_purchase.dart';
-import '../../../../services/masterDataService/item_service.dart';
-import '../../../../models/item.dart';
-import '../../../../services/masterDataService/expense_service.dart';
-import '../../../../models/expense.dart';
+import '../../../models/direct_purchase.dart';
+import '../../../services/masterDataService/item_service.dart';
+import '../../../models/item.dart';
+import '../../../services/masterDataService/expense_service.dart';
+import '../../../models/expense.dart';
 
-import '../../../../utils/responsive.dart';
-import '../../../../config/theme_config.dart';
+import '../../../utils/responsive.dart';
+import '../../../config/theme_config.dart';
 import 'package:intl/intl.dart';
-import '../../../../services/direct_purchase_service.dart';
-import '../../../../widgets/itemRow/direct_purchase_item_form_row.dart';
+import '../../../services/direct_purchase_service.dart';
+import '../../../widgets/itemRow/direct_purchase_item_form_row.dart';
 
 class DirectPurchaseFormDialog extends StatefulWidget {
   final DirectPurchase? directPurchase; // null untuk add, ada data untuk edit
@@ -28,6 +28,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   late TextEditingController _purchaseDateController;
   late TextEditingController _purchaseStoreNameController;
   late TextEditingController _notesController;
+  late TextEditingController _purchaseProofController;
   String _selectedExpenseId = '';
   late List<Map<String, dynamic>> _items;
   bool _isSubmitting = false;
@@ -65,6 +66,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       );
       _notesController = TextEditingController(text: dp.notes ?? '');
       _selectedExpenseId = dp.expense?.expenseId ?? '';
+      _purchaseProofController = TextEditingController();
 
       // Inisialisasi items dari data yang ada
       _items = dp.details.map((item) {
@@ -72,7 +74,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           'itemId': item.itemId,
           'id': item.directPurchaseDetailId,
           'itemName': TextEditingController(text: item.getItemName()),
-          'description': TextEditingController(text: item.getItemDescription()),
           'qty': TextEditingController(text: item.quantity.toString()),
           'unit': item.getItemUnit(),
           'price': TextEditingController(text: item.itemPrice.toString()),
@@ -81,6 +82,22 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           'purchaseProof': item.purchaseProof,
         };
       }).toList();
+
+      // Preload nama file attachment jika ada (tanpa mengubah file state)
+      try {
+        final attachment = dp.attachment;
+        if (attachment != null) {
+          final name = (attachment.attachmentName ?? attachment.attachmentUrl)
+              ?.toString()
+              .split('/')
+              .last;
+          if (name != null && name.isNotEmpty) {
+            _purchaseProofController.text = name;
+          }
+        }
+      } catch (_) {
+        // abaikan jika struktur tidak sesuai
+      }
     } else {
       // Mode add - inisialisasi dengan nilai default
       _purchaseDateController = TextEditingController(
@@ -88,6 +105,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       );
       _purchaseStoreNameController = TextEditingController();
       _notesController = TextEditingController();
+      _purchaseProofController = TextEditingController();
       _selectedExpenseId = '';
       _items = [];
       _addEmptyItem();
@@ -121,7 +139,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   void _addEmptyItem() {
     _items.add({
       'itemName': TextEditingController(),
-      'description': TextEditingController(),
       'qty': TextEditingController(),
       'unit': 'PCS',
       'price': TextEditingController(),
@@ -148,7 +165,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
 
   void _disposeItemControllers(Map<String, dynamic> item) {
     item['itemName'].dispose();
-    item['description'].dispose();
     item['qty'].dispose();
     item['price'].dispose();
   }
@@ -178,6 +194,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     _purchaseDateController.dispose();
     _purchaseStoreNameController.dispose();
     _notesController.dispose();
+    _purchaseProofController.dispose();
     _scrollController.dispose();
     for (var item in _items) {
       _disposeItemControllers(item);
@@ -279,9 +296,9 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
             const SizedBox(height: 24),
             _buildItemsSection(),
             const SizedBox(height: 24),
-            _buildNotes(),
-            const SizedBox(height: 24),
             _buildPurchaseProofField(),
+            const SizedBox(height: 24),
+            _buildNotes(),
             if (!_isEditMode) ...[
               const SizedBox(height: 24),
               _buildInfoMessage(),
@@ -430,9 +447,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
             },
             onPickItem: () => _openItemPicker(index),
             onItemNameChanged: (_) {},
-            onDescriptionChanged: (value) {
-              item['description'].text = value;
-            },
             onQtyChanged: (value) {
               item['qty'].text = value;
             },
@@ -900,52 +914,54 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            ElevatedButton.icon(
-              onPressed: _pickPurchaseProof,
-              icon: const Icon(Icons.attach_file, size: 18),
-              label: const Text('Choose File'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppTheme.primaryColor,
-                side: BorderSide(color: AppTheme.primaryColor),
-                elevation: 0,
-              ),
+        TextField(
+          controller: _purchaseProofController,
+          readOnly: true,
+          onTap: _pickPurchaseProof,
+          decoration: InputDecoration(
+            hintText: 'Belum ada file dipilih (JPG/PNG/PDF, max 5MB)',
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                _purchaseProofFile?.name ??
-                    'Belum ada file dipilih (JPG/PNG/PDF, max 5MB)',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: _purchaseProofError != null
-                      ? Colors.red
-                      : const Color(0xFF374151),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: AppTheme.primaryColor),
+            ),
+            errorText: _purchaseProofError,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Pilih file',
+                  icon: const Icon(Icons.attach_file),
+                  onPressed: _pickPurchaseProof,
                 ),
-              ),
+                if (_purchaseProofFile != null)
+                  IconButton(
+                    tooltip: 'Hapus file',
+                    icon: const Icon(Icons.clear, color: Colors.redAccent),
+                    onPressed: () {
+                      setState(() {
+                        _purchaseProofFile = null;
+                        _purchaseProofController.text = '';
+                        _purchaseProofError = null;
+                      });
+                    },
+                  ),
+              ],
             ),
-            if (_purchaseProofFile != null)
-              IconButton(
-                tooltip: 'Hapus file',
-                onPressed: () {
-                  setState(() {
-                    _purchaseProofFile = null;
-                    _purchaseProofError = null;
-                  });
-                },
-                icon: const Icon(Icons.clear, color: Colors.redAccent),
-              ),
-          ],
-        ),
-        if (_purchaseProofError != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            _purchaseProofError!,
-            style: const TextStyle(color: Colors.red, fontSize: 12),
           ),
-        ],
+        ),
       ],
     );
   }
@@ -969,6 +985,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           setState(() {
             _purchaseProofFile = null;
             _purchaseProofError = 'File harus JPG/PNG/PDF';
+            _purchaseProofController.text = '';
           });
           return;
         }
@@ -976,12 +993,14 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           setState(() {
             _purchaseProofFile = null;
             _purchaseProofError = 'Ukuran file maksimal 5MB';
+            _purchaseProofController.text = '';
           });
           return;
         }
         setState(() {
           _purchaseProofFile = file;
           _purchaseProofError = null;
+          _purchaseProofController.text = file.name;
         });
       }
     } catch (e) {

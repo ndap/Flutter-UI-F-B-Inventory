@@ -7,7 +7,6 @@ class MaterialRequestDialogActions extends StatelessWidget {
   final VoidCallback? onCancel;
   final bool isSaving;
   final bool showActionButtons;
-  final bool isMobile;
 
   const MaterialRequestDialogActions({
     super.key,
@@ -16,13 +15,12 @@ class MaterialRequestDialogActions extends StatelessWidget {
     this.onCancel,
     this.isSaving = false,
     this.showActionButtons = false,
-    required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: Color(0xFFE5E7EB), width: 1)),
       ),

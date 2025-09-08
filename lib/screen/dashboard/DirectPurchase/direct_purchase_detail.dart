@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/direct_purchase.dart';
 import '../../../services/direct_purchase_service.dart';
-import 'widgets/direct_purchase_form_dialog.dart';
+import 'direct_purchase_form_dialog.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
 
@@ -785,7 +785,7 @@ class _DirectPurchaseDetailDialogState
     if (raw == null || raw.isEmpty) return '';
     if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
     // fallback ke storage lokal default (sesuaikan base URL backend jika perlu)
-    return 'http://192.168.1.17:8000/storage/$raw';
+    return 'http://192.168.1.10:8000/storage/$raw';
   }
 
   bool _isImageUrl(String url) {
@@ -979,10 +979,12 @@ class _DirectPurchaseDetailDialogState
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () {
-                  final url = item.getPurchaseProof()!.startsWith('http')
-                      ? item.getPurchaseProof()!
-                      : 'http://192.168.1.17:8000/storage/${item.getPurchaseProof()!}';
-                  _showImageDialog(url);
+                  final raw = item.getPurchaseProof()!;
+                  final url = raw.startsWith('http')
+                      ? raw
+                      : 'http://192.168.1.10:8000/storage/$raw';
+                  final isImage = _isImageUrl(url);
+                  _handleOpenAttachment(url, isImage);
                 },
                 icon: const Icon(Icons.image_outlined, size: 18),
                 label: const Text('Lihat Bukti Pembelian'),

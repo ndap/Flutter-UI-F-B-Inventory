@@ -3,13 +3,8 @@ import '../../../../config/theme_config.dart';
 
 class MaterialRequestFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final bool isMobile;
 
-  const MaterialRequestFilterButton({
-    super.key,
-    required this.onPressed,
-    required this.isMobile,
-  });
+  const MaterialRequestFilterButton({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -44,20 +39,15 @@ class MaterialRequestFilterButton extends StatelessWidget {
 
 class MaterialRequestAddButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final bool isMobile;
 
-  const MaterialRequestAddButton({
-    super.key,
-    required this.onPressed,
-    required this.isMobile,
-  });
+  const MaterialRequestAddButton({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.add, size: 20),
-      label: Text(isMobile ? 'Add New' : 'Add New Material Request'),
+      label: const Text('Add New Material Request'),
       style: ElevatedButton.styleFrom(
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,

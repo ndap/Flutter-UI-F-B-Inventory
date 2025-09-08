@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/itemRow/stock_opname_item_form_row.dart';
 import 'stock_opname_form_utils.dart';
+import '../../../models/stock_opname.dart';
+import '../../../services/stock_opname_service.dart';
 
-class AddStockOpnameDialog extends StatefulWidget {
-  const AddStockOpnameDialog({super.key});
+class StockOpnameFormDialog extends StatefulWidget {
+  final StockOpname? initialData;
+  const StockOpnameFormDialog({super.key, this.initialData});
 
   @override
-  State<AddStockOpnameDialog> createState() => _AddStockOpnameDialogState();
+  State<StockOpnameFormDialog> createState() => _StockOpnameFormDialogState();
 }
 
-class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
+class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
   // Form controllers
   final TextEditingController _stockOpnameNoController =
       TextEditingController();
@@ -24,6 +27,8 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
   // Items list
   final List<Map<String, dynamic>> _items = [];
 
+  bool _isSaving = false;
+
   @override
   void initState() {
     super.initState();
@@ -31,26 +36,51 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
   }
 
   void _initializeForm() {
-    // Set default values
-    _preparedByController.text = 'Admin User';
-    _outletStoreController.text = 'HAUS Jakarta';
-
-    // Set current date
-    final now = DateTime.now();
-    final formattedDate =
-        '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
-    _stockOpnameDateController.text = formattedDate;
-    _inputStockOpnameDateController.text = formattedDate;
-
-    // Add initial item
-    _items.add({
-      'itemId': '',
-      'itemName': '',
-      'description': '',
-      'qty': '',
-      'uom': 'PCS',
-    });
+    if (widget.initialData != null) {
+      final so = widget.initialData!;
+      _stockOpnameNoController.text = so.opnameNumber;
+      _stockOpnameDateController.text = _formatDate(
+        DateTime.parse(so.opnameDate),
+      );
+      _inputStockOpnameDateController.text = _formatDate(
+        DateTime.parse(so.opnameDate),
+      );
+      _countedByController.text = so.createdBy;
+      _preparedByController.text = so.createdBy;
+      _outletStoreController.text = so.outletName;
+      _items.clear();
+      for (final it in so.items) {
+        _items.add({
+          'itemCode': it.itemCode,
+          'itemName': it.itemName,
+          'description': it.notes,
+          'qty': it.actualQty.toString(),
+          'uom': it.unit,
+          'unitPrice': it.unitPrice,
+          'systemQty': it.systemQty,
+          'actualQty': it.actualQty,
+          'notes': it.notes,
+        });
+      }
+    } else {
+      _preparedByController.text = 'Admin User';
+      _outletStoreController.text = 'HAUS Jakarta';
+      final now = DateTime.now();
+      final formattedDate = _formatDate(now);
+      _stockOpnameDateController.text = formattedDate;
+      _inputStockOpnameDateController.text = formattedDate;
+      _items.add({
+        'itemId': '',
+        'itemName': '',
+        'description': '',
+        'qty': '',
+        'uom': 'PCS',
+      });
+    }
   }
+
+  String _formatDate(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
   @override
   void dispose() {
@@ -112,7 +142,9 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
             // Header
             StockOpnameFormUtils.buildDialogHeader(
               context,
-              'Add New Stock Opname',
+              widget.initialData == null
+                  ? 'Add New Stock Opname'
+                  : 'Edit Stock Opname',
             ),
 
             // Content
@@ -199,7 +231,7 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
-                    onPressed: () => _handleSubmit(),
+                    onPressed: _isSaving ? null : () => _handleSubmit(),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF3B82F6),
                       foregroundColor: Colors.white,
@@ -211,7 +243,7 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text('Save'),
+                    child: Text(_isSaving ? 'Saving...' : 'Save'),
                   ),
                 ],
               ),
@@ -222,8 +254,7 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
     );
   }
 
-  void _handleSubmit() {
-    // Validate form data
+  Future<void> _handleSubmit() async {
     if (_stockOpnameNoController.text.isEmpty) {
       _showErrorSnackBar('Please enter Stock Opname Number');
       return;
@@ -237,8 +268,54 @@ class _AddStockOpnameDialogState extends State<AddStockOpnameDialog> {
       return;
     }
 
-    Navigator.of(context).pop();
-    _showSuccessSnackBar('Stock Opname created successfully!');
+    setState(() => _isSaving = true);
+    try {
+      final normalizedItems = _items
+          .map(
+            (it) => {
+              'itemCode': it['itemCode'],
+              'itemName': it['itemName'],
+              'systemQty':
+                  int.tryParse(
+                    it['systemQty']?.toString() ?? it['qty']?.toString() ?? '0',
+                  ) ??
+                  0,
+              'actualQty':
+                  int.tryParse(
+                    it['actualQty']?.toString() ?? it['qty']?.toString() ?? '0',
+                  ) ??
+                  0,
+              'unitPrice':
+                  double.tryParse(it['unitPrice']?.toString() ?? '0') ?? 0,
+              'unit': it['uom'] ?? 'PCS',
+              'notes': it['description'] ?? '',
+            },
+          )
+          .toList();
+
+      if (widget.initialData == null) {
+        await StockOpnameService.createStockOpname(
+          outletName: _outletStoreController.text,
+          notes: '',
+          items: normalizedItems,
+        );
+        _showSuccessSnackBar('Stock Opname created successfully!');
+      } else {
+        await StockOpnameService.updateStockOpname(
+          id: widget.initialData!.id,
+          outletName: _outletStoreController.text,
+          notes: '',
+          items: normalizedItems,
+        );
+        _showSuccessSnackBar('Stock Opname updated successfully!');
+      }
+
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      _showErrorSnackBar(e.toString());
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   void _showErrorSnackBar(String message) {
