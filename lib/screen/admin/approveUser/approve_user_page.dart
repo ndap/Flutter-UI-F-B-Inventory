@@ -115,10 +115,10 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   void _initializeUsers() {
     final userDisplayMaps = _users.map((user) => user.toDisplayMap()).toList();
     _pendingUsers = userDisplayMaps
-        .where((user) => user['isActive'] == 0 || user['isActive'] == '0')
+        .where((user) => user['status'] == 'pending')
         .toList();
     _approvedUsers = userDisplayMaps
-        .where((user) => user['isActive'] == 1 || user['isActive'] == '1')
+        .where((user) => user['status'] != 'pending')
         .toList();
   }
 
@@ -438,8 +438,8 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(result['message'] ?? 'Failed to approve user'),
-            backgroundColor: AppTheme.primaryColor,
+            content: Text(result['message'] ?? 'Gagal approve user'),
+            backgroundColor: Colors.red,
           ),
         );
       }
@@ -448,8 +448,8 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       Navigator.of(context).pop(); // Ensure dialog is closed on error
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error approving user: ${e.toString()}'),
-          backgroundColor: AppTheme.primaryColor,
+          content: Text('Error saat approve user: ${e.toString()}'),
+          backgroundColor: Colors.red,
         ),
       );
     }
@@ -577,7 +577,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                   _performRejectUser(user['id']);
                 }
               : null,
-          onInactive: user['isActive'] == 1 || user['isActive'] == true
+          onInactive:
+              (user['isActive'] == 1 || user['isActive'] == true) &&
+                  user['status'] != 'pending'
               ? () {
                   Navigator.of(context).pop();
                   _setUserInactive(user['id']);
@@ -612,7 +614,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     );
   }
 
-  Future<void> _setUserActive(int userId) async {
+  Future<void> _setUserActive(dynamic userId) async {
     try {
       // Show confirmation dialog
       final confirm = await showDialog<bool>(
@@ -687,7 +689,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'User activated successfully'),
+              content: Text(result['message'] ?? 'User berhasil di-reactivate'),
               backgroundColor: Colors.green,
             ),
           );
@@ -696,7 +698,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Failed to activate user'),
+              content: Text(result['message'] ?? 'Gagal reactivate user'),
               backgroundColor: Colors.red,
             ),
           );
@@ -707,7 +709,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         Navigator.of(context).pop(); // Close loading dialog
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text('Error saat reactivate user: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -715,7 +717,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     }
   }
 
-  Future<void> _setUserInactive(int userId) async {
+  Future<void> _setUserInactive(dynamic userId) async {
     try {
       // Show confirmation dialog
       final confirm = await showDialog<bool>(
@@ -791,7 +793,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                result['message'] ?? 'User set inactive successfully',
+                result['message'] ?? 'User berhasil di-set inactive',
               ),
               backgroundColor: const Color(0xFFE91E63),
             ),
@@ -801,7 +803,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Failed to set user inactive'),
+              content: Text(result['message'] ?? 'Gagal set user inactive'),
               backgroundColor: Colors.red,
             ),
           );
@@ -812,7 +814,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         Navigator.of(context).pop(); // Close loading dialog
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text('Error saat set user inactive: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );

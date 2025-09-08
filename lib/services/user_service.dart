@@ -511,11 +511,32 @@ class UserService {
           'data': responseData['data'],
         };
       } else if (response.statusCode == 404) {
-        throw Exception('User not found');
+        throw Exception('User tidak ditemukan');
       } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
+        throw Exception('Sesi login telah berakhir. Silakan login kembali.');
+      } else if (response.statusCode == 403) {
+        throw Exception(
+          responseData['message'] ??
+              'Anda tidak memiliki permission untuk approve user',
+        );
+      } else if (response.statusCode == 400) {
+        throw Exception(
+          responseData['message'] ?? 'Data tidak valid untuk approve user',
+        );
+      } else if (response.statusCode == 422) {
+        throw Exception(
+          responseData['message'] ?? 'Data yang dikirim tidak valid',
+        );
+      } else if (response.statusCode == 500) {
+        throw Exception(
+          responseData['message'] ??
+              'Terjadi kesalahan server saat approve user',
+        );
       } else {
-        throw Exception(responseData['message'] ?? 'Failed to approve user');
+        throw Exception(
+          responseData['message'] ??
+              'Gagal approve user. Status code: ${response.statusCode}',
+        );
       }
     } catch (e) {
       debugPrint('UserService.approveUser error: $e');
@@ -523,7 +544,7 @@ class UserService {
         'success': false,
         'message': e.toString().contains('Exception:')
             ? e.toString().replaceFirst('Exception: ', '')
-            : 'Network error: $e',
+            : 'Kesalahan jaringan: $e',
       };
     }
   }
@@ -599,11 +620,28 @@ class UserService {
           'data': responseData['data'],
         };
       } else if (response.statusCode == 404) {
-        throw Exception('User not found');
+        throw Exception('User tidak ditemukan');
       } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
+        throw Exception('Sesi login telah berakhir. Silakan login kembali.');
+      } else if (response.statusCode == 403) {
+        throw Exception(
+          responseData['message'] ??
+              'Anda tidak memiliki permission untuk deactivate user',
+        );
+      } else if (response.statusCode == 400) {
+        throw Exception(
+          responseData['message'] ?? 'Data tidak valid untuk deactivate user',
+        );
+      } else if (response.statusCode == 500) {
+        throw Exception(
+          responseData['message'] ??
+              'Terjadi kesalahan server saat deactivate user',
+        );
       } else {
-        throw Exception(responseData['message'] ?? 'Failed to deactivate user');
+        throw Exception(
+          responseData['message'] ??
+              'Gagal deactivate user. Status code: ${response.statusCode}',
+        );
       }
     } catch (e) {
       debugPrint('UserService.deactivateUser error: $e');
@@ -611,7 +649,7 @@ class UserService {
         'success': false,
         'message': e.toString().contains('Exception:')
             ? e.toString().replaceFirst('Exception: ', '')
-            : 'Network error: $e',
+            : 'Kesalahan jaringan: $e',
       };
     }
   }
@@ -781,11 +819,28 @@ class UserService {
           'data': responseData['data'],
         };
       } else if (response.statusCode == 404) {
-        throw Exception('User not found');
+        throw Exception('User tidak ditemukan');
       } else if (response.statusCode == 401) {
-        throw Exception('Unauthorized access. Please login again.');
+        throw Exception('Sesi login telah berakhir. Silakan login kembali.');
+      } else if (response.statusCode == 403) {
+        throw Exception(
+          responseData['message'] ??
+              'Anda tidak memiliki permission untuk reactivate user',
+        );
+      } else if (response.statusCode == 400) {
+        throw Exception(
+          responseData['message'] ?? 'Data tidak valid untuk reactivate user',
+        );
+      } else if (response.statusCode == 500) {
+        throw Exception(
+          responseData['message'] ??
+              'Terjadi kesalahan server saat reactivate user',
+        );
       } else {
-        throw Exception(responseData['message'] ?? 'Failed to reactivate user');
+        throw Exception(
+          responseData['message'] ??
+              'Gagal reactivate user. Status code: ${response.statusCode}',
+        );
       }
     } catch (e) {
       debugPrint('UserService.reactivateUser error: $e');
@@ -793,7 +848,7 @@ class UserService {
         'success': false,
         'message': e.toString().contains('Exception:')
             ? e.toString().replaceFirst('Exception: ', '')
-            : 'Network error: $e',
+            : 'Kesalahan jaringan: $e',
       };
     }
   }
