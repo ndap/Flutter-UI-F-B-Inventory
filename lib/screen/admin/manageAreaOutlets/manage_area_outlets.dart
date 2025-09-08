@@ -343,7 +343,10 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(key: _scaffoldKey, body: _buildDesktopLayout());
+    return Scaffold(
+      key: _scaffoldKey,
+      body: SafeArea(child: _buildDesktopLayout()),
+    );
   }
 
   Widget _buildDesktopLayout() {

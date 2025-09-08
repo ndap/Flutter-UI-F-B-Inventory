@@ -258,8 +258,6 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
           children: [
             _buildBasicInfo(),
             const SizedBox(height: 24),
-            _buildExpenseType(),
-            const SizedBox(height: 24),
             _buildItemsSection(),
             const SizedBox(height: 24),
             _buildFileUploadSection(),

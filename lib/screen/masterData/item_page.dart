@@ -9,6 +9,11 @@ import '../../services/masterDataService/item_service.dart';
 import '../../models/item.dart';
 import '../../services/masterDataService/uom_service.dart';
 import '../../models/uom.dart';
+import '../../services/masterDataService/transaction_type.dart';
+import '../../models/transaction_type.dart';
+import '../../services/masterDataService/item_uom_type_trans_service.dart';
+import '../../models/item_uom_type_trans.dart';
+import '../../widgets/uom_config_dialog.dart';
 
 class ItemPage extends StatefulWidget {
   const ItemPage({super.key});
@@ -31,7 +36,6 @@ class _ItemPageState extends State<ItemPage>
   // Form controllers and variables
   final TextEditingController _itemNameController = TextEditingController();
   final TextEditingController _statusController = TextEditingController();
-  String? _selectedUomId;
 
   // Data dari API
   List<ItemModel> items = [];
@@ -39,6 +43,7 @@ class _ItemPageState extends State<ItemPage>
   final int _perPage = 10;
   int _total = 0;
   List<UomModel> _uomOptions = [];
+  List<TransactionTypeModel> _transactionTypeOptions = [];
 
   @override
   void initState() {
@@ -92,6 +97,7 @@ class _ItemPageState extends State<ItemPage>
         });
         await _fetchItems(resetPage: true);
         await _fetchUoms();
+        await _fetchTransactionTypes();
         setState(() {
           _isLoading = false;
         });
@@ -150,6 +156,31 @@ class _ItemPageState extends State<ItemPage>
       setState(() {
         _uomOptions = (res['data'] as List<UomModel>);
       });
+    }
+  }
+
+  Future<void> _fetchTransactionTypes() async {
+    final res = await TransactionTypeService.getTransactionTypes(
+      page: 1,
+      perPage: 100,
+    );
+    if (mounted) {
+      if (res['success'] == true) {
+        setState(() {
+          _transactionTypeOptions = (res['data'] as List<TransactionTypeModel>);
+        });
+        print('Transaction types loaded: ${_transactionTypeOptions.length}');
+      } else {
+        print('Failed to load transaction types: ${res['message']}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to load transaction types: ${res['message']}',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -292,16 +323,6 @@ class _ItemPageState extends State<ItemPage>
               ),
               const SizedBox(width: 16),
 
-              // UoM Dropdown
-              Flexible(
-                flex: 1,
-                child: _buildSimpleFormField(
-                  label: 'UoM',
-                  child: _buildUomDropdown(),
-                ),
-              ),
-              const SizedBox(width: 16),
-
               // Add Button
               Container(
                 margin: const EdgeInsets.only(top: 24),
@@ -389,7 +410,7 @@ class _ItemPageState extends State<ItemPage>
                     columnWidths: const {
                       0: FlexColumnWidth(2),
                       1: FlexColumnWidth(3),
-                      2: FlexColumnWidth(2),
+                      2: FlexColumnWidth(3),
                       3: FlexColumnWidth(2),
                       4: FlexColumnWidth(2),
                     },
@@ -423,7 +444,7 @@ class _ItemPageState extends State<ItemPage>
                           Padding(
                             padding: EdgeInsets.all(12),
                             child: Text(
-                              'UoM',
+                              'UoM Config',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
@@ -481,13 +502,7 @@ class _ItemPageState extends State<ItemPage>
                             ),
                             Padding(
                               padding: const EdgeInsets.all(12),
-                              child: Text(
-                                item.uomName ?? item.uomId ?? '-',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF6B7280),
-                                ),
-                              ),
+                              child: _buildUomConfigDisplay(item),
                             ),
                             Padding(
                               padding: const EdgeInsets.all(12),
@@ -501,16 +516,26 @@ class _ItemPageState extends State<ItemPage>
                             ),
                             Padding(
                               padding: const EdgeInsets.all(8),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: IconButton(
-                                  tooltip: 'Edit',
-                                  onPressed: () => _showEditItemDialog(item),
-                                  icon: const Icon(
-                                    Icons.edit,
-                                    color: Color(0xFF2563EB),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Configure UoM',
+                                    onPressed: () => _showUomConfigDialog(item),
+                                    icon: const Icon(
+                                      Icons.settings,
+                                      color: Color(0xFF059669),
+                                    ),
                                   ),
-                                ),
+                                  IconButton(
+                                    tooltip: 'Edit',
+                                    onPressed: () => _showEditItemDialog(item),
+                                    icon: const Icon(
+                                      Icons.edit,
+                                      color: Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -663,52 +688,51 @@ class _ItemPageState extends State<ItemPage>
     );
   }
 
-  Widget _buildUomDropdown() {
-    return Container(
-      height: 48,
-      constraints: const BoxConstraints(minWidth: 120),
-      child: DropdownButtonFormField<String>(
-        value: _selectedUomId,
-        decoration: InputDecoration(
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 12,
-          ),
+  Widget _buildUomConfigDisplay(ItemModel item) {
+    if (item.uomTypeTrans == null || item.uomTypeTrans!.isEmpty) {
+      return const Text(
+        'No UoM configured',
+        style: TextStyle(
+          fontSize: 14,
+          color: Color(0xFF9CA3AF),
+          fontStyle: FontStyle.italic,
         ),
-        hint: const Text('Pilih UoM'),
-        isExpanded: true,
-        items: _uomOptions
-            .map(
-              (u) => DropdownMenuItem<String>(
-                value: u.uomId,
-                child: Text(
-                  u.uomName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF374151),
-                  ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: item.uomTypeTrans!.map((config) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFE5E7EB)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.straighten, size: 14, color: AppTheme.primaryColor),
+              const SizedBox(width: 4),
+              Text(
+                '${config.uom?.uomName ?? config.uomId}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF374151),
                 ),
               ),
-            )
-            .toList(),
-        onChanged: (String? newValue) {
-          setState(() {
-            _selectedUomId = newValue;
-          });
-        },
-      ),
+              const SizedBox(width: 4),
+              Text(
+                '(${config.transactionType?.transactionTypeName ?? config.transactionTypeId})',
+                style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -723,29 +747,17 @@ class _ItemPageState extends State<ItemPage>
       return;
     }
 
-    if (_selectedUomId == null || _selectedUomId!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select UoM'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
     setState(() {
       _isAddingItem = true;
     });
     try {
       final res = await ItemService.createItem(
         itemName: _itemNameController.text,
-        uomId: _selectedUomId!,
       );
       if (!mounted) return;
       if (res['success'] == true) {
         _itemNameController.clear();
         _statusController.clear();
-        _selectedUomId = null;
         await _fetchItems(resetPage: true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -836,7 +848,6 @@ class _ItemPageState extends State<ItemPage>
     final TextEditingController nameCtrl = TextEditingController(
       text: item.itemName,
     );
-    String? selectedUom = item.uomId;
 
     await showDialog<void>(
       context: context,
@@ -850,28 +861,19 @@ class _ItemPageState extends State<ItemPage>
           builder: (context, setLocalState) {
             Future<void> handleSave() async {
               final newName = nameCtrl.text.trim();
-              if (newName.isEmpty ||
-                  selectedUom == null ||
-                  selectedUom!.isEmpty) {
+              if (newName.isEmpty) {
                 setLocalState(() {
-                  errorTextName = newName.isEmpty
-                      ? 'Nama item wajib diisi'
-                      : null;
-                  errorTextUom = (selectedUom == null || selectedUom!.isEmpty)
-                      ? 'Pilih UoM terlebih dahulu'
-                      : null;
+                  errorTextName = 'Nama item wajib diisi';
                 });
                 return;
               }
               setLocalState(() {
                 errorTextName = null;
-                errorTextUom = null;
                 isSaving = true;
               });
               final res = await ItemService.updateItem(
                 itemId: item.itemId,
                 itemName: newName,
-                uomId: selectedUom!,
               );
               if (!mounted) return;
               if (res['success'] == true) {
@@ -1027,70 +1029,6 @@ class _ItemPageState extends State<ItemPage>
                           },
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      _buildSimpleFormField(
-                        label: 'UoM',
-                        child: Container(
-                          height: 48,
-                          constraints: const BoxConstraints(minWidth: 120),
-                          child: DropdownButtonFormField<String>(
-                            value: selectedUom,
-                            items: _uomOptions
-                                .map(
-                                  (u) => DropdownMenuItem<String>(
-                                    value: u.uomId,
-                                    child: Text(
-                                      u.uomName,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        color: Color(0xFF374151),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: isSaving
-                                ? null
-                                : (val) {
-                                    setLocalState(() {
-                                      selectedUom = val;
-                                      if (errorTextUom != null) {
-                                        errorTextUom = null;
-                                      }
-                                    });
-                                  },
-                            decoration: InputDecoration(
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFD1D5DB),
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFD1D5DB),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(
-                                  color: AppTheme.primaryColor,
-                                  width: 2,
-                                ),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 12,
-                              ),
-                              errorText:
-                                  errorTextUom == null || errorTextUom!.isEmpty
-                                  ? null
-                                  : errorTextUom,
-                            ),
-                          ),
-                        ),
-                      ),
                       const SizedBox(height: 20),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -1150,6 +1088,23 @@ class _ItemPageState extends State<ItemPage>
                 ),
               ),
             );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showUomConfigDialog(ItemModel item) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return UoMConfigDialog(
+          item: item,
+          uomOptions: _uomOptions,
+          transactionTypeOptions: _transactionTypeOptions,
+          onConfigUpdated: () async {
+            await _fetchItems();
           },
         );
       },

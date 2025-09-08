@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/direct_purchase.dart';
+import '../../../models/item.dart';
 import '../../../services/direct_purchase_service.dart';
+import '../../../widgets/loading_widgets.dart';
 import 'direct_purchase_form_dialog.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
@@ -240,15 +242,17 @@ class _DirectPurchaseDetailDialogState
 
   Widget _buildButton(
     String text,
-    VoidCallback onPressed, {
+    VoidCallback? onPressed, {
     bool isOutlined = false,
     Color? color,
+    bool isLoading = false,
+    IconData? icon,
   }) {
     final buttonColor = color ?? _primaryColor;
 
     if (isOutlined) {
       return OutlinedButton(
-        onPressed: onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: _secondaryTextColor,
           side: const BorderSide(color: _borderColor),
@@ -256,12 +260,23 @@ class _DirectPurchaseDetailDialogState
             borderRadius: BorderRadius.circular(_borderRadius),
           ),
         ),
-        child: Text(text),
+        child: isLoading
+            ? SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    _secondaryTextColor,
+                  ),
+                  strokeWidth: 2.0,
+                ),
+              )
+            : Text(text),
       );
     }
 
     return ElevatedButton(
-      onPressed: onPressed,
+      onPressed: isLoading ? null : onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: buttonColor,
         foregroundColor: Colors.white,
@@ -269,7 +284,25 @@ class _DirectPurchaseDetailDialogState
           borderRadius: BorderRadius.circular(_borderRadius),
         ),
       ),
-      child: Text(text),
+      child: isLoading
+          ? SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                strokeWidth: 2.0,
+              ),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18),
+                  const SizedBox(width: 8),
+                ],
+                Text(text),
+              ],
+            ),
     );
   }
 
@@ -367,35 +400,40 @@ class _DirectPurchaseDetailDialogState
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(40),
-      child: Container(
-        width: 800,
-        constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(_borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildHeader(context),
-            Flexible(
-              child: _loading
-                  ? _buildLoadingState()
-                  : _error != null
-                  ? _buildErrorState()
-                  : _detail == null
-                  ? _buildNotFoundState()
-                  : _buildDetailContent(),
-            ),
-            if (_detail != null) _buildBottomActionButtons(context),
-          ],
+      child: LoadingWidgets.loadingOverlay(
+        isLoading: _isUpdatingStatus,
+        loadingMessage: 'Memproses permintaan...',
+        overlayColor: Colors.white.withOpacity(0.8),
+        child: Container(
+          width: 800,
+          constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(_borderRadius),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(context),
+              Flexible(
+                child: _loading
+                    ? _buildLoadingState()
+                    : _error != null
+                    ? _buildErrorState()
+                    : _detail == null
+                    ? _buildNotFoundState()
+                    : _buildDetailContent(),
+              ),
+              if (_detail != null) _buildBottomActionButtons(context),
+            ],
+          ),
         ),
       ),
     );
@@ -435,8 +473,10 @@ class _DirectPurchaseDetailDialogState
       padding: const EdgeInsets.only(bottom: 16),
       child: _buildButton(
         'Edit',
-        _isUpdatingStatus ? () {} : _showEditDialog,
+        _showEditDialog,
         color: Colors.blue,
+        isLoading: _isUpdatingStatus,
+        icon: Icons.edit,
       ),
     );
   }
@@ -458,8 +498,10 @@ class _DirectPurchaseDetailDialogState
         width: double.infinity,
         child: _buildButton(
           'Hapus Permanen',
-          _isUpdatingStatus ? () {} : _handleForceDelete,
+          _handleForceDelete,
           color: Colors.red,
+          isLoading: _isUpdatingStatus,
+          icon: Icons.delete_forever,
         ),
       ),
     );
@@ -531,23 +573,10 @@ class _DirectPurchaseDetailDialogState
   }
 
   Widget _buildLoadingState() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(40),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(_primaryColor),
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Memuat detail...',
-              style: TextStyle(color: _secondaryTextColor, fontSize: 14),
-            ),
-          ],
-        ),
-      ),
+    return LoadingWidgets.loadingState(
+      message: 'Memuat detail Direct Purchase...',
+      indicatorSize: 56.0,
+      showBackground: false,
     );
   }
 
@@ -902,9 +931,18 @@ class _DirectPurchaseDetailDialogState
               Icons.inventory_2_outlined,
             ),
           ),
-          ..._detail!.details.asMap().entries.map(
-            (entry) => _buildItemCard(entry.value, entry.key),
-          ),
+          if (_loading)
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: LoadingWidgets.shimmerLoading(
+                itemCount: 2,
+                itemHeight: 100.0,
+              ),
+            )
+          else
+            ..._detail!.details.asMap().entries.map(
+              (entry) => _buildItemCard(entry.value, entry.key),
+            ),
         ],
       ),
     );
@@ -965,7 +1003,10 @@ class _DirectPurchaseDetailDialogState
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildInfoChip('Qty: ${item.quantity}', const Color(0xFF10B981)),
+              _buildInfoChip(
+                'Qty: ${item.quantity} (${item.getItemUnitForDirectPurchase()})',
+                const Color(0xFF10B981),
+              ),
               const SizedBox(width: 12),
               _buildInfoChip(
                 item.getFormattedItemPrice(),

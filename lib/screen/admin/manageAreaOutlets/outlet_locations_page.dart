@@ -263,23 +263,25 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Row(
-        children: [
-          const Sidebar(),
-          Expanded(
-            child: Column(
-              children: [
-                TopNavBar(
-                  showMenuButton: false,
-                  userData: _userData,
-                  userName: _getUserName(),
-                  userInitials: _getInitials(),
-                ),
-                Expanded(child: _buildContent()),
-              ],
+      body: SafeArea(
+        child: Row(
+          children: [
+            const Sidebar(),
+            Expanded(
+              child: Column(
+                children: [
+                  TopNavBar(
+                    showMenuButton: false,
+                    userData: _userData,
+                    userName: _getUserName(),
+                    userInitials: _getInitials(),
+                  ),
+                  Expanded(child: _buildContent()),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

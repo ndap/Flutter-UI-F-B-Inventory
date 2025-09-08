@@ -62,6 +62,30 @@ class DirectPurchaseDetailItem {
     return '';
   }
 
+  // Get UoM for direct purchase transaction type
+  String getItemUnitForDirectPurchase() {
+    if (item == null) return '';
+
+    // Try to get UoM for direct purchase transaction type
+    // Common transaction type IDs for direct purchase
+    final directPurchaseTypes = ['direct_purchase', 'purchase', 'direct_purch'];
+
+    for (String typeId in directPurchaseTypes) {
+      final uomName = item!.getUomNameForTransactionType(typeId);
+      if (uomName != null && uomName.isNotEmpty) {
+        return uomName;
+      }
+    }
+
+    // Fallback to first available UoM
+    if (item!.uomTypeTrans != null && item!.uomTypeTrans!.isNotEmpty) {
+      return item!.uomTypeTrans!.first.uom?.uomName ?? '';
+    }
+
+    // Final fallback to legacy uomName
+    return item!.uomName ?? '';
+  }
+
   String getFormattedItemPrice() {
     return _formatCurrency(itemPrice);
   }

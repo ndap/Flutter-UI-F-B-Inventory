@@ -3,11 +3,12 @@ import 'package:flutter/services.dart';
 import '../../services/masterDataService/item_service.dart';
 import '../../services/masterDataService/uom_service.dart';
 import '../../models/item.dart';
+import '../../models/item_uom_type_trans.dart';
 import 'dart:async';
 import '../../utils/number_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
 
-class ItemFormRow extends StatelessWidget {
+class ItemFormRow extends StatefulWidget {
   final int index;
   final Map<String, dynamic> item;
   final List<String> unitOptions;
@@ -34,6 +35,14 @@ class ItemFormRow extends StatelessWidget {
   });
 
   @override
+  State<ItemFormRow> createState() => _ItemFormRowState();
+}
+
+class _ItemFormRowState extends State<ItemFormRow> {
+  final GlobalKey<_UomDropdownFieldState> _uomDropdownKey =
+      GlobalKey<_UomDropdownFieldState>();
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -47,37 +56,24 @@ class ItemFormRow extends StatelessWidget {
           Expanded(
             flex: 2,
             child: ItemDropdownField(
-              initialId: (item['itemId'] ?? '').toString(),
-              initialLabel: item['itemName'] is TextEditingController
-                  ? (item['itemName'] as TextEditingController).text
-                  : (item['itemName']?.toString() ?? ''),
+              initialId: (widget.item['itemId'] ?? '').toString(),
+              initialLabel: widget.item['itemName'] is TextEditingController
+                  ? (widget.item['itemName'] as TextEditingController).text
+                  : (widget.item['itemName']?.toString() ?? ''),
               onSelected: (ItemModel selected) {
-                if (item['itemName'] is TextEditingController) {
-                  (item['itemName'] as TextEditingController).text =
+                if (widget.item['itemName'] is TextEditingController) {
+                  (widget.item['itemName'] as TextEditingController).text =
                       selected.itemName;
                 } else {
-                  item['itemName'] = selected.itemName;
+                  widget.item['itemName'] = selected.itemName;
                 }
-                item['itemId'] = selected.itemId;
-                item['uomId'] = selected.uomId;
-                // Resolusi nama UOM berdasarkan uom_id jika nama tidak tersedia di payload item
-                Future(() async {
-                  String? uomName = selected.uomName;
-                  final selUomId = selected.uomId ?? item['uomId']?.toString();
-                  if ((uomName == null || uomName.isEmpty) &&
-                      selUomId != null &&
-                      selUomId.isNotEmpty) {
-                    final res = await UomService.getUomById(selUomId);
-                    if (res['success'] == true && res['data'] != null) {
-                      try {
-                        uomName = res['data'].uomName?.toString();
-                      } catch (_) {}
-                    }
-                  }
-                  final effectiveUom = uomName ?? item['unit'] ?? 'PCS';
-                  item['unit'] = effectiveUom;
-                  onUnitChanged(effectiveUom);
-                });
+                widget.item['itemId'] = selected.itemId;
+                widget.item['uomId'] = selected.uomId;
+
+                // Refresh UoM dropdown options
+                _uomDropdownKey.currentState?.refreshUomOptions();
+
+                widget.onItemNameChanged(selected.itemName);
               },
             ),
           ),
@@ -86,9 +82,9 @@ class ItemFormRow extends StatelessWidget {
           Expanded(
             flex: 1,
             child: TextFormField(
-              initialValue: item['qty'] is TextEditingController
-                  ? item['qty'].text
-                  : item['qty'] ?? '',
+              initialValue: widget.item['qty'] is TextEditingController
+                  ? widget.item['qty'].text
+                  : widget.item['qty'] ?? '',
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 hintText: '0',
@@ -101,26 +97,16 @@ class ItemFormRow extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              onChanged: onQtyChanged,
+              onChanged: widget.onQtyChanged,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 2,
-            child: TextFormField(
-              key: ValueKey(item['unit']?.toString() ?? ''),
-              enabled: false,
-              initialValue: (item['unit'] ?? 'PCS').toString(),
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
+            child: UomDropdownField(
+              key: _uomDropdownKey,
+              item: widget.item,
+              onUnitChanged: widget.onUnitChanged,
             ),
           ),
           const SizedBox(width: 12),
@@ -128,9 +114,9 @@ class ItemFormRow extends StatelessWidget {
             flex: 2,
             child: TextFormField(
               initialValue: NumberUtils.formatCurrency(
-                item['price'] is TextEditingController
-                    ? (item['price'] as TextEditingController).text
-                    : (item['price'] ?? ''),
+                widget.item['price'] is TextEditingController
+                    ? (widget.item['price'] as TextEditingController).text
+                    : (widget.item['price'] ?? ''),
               ),
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
@@ -147,14 +133,14 @@ class ItemFormRow extends StatelessWidget {
               inputFormatters: [RupiahInputFormatter()],
               onChanged: (val) {
                 final parsed = NumberUtils.parseInt(val).toString();
-                onPriceChanged(parsed);
+                widget.onPriceChanged(parsed);
               },
             ),
           ),
           const SizedBox(width: 12),
-          if (showDeleteButton && onDelete != null)
+          if (widget.showDeleteButton && widget.onDelete != null)
             IconButton(
-              onPressed: onDelete,
+              onPressed: widget.onDelete,
               icon: const Icon(Icons.delete, color: Colors.red, size: 20),
               style: IconButton.styleFrom(
                 backgroundColor: Colors.red[50],
@@ -594,6 +580,171 @@ class ItemFormSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class UomDropdownField extends StatefulWidget {
+  final Map<String, dynamic> item;
+  final Function(String?) onUnitChanged;
+
+  const UomDropdownField({
+    super.key,
+    required this.item,
+    required this.onUnitChanged,
+  });
+
+  @override
+  State<UomDropdownField> createState() => _UomDropdownFieldState();
+}
+
+class _UomDropdownFieldState extends State<UomDropdownField> {
+  String? selectedUomId;
+  String? selectedUomName;
+  List<Map<String, String>> uomOptions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUomOptions();
+  }
+
+  void _loadUomOptions() {
+    final itemId = widget.item['itemId']?.toString();
+    if (itemId != null && itemId.isNotEmpty) {
+      // Load UoM options from item configuration
+      _fetchItemUomConfigurations(itemId);
+    } else {
+      setState(() {
+        uomOptions = [];
+        selectedUomId = null;
+        selectedUomName = null;
+      });
+    }
+  }
+
+  void refreshUomOptions() {
+    _loadUomOptions();
+  }
+
+  Future<void> _fetchItemUomConfigurations(String itemId) async {
+    try {
+      final res = await ItemService.getItemById(itemId);
+      if (res['success'] == true && res['data'] != null) {
+        final item = res['data'] as ItemModel;
+        final uomTypeTrans = item.uomTypeTrans ?? [];
+
+        // Filter UoM configurations for direct purchase transaction type
+        final directPurchaseTypes = [
+          'direct_purchase',
+          'purchase',
+          'direct_purch',
+        ];
+        List<ItemUoMTypeTransModel> filteredConfigs = [];
+
+        // First, try to find configurations for direct purchase transaction types
+        for (String typeId in directPurchaseTypes) {
+          final configs = uomTypeTrans
+              .where((config) => config.transactionTypeId == typeId)
+              .toList();
+          if (configs.isNotEmpty) {
+            filteredConfigs = configs;
+            break;
+          }
+        }
+
+        // If no specific direct purchase config found, use all available configs
+        if (filteredConfigs.isEmpty) {
+          filteredConfigs = uomTypeTrans;
+        }
+
+        setState(() {
+          uomOptions = filteredConfigs
+              .map(
+                (config) => {
+                  'uomId': config.uomId,
+                  'uomName': config.uom?.uomName ?? 'Unknown UoM',
+                  'transactionType':
+                      config.transactionType?.transactionTypeName ??
+                      'Unknown Type',
+                },
+              )
+              .toList();
+
+          // Set default selection if available
+          if (uomOptions.isNotEmpty) {
+            selectedUomId = uomOptions.first['uomId'];
+            selectedUomName = uomOptions.first['uomName'];
+            widget.onUnitChanged(selectedUomName);
+          }
+        });
+      }
+    } catch (e) {
+      setState(() {
+        uomOptions = [];
+        selectedUomId = null;
+        selectedUomName = null;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final itemId = widget.item['itemId']?.toString();
+    final isEnabled =
+        itemId != null && itemId.isNotEmpty && uomOptions.isNotEmpty;
+
+    return DropdownButtonFormField<String>(
+      value: selectedUomId,
+      decoration: InputDecoration(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        hint: const Text('Pilih UoM'),
+      ),
+      hint: const Text('Pilih UoM'),
+      isExpanded: true,
+      items: uomOptions.map((uom) {
+        return DropdownMenuItem<String>(
+          value: uom['uomId'],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                uom['uomName'] ?? 'Unknown UoM',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (uom['transactionType'] != null &&
+                  uom['transactionType'] != 'Unknown Type')
+                Text(
+                  uom['transactionType'] ?? '',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey,
+                    fontStyle: FontStyle.italic,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
+        );
+      }).toList(),
+      onChanged: isEnabled
+          ? (value) {
+              setState(() {
+                selectedUomId = value;
+                selectedUomName = uomOptions.firstWhere(
+                  (uom) => uom['uomId'] == value,
+                  orElse: () => {'uomName': 'Unknown UoM'},
+                )['uomName'];
+              });
+              widget.onUnitChanged(selectedUomName);
+            }
+          : null,
     );
   }
 }
