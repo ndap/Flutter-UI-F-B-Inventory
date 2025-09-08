@@ -119,7 +119,6 @@ class ItemService {
 
   static Future<Map<String, dynamic>> createItem({
     required String itemName,
-    required String uomId,
   }) async {
     try {
       final token = await AuthService.getValidToken();
@@ -127,7 +126,7 @@ class ItemService {
         throw Exception('Authentication token not found');
       }
 
-      final body = jsonEncode({'item_name': itemName, 'uom_id': uomId});
+      final body = jsonEncode({'item_name': itemName});
 
       final response = await http
           .post(
@@ -175,7 +174,6 @@ class ItemService {
   static Future<Map<String, dynamic>> updateItem({
     required String itemId,
     required String itemName,
-    required String uomId,
   }) async {
     try {
       final token = await AuthService.getValidToken();
@@ -183,7 +181,7 @@ class ItemService {
         throw Exception('Authentication token not found');
       }
 
-      final body = jsonEncode({'item_name': itemName, 'uom_id': uomId});
+      final body = jsonEncode({'item_name': itemName});
       final response = await http
           .put(
             Uri.parse('$_baseUrl/items/$itemId/update'),

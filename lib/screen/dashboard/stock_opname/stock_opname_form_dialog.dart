@@ -3,6 +3,7 @@ import '../../../widgets/itemRow/stock_opname_item_form_row.dart';
 import 'stock_opname_form_utils.dart';
 import '../../../models/stock_opname.dart';
 import '../../../services/stock_opname_service.dart';
+import '../../../config/theme_config.dart';
 
 class StockOpnameFormDialog extends StatefulWidget {
   final StockOpname? initialData;
@@ -53,7 +54,6 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
         _items.add({
           'itemCode': it.itemCode,
           'itemName': it.itemName,
-          'description': it.notes,
           'qty': it.actualQty.toString(),
           'uom': it.unit,
           'unitPrice': it.unitPrice,
@@ -99,13 +99,7 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
 
   void _addItem() {
     setState(() {
-      _items.add({
-        'itemId': '',
-        'itemName': '',
-        'description': '',
-        'qty': '',
-        'uom': 'PCS',
-      });
+      _items.add({'itemId': '', 'itemName': '', 'qty': '', 'uom': 'PCS'});
     });
   }
 
@@ -194,11 +188,6 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
                                 item['itemName'] = value;
                               });
                             },
-                            onDescriptionChanged: (value) {
-                              setState(() {
-                                item['description'] = value;
-                              });
-                            },
                             onQtyChanged: (value) {
                               setState(() {
                                 item['qty'] = value;
@@ -233,7 +222,7 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
                   ElevatedButton(
                     onPressed: _isSaving ? null : () => _handleSubmit(),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3B82F6),
+                      backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
@@ -288,7 +277,7 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
               'unitPrice':
                   double.tryParse(it['unitPrice']?.toString() ?? '0') ?? 0,
               'unit': it['uom'] ?? 'PCS',
-              'notes': it['description'] ?? '',
+              'notes': it['notes'] ?? '',
             },
           )
           .toList();

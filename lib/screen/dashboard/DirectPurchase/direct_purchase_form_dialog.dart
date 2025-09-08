@@ -7,6 +7,7 @@ import '../../../services/masterDataService/item_service.dart';
 import '../../../models/item.dart';
 import '../../../services/masterDataService/expense_service.dart';
 import '../../../models/expense.dart';
+import '../../../widgets/loading_widgets.dart';
 
 import '../../../utils/responsive.dart';
 import '../../../config/theme_config.dart';
@@ -215,23 +216,28 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         horizontal: isTablet ? 10 : 50,
         vertical: isTablet ? 10 : 24,
       ),
-      child: Container(
-        width: dialogWidth,
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Color.fromRGBO(0, 0, 0, 0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [_buildHeader(), _buildContent(), _buildFooter()],
+      child: LoadingWidgets.loadingOverlay(
+        isLoading: _isSubmitting,
+        loadingMessage: 'Menyimpan data...',
+        overlayColor: Colors.white.withOpacity(0.8),
+        child: Container(
+          width: dialogWidth,
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Color.fromRGBO(0, 0, 0, 0.1),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [_buildHeader(), _buildContent(), _buildFooter()],
+          ),
         ),
       ),
     );
@@ -686,26 +692,12 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   }
 
   Widget _buildSaveButton() {
-    return ElevatedButton(
-      onPressed: _isSubmitting ? null : _submitForm,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      child: _isSubmitting ? _buildLoadingIndicator() : Text(_saveButtonText),
-    );
-  }
-
-  Widget _buildLoadingIndicator() {
-    return const SizedBox(
-      width: 20,
-      height: 20,
-      child: CircularProgressIndicator(
-        strokeWidth: 2,
-        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-      ),
+    return LoadingWidgets.loadingButton(
+      text: _saveButtonText,
+      onPressed: _submitForm,
+      isLoading: _isSubmitting,
+      backgroundColor: AppTheme.primaryColor,
+      width: double.infinity,
     );
   }
 
@@ -1094,7 +1086,11 @@ class _ItemPickerDialogState extends State<_ItemPickerDialog> {
             const SizedBox(height: 12),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? LoadingWidgets.loadingState(
+                      message: 'Memuat daftar item...',
+                      indicatorSize: 40.0,
+                      showBackground: false,
+                    )
                   : _error != null
                   ? Center(child: Text(_error!))
                   : ListView.separated(

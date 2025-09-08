@@ -16,7 +16,10 @@ class TransactionTypeModel {
   factory TransactionTypeModel.fromJson(Map<String, dynamic> json) {
     return TransactionTypeModel(
       transactionTypeId: json['transaction_type_id']?.toString() ?? '',
-      transactionTypeName: json['transaction_type_name']?.toString() ?? '',
+      transactionTypeName:
+          json['transaction_type_name']?.toString() ??
+          json['type_name']?.toString() ??
+          '',
       isActive: json['isActive'] is bool
           ? json['isActive']
           : (json['isActive']?.toString().toLowerCase() == 'true' ||
@@ -30,6 +33,7 @@ class TransactionTypeModel {
     return {
       'transaction_type_id': transactionTypeId,
       'transaction_type_name': transactionTypeName,
+      'type_name': transactionTypeName, // For backend compatibility
       if (isActive != null) 'isActive': isActive,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,

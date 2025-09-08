@@ -4,7 +4,7 @@ import '../../services/masterDataService/uom_service.dart';
 import '../../models/item.dart';
 import 'direct_purchase_item_form_row.dart';
 
-class GRPOItemFormRow extends StatelessWidget {
+class GRPOItemFormRow extends StatefulWidget {
   final int index;
   final Map<String, dynamic> item;
   final VoidCallback? onDelete;
@@ -25,6 +25,14 @@ class GRPOItemFormRow extends StatelessWidget {
   });
 
   @override
+  State<GRPOItemFormRow> createState() => _GRPOItemFormRowState();
+}
+
+class _GRPOItemFormRowState extends State<GRPOItemFormRow> {
+  final GlobalKey<_UomDropdownFieldState> _uomDropdownKey =
+      GlobalKey<_UomDropdownFieldState>();
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -38,29 +46,16 @@ class GRPOItemFormRow extends StatelessWidget {
           Expanded(
             flex: 2,
             child: ItemIdDropdownField(
-              initialId: (item['itemId'] ?? '').toString(),
+              initialId: (widget.item['itemId'] ?? '').toString(),
               onSelected: (ItemModel selected) {
-                item['itemId'] = selected.itemId;
-                item['itemName'] = selected.itemName;
-                item['uomId'] = selected.uomId;
-                Future(() async {
-                  String? uomName = selected.uomName;
-                  final selUomId = selected.uomId ?? item['uomId']?.toString();
-                  if ((uomName == null || uomName.isEmpty) &&
-                      selUomId != null &&
-                      selUomId.isNotEmpty) {
-                    final res = await UomService.getUomById(selUomId);
-                    if (res['success'] == true && res['data'] != null) {
-                      try {
-                        uomName = res['data'].uomName?.toString();
-                      } catch (_) {}
-                    }
-                  }
-                  final effectiveUom = uomName ?? item['unit'] ?? 'PCS';
-                  item['unit'] = effectiveUom;
-                  onUnitChanged(effectiveUom);
-                });
-                onItemNameChanged(selected.itemName);
+                widget.item['itemId'] = selected.itemId;
+                widget.item['itemName'] = selected.itemName;
+                widget.item['uomId'] = selected.uomId;
+
+                // Refresh UoM dropdown options
+                _uomDropdownKey.currentState?.refreshUomOptions();
+
+                widget.onItemNameChanged(selected.itemName);
               },
             ),
           ),
@@ -68,30 +63,17 @@ class GRPOItemFormRow extends StatelessWidget {
           Expanded(
             flex: 2,
             child: ItemDropdownField(
-              initialId: (item['itemId'] ?? '').toString(),
-              initialLabel: item['itemName']?.toString() ?? '',
+              initialId: (widget.item['itemId'] ?? '').toString(),
+              initialLabel: widget.item['itemName']?.toString() ?? '',
               onSelected: (ItemModel selected) {
-                item['itemId'] = selected.itemId;
-                item['itemName'] = selected.itemName;
-                item['uomId'] = selected.uomId;
-                Future(() async {
-                  String? uomName = selected.uomName;
-                  final selUomId = selected.uomId ?? item['uomId']?.toString();
-                  if ((uomName == null || uomName.isEmpty) &&
-                      selUomId != null &&
-                      selUomId.isNotEmpty) {
-                    final res = await UomService.getUomById(selUomId);
-                    if (res['success'] == true && res['data'] != null) {
-                      try {
-                        uomName = res['data'].uomName?.toString();
-                      } catch (_) {}
-                    }
-                  }
-                  final effectiveUom = uomName ?? item['unit'] ?? 'PCS';
-                  item['unit'] = effectiveUom;
-                  onUnitChanged(effectiveUom);
-                });
-                onItemNameChanged(selected.itemName);
+                widget.item['itemId'] = selected.itemId;
+                widget.item['itemName'] = selected.itemName;
+                widget.item['uomId'] = selected.uomId;
+
+                // Refresh UoM dropdown options
+                _uomDropdownKey.currentState?.refreshUomOptions();
+
+                widget.onItemNameChanged(selected.itemName);
               },
             ),
           ),
@@ -100,7 +82,7 @@ class GRPOItemFormRow extends StatelessWidget {
           Expanded(
             flex: 1,
             child: TextFormField(
-              initialValue: item['qty']?.toString() ?? '',
+              initialValue: widget.item['qty']?.toString() ?? '',
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 hintText: '0',
@@ -113,33 +95,23 @@ class GRPOItemFormRow extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              onChanged: onQtyChanged,
+              onChanged: widget.onQtyChanged,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 2,
-            child: TextFormField(
-              key: ValueKey(item['unit']?.toString() ?? ''),
-              enabled: false,
-              initialValue: (item['unit'] ?? 'PCS').toString(),
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-              ),
+            child: UomDropdownField(
+              key: _uomDropdownKey,
+              item: widget.item,
+              onUnitChanged: widget.onUnitChanged,
             ),
           ),
           const SizedBox(width: 12),
 
-          if (showDeleteButton && onDelete != null)
+          if (widget.showDeleteButton && widget.onDelete != null)
             IconButton(
-              onPressed: onDelete,
+              onPressed: widget.onDelete,
               icon: const Icon(Icons.delete, color: Colors.red, size: 20),
               style: IconButton.styleFrom(
                 backgroundColor: Colors.red[50],
@@ -384,6 +356,124 @@ class GRPOItemFormSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class UomDropdownField extends StatefulWidget {
+  final Map<String, dynamic> item;
+  final Function(String?) onUnitChanged;
+
+  const UomDropdownField({
+    super.key,
+    required this.item,
+    required this.onUnitChanged,
+  });
+
+  @override
+  State<UomDropdownField> createState() => _UomDropdownFieldState();
+}
+
+class _UomDropdownFieldState extends State<UomDropdownField> {
+  String? selectedUomId;
+  String? selectedUomName;
+  List<Map<String, String>> uomOptions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUomOptions();
+  }
+
+  void _loadUomOptions() {
+    final itemId = widget.item['itemId']?.toString();
+    if (itemId != null && itemId.isNotEmpty) {
+      _fetchItemUomConfigurations(itemId);
+    } else {
+      setState(() {
+        uomOptions = [];
+        selectedUomId = null;
+        selectedUomName = null;
+      });
+    }
+  }
+
+  void refreshUomOptions() {
+    _loadUomOptions();
+  }
+
+  Future<void> _fetchItemUomConfigurations(String itemId) async {
+    try {
+      final res = await ItemService.getItemById(itemId);
+      if (res['success'] == true && res['data'] != null) {
+        final item = res['data'] as ItemModel;
+        final uomTypeTrans = item.uomTypeTrans ?? [];
+
+        setState(() {
+          uomOptions = uomTypeTrans
+              .map(
+                (config) => {
+                  'uomId': config.uomId,
+                  'uomName': config.uom?.uomName ?? 'Unknown UoM',
+                },
+              )
+              .toList();
+
+          if (uomOptions.isNotEmpty) {
+            selectedUomId = uomOptions.first['uomId'];
+            selectedUomName = uomOptions.first['uomName'];
+            widget.onUnitChanged(selectedUomName);
+          }
+        });
+      }
+    } catch (e) {
+      setState(() {
+        uomOptions = [];
+        selectedUomId = null;
+        selectedUomName = null;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final itemId = widget.item['itemId']?.toString();
+    final isEnabled =
+        itemId != null && itemId.isNotEmpty && uomOptions.isNotEmpty;
+
+    return DropdownButtonFormField<String>(
+      value: selectedUomId,
+      decoration: InputDecoration(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        hint: const Text('Pilih UoM'),
+      ),
+      hint: const Text('Pilih UoM'),
+      isExpanded: true,
+      items: uomOptions.map((uom) {
+        return DropdownMenuItem<String>(
+          value: uom['uomId'],
+          child: Text(
+            uom['uomName'] ?? 'Unknown UoM',
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      }).toList(),
+      onChanged: isEnabled
+          ? (value) {
+              setState(() {
+                selectedUomId = value;
+                selectedUomName = uomOptions.firstWhere(
+                  (uom) => uom['uomId'] == value,
+                  orElse: () => {'uomName': 'Unknown UoM'},
+                )['uomName'];
+              });
+              widget.onUnitChanged(selectedUomName);
+            }
+          : null,
     );
   }
 }
