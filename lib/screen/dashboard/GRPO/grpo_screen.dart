@@ -100,7 +100,6 @@ class _GRPOScreenState extends State<GRPOScreen>
           _buildHeader(),
           _buildTabs(),
           _buildTabContent(isTablet),
-          _buildPagination(),
         ],
       ),
     );
@@ -223,10 +222,6 @@ class _GRPOScreenState extends State<GRPOScreen>
     );
   }
 
-  Widget _buildPagination() {
-    return GRPOUtils.buildPagination();
-  }
-
   void _showAddGRPODialog(BuildContext context) {
     showDialog(
       context: context,
@@ -256,13 +251,7 @@ class _GRPOScreenState extends State<GRPOScreen>
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
-      child: Column(
-        children: [
-          _buildTableHeader(),
-          _buildTableBody(poList),
-          _buildTableFooter(poList.length),
-        ],
-      ),
+      child: Column(children: [_buildTableHeader(), _buildTableBody(poList)]),
     );
   }
 
@@ -339,56 +328,6 @@ class _GRPOScreenState extends State<GRPOScreen>
     );
   }
 
-  Widget _buildTableFooter(int totalItems) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(12),
-          bottomRight: Radius.circular(12),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            '1 - $totalItems of $totalItems Pages',
-            style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-          ),
-          _buildPaginationControls(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPaginationControls() {
-    return Row(
-      children: [
-        const Text(
-          'The page on',
-          style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: const Text(
-            '1',
-            style: TextStyle(fontSize: 14, color: Color(0xFF374151)),
-          ),
-        ),
-        const SizedBox(width: 8),
-        _buildPaginationButton(Icons.chevron_left),
-        const SizedBox(width: 8),
-        _buildPaginationButton(Icons.chevron_right),
-      ],
-    );
-  }
-
   Widget _buildTableHeaderCell(String text) {
     return Text(
       text,
@@ -413,23 +352,5 @@ class _GRPOScreenState extends State<GRPOScreen>
 
   Widget _buildActionCell(VoidCallback? onPressed) {
     return widgets.ActionCell(onPressed: onPressed ?? () {}, label: 'Detail');
-  }
-
-  Widget _buildPaginationButton(IconData icon) {
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: IconButton(
-        icon: Icon(icon, size: 16),
-        onPressed: () {},
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(),
-        color: const Color(0xFF6B7280),
-      ),
-    );
   }
 }

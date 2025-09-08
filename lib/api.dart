@@ -2,9 +2,9 @@ import 'package:http/http.dart' as http;
 
 class Api {
   // Base URLs
-  static const String baseUrl = 'http://127.0.0.1:8000/api';
-  static const String storageUrl = 'http://127.0.0.1:8000/storage';
-  static const String serverUrl = 'http://127.0.0.1:8000';
+  static const String baseUrl = 'http://192.168.1.10:8000/api';
+  static const String storageUrl = 'http://192.168.1.10:8000/storage';
+  static const String serverUrl = 'http://192.168.1.10:8000';
 
   // Headers
   static Map<String, String> getAuthHeaders(String token) => {

@@ -5,20 +5,6 @@ import 'widgets/index.dart' as widgets;
 class StockOpnameFormUtils {
   // Constants
   static const double _spacing = 16.0;
-  static const double _smallSpacing = 12.0;
-  static const double _borderRadius = 8.0;
-  static const double _inputHeight = 48.0;
-  static const Color _primaryColor = AppTheme.primaryColor;
-  static const Color _textColor = Color(0xFF111827);
-  static const Color _labelColor = Color(0xFF374151);
-  static const Color _borderColor = Color(0xFFE5E7EB);
-  static const Color _inputBgColor = Color(0xFFF9FAFB);
-  static const Color _disabledColor = Color(0xFFF3F4F6);
-
-  // Sample data
-  static const List<String> _itemCodes = ['BV-001', 'BV-002', 'BV-003'];
-  static const List<String> _itemNames = ['Boba', 'Tea', 'Coffee'];
-  static const List<String> _units = ['gram', 'kg', 'pcs'];
 
   // Build dialog header
   static Widget buildDialogHeader(BuildContext context, String title) {
@@ -86,6 +72,7 @@ class StockOpnameFormUtils {
               label: 'Prepared by',
               controller: preparedByController,
               enabled: false,
+              disabledBackgroundColor: const Color(0xFFE5E7EB),
             ),
           ),
           const SizedBox(width: _spacing),
@@ -94,46 +81,11 @@ class StockOpnameFormUtils {
               label: 'Outlet/Store',
               controller: outletStoreController,
               enabled: false,
+              disabledBackgroundColor: const Color(0xFFE5E7EB),
             ),
           ),
         ],
       ),
     ];
-  }
-
-  // Build items section
-  static Widget buildItemsSection(
-    List<Map<String, dynamic>> items,
-    bool isMobile,
-    Function(int) onRemoveItem,
-    VoidCallback onAddItem,
-  ) {
-    return widgets.StockOpnameItemsSection(
-      items: items,
-      isMobile: isMobile,
-      onRemoveItem: onRemoveItem,
-      onAddItem: onAddItem,
-      itemCodes: _itemCodes,
-      itemNames: _itemNames,
-      units: _units,
-    );
-  }
-
-  // Build dialog actions
-  static Widget buildDialogActions(
-    BuildContext context,
-    bool isMobile,
-    VoidCallback onCancel,
-    VoidCallback? onSave,
-    VoidCallback? onClose,
-    bool isSaving,
-  ) {
-    return widgets.StockOpnameDialogActions(
-      onClose: onClose ?? onCancel,
-      onSave: onSave,
-      onCancel: onCancel,
-      isSaving: isSaving,
-      showActionButtons: onSave != null,
-    );
   }
 }

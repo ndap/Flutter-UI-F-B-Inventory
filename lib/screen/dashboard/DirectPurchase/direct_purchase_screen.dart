@@ -4,7 +4,7 @@ import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
 import '../../../widgets/pagination_widget.dart';
 import '../../../config/theme_config.dart';
-import 'widgets/direct_purchase_form_dialog.dart';
+import 'direct_purchase_form_dialog.dart';
 import '../../../models/direct_purchase.dart';
 import '../../../utils/number_utils.dart';
 import 'direct_purchase_detail.dart';

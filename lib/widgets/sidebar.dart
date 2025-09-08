@@ -9,6 +9,19 @@ import '../utils/navigation_helper.dart';
 import '../config/theme_config.dart';
 import 'logout.dart';
 
+// Item submenu sederhana untuk helper expandable menu
+class _SubItem {
+  final String title;
+  final String route;
+  final String parentMenu;
+
+  const _SubItem({
+    required this.title,
+    required this.route,
+    required this.parentMenu,
+  });
+}
+
 class Sidebar extends StatefulWidget {
   final String? currentRoute;
   final VoidCallback? onNavigate;
@@ -24,6 +37,7 @@ class _SidebarState extends State<Sidebar>
         TickerProviderStateMixin,
         ProfileImageListenerMixin,
         UserDataListenerMixin {
+  bool _isAuthenticated = true;
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
@@ -50,6 +64,7 @@ class _SidebarState extends State<Sidebar>
     _initializeAnimations();
     _setActiveMenuFromRoute();
     _loadUserData();
+    _checkAuthentication();
   }
 
   Future<void> _loadUserData() async {
@@ -438,27 +453,35 @@ class _SidebarState extends State<Sidebar>
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            _buildStoreInfo(),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildGeneralSection(),
-                    _buildToolsSection(),
-                    _buildLogoutButton(),
-                    const SizedBox(height: 24),
-                  ],
-                ),
+        child: _isAuthenticated
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  _buildStoreInfo(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildGeneralSection(),
+                          _buildToolsSection(),
+                          _buildLogoutButton(),
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildUserProfile(),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  Expanded(child: _buildNotLoggedInAnnouncement()),
+                ],
               ),
-            ),
-            _buildUserProfile(),
-          ],
-        ),
       ),
     );
   }
@@ -494,6 +517,82 @@ class _SidebarState extends State<Sidebar>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _checkAuthentication() async {
+    try {
+      final isLoggedIn = await AuthService.isLoggedIn();
+      if (mounted) {
+        setState(() {
+          _isAuthenticated = isLoggedIn;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isAuthenticated = false;
+        });
+      }
+    }
+  }
+
+  Widget _buildNotLoggedInAnnouncement() {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.grey[50],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: const [
+                Icon(Icons.info_outline, color: Colors.orange),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Silahkan login terlebih dahulu',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Anda belum masuk. Navigasi disembunyikan sampai Anda login.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  if (!mounted) return;
+                  try {
+                    await Navigator.pushReplacementNamed(context, '/login');
+                  } catch (_) {}
+                },
+                icon: const Icon(Icons.login, size: 18),
+                label: const Text('Ke Halaman Login'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -581,132 +680,107 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildPurchasingMenu() {
-    return Column(
-      children: [
-        _buildMenuItem(
-          icon: Icons.shopping_bag_outlined,
-          title: 'Purchasing',
-          isActive: _isParentMenuActive('Purchasing'),
-          hasSubmenu: true,
-          isExpanded: isPurchasingExpanded,
-          onTap: _togglePurchasing,
+    return _buildExpandableMenu(
+      title: 'Purchasing',
+      icon: Icons.shopping_bag_outlined,
+      isExpanded: isPurchasingExpanded,
+      animation: _purchasingAnimation,
+      onToggle: _togglePurchasing,
+      items: const [
+        _SubItem(
+          title: 'Direct Purchase',
+          route: '/direct_purchase',
+          parentMenu: 'Purchasing',
         ),
-        ClipRect(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-            height: isPurchasingExpanded ? null : 0,
-            child: SizeTransition(
-              sizeFactor: _purchasingAnimation,
-              child: FadeTransition(
-                opacity: _purchasingAnimation,
-                child: Column(
-                  children: [
-                    _buildSubmenuItem(
-                      title: 'Direct Purchase',
-                      isActive: _isSubmenuActive('Direct Purchase'),
-                      onTap: () => _navigateToPage(
-                        '/direct_purchase',
-                        submenuItem: 'Direct Purchase',
-                        parentMenu: 'Purchasing',
-                      ),
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Inbound MTP',
-                      isActive: _isSubmenuActive('Inbound MTP'),
-                      onTap: () => _navigateToPage(
-                        '/inbound_mtp',
-                        submenuItem: 'Inbound MTP',
-                        parentMenu: 'Purchasing',
-                      ),
-                    ),
-                    _buildSubmenuItem(
-                      title: 'GRPO',
-                      isActive: _isSubmenuActive('GRPO'),
-                      onTap: () => _navigateToPage(
-                        '/grpo',
-                        submenuItem: 'GRPO',
-                        parentMenu: 'Purchasing',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        _SubItem(
+          title: 'Inbound MTP',
+          route: '/inbound_mtp',
+          parentMenu: 'Purchasing',
         ),
+        _SubItem(title: 'GRPO', route: '/grpo', parentMenu: 'Purchasing'),
       ],
     );
   }
 
   Widget _buildStockManagementMenu() {
+    return _buildExpandableMenu(
+      title: 'Stock Management',
+      icon: Icons.warehouse_outlined,
+      isExpanded: isStockManagementExpanded,
+      animation: _stockAnimation,
+      onToggle: _toggleStockManagement,
+      items: const [
+        _SubItem(
+          title: 'Transfer Stock',
+          route: '/transfer_stock',
+          parentMenu: 'Stock Management',
+        ),
+        _SubItem(
+          title: 'Material Request',
+          route: '/material_request',
+          parentMenu: 'Stock Management',
+        ),
+        _SubItem(
+          title: 'Stock Opname',
+          route: '/stock_opname',
+          parentMenu: 'Stock Management',
+        ),
+        _SubItem(
+          title: 'Material Calculate',
+          route: '/material_calculate',
+          parentMenu: 'Stock Management',
+        ),
+        _SubItem(
+          title: 'Waste',
+          route: '/waste',
+          parentMenu: 'Stock Management',
+        ),
+      ],
+    );
+  }
+
+  // Helper untuk membangun menu expandable generik agar mengurangi duplikasi
+  Widget _buildExpandableMenu({
+    required String title,
+    required IconData icon,
+    required bool isExpanded,
+    required Animation<double> animation,
+    required VoidCallback onToggle,
+    required List<_SubItem> items,
+  }) {
     return Column(
       children: [
         _buildMenuItem(
-          icon: Icons.warehouse_outlined,
-          title: 'Stock Management',
-          isActive: _isParentMenuActive('Stock Management'),
+          icon: icon,
+          title: title,
+          isActive: _isParentMenuActive(title),
           hasSubmenu: true,
-          isExpanded: isStockManagementExpanded,
-          onTap: _toggleStockManagement,
+          isExpanded: isExpanded,
+          onTap: onToggle,
         ),
         ClipRect(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeInOut,
-            height: isStockManagementExpanded ? null : 0,
+            height: isExpanded ? null : 0,
             child: SizeTransition(
-              sizeFactor: _stockAnimation,
+              sizeFactor: animation,
               child: FadeTransition(
-                opacity: _stockAnimation,
+                opacity: animation,
                 child: Column(
-                  children: [
-                    _buildSubmenuItem(
-                      title: 'Transfer Stock',
-                      isActive: _isSubmenuActive('Transfer Stock'),
-                      onTap: () => _navigateToPage(
-                        '/transfer_stock',
-                        submenuItem: 'Transfer Stock',
-                        parentMenu: 'Stock Management',
-                      ),
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Material Request',
-                      isActive: _isSubmenuActive('Material Request'),
-                      onTap: () => _navigateToPage(
-                        '/material_request',
-                        submenuItem: 'Material Request',
-                        parentMenu: 'Stock Management',
-                      ),
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Stock Opname',
-                      isActive: _isSubmenuActive('Stock Opname'),
-                      onTap: () => _navigateToPage(
-                        '/stock_opname',
-                        submenuItem: 'Stock Opname',
-                        parentMenu: 'Stock Management',
-                      ),
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Material Calculate',
-                      isActive: _isSubmenuActive('Material Calculate'),
-                      onTap: () => _navigateToPage(
-                        '/material_calculate',
-                        submenuItem: 'Material Calculate',
-                        parentMenu: 'Stock Management',
-                      ),
-                    ),
-                    _buildSubmenuItem(
-                      title: 'Waste',
-                      isActive: _isSubmenuActive('Waste'),
-                      onTap: () => _navigateToPage(
-                        '/waste',
-                        submenuItem: 'Waste',
-                        parentMenu: 'Stock Management',
-                      ),
-                    ),
-                  ],
+                  children: items
+                      .map(
+                        (item) => _buildSubmenuItem(
+                          title: item.title,
+                          isActive: _isSubmenuActive(item.title),
+                          onTap: () => _navigateToPage(
+                            item.route,
+                            submenuItem: item.title,
+                            parentMenu: item.parentMenu,
+                          ),
+                        ),
+                      )
+                      .toList(),
                 ),
               ),
             ),

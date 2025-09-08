@@ -63,14 +63,7 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
       _receiveDateController.text =
           '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
     }
-    _items.add({
-      'itemId': '',
-      'itemName': '',
-      'description': '',
-      'qty': '1',
-      'unit': 'PCS',
-      'price': '',
-    });
+    _items.add({'itemId': '', 'itemName': '', 'qty': '1', 'unit': 'PCS'});
     _loadExpenses();
   }
 
@@ -281,13 +274,26 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
   Widget _buildBasicInfo() {
     return Column(
       children: [
-        // First Row - NO. PO and NO. GRPO
+        // First Row - NO. PO only
         Row(
           children: [
             Expanded(
               child: widgets.GRPOFormField(
                 label: 'NO. PO',
                 controller: _noPOController,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Second Row - Receive Date and NO. GRPO
+        Row(
+          children: [
+            Expanded(
+              child: widgets.GRPODateField(
+                label: 'Receive Date',
+                controller: _receiveDateController,
               ),
             ),
             const SizedBox(width: 16),
@@ -301,15 +307,10 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
         ),
         const SizedBox(height: 16),
 
-        // Second Row - Receive Date and Shipped by
+        // Third Row - Expense Type and Shipped by
         Row(
           children: [
-            Expanded(
-              child: widgets.GRPODateField(
-                label: 'Receive Date',
-                controller: _receiveDateController,
-              ),
-            ),
+            Expanded(child: _buildExpenseType()),
             const SizedBox(width: 16),
             Expanded(
               child: widgets.GRPOFormField(
@@ -321,7 +322,7 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
         ),
         const SizedBox(height: 16),
 
-        // Third Row - Receive by only (Expense dipindah ke section sendiri)
+        // Fourth Row - Receive by and Supplier
         Row(
           children: [
             Expanded(
@@ -337,17 +338,16 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
               ),
             ),
             const SizedBox(width: 16),
-            const Expanded(child: SizedBox()),
+            Expanded(
+              child: widgets.GRPOFormField(
+                label: 'Supplier',
+                controller: _supplierController,
+                enabled: false,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 16),
-
-        // Supplier Field
-        widgets.GRPOFormField(
-          label: 'Supplier',
-          controller: _supplierController,
-          enabled: false,
-        ),
       ],
     );
   }
@@ -470,19 +470,9 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
                 _items[index]['itemName'] = value;
               });
             },
-            onDescriptionChanged: (value) {
-              setState(() {
-                _items[index]['description'] = value;
-              });
-            },
             onQtyChanged: (value) {
               setState(() {
                 _items[index]['qty'] = value;
-              });
-            },
-            onPriceChanged: (value) {
-              setState(() {
-                _items[index]['price'] = value;
               });
             },
           );
