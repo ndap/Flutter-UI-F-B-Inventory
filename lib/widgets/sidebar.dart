@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import '../services/profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import '../services/auth_service.dart';
+import '../services/authService/auth_service.dart';
 import '../services/user_service.dart';
 import 'profile_widget.dart';
-import '../utils/navigation_helper.dart';
 import 'dart:collection';
 
 // Performance optimization: Cache for frequently accessed data
@@ -78,8 +77,7 @@ class _SidebarState extends State<Sidebar>
     with
         TickerProviderStateMixin,
         ProfileImageListenerMixin,
-        UserDataListenerMixin,
-        NavigationOptimizer {
+        UserDataListenerMixin {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
@@ -322,13 +320,16 @@ class _SidebarState extends State<Sidebar>
   }) async {
     if (!mounted || ModalRoute.of(context)?.settings.name == route) return;
 
-    await navigateOptimized(
-      route,
-      onStateUpdate: () =>
-          _updateNavigationState(route, submenuItem, parentMenu),
-      fallbackRoute: '/dashboard',
-      onNavigationComplete: widget.onNavigate,
-    );
+    try {
+      await Navigator.pushNamed(context, route);
+      _updateNavigationState(route, submenuItem, parentMenu);
+      if (widget.onNavigate != null) {
+        widget.onNavigate!();
+      }
+    } catch (e) {
+      // Fallback to dashboard if navigation fails
+      await Navigator.pushNamed(context, '/dashboard');
+    }
   }
 
   void _updateNavigationState(
