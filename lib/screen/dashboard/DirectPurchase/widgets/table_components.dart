@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'status_badge.dart';
+import '../../../../config/theme_config.dart';
 
 class DirectPurchaseTableHeader extends StatelessWidget {
   final String text;
@@ -84,7 +85,7 @@ class DirectPurchaseActionCell extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFE91E63),
+          backgroundColor: AppTheme.primaryColor,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),

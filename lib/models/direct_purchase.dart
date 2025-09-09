@@ -1,19 +1,166 @@
-import 'package:haus/utils/number_utils.dart';
-import 'package:intl/intl.dart';
+import 'item.dart';
+import 'expense.dart';
+import 'store_location.dart';
+
+class DirectPurchaseDetailItem {
+  final String directPurchaseDetailId;
+  final String itemId;
+  final int quantity;
+  final double itemPrice;
+  final double itemTotalPrice;
+  final ItemModel? item;
+
+  DirectPurchaseDetailItem({
+    required this.directPurchaseDetailId,
+    required this.itemId,
+    required this.quantity,
+    required this.itemPrice,
+    required this.itemTotalPrice,
+    this.item,
+  });
+
+  factory DirectPurchaseDetailItem.fromJson(Map<String, dynamic> json) {
+    return DirectPurchaseDetailItem(
+      directPurchaseDetailId:
+          json['direct_purchase_detail_id']?.toString() ?? '',
+      itemId: json['item_id']?.toString() ?? '',
+      quantity: _toInt(json['quantity']),
+      itemPrice: _toDouble(json['item_price']),
+      itemTotalPrice: _toDouble(json['item_total_price']),
+      item: json['item'] is Map<String, dynamic>
+          ? ItemModel.fromJson(json['item'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'direct_purchase_detail_id': directPurchaseDetailId,
+      'item_id': itemId,
+      'quantity': quantity,
+      'item_price': itemPrice,
+      'item_total_price': itemTotalPrice,
+      if (item != null) 'item': item!.toJson(),
+    };
+  }
+
+  // Helpers untuk UI
+  String getItemName() {
+    if (item != null && item!.itemName.isNotEmpty) return item!.itemName;
+    return itemId;
+  }
+
+  String getItemDescription() {
+    // Tidak ada deskripsi di API; return empty string agar UI aman
+    return '';
+  }
+
+  String getItemUnit() {
+    if (item != null && (item!.uomName?.isNotEmpty == true)) {
+      return item!.uomName!;
+    }
+    return '';
+  }
+
+  // Get UoM for direct purchase transaction type
+  String getItemUnitForDirectPurchase() {
+    if (item == null) return '';
+
+    // Debug: Print item data
+    print('DEBUG: Item data for ${item!.itemName}:');
+    print('  - uomTypeTrans: ${item!.uomTypeTrans?.length ?? 0} items');
+    if (item!.uomTypeTrans != null) {
+      for (int i = 0; i < item!.uomTypeTrans!.length; i++) {
+        final config = item!.uomTypeTrans![i];
+        print(
+          '  - Config $i: transactionTypeId=${config.transactionTypeId}, uomName=${config.uom?.uomName}',
+        );
+      }
+    }
+    print('  - Legacy uomName: ${item!.uomName}');
+
+    // Try to get UoM for direct purchase transaction type
+    // Common transaction type IDs for direct purchase
+    final directPurchaseTypes = ['direct_purchase', 'purchase', 'direct_purch'];
+
+    for (String typeId in directPurchaseTypes) {
+      final uomName = item!.getUomNameForTransactionType(typeId);
+      if (uomName != null && uomName.isNotEmpty) {
+        print('  - Found UoM for $typeId: $uomName');
+        return uomName;
+      }
+    }
+
+    // Fallback to first available UoM
+    if (item!.uomTypeTrans != null && item!.uomTypeTrans!.isNotEmpty) {
+      final firstUom = item!.uomTypeTrans!.first.uom?.uomName ?? '';
+      print('  - Using first available UoM: $firstUom');
+      return firstUom;
+    }
+
+    // Final fallback to legacy uomName
+    final legacyUom = item!.uomName ?? '';
+    print('  - Using legacy UoM: $legacyUom');
+    return legacyUom;
+  }
+
+  String getFormattedItemPrice() {
+    return _formatCurrency(itemPrice);
+  }
+
+  String? getPurchaseProof() {
+    // Bukti per item tidak tersedia di API; null-kan agar UI menyembunyikan tombol
+    return null;
+  }
+
+  String? get purchaseProof => null;
+}
+
+class DirectPurchaseAttachment {
+  final String? attachmentId;
+  final String? attachmentName;
+  final String? attachmentUrl;
+  final String? attachmentPath;
+
+  DirectPurchaseAttachment({
+    this.attachmentId,
+    this.attachmentName,
+    this.attachmentUrl,
+    this.attachmentPath,
+  });
+
+  factory DirectPurchaseAttachment.fromJson(Map<String, dynamic> json) {
+    return DirectPurchaseAttachment(
+      attachmentId: json['attachment_id']?.toString(),
+      attachmentName: json['attachment_name']?.toString(),
+      attachmentUrl: json['attachment_url']?.toString(),
+      attachmentPath: json['attachment_path']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (attachmentId != null) 'attachment_id': attachmentId,
+      if (attachmentName != null) 'attachment_name': attachmentName,
+      if (attachmentUrl != null) 'attachment_url': attachmentUrl,
+      if (attachmentPath != null) 'attachment_path': attachmentPath,
+    };
+  }
+}
 
 class DirectPurchase {
   final String? directPurchaseId;
   final String purchaseDate;
   final String purchaseStoreName;
-  final Expense? expense;
-  final DirectPurchaseStoreLocation? storeLocation;
+  final ExpenseModel? expense;
+  final StoreLocation? storeLocation;
   final String? createdBy;
-  final String totalDirPurch;
+  final double totalDirectPurchase;
   final String? notes;
   final String status;
-  final bool isInterface;
-  final List<DirectPurchaseDetail> details;
-  final Attachment? attachment;
+  final bool? isInterface;
+  final List<DirectPurchaseDetailItem> details;
+  final DirectPurchaseAttachment? attachment;
   final String? approvedAmBy;
   final String? approvedAmAt;
   final String? approvedScmBy;
@@ -22,619 +169,228 @@ class DirectPurchase {
   final String? approvedAccAt;
   final String? rejectedById;
   final String? rejectedAt;
+  final String? rejectedReason;
 
   DirectPurchase({
-    this.directPurchaseId,
+    required this.directPurchaseId,
     required this.purchaseDate,
     required this.purchaseStoreName,
-    this.expense,
-    this.storeLocation,
-    this.createdBy,
-    required this.totalDirPurch,
-    this.notes,
+    required this.expense,
+    required this.storeLocation,
+    required this.createdBy,
+    required this.totalDirectPurchase,
+    required this.notes,
     required this.status,
     required this.isInterface,
     required this.details,
-    this.attachment,
-    this.approvedAmBy,
-    this.approvedAmAt,
-    this.approvedScmBy,
-    this.approvedScmAt,
-    this.approvedAccBy,
-    this.approvedAccAt,
-    this.rejectedById,
-    this.rejectedAt,
+    required this.attachment,
+    required this.approvedAmBy,
+    required this.approvedAmAt,
+    required this.approvedScmBy,
+    required this.approvedScmAt,
+    required this.approvedAccBy,
+    required this.approvedAccAt,
+    required this.rejectedById,
+    required this.rejectedAt,
+    required this.rejectedReason,
   });
+
+  bool get isPending =>
+      status == 'pending' ||
+      status == 'approved_am' ||
+      status == 'approved_scm';
+  bool get isApproved => status == 'approved';
+  bool get isRejected => status == 'reject' || status == 'rejected';
 
   factory DirectPurchase.fromJson(Map<String, dynamic> json) {
+    final detailsJson = json['details'] ?? json['directPurchaseDetail'];
+    // Support beberapa bentuk struktur attachment dari resource backend
+    dynamic attachmentJson = json['attachment'];
+    if (attachmentJson == null) {
+      final dirAttachCamel = json['dirAttachTrans'];
+      final dirAttachSnake = json['dir_attach_trans'];
+      dynamic pickAttachment(dynamic node) {
+        if (node is Map<String, dynamic>) {
+          // Jika langsung memiliki field attachment_*, gunakan node tsb
+          if (node.containsKey('attachment_url') ||
+              node.containsKey('attachment_id')) {
+            return node;
+          }
+          final inner = node['attachment'];
+          if (inner is Map<String, dynamic>) return inner;
+        }
+        if (node is List) {
+          for (final it in node) {
+            if (it is Map<String, dynamic> &&
+                it['attachment'] is Map<String, dynamic>) {
+              return it['attachment'];
+            }
+            if (it is Map<String, dynamic> &&
+                (it.containsKey('attachment_url') ||
+                    it.containsKey('attachment_id'))) {
+              return it;
+            }
+          }
+        }
+        return null;
+      }
+
+      attachmentJson =
+          pickAttachment(dirAttachCamel) ?? pickAttachment(dirAttachSnake);
+    }
     return DirectPurchase(
-      directPurchaseId: json['direct_purchase_id'],
-      purchaseDate: json['purchase_date'] ?? '',
-      purchaseStoreName: json['purchase_store_name'] ?? '',
-      expense: json['expense'] != null
-          ? Expense.fromJson(json['expense'])
+      directPurchaseId: json['direct_purchase_id']?.toString(),
+      purchaseDate: json['purchase_date']?.toString() ?? '',
+      purchaseStoreName: json['purchase_store_name']?.toString() ?? '',
+      expense: json['expense'] is Map<String, dynamic>
+          ? ExpenseModel.fromJson(json['expense'] as Map<String, dynamic>)
           : null,
-      storeLocation: json['store_location'] != null
-          ? DirectPurchaseStoreLocation.fromJson(json['store_location'])
+      storeLocation: json['store_location'] is Map<String, dynamic>
+          ? StoreLocation.fromJson(
+              json['store_location'] as Map<String, dynamic>,
+            )
           : null,
-      createdBy: json['created_by'],
-      totalDirPurch: json['total_dir_purch']?.toString() ?? '0',
-      notes: json['notes'],
-      status: json['status'] ?? '',
-      isInterface: json['isInterface'] ?? false,
-      details:
-          (json['details'] as List?)
-              ?.map((item) => DirectPurchaseDetail.fromJson(item))
-              .toList() ??
-          [],
-      attachment: json['attachment'] != null
-          ? Attachment.fromJson(json['attachment'])
+      createdBy: json['created_by']?.toString(),
+      totalDirectPurchase: _toDouble(json['total_dir_purch']),
+      notes: json['notes']?.toString(),
+      status: json['status']?.toString() ?? 'pending',
+      isInterface: json['isInterface'] == true || json['isInterface'] == 1,
+      details: (detailsJson is List)
+          ? detailsJson
+                .whereType<Map<String, dynamic>>()
+                .map((e) => DirectPurchaseDetailItem.fromJson(e))
+                .toList()
+          : <DirectPurchaseDetailItem>[],
+      attachment: (attachmentJson is Map<String, dynamic>)
+          ? DirectPurchaseAttachment.fromJson(attachmentJson)
           : null,
-      approvedAmBy: json['approved_am_by'],
-      approvedAmAt: json['approved_am_at'],
-      approvedScmBy: json['approved_scm_by'],
-      approvedScmAt: json['approved_scm_at'],
-      approvedAccBy: json['approved_acc_by'],
-      approvedAccAt: json['approved_acc_at'],
-      rejectedById: json['rejected_by_id'],
-      rejectedAt: json['rejected_at'],
+      approvedAmBy: json['approved_am_by']?.toString(),
+      approvedAmAt: json['approved_am_at']?.toString(),
+      approvedScmBy: json['approved_scm_by']?.toString(),
+      approvedScmAt: json['approved_scm_at']?.toString(),
+      approvedAccBy: json['approved_acc_by']?.toString(),
+      approvedAccAt: json['approved_acc_at']?.toString(),
+      rejectedById: json['rejected_by_id']?.toString(),
+      rejectedAt: json['rejected_at']?.toString(),
+      rejectedReason: json['rejected_reason']?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'direct_purchase_id': directPurchaseId,
+      if (directPurchaseId != null) 'direct_purchase_id': directPurchaseId,
       'purchase_date': purchaseDate,
       'purchase_store_name': purchaseStoreName,
-      'expense': expense?.toJson(),
-      'store_location': storeLocation?.toJson(),
-      'created_by': createdBy,
-      'total_dir_purch': totalDirPurch,
-      'notes': notes,
-      'status': status,
-      'isInterface': isInterface,
-      'details': details.map((item) => item.toJson()).toList(),
-      'attachment': attachment?.toJson(),
-      'approved_am_by': approvedAmBy,
-      'approved_am_at': approvedAmAt,
-      'approved_scm_by': approvedScmBy,
-      'approved_scm_at': approvedScmAt,
-      'approved_acc_by': approvedAccBy,
-      'approved_acc_at': approvedAccAt,
-      'rejected_by_id': rejectedById,
-      'rejected_at': rejectedAt,
-    };
-  }
-
-  DirectPurchase copyWith({
-    String? directPurchaseId,
-    String? purchaseDate,
-    String? purchaseStoreName,
-    Expense? expense,
-    DirectPurchaseStoreLocation? storeLocation,
-    String? createdBy,
-    String? totalDirPurch,
-    String? notes,
-    String? status,
-    bool? isInterface,
-    List<DirectPurchaseDetail>? details,
-    Attachment? attachment,
-    String? approvedAmBy,
-    String? approvedAmAt,
-    String? approvedScmBy,
-    String? approvedScmAt,
-    String? approvedAccBy,
-    String? approvedAccAt,
-    String? rejectedById,
-    String? rejectedAt,
-  }) {
-    return DirectPurchase(
-      directPurchaseId: directPurchaseId ?? this.directPurchaseId,
-      purchaseDate: purchaseDate ?? this.purchaseDate,
-      purchaseStoreName: purchaseStoreName ?? this.purchaseStoreName,
-      expense: expense ?? this.expense,
-      storeLocation: storeLocation ?? this.storeLocation,
-      createdBy: createdBy ?? this.createdBy,
-      totalDirPurch: totalDirPurch ?? this.totalDirPurch,
-      notes: notes ?? this.notes,
-      status: status ?? this.status,
-      isInterface: isInterface ?? this.isInterface,
-      details: details ?? this.details,
-      attachment: attachment ?? this.attachment,
-      approvedAmBy: approvedAmBy ?? this.approvedAmBy,
-      approvedAmAt: approvedAmAt ?? this.approvedAmAt,
-      approvedScmBy: approvedScmBy ?? this.approvedScmBy,
-      approvedScmAt: approvedScmAt ?? this.approvedScmAt,
-      approvedAccBy: approvedAccBy ?? this.approvedAccBy,
-      approvedAccAt: approvedAccAt ?? this.approvedAccAt,
-      rejectedById: rejectedById ?? this.rejectedById,
-      rejectedAt: rejectedAt ?? this.rejectedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return 'DirectPurchase{directPurchaseId: $directPurchaseId, purchaseStoreName: $purchaseStoreName, purchaseDate: $purchaseDate, status: $status}';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-
-    return other is DirectPurchase &&
-        other.directPurchaseId == directPurchaseId &&
-        other.purchaseDate == purchaseDate &&
-        other.purchaseStoreName == purchaseStoreName &&
-        other.status == status;
-  }
-
-  @override
-  int get hashCode {
-    return directPurchaseId.hashCode ^
-        purchaseDate.hashCode ^
-        purchaseStoreName.hashCode ^
-        status.hashCode;
-  }
-
-  double getTotalAmountAsDouble() {
-    return NumberUtils.parseDouble(totalDirPurch);
-  }
-
-  String getFormattedTotalAmount() {
-    return NumberUtils.formatCurrency(totalDirPurch);
-  }
-
-  String getFormattedPurchaseDate() {
-    try {
-      final date = DateTime.parse(purchaseDate);
-      return DateFormat('dd MMM yyyy').format(date);
-    } catch (e) {
-      return purchaseDate;
-    }
-  }
-
-  String calculateTotalFromDetails() {
-    double total = 0;
-    for (var detail in details) {
-      total += detail.getItemTotalPriceAsDouble();
-    }
-    return total.toString();
-  }
-
-  // Helper methods untuk status
-  bool get isPending => status == 'pending';
-  bool get isApprovedAM => status == 'approved_am';
-  bool get isApprovedSCM => status == 'approved_scm';
-  bool get isApproved => status == 'approved';
-  bool get isRejected => status == 'reject';
-  bool get isDraft => status == 'draft';
-
-  // Helper methods untuk approval
-  bool get hasAreaManagerApproval => approvedAmBy != null;
-  bool get hasSCMApproval => approvedScmBy != null;
-  bool get hasAccountingApproval => approvedAccBy != null;
-
-  // Helper methods untuk mendapatkan data dari model
-  String getExpenseName() => expense?.expenseName ?? '';
-  String getExpenseId() => expense?.expenseId ?? '';
-  String getStoreName() => storeLocation?.storeName ?? '';
-  String getStoreId() => storeLocation?.storeId ?? '';
-  String getAttachmentUrl() => attachment?.attachmentUrl ?? '';
-  String getAttachmentName() => attachment?.attachmentName ?? '';
-}
-
-// Model untuk Item
-class Item {
-  final String itemId;
-  final String itemName;
-  final String? description;
-  final String? unit;
-  final String? category;
-  final bool isActive;
-
-  Item({
-    required this.itemId,
-    required this.itemName,
-    this.description,
-    this.unit,
-    this.category,
-    this.isActive = true,
-  });
-
-  factory Item.fromJson(Map<String, dynamic> json) {
-    return Item(
-      itemId: json['item_id'] ?? '',
-      itemName: json['item_name'] ?? '',
-      description: json['description'],
-      unit: json['unit'],
-      category: json['category'],
-      isActive: json['is_active'] ?? true,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'item_id': itemId,
-      'item_name': itemName,
-      'description': description,
-      'unit': unit,
-      'category': category,
-      'is_active': isActive,
-    };
-  }
-}
-
-class DirectPurchaseDetail {
-  final String? directPurchaseDetailId;
-  final Item? item;
-  final int quantity;
-  final double itemPrice;
-  final double itemTotalPrice;
-  final String? purchaseProof;
-
-  DirectPurchaseDetail({
-    this.directPurchaseDetailId,
-    this.item,
-    required this.quantity,
-    required this.itemPrice,
-    required this.itemTotalPrice,
-    this.purchaseProof,
-  });
-
-  factory DirectPurchaseDetail.fromJson(Map<String, dynamic> json) {
-    return DirectPurchaseDetail(
-      directPurchaseDetailId: json['direct_purchase_detail_id'],
-      item: json['item'] != null ? Item.fromJson(json['item']) : null,
-      quantity: json['quantity'] ?? 0,
-      itemPrice: (json['item_price'] ?? 0).toDouble(),
-      itemTotalPrice: (json['item_total_price'] ?? 0).toDouble(),
-      purchaseProof: json['purchase_proof'],
-    );
-  }
-
-  String getItemName() {
-    return item?.itemName ?? '';
-  }
-
-  String getItemDescription() {
-    return item?.description ?? '';
-  }
-
-  String getItemUnit() {
-    return item?.unit ?? '';
-  }
-
-  double getItemTotalPriceAsDouble() {
-    return itemTotalPrice;
-  }
-
-  String getFormattedItemTotalPrice() {
-    return NumberUtils.formatCurrency(itemTotalPrice.toString());
-  }
-
-  String getFormattedItemPrice() {
-    return NumberUtils.formatCurrency(itemPrice.toString());
-  }
-
-  String? getPurchaseProof() {
-    return purchaseProof;
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'direct_purchase_detail_id': directPurchaseDetailId,
-      'item': item?.toJson(),
-      'quantity': quantity,
-      'item_price': itemPrice,
-      'item_total_price': itemTotalPrice,
-    };
-  }
-
-  DirectPurchaseDetail copyWith({
-    String? directPurchaseDetailId,
-    Item? item,
-    int? quantity,
-    double? itemPrice,
-    double? itemTotalPrice,
-  }) {
-    return DirectPurchaseDetail(
-      directPurchaseDetailId:
-          directPurchaseDetailId ?? this.directPurchaseDetailId,
-      item: item ?? this.item,
-      quantity: quantity ?? this.quantity,
-      itemPrice: itemPrice ?? this.itemPrice,
-      itemTotalPrice: itemTotalPrice ?? this.itemTotalPrice,
-    );
-  }
-
-  @override
-  String toString() {
-    return 'DirectPurchaseDetail{directPurchaseDetailId: $directPurchaseDetailId, itemName: ${getItemName()}, quantity: $quantity, itemTotalPrice: $itemTotalPrice}';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-
-    return other is DirectPurchaseDetail &&
-        other.directPurchaseDetailId == directPurchaseDetailId &&
-        other.quantity == quantity &&
-        other.itemPrice == itemPrice &&
-        other.itemTotalPrice == itemTotalPrice;
-  }
-
-  @override
-  int get hashCode {
-    return directPurchaseDetailId.hashCode ^
-        quantity.hashCode ^
-        itemPrice.hashCode ^
-        itemTotalPrice.hashCode;
-  }
-}
-
-// Model untuk Expense
-class Expense {
-  final String expenseId;
-  final String expenseName;
-  final String? description;
-  final String? category;
-  final bool isActive;
-
-  Expense({
-    required this.expenseId,
-    required this.expenseName,
-    this.description,
-    this.category,
-    this.isActive = true,
-  });
-
-  factory Expense.fromJson(Map<String, dynamic> json) {
-    return Expense(
-      expenseId: json['expense_id'] ?? '',
-      expenseName: json['expense_name'] ?? '',
-      description: json['description'],
-      category: json['category'],
-      isActive: json['is_active'] ?? true,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'expense_id': expenseId,
-      'expense_name': expenseName,
-      'description': description,
-      'category': category,
-      'is_active': isActive,
-    };
-  }
-}
-
-// Model untuk StoreLocation (untuk direct purchase)
-class DirectPurchaseStoreLocation {
-  final String storeId;
-  final String storeName;
-  final String? address;
-  final String? city;
-  final String? province;
-  final bool isActive;
-
-  DirectPurchaseStoreLocation({
-    required this.storeId,
-    required this.storeName,
-    this.address,
-    this.city,
-    this.province,
-    this.isActive = true,
-  });
-
-  factory DirectPurchaseStoreLocation.fromJson(Map<String, dynamic> json) {
-    return DirectPurchaseStoreLocation(
-      storeId: json['store_id'] ?? '',
-      storeName: json['store_name'] ?? '',
-      address: json['address'],
-      city: json['city'],
-      province: json['province'],
-      isActive: json['is_active'] ?? true,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'store_id': storeId,
-      'store_name': storeName,
-      'address': address,
-      'city': city,
-      'province': province,
-      'is_active': isActive,
-    };
-  }
-}
-
-// Model untuk Attachment
-class Attachment {
-  final String attachmentId;
-  final String attachmentName;
-  final String attachmentPath;
-  final String attachmentUrl;
-  final String? mimeType;
-  final int? fileSize;
-  final DateTime? createdAt;
-
-  Attachment({
-    required this.attachmentId,
-    required this.attachmentName,
-    required this.attachmentPath,
-    required this.attachmentUrl,
-    this.mimeType,
-    this.fileSize,
-    this.createdAt,
-  });
-
-  factory Attachment.fromJson(Map<String, dynamic> json) {
-    return Attachment(
-      attachmentId: json['attachment_id'] ?? '',
-      attachmentName: json['attachment_name'] ?? '',
-      attachmentPath: json['attachment_path'] ?? '',
-      attachmentUrl: json['attachment_url'] ?? '',
-      mimeType: json['mime_type'],
-      fileSize: json['file_size'],
-      createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'])
-          : null,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'attachment_id': attachmentId,
-      'attachment_name': attachmentName,
-      'attachment_path': attachmentPath,
-      'attachment_url': attachmentUrl,
-      'mime_type': mimeType,
-      'file_size': fileSize,
-      'created_at': createdAt?.toIso8601String(),
-    };
-  }
-}
-
-// Model untuk request create/update direct purchase
-class DirectPurchaseRequest {
-  final String purchaseStoreName;
-  final String expenseId;
-  final List<DirectPurchaseDetailRequest> details;
-  final String? notes;
-
-  DirectPurchaseRequest({
-    required this.purchaseStoreName,
-    required this.expenseId,
-    required this.details,
-    this.notes,
-  });
-
-  Map<String, dynamic> toJson() {
-    return {
-      'purchase_store_name': purchaseStoreName,
-      'expense_id': expenseId,
-      'details': details.map((detail) => detail.toJson()).toList(),
+      if (expense != null) 'expense': expense!.toJson(),
+      if (storeLocation != null) 'store_location': storeLocation!.toJson(),
+      if (createdBy != null) 'created_by': createdBy,
+      'total_dir_purch': totalDirectPurchase,
       if (notes != null) 'notes': notes,
+      'status': status,
+      if (isInterface != null) 'isInterface': isInterface,
+      'details': details.map((e) => e.toJson()).toList(),
+      if (attachment != null) 'attachment': attachment!.toJson(),
+      if (approvedAmBy != null) 'approved_am_by': approvedAmBy,
+      if (approvedAmAt != null) 'approved_am_at': approvedAmAt,
+      if (approvedScmBy != null) 'approved_scm_by': approvedScmBy,
+      if (approvedScmAt != null) 'approved_scm_at': approvedScmAt,
+      if (approvedAccBy != null) 'approved_acc_by': approvedAccBy,
+      if (approvedAccAt != null) 'approved_acc_at': approvedAccAt,
+      if (rejectedById != null) 'rejected_by_id': rejectedById,
+      if (rejectedAt != null) 'rejected_at': rejectedAt,
+      if (rejectedReason != null) 'rejected_reason': rejectedReason,
     };
   }
+
+  // Helpers untuk UI
+  String getFormattedTotalAmount() {
+    return _formatCurrency(totalDirectPurchase);
+  }
+
+  bool get hasAreaManagerApproval =>
+      approvedAmBy != null || approvedAmAt != null;
+  bool get hasSCMApproval => approvedScmBy != null || approvedScmAt != null;
+  bool get hasAccountingApproval =>
+      approvedAccBy != null || approvedAccAt != null;
 }
 
-// Model untuk request detail item
-class DirectPurchaseDetailRequest {
-  final String itemId;
-  final int quantity;
-  final double itemPrice;
-
-  DirectPurchaseDetailRequest({
-    required this.itemId,
-    required this.quantity,
-    required this.itemPrice,
-  });
-
-  Map<String, dynamic> toJson() {
-    return {'item_id': itemId, 'quantity': quantity, 'item_price': itemPrice};
-  }
-}
-
-// Model untuk response API
-class DirectPurchaseResponse {
-  final bool success;
-  final String? message;
-  final DirectPurchase? data;
-  final Map<String, dynamic>? pagination;
-  final int? statusCode;
-
-  DirectPurchaseResponse({
-    required this.success,
-    this.message,
-    this.data,
-    this.pagination,
-    this.statusCode,
-  });
-
-  factory DirectPurchaseResponse.fromJson(Map<String, dynamic> json) {
-    return DirectPurchaseResponse(
-      success: json['success'] ?? false,
-      message: json['message'],
-      data: json['data'] != null ? DirectPurchase.fromJson(json['data']) : null,
-      pagination: json['pagination'],
-      statusCode: json['statusCode'],
-    );
-  }
-
-  factory DirectPurchaseResponse.error(String message, {int? statusCode}) {
-    return DirectPurchaseResponse(
-      success: false,
-      message: message,
-      statusCode: statusCode,
-    );
-  }
-
-  factory DirectPurchaseResponse.success({
-    String? message,
-    DirectPurchase? data,
-    Map<String, dynamic>? pagination,
-  }) {
-    return DirectPurchaseResponse(
-      success: true,
-      message: message,
-      data: data,
-      pagination: pagination,
-    );
-  }
-}
-
-// Model untuk list response
 class DirectPurchaseListResponse {
+  final List<DirectPurchase> data;
+  final Pagination? pagination;
   final bool success;
   final String? message;
-  final List<DirectPurchase> data;
-  final Map<String, dynamic>? pagination;
-  final int? statusCode;
 
   DirectPurchaseListResponse({
+    required this.data,
+    required this.pagination,
     required this.success,
     this.message,
-    required this.data,
-    this.pagination,
-    this.statusCode,
   });
 
   factory DirectPurchaseListResponse.fromJson(Map<String, dynamic> json) {
+    final listJson = json['data'];
     return DirectPurchaseListResponse(
-      success: json['success'] ?? false,
-      message: json['message'],
-      data:
-          (json['data'] as List?)
-              ?.map((item) => DirectPurchase.fromJson(item))
-              .toList() ??
-          [],
-      pagination: json['pagination'],
-      statusCode: json['statusCode'],
-    );
-  }
-
-  factory DirectPurchaseListResponse.error(String message, {int? statusCode}) {
-    return DirectPurchaseListResponse(
-      success: false,
-      message: message,
-      data: [],
-      statusCode: statusCode,
-    );
-  }
-
-  factory DirectPurchaseListResponse.success({
-    String? message,
-    required List<DirectPurchase> data,
-    Map<String, dynamic>? pagination,
-  }) {
-    return DirectPurchaseListResponse(
+      data: (listJson is List)
+          ? listJson
+                .whereType<Map<String, dynamic>>()
+                .map((e) => DirectPurchase.fromJson(e))
+                .toList()
+          : <DirectPurchase>[],
+      pagination: json['pagination'] is Map<String, dynamic>
+          ? Pagination.fromJson(json['pagination'])
+          : null,
       success: true,
-      message: message,
-      data: data,
-      pagination: pagination,
+      message: json['message']?.toString(),
     );
   }
+}
+
+class Pagination {
+  final int currentPage;
+  final int lastPage;
+  final int perPage;
+  final int total;
+
+  Pagination({
+    required this.currentPage,
+    required this.lastPage,
+    required this.perPage,
+    required this.total,
+  });
+
+  factory Pagination.fromJson(Map<String, dynamic> json) {
+    return Pagination(
+      currentPage: _toInt(json['current_page']),
+      lastPage: _toInt(json['last_page']),
+      perPage: _toInt(json['per_page']),
+      total: _toInt(json['total']),
+    );
+  }
+}
+
+int _toInt(dynamic value) {
+  if (value is int) return value;
+  if (value is String) return int.tryParse(value) ?? 0;
+  if (value is double) return value.toInt();
+  return 0;
+}
+
+double _toDouble(dynamic value) {
+  if (value is double) return value;
+  if (value is int) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? 0.0;
+  return 0.0;
+}
+
+String _formatCurrency(num value) {
+  // Format sederhana tanpa dependency tambahan, gunakan format rupiah dasar
+  final intVal = value.round();
+  final str = intVal.toString();
+  final buffer = StringBuffer();
+  for (int i = 0; i < str.length; i++) {
+    final idxFromEnd = str.length - i;
+    buffer.write(str[i]);
+    if (idxFromEnd > 1 && idxFromEnd % 3 == 1) buffer.write('.');
+  }
+  return 'Rp $buffer';
 }

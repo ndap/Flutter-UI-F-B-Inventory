@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart';
-import '../screen/dashboard/dashboard.dart';
-import '../screen/dashboard/guest/index.dart';
+import '../services/authService/auth_service.dart';
+import '../screen/dashboard/dashboard_home.dart';
 
 class AuthRouting {
   static bool _isUserActiveFromData(dynamic isActive) {
@@ -27,9 +26,7 @@ class AuthRouting {
 
       if (!context.mounted) return;
 
-      final targetPage = isActive
-          ? const DashboardPageRefactored()
-          : const GuestDashboardPage();
+      final targetPage = const DashboardPageRefactored();
 
       Navigator.pushReplacement(
         context,
@@ -58,7 +55,7 @@ class AuthRouting {
       final user = await authService.getCurrentUser();
       final isActive = _isUserActiveFromData(user?['isActive']);
 
-      return isActive ? const DashboardPageRefactored() : const GuestDashboardPage();
+      return const DashboardPageRefactored();
     } catch (e) {
       return const DashboardPageRefactored();
     }

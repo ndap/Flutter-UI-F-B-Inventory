@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../../../config/theme_config.dart';
 import 'transfer_in_form_utils.dart';
 
 class AddTransferInDialog extends StatefulWidget {
@@ -114,7 +115,7 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
                   ElevatedButton(
                     onPressed: _handleCreateTransferIn,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
@@ -259,51 +260,16 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
         const SizedBox(height: 24),
 
         // Items Section
-        TransferInFormUtils.buildFormField(
-          label: 'Item',
-          child: Column(
-            children: [
-              // Item List
-              ..._formItems.asMap().entries.map((entry) {
-                int index = entry.key;
-                Map<String, dynamic> item = entry.value;
-                return TransferInFormUtils.buildItemRow(
-                  item,
-                  index,
-                  (fn) => setState(fn),
-                  () {
-                    setState(() {
-                      _formItems.removeAt(index);
-                    });
-                  },
-                );
-              }),
-
-              // Add Item Button
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _formItems.add({
-                        'itemName': '',
-                        'qty': 0,
-                        'unit': '',
-                        'qtyController': TextEditingController(),
-                      });
-                    });
-                  },
-                  icon: const Icon(Icons.add, color: Color(0xFF10B981)),
-                  label: const Text(
-                    'Add Item',
-                    style: TextStyle(color: Color(0xFF10B981)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        TransferInFormUtils.buildItemsSection(_formItems, setState, () {
+          setState(() {
+            _formItems.add({
+              'itemName': '',
+              'qty': 0,
+              'unit': '',
+              'qtyController': TextEditingController(),
+            });
+          });
+        }),
 
         const SizedBox(height: 24),
 
@@ -346,10 +312,7 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: Color(0xFF10B981),
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
               ),
               contentPadding: const EdgeInsets.all(12),
             ),
@@ -384,7 +347,7 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
               content: Text(
                 '${result.files.length} file${result.files.length > 1 ? 's' : ''} added successfully!',
               ),
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
         }

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../config/theme_config.dart';
 import 'waste_utils.dart';
-import 'add_waste_dialog.dart';
+import 'waste_form_dialog.dart';
 import 'waste_detail.dart';
 import 'widgets/index.dart' as widgets;
 import '../../../services/waste_service.dart';
@@ -22,16 +23,17 @@ class _WasteScreenState extends State<WasteScreen>
   final TextEditingController _topSearchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  List<Waste> _allWasteData = [];
-  List<Waste> _pendingRequests = [];
-  List<Waste> _approvedRequests = [];
+  List<Waste>? _allWasteData;
+  List<Waste>? _pendingRequests;
+  List<Waste>? _approvedRequests;
+  List<Waste>? _rejectedRequests;
   bool _loading = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _loadWasteData();
   }
 
@@ -58,9 +60,11 @@ class _WasteScreenState extends State<WasteScreen>
               .where(
                 (waste) =>
                     waste.status.toLowerCase() == 'approved' ||
-                    waste.status.toLowerCase() == 'rejected' ||
                     waste.status.toLowerCase() == 'completed',
               )
+              .toList();
+          _rejectedRequests = data
+              .where((waste) => waste.status.toLowerCase() == 'rejected')
               .toList();
           _loading = false;
         });
@@ -85,6 +89,11 @@ class _WasteScreenState extends State<WasteScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Ensure TabController length matches Tabs count (handles hot-reload)
+    if (_tabController.length != 3) {
+      _tabController.dispose();
+      _tabController = TabController(length: 3, vsync: this);
+    }
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: Colors.white,
@@ -151,7 +160,7 @@ class _WasteScreenState extends State<WasteScreen>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        CircularProgressIndicator(color: Color(0xFFE91E63)),
+                        CircularProgressIndicator(color: AppTheme.primaryColor),
                         SizedBox(height: 16),
                         Text('Loading waste data...'),
                       ],
@@ -196,7 +205,7 @@ class _WasteScreenState extends State<WasteScreen>
                     controller: _tabController,
                     children: [
                       // Pending Requests Tab
-                      _pendingRequests.isEmpty
+                      (_pendingRequests?.isEmpty ?? true)
                           ? const Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -217,10 +226,10 @@ class _WasteScreenState extends State<WasteScreen>
                                 ],
                               ),
                             )
-                          : _buildWasteTable(_pendingRequests),
+                          : _buildWasteTable(_pendingRequests!),
 
                       // Approved Requests Tab
-                      _approvedRequests.isEmpty
+                      (_approvedRequests?.isEmpty ?? true)
                           ? const Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -241,13 +250,36 @@ class _WasteScreenState extends State<WasteScreen>
                                 ],
                               ),
                             )
-                          : _buildWasteTable(_approvedRequests),
+                          : _buildWasteTable(_approvedRequests!),
+
+                      // Rejected Requests Tab
+                      (_rejectedRequests?.isEmpty ?? true)
+                          ? const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.inbox_outlined,
+                                    size: 64,
+                                    color: Colors.grey,
+                                  ),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    'No rejected requests',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _buildWasteTable(_rejectedRequests!),
                     ],
                   ),
           ),
 
-          // Pagination
-          WasteUtils.buildPagination(),
+          // Pagination removed as requested
         ],
       ),
     );
@@ -262,12 +294,15 @@ class _WasteScreenState extends State<WasteScreen>
     );
   }
 
-  void _showAddWasteDialog(BuildContext context) {
-    showDialog(
+  void _showAddWasteDialog(BuildContext context) async {
+    final result = await showDialog(
       context: context,
-      builder: (BuildContext context) => const AddWasteDialog(),
+      builder: (BuildContext context) => const WasteFormDialog(),
       barrierDismissible: false,
     );
+    if (result == true) {
+      _loadWasteData();
+    }
   }
 
   Widget _buildWasteTable(List<Waste> wasteList) {
@@ -292,10 +327,9 @@ class _WasteScreenState extends State<WasteScreen>
               ),
               child: Row(
                 children: [
-                  _buildHeaderCell('No. Waste', flex: 2),
-                  _buildHeaderCell('Waste Date', flex: 2),
+                  _buildHeaderCell('No Doc', flex: 2),
+                  _buildHeaderCell('Date Picker', flex: 2),
                   _buildHeaderCell('Outlet', flex: 2),
-                  _buildHeaderCell('Waste Type', flex: 2),
                   _buildHeaderCell('Qty', flex: 1),
                   _buildHeaderCell('Status', flex: 2),
                   _buildHeaderCell('Action', flex: 1),
@@ -324,7 +358,6 @@ class _WasteScreenState extends State<WasteScreen>
                     _buildDataCell(waste.wasteNumber, flex: 2),
                     _buildDataCell(waste.wasteDate, flex: 2),
                     _buildDataCell(waste.outletName, flex: 2),
-                    _buildDataCell(waste.wasteType, flex: 2),
                     _buildDataCell(waste.totalItems.toString(), flex: 1),
                     _buildStatusCell(waste.status, flex: 2),
                     _buildActionCell(context, waste.id, flex: 1),
@@ -432,13 +465,20 @@ class _WasteScreenState extends State<WasteScreen>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
-            onPressed: () {
-              showDialog(
+            onPressed: () async {
+              final result = await showDialog(
                 context: context,
                 builder: (context) => WasteDetailDialog(wasteId: wasteId),
               );
+              if (result == true) {
+                // Reload data and switch to Rejected tab to reflect changes
+                await _loadWasteData();
+                if (mounted) {
+                  _tabController.index = 2; // 0:Pending, 1:Approved, 2:Rejected
+                }
+              }
             },
-            icon: const Icon(Icons.visibility, color: Color(0xFFE91E63)),
+            icon: Icon(Icons.visibility, color: AppTheme.primaryColor),
             tooltip: 'View Details',
           ),
         ],

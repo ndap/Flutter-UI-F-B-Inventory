@@ -55,26 +55,26 @@ class User {
       DateTime? createdAt;
       DateTime? approvedAt;
       DateTime? updatedAt;
-      
+
       try {
-        createdAt = json['created_at'] != null 
-            ? DateTime.parse(json['created_at']) 
+        createdAt = json['created_at'] != null
+            ? DateTime.parse(json['created_at'])
             : null;
       } catch (e) {
         debugPrint('Error parsing created_at: $e');
       }
-      
+
       try {
-        approvedAt = json['approved_at'] != null 
-            ? DateTime.parse(json['approved_at']) 
+        approvedAt = json['approved_at'] != null
+            ? DateTime.parse(json['approved_at'])
             : null;
       } catch (e) {
         debugPrint('Error parsing approved_at: $e');
       }
-      
+
       try {
-        updatedAt = json['updated_at'] != null 
-            ? DateTime.parse(json['updated_at']) 
+        updatedAt = json['updated_at'] != null
+            ? DateTime.parse(json['updated_at'])
             : null;
       } catch (e) {
         debugPrint('Error parsing updated_at: $e');
@@ -84,19 +84,21 @@ class User {
       String? positionId;
       String? storeLocationId;
       String? areaId;
-      
+
       if (json['position'] is Map && json['position']['position_id'] != null) {
         positionId = json['position']['position_id'].toString();
       } else if (json['position_id'] != null) {
         positionId = json['position_id'].toString();
       }
-      
-      if (json['store_location'] is Map && json['store_location']['store_location_id'] != null) {
-        storeLocationId = json['store_location']['store_location_id'].toString();
+
+      if (json['store_location'] is Map &&
+          json['store_location']['store_location_id'] != null) {
+        storeLocationId = json['store_location']['store_location_id']
+            .toString();
       } else if (json['store_location_id'] != null) {
         storeLocationId = json['store_location_id'].toString();
       }
-      
+
       if (json['area'] is Map && json['area']['area_id'] != null) {
         areaId = json['area']['area_id'].toString();
       } else if (json['area_id'] != null) {
@@ -111,7 +113,13 @@ class User {
         } else if (json['isActive'] is bool) {
           isActive = json['isActive'] ? 1 : 0;
         } else if (json['isActive'] is String) {
-          isActive = json['isActive'].toLowerCase() == 'true' ? 1 : 0;
+          if (json['isActive'] == '1') {
+            isActive = 1;
+          } else if (json['isActive'] == '0') {
+            isActive = 0;
+          } else {
+            isActive = json['isActive'].toLowerCase() == 'true' ? 1 : 0;
+          }
         }
       }
 
@@ -129,15 +137,17 @@ class User {
         storeLocationId: storeLocationId,
         areaId: areaId,
         isActive: isActive,
-        area: json['area'] is Map ? Map<String, dynamic>.from(json['area']) : null,
-        storeLocation: json['store_location'] is Map 
-            ? Map<String, dynamic>.from(json['store_location']) 
+        area: json['area'] is Map
+            ? Map<String, dynamic>.from(json['area'])
             : null,
-        position: json['position'] is Map 
-            ? Map<String, dynamic>.from(json['position']) 
+        storeLocation: json['store_location'] is Map
+            ? Map<String, dynamic>.from(json['store_location'])
             : null,
-        userApprover: json['user_approver'] is Map 
-            ? Map<String, dynamic>.from(json['user_approver']) 
+        position: json['position'] is Map
+            ? Map<String, dynamic>.from(json['position'])
+            : null,
+        userApprover: json['user_approver'] is Map
+            ? Map<String, dynamic>.from(json['user_approver'])
             : null,
       );
     } catch (e) {
@@ -184,20 +194,24 @@ class User {
   /// Optimized initials calculation with caching
   String get initials {
     if (_cachedInitials != null) return _cachedInitials!;
-    
-    final names = fullName.trim().split(' ').where((name) => name.isNotEmpty).toList();
-    
+
+    final names = fullName
+        .trim()
+        .split(' ')
+        .where((name) => name.isNotEmpty)
+        .toList();
+
     if (names.length >= 2) {
       _cachedInitials = '${names[0][0]}${names[1][0]}'.toUpperCase();
     } else if (names.isNotEmpty) {
       final name = names[0];
-      _cachedInitials = name.length >= 2 
+      _cachedInitials = name.length >= 2
           ? name.substring(0, 2).toUpperCase()
           : name.toUpperCase();
     } else {
       _cachedInitials = 'U';
     }
-    
+
     return _cachedInitials!;
   }
 
@@ -210,7 +224,7 @@ class User {
   /// Cached position name with efficient lookup
   String get positionName {
     if (_cachedPositionName != null) return _cachedPositionName!;
-    
+
     _cachedPositionName = position?['position_name'] ?? 'Unknown Position';
     return _cachedPositionName!;
   }
@@ -218,7 +232,7 @@ class User {
   /// Optimized outlet name with caching
   String get outletName {
     if (_cachedOutletName != null) return _cachedOutletName!;
-    
+
     if (storeLocation != null && storeLocation!['store_name'] != null) {
       _cachedOutletName = storeLocation!['store_name'];
     } else if (area != null && area!['area_name'] != null) {
@@ -226,14 +240,14 @@ class User {
     } else {
       _cachedOutletName = 'Unknown Store Location';
     }
-    
+
     return _cachedOutletName!;
   }
 
   /// Cached registered date with efficient formatting
   String get registeredDate {
     if (_cachedRegisteredDate != null) return _cachedRegisteredDate!;
-    
+
     if (createdAt != null) {
       final year = createdAt!.year.toString();
       final month = createdAt!.month.toString().padLeft(2, '0');
@@ -242,7 +256,7 @@ class User {
     } else {
       _cachedRegisteredDate = 'Unknown';
     }
-    
+
     return _cachedRegisteredDate!;
   }
 

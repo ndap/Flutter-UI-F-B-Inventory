@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/direct_purchase.dart';
+import '../../../models/item.dart';
 import '../../../services/direct_purchase_service.dart';
-import 'edit_direct_purchase_dialog.dart';
+import '../../../widgets/loading_widgets.dart';
+import 'direct_purchase_form_dialog.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
 
 class DirectPurchaseDetailDialog extends StatefulWidget {
-  final int purchaseId;
+  final String purchaseId;
   const DirectPurchaseDetailDialog({super.key, required this.purchaseId});
 
   @override
@@ -46,8 +49,15 @@ class _DirectPurchaseDetailDialogState
     if (userString != null) {
       final userData = json.decode(userString);
       final user = userData['user'] ?? userData;
+      String pos = '';
+      final dynamic positionField = user['position'];
+      if (positionField is Map) {
+        pos = (positionField['position_name'] ?? '').toString();
+      } else if (positionField is String) {
+        pos = positionField;
+      }
       setState(() {
-        _currentUserPosition = (user['position'] ?? '').toLowerCase();
+        _currentUserPosition = pos.toLowerCase();
       });
     }
   }
@@ -55,7 +65,7 @@ class _DirectPurchaseDetailDialogState
   Future<void> _fetchDetail() async {
     try {
       final response = await DirectPurchaseService.getDirectPurchaseDetail(
-        widget.purchaseId.toString(),
+        widget.purchaseId,
       );
 
       if (mounted) {
@@ -80,22 +90,15 @@ class _DirectPurchaseDetailDialogState
       'pending',
       'approved',
       'rejected',
-      'draft',
       'approved_am',
       'approved_scm',
     ];
-    final statusIndex = widget.purchaseId % statuses.length;
-    final selectedStatus = statuses[statusIndex];
-
-    final dummyResponse =
-        DirectPurchaseService.createDummyDirectPurchaseDetailWithStatus(
-          widget.purchaseId.toString(),
-          selectedStatus,
-        );
+    // Dummy handler tidak digunakan lagi untuk string id; tandai error saja
 
     setState(() {
-      _detail = dummyResponse.data;
+      _detail = null;
       _loading = false;
+      _error = 'Data tidak ditemukan';
     });
   }
 
@@ -187,24 +190,24 @@ class _DirectPurchaseDetailDialogState
     setState(() => _isUpdatingStatus = true);
 
     try {
-      final result = await DirectPurchaseService.rejectDirectPurchase(
-        id: widget.purchaseId.toString(),
-      );
+      final result = status == 'approved'
+          ? await _doApproveFlow()
+          : await _doRejectFlow();
 
       if (!mounted) return;
 
       setState(() => _isUpdatingStatus = false);
 
-      if (result.success) {
-        setState(() => _detail = result.data);
+      if (result?.success == true) {
+        setState(() => _detail = result!.data);
         _showMessage(
-          'Status updated: ${result.data?.status ?? 'rejected'}',
+          'Status updated: ${_detail?.status ?? status}',
           isSuccess: true,
         );
         Navigator.of(context).pop(true);
       } else {
         _showMessage(
-          result.message ?? 'Failed to update status',
+          result?.message ?? 'Failed to update status',
           isSuccess: false,
         );
       }
@@ -216,17 +219,40 @@ class _DirectPurchaseDetailDialogState
     }
   }
 
+  Future<ApiResult<DirectPurchase?>?> _doApproveFlow() async {
+    if (_detail == null) return null;
+    final status = _detail!.status;
+    if (status == 'pending') {
+      return DirectPurchaseService.approveAM(_detail!.directPurchaseId!);
+    } else if (status == 'approved_am') {
+      return DirectPurchaseService.approveSCM(_detail!.directPurchaseId!);
+    } else if (status == 'approved_scm') {
+      return DirectPurchaseService.approveACC(_detail!.directPurchaseId!);
+    }
+    return null;
+  }
+
+  Future<ApiResult<DirectPurchase?>?> _doRejectFlow() async {
+    if (_detail == null) return null;
+    return DirectPurchaseService.reject(
+      _detail!.directPurchaseId!,
+      reason: 'Rejected via UI',
+    );
+  }
+
   Widget _buildButton(
     String text,
-    VoidCallback onPressed, {
+    VoidCallback? onPressed, {
     bool isOutlined = false,
     Color? color,
+    bool isLoading = false,
+    IconData? icon,
   }) {
     final buttonColor = color ?? _primaryColor;
 
     if (isOutlined) {
       return OutlinedButton(
-        onPressed: onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: _secondaryTextColor,
           side: const BorderSide(color: _borderColor),
@@ -234,12 +260,23 @@ class _DirectPurchaseDetailDialogState
             borderRadius: BorderRadius.circular(_borderRadius),
           ),
         ),
-        child: Text(text),
+        child: isLoading
+            ? SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    _secondaryTextColor,
+                  ),
+                  strokeWidth: 2.0,
+                ),
+              )
+            : Text(text),
       );
     }
 
     return ElevatedButton(
-      onPressed: onPressed,
+      onPressed: isLoading ? null : onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: buttonColor,
         foregroundColor: Colors.white,
@@ -247,7 +284,25 @@ class _DirectPurchaseDetailDialogState
           borderRadius: BorderRadius.circular(_borderRadius),
         ),
       ),
-      child: Text(text),
+      child: isLoading
+          ? SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                strokeWidth: 2.0,
+              ),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18),
+                  const SizedBox(width: 8),
+                ],
+                Text(text),
+              ],
+            ),
     );
   }
 
@@ -280,7 +335,7 @@ class _DirectPurchaseDetailDialogState
     final result = await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => EditDirectPurchaseDialog(directPurchase: _detail!),
+      builder: (context) => DirectPurchaseFormDialog(directPurchase: _detail!),
     );
     if (result == true) {
       _fetchDetail();
@@ -345,52 +400,63 @@ class _DirectPurchaseDetailDialogState
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(40),
-      child: Container(
-        width: 800,
-        constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(_borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
+      child: LoadingWidgets.loadingOverlay(
+        isLoading: _isUpdatingStatus,
+        loadingMessage: 'Memproses permintaan...',
+        overlayColor: Colors.white.withOpacity(0.8),
+        child: Container(
+          width: 800,
+          constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(_borderRadius),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(context),
+              Flexible(
+                child: _loading
+                    ? _buildLoadingState()
+                    : _error != null
+                    ? _buildErrorState()
+                    : _detail == null
+                    ? _buildNotFoundState()
+                    : _buildDetailContent(),
+              ),
+              if (_detail != null) _buildBottomActionButtons(context),
+            ],
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildHeader(context),
-            Flexible(
-              child: _loading
-                  ? _buildLoadingState()
-                  : _error != null
-                  ? _buildErrorState()
-                  : _detail == null
-                  ? _buildNotFoundState()
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildActionButtons(),
-                          _buildPurchaseInfo(),
-                          const SizedBox(height: 24),
-                          _buildItemsList(),
-                          if (_detail!.createdBy != null) ...[
-                            const SizedBox(height: 24),
-                            _buildUserInfo(),
-                          ],
-                          _buildDeleteButton(),
-                        ],
-                      ),
-                    ),
-            ),
-            if (_detail != null) _buildBottomActionButtons(context),
+      ),
+    );
+  }
+
+  Widget _buildDetailContent() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildActionButtons(),
+          _buildPurchaseInfo(),
+          const SizedBox(height: 24),
+          if (_detail?.attachment != null) _buildAttachmentSection(),
+          if (_detail?.attachment != null) const SizedBox(height: 24),
+          _buildItemsList(),
+          if (_detail!.createdBy != null) ...[
+            const SizedBox(height: 24),
+            _buildUserInfo(),
           ],
-        ),
+          _buildDeleteButton(),
+        ],
       ),
     );
   }
@@ -399,7 +465,7 @@ class _DirectPurchaseDetailDialogState
     if (_detail == null) return const SizedBox.shrink();
 
     final status = _detail!.status.toLowerCase();
-    final canEdit = status == 'draft' || status == 'pending';
+    final canEdit = status == 'pending';
 
     if (!canEdit) return const SizedBox.shrink();
 
@@ -407,8 +473,10 @@ class _DirectPurchaseDetailDialogState
       padding: const EdgeInsets.only(bottom: 16),
       child: _buildButton(
         'Edit',
-        _isUpdatingStatus ? () {} : _showEditDialog,
+        _showEditDialog,
         color: Colors.blue,
+        isLoading: _isUpdatingStatus,
+        icon: Icons.edit,
       ),
     );
   }
@@ -430,8 +498,10 @@ class _DirectPurchaseDetailDialogState
         width: double.infinity,
         child: _buildButton(
           'Hapus Permanen',
-          _isUpdatingStatus ? () {} : _handleForceDelete,
+          _handleForceDelete,
           color: Colors.red,
+          isLoading: _isUpdatingStatus,
+          icon: Icons.delete_forever,
         ),
       ),
     );
@@ -473,8 +543,7 @@ class _DirectPurchaseDetailDialogState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _detail?.directPurchaseId ??
-                      'DP-${DateTime.now().year}-${widget.purchaseId.toString().padLeft(4, '0')}',
+                  _detail?.directPurchaseId ?? widget.purchaseId,
                   style: const TextStyle(
                     fontSize: 16,
                     color: _secondaryTextColor,
@@ -504,23 +573,10 @@ class _DirectPurchaseDetailDialogState
   }
 
   Widget _buildLoadingState() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(40),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(_primaryColor),
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Memuat detail...',
-              style: TextStyle(color: _secondaryTextColor, fontSize: 14),
-            ),
-          ],
-        ),
-      ),
+    return LoadingWidgets.loadingState(
+      message: 'Memuat detail Direct Purchase...',
+      indicatorSize: 56.0,
+      showBackground: false,
     );
   }
 
@@ -672,6 +728,113 @@ class _DirectPurchaseDetailDialogState
     }
   }
 
+  // Attachment (Purchase Proof)
+  Widget _buildAttachmentSection() {
+    final attachment = _detail!.attachment!;
+    final url = _resolveAttachmentUrl(attachment.attachmentUrl);
+    final fileName = attachment.attachmentName ?? url.split('/').last;
+    final isImage = _isImageUrl(url);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _backgroundColor,
+        borderRadius: BorderRadius.circular(_borderRadius),
+        border: Border.all(color: _borderColor, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader('Purchase Proof', Icons.attachment_outlined),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(
+                Icons.insert_drive_file_outlined,
+                color: _secondaryTextColor,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  fileName,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _primaryTextColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: () => _handleOpenAttachment(url, isImage),
+                icon: Icon(
+                  isImage ? Icons.image_outlined : Icons.link,
+                  size: 18,
+                ),
+                label: Text(isImage ? 'Lihat' : 'Salin URL'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _primaryColor,
+                  side: const BorderSide(color: _primaryColor),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(_borderRadius),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (isImage) ...[
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: () => _handleOpenAttachment(url, isImage),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(
+                  url,
+                  height: 160,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: 160,
+                    color: Colors.white,
+                    alignment: Alignment.center,
+                    child: const Text('Gagal memuat preview'),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _resolveAttachmentUrl(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    // fallback ke storage lokal default (sesuaikan base URL backend jika perlu)
+    return 'http://192.168.1.10:8000/storage/$raw';
+  }
+
+  bool _isImageUrl(String url) {
+    final lower = url.toLowerCase();
+    return lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.contains('=image');
+  }
+
+  Future<void> _handleOpenAttachment(String url, bool isImage) async {
+    if (url.isEmpty) return;
+    if (isImage) {
+      _showImageDialog(url);
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: url));
+    _showMessage('URL purchase proof disalin ke clipboard');
+  }
+
   Widget _buildInfoItem(String label, String value, {bool isStatus = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -728,7 +891,7 @@ class _DirectPurchaseDetailDialogState
               color: Color(0xFF16A34A),
               size: 16,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(height: 6),
             Text(
               'APPROVED by $approver',
               style: const TextStyle(
@@ -768,9 +931,18 @@ class _DirectPurchaseDetailDialogState
               Icons.inventory_2_outlined,
             ),
           ),
-          ..._detail!.details.asMap().entries.map(
-            (entry) => _buildItemCard(entry.value, entry.key),
-          ),
+          if (_loading)
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: LoadingWidgets.shimmerLoading(
+                itemCount: 2,
+                itemHeight: 100.0,
+              ),
+            )
+          else
+            ..._detail!.details.asMap().entries.map(
+              (entry) => _buildItemCard(entry.value, entry.key),
+            ),
         ],
       ),
     );
@@ -810,9 +982,11 @@ class _DirectPurchaseDetailDialogState
                   color: _primaryColor,
                   borderRadius: BorderRadius.circular(_borderRadius),
                 ),
-                child: const Text(
-                  'Unit',
-                  style: TextStyle(
+                child: Text(
+                  item.getItemUnitForDirectPurchase().isNotEmpty
+                      ? item.getItemUnitForDirectPurchase()
+                      : 'Unit',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
@@ -845,10 +1019,12 @@ class _DirectPurchaseDetailDialogState
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () {
-                  final url = item.getPurchaseProof()!.startsWith('http')
-                      ? item.getPurchaseProof()!
-                      : 'http://127.0.0.1:8000/storage/${item.getPurchaseProof()!}';
-                  _showImageDialog(url);
+                  final raw = item.getPurchaseProof()!;
+                  final url = raw.startsWith('http')
+                      ? raw
+                      : 'http://192.168.1.10:8000/storage/$raw';
+                  final isImage = _isImageUrl(url);
+                  _handleOpenAttachment(url, isImage);
                 },
                 icon: const Icon(Icons.image_outlined, size: 18),
                 label: const Text('Lihat Bukti Pembelian'),
@@ -940,9 +1116,7 @@ class _DirectPurchaseDetailDialogState
 
   Widget _buildBottomActionButtons(BuildContext context) {
     final canApprove = _canApprove();
-    final canReject =
-        (_currentUserPosition == 'area manager' ||
-        _currentUserPosition == 'accounting');
+    final canReject = _canReject();
 
     return widgets.DetailActionButtons(
       status: _detail!.status,
@@ -956,9 +1130,31 @@ class _DirectPurchaseDetailDialogState
   }
 
   bool _canApprove() {
-    if (_detail?.status.toLowerCase() == 'draft') return false;
-    return (_currentUserPosition == 'area manager' ||
-            _currentUserPosition == 'accounting') &&
-        !_detail!.status.toLowerCase().contains('approved');
+    if (_detail == null) return false;
+    final status = _detail!.status.toLowerCase();
+    if (status == 'pending') {
+      return _currentUserPosition == 'area manager';
+    }
+    if (status == 'approved_am') {
+      return _currentUserPosition == 'scm' ||
+          _currentUserPosition == 'supply chain' ||
+          _currentUserPosition == 'supply chain management';
+    }
+    if (status == 'approved_scm') {
+      return _currentUserPosition == 'accounting' ||
+          _currentUserPosition == 'acc';
+    }
+    return false;
+  }
+
+  bool _canReject() {
+    if (_detail == null) return false;
+    final status = _detail!.status.toLowerCase();
+    if (status == 'approved') return false;
+    return _currentUserPosition == 'area manager' ||
+        _currentUserPosition == 'accounting' ||
+        _currentUserPosition == 'scm' ||
+        _currentUserPosition == 'supply chain' ||
+        _currentUserPosition == 'supply chain management';
   }
 }

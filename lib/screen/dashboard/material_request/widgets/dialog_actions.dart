@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class MaterialRequestDialogActions extends StatelessWidget {
   final VoidCallback onClose;
@@ -6,7 +7,6 @@ class MaterialRequestDialogActions extends StatelessWidget {
   final VoidCallback? onCancel;
   final bool isSaving;
   final bool showActionButtons;
-  final bool isMobile;
 
   const MaterialRequestDialogActions({
     super.key,
@@ -15,13 +15,12 @@ class MaterialRequestDialogActions extends StatelessWidget {
     this.onCancel,
     this.isSaving = false,
     this.showActionButtons = false,
-    required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: Color(0xFFE5E7EB), width: 1)),
       ),
@@ -39,7 +38,7 @@ class MaterialRequestDialogActions extends StatelessWidget {
             ElevatedButton(
               onPressed: isSaving ? null : onSave,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -65,7 +64,7 @@ class MaterialRequestDialogActions extends StatelessWidget {
             ElevatedButton(
               onPressed: onClose,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,

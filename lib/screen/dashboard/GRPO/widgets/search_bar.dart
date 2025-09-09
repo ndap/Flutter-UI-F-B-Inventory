@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class GRPOSearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -94,7 +95,7 @@ class SearchResultsIndicator extends StatelessWidget {
             child: const Text(
               'Clear Search',
               style: TextStyle(
-                color: Color(0xFFE91E63),
+                color: AppTheme.primaryColor,
                 fontWeight: FontWeight.w500,
               ),
             ),

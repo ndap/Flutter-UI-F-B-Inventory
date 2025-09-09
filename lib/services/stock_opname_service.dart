@@ -369,6 +369,87 @@ class StockOpnameService {
     }
   }
 
+  // Update stock opname (dummy)
+  static Future<StockOpname> updateStockOpname({
+    required int id,
+    required String outletName,
+    required String notes,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    _initializeDummyData();
+
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 900));
+
+    try {
+      final index = _dummyStockOpnames.indexWhere((so) => so.id == id);
+      if (index == -1) {
+        throw Exception('Stock opname tidak ditemukan');
+      }
+
+      final currentSO = _dummyStockOpnames[index];
+
+      final updatedItems = <StockOpnameItem>[];
+      int totalVariance = 0;
+      double totalVarianceAmount = 0;
+
+      for (int i = 0; i < items.length; i++) {
+        final item = items[i];
+        final systemQty =
+            int.tryParse(item['systemQty']?.toString() ?? '0') ?? 0;
+        final actualQty =
+            int.tryParse(item['actualQty']?.toString() ?? '0') ?? 0;
+        final varianceQty = actualQty - systemQty;
+        final unitPrice =
+            double.tryParse(item['unitPrice']?.toString() ?? '0') ?? 0;
+        final varianceAmount = varianceQty * unitPrice;
+
+        totalVariance += varianceQty.abs();
+        totalVarianceAmount += varianceAmount.abs();
+
+        updatedItems.add(
+          StockOpnameItem(
+            id: i + 1,
+            stockOpnameId: id,
+            itemCode:
+                item['itemCode'] ??
+                'ITEM-${id.toString().padLeft(3, '0')}-${(i + 1).toString().padLeft(2, '0')}',
+            itemName: item['itemName'] ?? 'Item ${id}-${i + 1}',
+            systemQty: systemQty,
+            actualQty: actualQty,
+            varianceQty: varianceQty,
+            unitPrice: item['unitPrice']?.toString() ?? '0',
+            varianceAmount: varianceAmount.toStringAsFixed(0),
+            unit: item['unit'] ?? 'PCS',
+            notes: item['notes'] ?? '',
+          ),
+        );
+      }
+
+      final updatedSO = StockOpname(
+        id: currentSO.id,
+        opnameNumber: currentSO.opnameNumber,
+        opnameDate: currentSO.opnameDate,
+        outletName: outletName,
+        status: currentSO.status,
+        totalItems: items.length,
+        totalVariance: totalVariance,
+        totalVarianceAmount: totalVarianceAmount.toStringAsFixed(0),
+        notes: notes,
+        createdBy: currentSO.createdBy,
+        approvedBy: currentSO.approvedBy,
+        createdAt: currentSO.createdAt,
+        updatedAt: DateTime.now().toIso8601String(),
+        items: updatedItems,
+      );
+
+      _dummyStockOpnames[index] = updatedSO;
+      return updatedSO;
+    } catch (e) {
+      throw Exception('Gagal memperbarui stock opname: ${e.toString()}');
+    }
+  }
+
   // Delete stock opname (dummy)
   static Future<bool> deleteStockOpname(int id) async {
     _initializeDummyData();

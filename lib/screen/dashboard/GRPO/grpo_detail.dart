@@ -14,8 +14,7 @@ class GRPODetailDialog extends StatefulWidget {
 class _GRPODetailDialogState extends State<GRPODetailDialog> {
   final bool _loading = false;
   String? _error;
-  final String _currentUserPosition =
-      'area manager'; // Ganti dengan posisi user dari session jika ada
+  final String _currentUserPosition = 'area manager';
   final bool _isUpdatingStatus = false;
 
   @override
@@ -46,20 +45,7 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
                   ? _buildLoadingState()
                   : _error != null
                   ? _buildErrorState()
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Purchase Order Info Section
-                          _buildPurchaseOrderInfo(false),
-                          const SizedBox(height: 24),
-
-                          // Items Section
-                          _buildItemsList(false),
-                        ],
-                      ),
-                    ),
+                  : _buildDetailContent(false),
             ),
             _buildActionButtons(context, false),
           ],
@@ -131,6 +117,20 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
     );
   }
 
+  Widget _buildDetailContent(bool isMobile) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildPurchaseOrderInfo(isMobile),
+          const SizedBox(height: 24),
+          _buildItemsList(isMobile),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPurchaseOrderInfo(bool isMobile) {
     final po = widget.purchaseOrder;
 
@@ -139,74 +139,77 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
       icon: Icons.info_outline,
       children: [
         if (isMobile)
-          Column(
-            children: [
-              widgets.GRPOInfoRow(label: 'No. Purchase Order', value: po.noPo),
-              widgets.GRPOInfoRow(label: 'Supplier', value: po.supplier),
-              widgets.GRPOInfoRow(
+          _buildMobileInfoLayout(po)
+        else
+          _buildDesktopInfoLayout(po),
+      ],
+    );
+  }
+
+  Widget _buildMobileInfoLayout(PurchaseOrder po) {
+    return Column(
+      children: [
+        widgets.GRPOInfoRow(label: 'No. Purchase Order', value: po.noPo),
+        widgets.GRPOInfoRow(label: 'Supplier', value: po.supplier),
+        widgets.GRPOInfoRow(
+          label: 'Tanggal',
+          value: DateFormat('dd MMMM yyyy').format(DateTime.parse(po.date)),
+        ),
+        widgets.GRPOInfoRow(
+          label: 'Status',
+          value: '',
+          isStatus: true,
+          status: po.status,
+        ),
+        if (po.shipper != null && po.shipper!.isNotEmpty)
+          widgets.GRPOInfoRow(label: 'Shipper', value: po.shipper!),
+      ],
+    );
+  }
+
+  Widget _buildDesktopInfoLayout(PurchaseOrder po) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: widgets.GRPOInfoRow(
+                label: 'No. Purchase Order',
+                value: po.noPo,
+              ),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              child: widgets.GRPOInfoRow(
                 label: 'Tanggal',
                 value: DateFormat(
                   'dd MMMM yyyy',
                 ).format(DateTime.parse(po.date)),
               ),
-              widgets.GRPOInfoRow(
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: widgets.GRPOInfoRow(label: 'Supplier', value: po.supplier),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              child: widgets.GRPOInfoRow(
                 label: 'Status',
                 value: '',
                 isStatus: true,
                 status: po.status,
               ),
-              if (po.shipper != null && po.shipper!.isNotEmpty)
-                widgets.GRPOInfoRow(label: 'Shipper', value: po.shipper!),
-            ],
-          )
-        else
-          Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: widgets.GRPOInfoRow(
-                      label: 'No. Purchase Order',
-                      value: po.noPo,
-                    ),
-                  ),
-                  const SizedBox(width: 24),
-                  Expanded(
-                    child: widgets.GRPOInfoRow(
-                      label: 'Tanggal',
-                      value: DateFormat(
-                        'dd MMMM yyyy',
-                      ).format(DateTime.parse(po.date)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: widgets.GRPOInfoRow(
-                      label: 'Supplier',
-                      value: po.supplier,
-                    ),
-                  ),
-                  const SizedBox(width: 24),
-                  Expanded(
-                    child: widgets.GRPOInfoRow(
-                      label: 'Status',
-                      value: '',
-                      isStatus: true,
-                      status: po.status,
-                    ),
-                  ),
-                ],
-              ),
-              if (po.shipper != null && po.shipper!.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                widgets.GRPOInfoRow(label: 'Shipper', value: po.shipper!),
-              ],
-            ],
-          ),
+            ),
+          ],
+        ),
+        if (po.shipper != null && po.shipper!.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          widgets.GRPOInfoRow(label: 'Shipper', value: po.shipper!),
+        ],
       ],
     );
   }
@@ -223,58 +226,62 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 20),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.inventory_2_outlined,
-                    color: Color(0xFFE91E63),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Items (${po.items.length})',
-                  style: TextStyle(
-                    fontSize: isMobile ? 16 : 18,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _buildItemsHeader(isMobile, po.items.length),
           ...po.items.asMap().entries.map((entry) {
             int index = entry.key;
             var item = entry.value;
-            return _buildEnhancedItemCard(item, index);
+            return _buildEnhancedItemCard(item, index, po.items.length);
           }),
         ],
       ),
     );
   }
 
-  Widget _buildEnhancedItemCard(POItem item, int index) {
+  Widget _buildItemsHeader(bool isMobile, int itemCount) {
+    return Container(
+      padding: EdgeInsets.all(isMobile ? 16 : 20),
+      decoration: const BoxDecoration(
+        color: Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(12),
+          topRight: Radius.circular(12),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE91E63).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.inventory_2_outlined,
+              color: Color(0xFFE91E63),
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Items ($itemCount)',
+            style: TextStyle(
+              fontSize: isMobile ? 16 : 18,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF1E293B),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEnhancedItemCard(POItem item, int index, int totalItems) {
     return Container(
       padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: index == widget.purchaseOrder.items.length - 1
+            color: index == totalItems - 1
                 ? Colors.transparent
                 : const Color(0xFFE2E8F0),
             width: 1,
@@ -284,78 +291,70 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.itemName,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  item.unit,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _buildItemHeader(item),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Qty: ${item.qty}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF10B981),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Kode: ${item.itemCode}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF3B82F6),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _buildItemDetails(item),
         ],
+      ),
+    );
+  }
+
+  Widget _buildItemHeader(POItem item) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            item.itemName,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+              color: Color(0xFF1E293B),
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE91E63),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            item.unit,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildItemDetails(POItem item) {
+    return Row(
+      children: [
+        _buildDetailBadge('Qty: ${item.qty}', const Color(0xFF10B981)),
+        const SizedBox(width: 12),
+        _buildDetailBadge('Kode: ${item.itemCode}', const Color(0xFF3B82F6)),
+      ],
+    );
+  }
+
+  Widget _buildDetailBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -374,10 +373,5 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
       isUpdatingStatus: _isUpdatingStatus,
       showActionButtons: isPending && canApprove,
     );
-  }
-
-  // Build status badge
-  Widget _buildStatusBadge(String status) {
-    return widgets.StatusBadge(status: status);
   }
 }

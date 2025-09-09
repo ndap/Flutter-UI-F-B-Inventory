@@ -6,6 +6,7 @@ import 'reset_password.dart';
 import '../../services/password_reset_service.dart';
 import '../../models/password_reset.dart';
 import '../../utils/responsive.dart';
+import '../../config/theme_config.dart';
 
 class VerifyTokenPage extends StatefulWidget {
   final String email;
@@ -257,7 +258,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                           onPressed:
                               onOkPressed ?? () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD23F8D),
+                            backgroundColor: AppTheme.primaryColor,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -352,9 +353,9 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new,
-                color: Color(0xFFD23F8D),
+                color: AppTheme.primaryColor,
                 size: 20,
               ),
             ),
@@ -369,12 +370,12 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Title
-        const Text(
+        Text(
           'Verify Code',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFD23F8D),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(height: 8),
@@ -395,7 +396,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(
                     color: _isTokenValid
-                        ? const Color(0xFFD23F8D)
+                        ? AppTheme.primaryColor
                         : Colors.grey.withOpacity(0.1),
                   ),
                 ),
@@ -411,9 +412,9 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                   ),
                   decoration: InputDecoration(
                     labelText: 'Verification Code',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.security,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     suffixIcon: _tokenController.text.isNotEmpty
                         ? IconButton(
@@ -448,7 +449,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _verifyToken,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD23F8D),
+                    backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -486,7 +487,7 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                         style: TextStyle(
                           color: _isResending
                               ? Colors.grey[400]
-                              : const Color(0xFFD23F8D),
+                              : AppTheme.primaryColor,
                           fontWeight: FontWeight.bold,
                         ),
                         recognizer: _isResending

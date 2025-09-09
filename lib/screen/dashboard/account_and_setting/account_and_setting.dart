@@ -12,6 +12,8 @@ import '../../../utils/responsive.dart';
 import '../../../services/user_service.dart';
 import '../../../widgets/profile_widget.dart';
 import '../../../services/dropdown_service.dart';
+import '../../../models/change_password.dart';
+import '../../../config/theme_config.dart';
 
 /// Optimized Account Settings Page with performance improvements
 class AccountSettingsPage extends StatefulWidget {
@@ -30,12 +32,26 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
   final TextEditingController _phoneController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // Change password controllers
+  final TextEditingController _currentPasswordController =
+      TextEditingController();
+  final TextEditingController _newPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+  final GlobalKey<FormState> _changePasswordFormKey = GlobalKey<FormState>();
+
   // Optimized state management
   bool _isSaving = false;
   bool _isLoading = true;
   bool _isImageLoading = false;
   Map<String, dynamic>? _userData;
   bool _hasChanges = false;
+
+  // Change password state
+  bool _isChangingPassword = false;
+  bool _obscureCurrentPassword = true;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
 
   // Cached dropdown data
   List<Map<String, dynamic>> _outletOptions = [];
@@ -753,6 +769,44 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     }
   }
 
+  /// Handle change password
+  Future<void> _changePassword() async {
+    if (!_changePasswordFormKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isChangingPassword = true;
+    });
+
+    try {
+      final result = await UserService.changePassword(
+        currentPassword: _currentPasswordController.text,
+        newPassword: _newPasswordController.text,
+        confirmPassword: _confirmPasswordController.text,
+      );
+
+      if (result['success']) {
+        // Clear form
+        _currentPasswordController.clear();
+        _newPasswordController.clear();
+        _confirmPasswordController.clear();
+
+        _showSuccessSnackBar('Password changed successfully');
+      } else {
+        _showErrorSnackBar(result['message'] ?? 'Failed to change password');
+      }
+    } catch (e) {
+      _showErrorSnackBar('Error: ${e.toString()}');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isChangingPassword = false;
+        });
+      }
+    }
+  }
+
   /// Build preview avatar widget for selected image
   Widget _buildPreviewAvatar(bool isTablet) {
     final radius = isTablet ? 45.0 : 50.0;
@@ -1278,6 +1332,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                       children: [
                         _buildProfileInformationCard(isTablet),
                         SizedBox(height: isTablet ? 20 : 24),
+                        _buildChangePasswordCard(isTablet),
+                        SizedBox(height: isTablet ? 20 : 24),
                       ],
                     ),
                   ),
@@ -1506,7 +1562,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             child: ElevatedButton(
               onPressed: _isSaving ? null : _updateProfile,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -1577,6 +1633,223 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
+  /// Build change password card
+  Widget _buildChangePasswordCard(bool isTablet) {
+    return Container(
+      padding: EdgeInsets.all(isTablet ? 20 : 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.05),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Form(
+        key: _changePasswordFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.lock_outline,
+                  color: AppTheme.primaryColor,
+                  size: isTablet ? 20 : 24,
+                ),
+                SizedBox(width: 12),
+                Text(
+                  'Change Password',
+                  style: TextStyle(
+                    fontSize: isTablet ? 18 : 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF333333),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: isTablet ? 20 : 24),
+
+            // Row untuk Current Password dan New Password (2 kolom)
+            Row(
+              children: [
+                Expanded(
+                  child: _buildPasswordField(
+                    controller: _currentPasswordController,
+                    label: 'Current Password',
+                    hint: 'Enter Current Password',
+                    obscureText: _obscureCurrentPassword,
+                    onToggleObscure: () {
+                      setState(() {
+                        _obscureCurrentPassword = !_obscureCurrentPassword;
+                      });
+                    },
+                    isTablet: isTablet,
+                  ),
+                ),
+                SizedBox(width: isTablet ? 16 : 20),
+                Expanded(
+                  child: _buildPasswordField(
+                    controller: _newPasswordController,
+                    label: 'New Password',
+                    hint: 'New Password (min 8 )',
+                    obscureText: _obscureNewPassword,
+                    onToggleObscure: () {
+                      setState(() {
+                        _obscureNewPassword = !_obscureNewPassword;
+                      });
+                    },
+                    isTablet: isTablet,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: isTablet ? 16 : 20),
+
+            // Confirm Password di bawah
+            _buildPasswordField(
+              controller: _confirmPasswordController,
+              label: 'Confirm New Password',
+              hint: 'Confirm New Password ',
+              obscureText: _obscureConfirmPassword,
+              onToggleObscure: () {
+                setState(() {
+                  _obscureConfirmPassword = !_obscureConfirmPassword;
+                });
+              },
+              isTablet: isTablet,
+            ),
+            SizedBox(height: isTablet ? 24 : 28),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton(
+                onPressed: _isChangingPassword ? null : _changePassword,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  minimumSize: const Size(120, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: _isChangingPassword
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Changing...'
+                          ),
+                        ],
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(Icons.lock_reset, size: 18),
+                          SizedBox(width: 8),
+                          Text('Change Password'),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Build password field widget
+  Widget _buildPasswordField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required bool obscureText,
+    required VoidCallback onToggleObscure,
+    required bool isTablet,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: isTablet ? 13 : 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF333333),
+          ),
+        ),
+        SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Color(0xFFF8F9FA),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: TextFormField(
+            controller: controller,
+            obscureText: obscureText,
+            style: TextStyle(
+              fontSize: isTablet ? 13 : 14,
+              color: Color(0xFF333333),
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: TextStyle(
+                fontSize: isTablet ? 13 : 14,
+                color: Color(0xFF6C757D),
+              ),
+              prefixIcon: Icon(
+                Icons.lock_outline,
+                color: Color(0xFF6C757D),
+                size: isTablet ? 18 : 20,
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  obscureText ? Icons.visibility_off : Icons.visibility,
+                  color: Color(0xFF6C757D),
+                  size: isTablet ? 18 : 20,
+                ),
+                onPressed: onToggleObscure,
+              ),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: isTablet ? 12 : 14,
+              ),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'This field is required';
+              }
+              if (label == 'New Password' && value.length < 6) {
+                return 'Password must be at least 8 characters';
+              }
+              if (label == 'Confirm New Password' &&
+                  value != _newPasswordController.text) {
+                return 'Password confirmation does not match';
+              }
+              return null;
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     disposeProfileImageListener();
@@ -1585,6 +1858,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     _employeeIdController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     UserService.dispose();
     super.dispose();
   }

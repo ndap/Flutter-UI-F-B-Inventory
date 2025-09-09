@@ -1,34 +1,46 @@
 import 'package:http/http.dart' as http;
 
 class Api {
-  
+  // Base URLs
   static const String baseUrl = 'http://192.168.1.30:8000/api';
   static const String storageUrl = 'http://192.168.1.30:8000/storage';
+  static const String serverUrl = 'http://192.168.1.30:8000';
 
-  static Map<String, String> getAuthHeaders(String token) {
-    return {'Authorization': 'Bearer $token'};
-  }
+  // Headers
+  static Map<String, String> getAuthHeaders(String token) => {
+    'Authorization': 'Bearer $token',
+  };
 
-  // Helper method to get full URL for profile images
+  static Map<String, String> getJsonHeaders() => {
+    'Content-Type': 'application/json',
+  };
+
+  // Image URL helper
   static String getProfileImageUrl(String? imagePath) {
-    if (imagePath == null || imagePath.isEmpty) {
-      return '';
-    }
+    if (imagePath == null || imagePath.isEmpty) return '';
+    if (imagePath.startsWith('http')) return imagePath;
 
-    // If it's already a full URL, return as is
-    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-      return imagePath;
-    }
-
-    // Extract filename from path if it contains slashes
-    final filename = imagePath.contains('/') ? imagePath.split('/').last : imagePath;
-
-    // Use the profile-image endpoint for better security and caching
-    final baseApiUrl = baseUrl.replaceAll('/api', '');
-    return '$baseApiUrl/profile-image/$filename';
+    final filename = imagePath.contains('/')
+        ? imagePath.split('/').last
+        : imagePath;
+    return '$serverUrl/profile-image/$filename';
   }
 
-  // Unified connection test method
+  // Connection test
+  static Future<bool> isConnected({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/users'), headers: getJsonHeaders())
+          .timeout(timeout);
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Detailed connection test (if needed)
   static Future<Map<String, dynamic>> testConnection({
     String? endpoint,
     Duration timeout = const Duration(seconds: 10),
@@ -36,16 +48,11 @@ class Api {
     try {
       final url = endpoint != null ? '$baseUrl/$endpoint' : '$baseUrl/users';
       final response = await http
-          .get(
-            Uri.parse(url),
-            headers: {'Content-Type': 'application/json'},
-          )
+          .get(Uri.parse(url), headers: getJsonHeaders())
           .timeout(timeout);
 
-      final isSuccess = response.statusCode >= 200 && response.statusCode < 300;
-      
       return {
-        'success': isSuccess,
+        'success': response.statusCode >= 200 && response.statusCode < 300,
         'statusCode': response.statusCode,
         'body': response.body,
         'url': url,
@@ -60,11 +67,5 @@ class Api {
         'error': e.toString(),
       };
     }
-  }
-
-  // Simple connection test that returns boolean
-  static Future<bool> isConnected() async {
-    final result = await testConnection();
-    return result['success'] as bool;
   }
 }

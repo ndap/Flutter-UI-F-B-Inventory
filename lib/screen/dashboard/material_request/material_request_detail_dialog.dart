@@ -1,14 +1,170 @@
 import 'package:flutter/material.dart';
 import 'package:haus/screen/dashboard/material_request/widgets/index.dart'
     as widgets;
+import '../../../services/material_request_service.dart';
+import '../../../services/authService/auth_service.dart';
 
-class MaterialRequestDetailDialog extends StatelessWidget {
+class MaterialRequestDetailDialog extends StatefulWidget {
   final Map<String, dynamic> request;
 
   const MaterialRequestDetailDialog({super.key, required this.request});
 
   @override
+  State<MaterialRequestDetailDialog> createState() =>
+      _MaterialRequestDetailDialogState();
+}
+
+class _MaterialRequestDetailDialogState
+    extends State<MaterialRequestDetailDialog> {
+  bool _isProcessing = false;
+
+  String get _status =>
+      (widget.request['status']?.toString() ?? '').toLowerCase();
+  String get _id => widget.request['id']?.toString() ?? '';
+
+  Future<void> _approve() async {
+    if (_id.isEmpty) return;
+    setState(() => _isProcessing = true);
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) throw Exception('Token tidak valid');
+      final service = MaterialRequestService(token);
+      await service.approveAreaManager(_id);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Material request approved'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal approve: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _reject() async {
+    if (_id.isEmpty) return;
+    final reason = await _promptRejectReason();
+    if (reason == null || reason.trim().isEmpty) return;
+    setState(() => _isProcessing = true);
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) throw Exception('Token tidak valid');
+      final service = MaterialRequestService(token);
+      await service.reject(_id, rejectedReason: reason.trim());
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Material request rejected'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal reject: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    if (_id.isEmpty) return;
+    final confirmed = await _confirmDelete();
+    if (confirmed != true) return;
+    setState(() => _isProcessing = true);
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) throw Exception('Token tidak valid');
+      final service = MaterialRequestService(token);
+      await service.delete(_id);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Material request deleted'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal delete: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<String?> _promptRejectReason() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject Reason'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Masukkan alasan penolakan',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('Kirim'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  Future<bool?> _confirmDelete() {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Material Request'),
+        content: const Text('Yakin ingin menghapus material request ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final request = widget.request;
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
@@ -27,7 +183,6 @@ class MaterialRequestDetailDialog extends StatelessWidget {
               subtitle: request['docNum'] ?? 'MR-000000',
               icon: Icons.inventory_2,
               onClose: () => Navigator.of(context).pop(),
-              isMobile: false,
             ),
             // Content
             Expanded(
@@ -40,40 +195,33 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     widgets.MaterialRequestInfoSection(
                       title: 'Request Information',
                       icon: Icons.info_outline,
-                      isMobile: false,
                       children: [
                         widgets.MaterialRequestInfoRow(
                           label: 'Request Number',
                           value: request['docNum'] ?? 'MR-000000',
-                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Request Date',
                           value: request['date'] ?? 'N/A',
-                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Due Date',
                           value: request['dueDate'] ?? 'N/A',
-                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Outlet/Store',
                           value: request['outlet'] ?? 'Unknown Outlet',
-                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Status',
                           value: request['status'] ?? 'Pending',
                           isStatus: true,
                           status: request['status'] ?? 'Pending',
-                          isMobile: false,
                         ),
                         if (request['notes']?.toString().isNotEmpty ?? false)
                           widgets.MaterialRequestInfoRow(
                             label: 'Notes',
                             value: request['notes'] ?? '',
-                            isMobile: false,
                           ),
                       ],
                     ),
@@ -81,7 +229,6 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     widgets.MaterialRequestInfoSection(
                       title: 'Requested Items',
                       icon: Icons.list_alt,
-                      isMobile: false,
                       children: [
                         if (request['items'] != null) ...[
                           ...(request['items'] as List).asMap().entries.map((
@@ -160,9 +307,9 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                                         ),
                                       ),
                                       const SizedBox(height: 4),
-                                      Text(
+                                      const Text(
                                         'Quantity',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           color: Color(0xFF6B7280),
                                         ),
@@ -191,29 +338,24 @@ class MaterialRequestDetailDialog extends StatelessWidget {
                     widgets.MaterialRequestInfoSection(
                       title: 'User Information',
                       icon: Icons.person_outline,
-                      isMobile: false,
                       children: [
                         widgets.MaterialRequestInfoRow(
                           label: 'Created By',
                           value: request['createdBy'] ?? 'Unknown User',
-                          isMobile: false,
                         ),
                         widgets.MaterialRequestInfoRow(
                           label: 'Created Date',
                           value: request['createdAt'] ?? 'N/A',
-                          isMobile: false,
                         ),
                         if (request['approvedBy'] != null)
                           widgets.MaterialRequestInfoRow(
                             label: 'Approved By',
                             value: request['approvedBy'] ?? 'N/A',
-                            isMobile: false,
                           ),
                         if (request['approvedAt'] != null)
                           widgets.MaterialRequestInfoRow(
                             label: 'Approved Date',
                             value: request['approvedAt'] ?? 'N/A',
-                            isMobile: false,
                           ),
                       ],
                     ),
@@ -222,13 +364,71 @@ class MaterialRequestDetailDialog extends StatelessWidget {
               ),
             ),
             // Actions
-            widgets.MaterialRequestDialogActions(
-              onClose: () => Navigator.of(context).pop(),
-              onSave: null,
-              onCancel: () => Navigator.of(context).pop(),
-              isSaving: false,
-              showActionButtons: false,
-              isMobile: false,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: _isProcessing
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Close'),
+                  ),
+                  Row(
+                    children: [
+                      if (_status == 'pending') ...[
+                        ElevatedButton(
+                          onPressed: _isProcessing ? null : _approve,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF10B981),
+                            foregroundColor: Colors.white,
+                          ),
+                          child: _isProcessing
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Approve'),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: _isProcessing ? null : _reject,
+                          child: _isProcessing
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Reject'),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: _isProcessing ? null : _delete,
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFEF4444),
+                          ),
+                          child: _isProcessing
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Delete'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),

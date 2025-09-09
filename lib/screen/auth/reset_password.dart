@@ -4,6 +4,7 @@ import 'login.dart';
 import '../../services/password_reset_service.dart';
 import '../../models/password_reset.dart';
 import '../../utils/responsive.dart';
+import '../../config/theme_config.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   final String email;
@@ -198,7 +199,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                           onPressed:
                               onOkPressed ?? () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD23F8D),
+                            backgroundColor: AppTheme.primaryColor,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -293,9 +294,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new,
-                color: Color(0xFFD23F8D),
+                color: AppTheme.primaryColor,
                 size: 20,
               ),
             ),
@@ -310,12 +311,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Title
-        const Text(
+        Text(
           'Reset Password',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFD23F8D),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(height: 8),
@@ -347,9 +348,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     labelText: 'New Password', // Hanya label, tidak ada value
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.lock_outline,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -396,9 +397,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   decoration: InputDecoration(
                     labelText:
                         'Confirm Password', // Hanya label, tidak ada value
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.lock_outline,
-                      color: Color(0xFFD23F8D),
+                      color: AppTheme.primaryColor,
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -441,7 +442,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _resetPassword,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD23F8D),
+                    backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -477,8 +478,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     children: [
                       TextSpan(
                         text: 'Sign In',
-                        style: const TextStyle(
-                          color: Color(0xFFD23F8D),
+                        style: TextStyle(
+                          color: AppTheme.primaryColor,
                           fontWeight: FontWeight.bold,
                         ),
                         recognizer: TapGestureRecognizer()

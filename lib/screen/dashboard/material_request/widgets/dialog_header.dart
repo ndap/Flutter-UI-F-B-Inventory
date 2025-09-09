@@ -5,7 +5,6 @@ class MaterialRequestDialogHeader extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final VoidCallback onClose;
-  final bool isMobile;
 
   const MaterialRequestDialogHeader({
     super.key,
@@ -13,18 +12,17 @@ class MaterialRequestDialogHeader extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.onClose,
-    required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 32),
+      padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isMobile ? 16 : 20),
-          topRight: Radius.circular(isMobile ? 16 : 20),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
         ),
         border: Border(
           bottom: BorderSide(color: const Color(0xFFE2E8F0), width: 1),
@@ -33,16 +31,12 @@ class MaterialRequestDialogHeader extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            padding: EdgeInsets.all(isMobile ? 8 : 12),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: const Color(0xFFE91E63).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              icon,
-              color: const Color(0xFFE91E63),
-              size: isMobile ? 20 : 24,
-            ),
+            child: Icon(icon, color: const Color(0xFFE91E63), size: 24),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -52,7 +46,7 @@ class MaterialRequestDialogHeader extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: isMobile ? 18 : 22,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF1E293B),
                   ),
@@ -61,7 +55,7 @@ class MaterialRequestDialogHeader extends StatelessWidget {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
+                    fontSize: 16,
                     color: const Color(0xFF64748B),
                     fontWeight: FontWeight.w500,
                   ),

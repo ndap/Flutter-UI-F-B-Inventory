@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import '../../services/auth_service.dart';
-import '../../utils/platform_detector.dart';
-import '../dashboard/dashboard.dart';
-import '../dashboard/guest/index.dart';
+import '../../services/authService/auth_service.dart';
+import '../../config/theme_config.dart';
+import '../dashboard/dashboard_home.dart';
+
 import './register.dart';
 import './forgot_password.dart';
 
@@ -29,13 +29,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _checkPlatformOnInit() {
-    // Cek platform setelah widget selesai dibangun
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (PlatformDetector.isMobilePlatform()) {
-        // Tampilkan dialog restriction untuk mobile
-        PlatformDetector.showMobileRestrictionDialog(context);
-      }
-    });
+    // Platform check removed - no mobile restrictions
   }
 
   @override
@@ -94,19 +88,15 @@ class _LoginPageState extends State<LoginPage> {
             );
           }
         } else if (userStatus == 'pending') {
-          // Show pending status message and redirect to guest dashboard
+          // Show pending status message with dialog only
           if (mounted) {
             _showCustomAlert(
               title: 'Akun anda sedang dalam proses approval',
               message: 'Silakan tunggu hingga proses persetujuan selesai.',
               isError: false,
-              buttonText: 'Login',
+              buttonText: 'OK',
               onOkPressed: () {
                 Navigator.of(context).pop(); // Close dialog
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GuestDashboardPage()),
-                );
               },
             );
           }
@@ -121,13 +111,9 @@ class _LoginPageState extends State<LoginPage> {
               title: 'Akun anda sedang dalam proses approval',
               message: 'Silakan tunggu hingga proses persetujuan selesai.',
               isError: false,
-              buttonText: 'Login',
+              buttonText: 'OK',
               onOkPressed: () {
                 Navigator.of(context).pop(); // Close dialog
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GuestDashboardPage()),
-                );
               },
             );
           }
@@ -256,7 +242,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isError
-                                ? const Color(0xFFE91E63)
+                                ? AppTheme.primaryColor
                                 : const Color(0xFF4CAF50),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
@@ -291,11 +277,6 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Cek platform untuk menentukan layout
-    if (PlatformDetector.isMobilePlatform()) {
-      return PlatformDetector.buildMobileRestrictionScreen();
-    }
-
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears
@@ -369,12 +350,12 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Welcome Back!',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFD23F8D),
+                  color: AppTheme.primaryColor,
                 ),
               ),
               const SizedBox(height: 8),
@@ -403,9 +384,9 @@ class _LoginPageState extends State<LoginPage> {
             controller: _usernameController,
             decoration: InputDecoration(
               labelText: 'EmployeeID/Email/Phone',
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.person_outline,
-                color: Color(0xFFD23F8D),
+                color: AppTheme.primaryColor,
               ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
@@ -432,9 +413,9 @@ class _LoginPageState extends State<LoginPage> {
             obscureText: _obscurePassword,
             decoration: InputDecoration(
               labelText: 'Password',
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.lock_outline,
-                color: Color(0xFFD23F8D),
+                color: AppTheme.primaryColor,
               ),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -475,7 +456,7 @@ class _LoginPageState extends State<LoginPage> {
                           value: _rememberMe,
                           onChanged: (value) =>
                               setState(() => _rememberMe = value ?? false),
-                          activeColor: const Color(0xFFD23F8D),
+                          activeColor: AppTheme.primaryColor,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -505,7 +486,7 @@ class _LoginPageState extends State<LoginPage> {
                         );
                       },
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFD23F8D),
+                        foregroundColor: AppTheme.primaryColor,
                         padding: const EdgeInsets.symmetric(horizontal: 0),
                       ),
                       child: const Text(
@@ -573,13 +554,13 @@ class _LoginPageState extends State<LoginPage> {
           height: 55,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD23F8D),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),
               ),
               elevation: 2,
-              shadowColor: const Color(0xFFD23F8D).withOpacity(0.5),
+              shadowColor: AppTheme.primaryColor.withOpacity(0.5),
             ),
             onPressed: _isLoading ? null : _login,
             child: _isLoading
@@ -613,8 +594,8 @@ class _LoginPageState extends State<LoginPage> {
               children: [
                 TextSpan(
                   text: 'Sign Up',
-                  style: const TextStyle(
-                    color: Color(0xFFD23F8D),
+                  style: TextStyle(
+                    color: AppTheme.primaryColor,
                     fontWeight: FontWeight.bold,
                   ),
                   recognizer: TapGestureRecognizer()

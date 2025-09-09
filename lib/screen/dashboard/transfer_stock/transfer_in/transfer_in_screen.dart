@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../services/transfer_service.dart';
 import '../../../../models/transfer.dart';
+import '../../../../config/theme_config.dart';
 import 'transfer_in_utils.dart';
 import 'transfer_in_detail.dart';
 
@@ -17,7 +18,6 @@ class _TransferInScreenState extends State<TransferInScreen> {
   List<Transfer> _transferInRequests = [];
   bool _loading = true;
   String? _error;
-  String _selectedStatus = 'All Status';
 
   @override
   void initState() {
@@ -111,7 +111,7 @@ class _TransferInScreenState extends State<TransferInScreen> {
                       icon: const Icon(Icons.add, size: 20),
                       label: Text('Add Transfer In'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE91E63),
+                        backgroundColor: AppTheme.primaryColor,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
@@ -200,7 +200,7 @@ class _TransferInScreenState extends State<TransferInScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        CircularProgressIndicator(color: Color(0xFFE91E63)),
+                        CircularProgressIndicator(color: AppTheme.primaryColor),
                         SizedBox(height: 16),
                         Text('Loading transfer data...'),
                       ],
@@ -438,7 +438,7 @@ class _TransferInScreenState extends State<TransferInScreen> {
                     TransferInDetailDialog(transferId: transferId),
               );
             },
-            icon: const Icon(Icons.visibility, color: Color(0xFFE91E63)),
+            icon: Icon(Icons.visibility, color: AppTheme.primaryColor),
             tooltip: 'View Details',
           ),
         ],

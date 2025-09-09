@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'widgets/index.dart' as widgets;
+import '../../../models/material_request.dart';
 
 class MaterialRequestUtils {
   // Build title widget
@@ -23,7 +24,6 @@ class MaterialRequestUtils {
     VoidCallback onAddPressed,
   ) {
     return widgets.MaterialRequestHeader(
-      isMobile: false,
       searchController: searchController,
       onAddPressed: onAddPressed,
       onFilterPressed: () {},
@@ -35,30 +35,24 @@ class MaterialRequestUtils {
     TabController tabController, {
     int pendingCount = 0,
     int approvedCount = 0,
+    int rejectedCount = 0,
   }) {
     return widgets.MaterialRequestTabs(
       tabController: tabController,
-      isMobile: false,
       pendingCount: pendingCount,
       approvedCount: approvedCount,
+      rejectedCount: rejectedCount,
     );
   }
 
   // Build request table
   static Widget buildRequestTable(
-    List<Map<String, dynamic>> requests, {
-    void Function(int)? onDetailPressed,
+    List<MaterialRequest> requests, {
+    void Function(String)? onDetailPressed,
   }) {
     return widgets.MaterialRequestTable(
       materialRequests: requests,
-      isMobile: false,
-      isTablet: false,
       onDetailPressed: onDetailPressed,
     );
-  }
-
-  // Build pagination
-  static Widget buildPagination() {
-    return widgets.MaterialRequestPagination(isMobile: false);
   }
 }

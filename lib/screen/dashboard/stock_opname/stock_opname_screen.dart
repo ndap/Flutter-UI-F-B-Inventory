@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
-import 'add_stock_opname_dialog.dart';
-import 'stock_opname_utils.dart';
+import '../../../config/theme_config.dart';
+import 'stock_opname_form_dialog.dart';
 import 'stock_opname_detail.dart';
 import 'widgets/index.dart' as widgets;
 import '../../../services/stock_opname_service.dart';
@@ -71,36 +71,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
     }
   }
 
-  Map<String, dynamic> _convertToMap(StockOpname stockOpname) {
-    // Convert StockOpname to Map<String, dynamic> for widget compatibility
-    return {
-      'docNum': stockOpname.opnameNumber,
-      'date': stockOpname.opnameDate,
-      'outlet': stockOpname.outletName,
-      'qty': stockOpname.totalItems,
-      'status': stockOpname.status,
-      'totalVariance': stockOpname.totalVariance,
-      'totalVarianceAmount': stockOpname.totalVarianceAmount,
-      'notes': stockOpname.notes,
-      'createdBy': stockOpname.createdBy,
-      'approvedBy': stockOpname.approvedBy,
-      'items': stockOpname.items
-          .map(
-            (item) => {
-              'itemCode': item.itemCode,
-              'itemName': item.itemName,
-              'systemQty': item.systemQty,
-              'actualQty': item.actualQty,
-              'varianceQty': item.varianceQty,
-              'unitPrice': item.unitPrice,
-              'varianceAmount': item.varianceAmount,
-              'unit': item.unit,
-              'notes': item.notes,
-            },
-          )
-          .toList(),
-    };
-  }
+  // catatan: util konversi ke Map tidak diperlukan lagi setelah tabel gunakan model langsung
 
   @override
   void dispose() {
@@ -173,8 +144,10 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
           // Tab Content
           Expanded(
             child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFE91E63)),
+                ? Center(
+                    child: CircularProgressIndicator(
+                      color: AppTheme.primaryColor,
+                    ),
                   )
                 : _errorMessage != null
                 ? _buildErrorState()
@@ -187,9 +160,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                               message: 'No pending requests',
                             )
                           : widgets.StockOpnameTable(
-                              stockOpnames: _pendingRequests
-                                  .map((so) => _convertToMap(so))
-                                  .toList(),
+                              stockOpnames: _pendingRequests,
                               isMobile: false,
                               isTablet: false,
                               onDetailPressed: _showDetailDialog,
@@ -201,9 +172,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                               message: 'No completed requests',
                             )
                           : widgets.StockOpnameTable(
-                              stockOpnames: _completedRequests
-                                  .map((so) => _convertToMap(so))
-                                  .toList(),
+                              stockOpnames: _completedRequests,
                               isMobile: false,
                               isTablet: false,
                               onDetailPressed: _showDetailDialog,
@@ -238,8 +207,10 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const AddStockOpnameDialog(),
-    ).then((_) => _loadStockOpnames());
+      builder: (context) => const StockOpnameFormDialog(),
+    ).then((saved) {
+      if (saved == true) _loadStockOpnames();
+    });
   }
 
   void _retryLoad() {
@@ -262,7 +233,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
           ElevatedButton(
             onPressed: _retryLoad,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
             ),
             child: const Text('Retry'),

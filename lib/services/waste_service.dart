@@ -321,6 +321,31 @@ class WasteService {
     return {'success': true, 'message': 'Waste deleted successfully'};
   }
 
+  // Create waste (simulasi)
+  static Future<Map<String, dynamic>> createWaste({
+    required Map<String, dynamic> payload,
+  }) async {
+    await Future.delayed(const Duration(seconds: 1));
+    return {
+      'success': true,
+      'message': 'Waste created successfully',
+      'data': payload,
+    };
+  }
+
+  // Update waste (simulasi)
+  static Future<Map<String, dynamic>> updateWaste({
+    required int id,
+    required Map<String, dynamic> payload,
+  }) async {
+    await Future.delayed(const Duration(seconds: 1));
+    return {
+      'success': true,
+      'message': 'Waste updated successfully',
+      'data': {'id': id, ...payload},
+    };
+  }
+
   // Method untuk mendapatkan data berdasarkan status
   static Future<List<Waste>> getWasteByStatus(String status) async {
     // Simulasi delay network

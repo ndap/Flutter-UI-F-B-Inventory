@@ -1,11 +1,3 @@
-import 'package:flutter/material.dart';
-import './index.dart';
-
-class DirectPurchase extends StatelessWidget {
-  const DirectPurchase({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const DirectPurchaseScreen();
-  }
-}
+export 'direct_purchase_screen.dart';
+export 'direct_purchase_detail.dart';
+export 'direct_purchase_utils.dart';

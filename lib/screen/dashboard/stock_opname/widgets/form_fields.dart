@@ -8,6 +8,8 @@ class StockOpnameFormField extends StatelessWidget {
   final TextInputType? keyboardType;
   final int? maxLines;
   final Widget? suffixIcon;
+  final String? helperText;
+  final Color? disabledBackgroundColor;
 
   const StockOpnameFormField({
     super.key,
@@ -18,6 +20,8 @@ class StockOpnameFormField extends StatelessWidget {
     this.keyboardType,
     this.maxLines = 1,
     this.suffixIcon,
+    this.helperText,
+    this.disabledBackgroundColor,
   });
 
   @override
@@ -36,10 +40,13 @@ class StockOpnameFormField extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           height: 48,
+          clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
+            color: enabled
+                ? const Color(0xFFF9FAFB)
+                : (disabledBackgroundColor ?? const Color(0xFFF3F4F6)),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
           ),
           child: TextField(
             controller: controller,
@@ -47,17 +54,28 @@ class StockOpnameFormField extends StatelessWidget {
             keyboardType: keyboardType,
             maxLines: maxLines,
             decoration: InputDecoration(
-              hintText: hintText,
+              hintText: hintText ?? 'Masukkan ${label.toLowerCase()}',
               hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 15,
+                horizontal: 14,
+                vertical: 14,
               ),
               suffixIcon: suffixIcon,
             ),
           ),
         ),
+        if (helperText != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            helperText!,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+          ),
+        ],
       ],
     );
   }
@@ -68,6 +86,7 @@ class StockOpnameDateField extends StatelessWidget {
   final TextEditingController controller;
   final bool enabled;
   final BuildContext context;
+  final String? placeholder;
 
   const StockOpnameDateField({
     super.key,
@@ -75,6 +94,7 @@ class StockOpnameDateField extends StatelessWidget {
     required this.controller,
     this.enabled = true,
     required this.context,
+    this.placeholder,
   });
 
   @override
@@ -93,21 +113,24 @@ class StockOpnameDateField extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           height: 48,
+          clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
             color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
           ),
           child: InkWell(
             onTap: enabled ? () => _selectDate(context) : null,
             borderRadius: BorderRadius.circular(8),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      controller.text.isEmpty ? 'Select date' : controller.text,
+                      controller.text.isEmpty
+                          ? (placeholder ?? 'Pilih tanggal')
+                          : controller.text,
                       style: TextStyle(
                         color: controller.text.isEmpty
                             ? const Color(0xFF9CA3AF)
@@ -143,146 +166,5 @@ class StockOpnameDateField extends StatelessWidget {
           '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
       controller.text = formattedDate;
     }
-  }
-}
-
-class StockOpnameDropdownField extends StatelessWidget {
-  final String label;
-  final String? value;
-  final List<String> options;
-  final String? placeholder;
-  final Function(String?) onChanged;
-  final bool enabled;
-
-  const StockOpnameDropdownField({
-    super.key,
-    required this.label,
-    this.value,
-    required this.options,
-    this.placeholder,
-    required this.onChanged,
-    this.enabled = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: DropdownButtonFormField<String>(
-            value: value,
-            onChanged: enabled ? onChanged : null,
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 15,
-              ),
-            ),
-            items: [
-              if (placeholder != null)
-                DropdownMenuItem<String>(
-                  value: null,
-                  child: Text(
-                    placeholder!,
-                    style: const TextStyle(color: Color(0xFF9CA3AF)),
-                  ),
-                ),
-              ...options.map(
-                (option) => DropdownMenuItem<String>(
-                  value: option,
-                  child: Text(option),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class StockOpnameFileUploadField extends StatelessWidget {
-  final String label;
-  final String? selectedFileName;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  const StockOpnameFileUploadField({
-    super.key,
-    required this.label,
-    this.selectedFileName,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      selectedFileName ?? 'Choose file',
-                      style: TextStyle(
-                        color: selectedFileName != null
-                            ? const Color(0xFF111827)
-                            : const Color(0xFF9CA3AF),
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.upload_file,
-                    color: enabled
-                        ? const Color(0xFF6B7280)
-                        : const Color(0xFF9CA3AF),
-                    size: 20,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }

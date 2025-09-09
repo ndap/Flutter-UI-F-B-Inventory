@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../../models/transfer.dart';
 import '../../../../services/transfer_service.dart';
+import '../../../../config/theme_config.dart';
 
 class TransferOutDetailDialog extends StatefulWidget {
   final int transferId;
@@ -180,9 +181,9 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
               color: const Color(0xFFE91E63).withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.swap_horiz,
-              color: Color(0xFFE91E63),
+              color: AppTheme.primaryColor,
               size: 24,
             ),
           ),
@@ -242,7 +243,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
             ),
             SizedBox(height: 16),
             Text(
@@ -273,7 +274,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
             ElevatedButton(
               onPressed: _fetchDetail,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -322,12 +323,12 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63).withOpacity(0.1),
+                  color: AppTheme.primaryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.info_outline,
-                  color: Color(0xFFE91E63),
+                  color: AppTheme.primaryColor,
                   size: 20,
                 ),
               ),
@@ -550,12 +551,12 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    color: AppTheme.primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.inventory_2_outlined,
-                    color: Color(0xFFE91E63),
+                    color: AppTheme.primaryColor,
                     size: 20,
                   ),
                 ),
@@ -612,7 +613,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63),
+                  color: AppTheme.primaryColor,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -676,7 +677,7 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63).withOpacity(0.1),
+                  color: AppTheme.primaryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -684,9 +685,9 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
                     locale: 'id_ID',
                     symbol: 'Rp ',
                   ).format(double.tryParse(item.total) ?? 0),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFFE91E63),
+                    color: AppTheme.primaryColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:haus/widgets/itemRow/material_request_item_form_row_updated.dart';
 import 'widgets/index.dart' as widgets;
 
 class MaterialRequestFormUtils {
@@ -9,30 +10,18 @@ class MaterialRequestFormUtils {
       subtitle: '',
       icon: Icons.inventory_2,
       onClose: () => Navigator.of(context).pop(),
-      isMobile: false,
     );
   }
 
   // Build desktop form fields
   static List<Widget> buildDesktopFormFields(
-    TextEditingController requestNoController,
     TextEditingController requestDateController,
     TextEditingController dueDateController,
-    TextEditingController outletController,
-    TextEditingController notesController,
     BuildContext context,
   ) {
     return [
       Row(
         children: [
-          Expanded(
-            child: widgets.MaterialRequestFormField(
-              label: 'Request No',
-              controller: requestNoController,
-              hintText: 'Enter request number',
-            ),
-          ),
-          const SizedBox(width: 16),
           Expanded(
             child: widgets.MaterialRequestDateField(
               label: 'Request Date',
@@ -40,11 +29,7 @@ class MaterialRequestFormUtils {
               context: context,
             ),
           ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      Row(
-        children: [
+          const SizedBox(width: 16),
           Expanded(
             child: widgets.MaterialRequestDateField(
               label: 'Due Date',
@@ -52,41 +37,45 @@ class MaterialRequestFormUtils {
               context: context,
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: widgets.MaterialRequestFormField(
-              label: 'Outlet/Store',
-              controller: outletController,
-              hintText: 'Enter outlet or store name',
-            ),
-          ),
         ],
       ),
       const SizedBox(height: 16),
-      widgets.MaterialRequestTextAreaField(
-        label: 'Notes',
-        controller: notesController,
-        hintText: 'Enter additional notes',
-        maxLines: 3,
-      ),
     ];
   }
 
-  // Build items section
+  // Build items section menggunakan komponen baru
   static Widget buildItemsSection(
     List<Map<String, dynamic>> items,
     bool isMobile,
     Function(int) onRemoveItem,
     VoidCallback onAddItem,
   ) {
-    return widgets.MaterialRequestItemsSection(
-      items: items,
-      isMobile: isMobile,
-      onRemoveItem: onRemoveItem,
+    return MaterialRequestItemFormSection(
+      title: 'Items',
       onAddItem: onAddItem,
-      itemCodes: const ['BV-001', 'BV-002', 'BV-003'],
-      itemNames: const ['Boba', 'Tea', 'Coffee'],
-      units: const ['gram', 'kg', 'pcs'],
+      children: [
+        const MaterialRequestItemFormHeader(),
+        const SizedBox(height: 8),
+        ...items.asMap().entries.map((entry) {
+          int index = entry.key;
+          Map<String, dynamic> item = entry.value;
+          return MaterialRequestItemFormRow(
+            index: index,
+            item: item,
+            onDelete: items.length > 1 ? () => onRemoveItem(index) : null,
+            showDeleteButton: items.length > 1,
+            onUnitChanged: (value) {
+              item['uom'] = value;
+            },
+            onItemNameChanged: (value) {
+              item['itemName'] = value;
+            },
+            onQtyChanged: (value) {
+              item['qty'] = value;
+            },
+          );
+        }),
+      ],
     );
   }
 
@@ -105,7 +94,6 @@ class MaterialRequestFormUtils {
       onCancel: onCancel,
       isSaving: isSaving,
       showActionButtons: onSave != null,
-      isMobile: isMobile,
     );
   }
 }

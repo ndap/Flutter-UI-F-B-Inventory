@@ -34,27 +34,34 @@ class MaterialRequestFormField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: TextField(
-            controller: controller,
-            enabled: enabled,
-            keyboardType: keyboardType,
-            maxLines: maxLines,
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 15,
-              ),
-              suffixIcon: suffixIcon,
+        TextField(
+          controller: controller,
+          enabled: enabled,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            filled: true,
+            fillColor: enabled
+                ? const Color(0xFFF9FAFB)
+                : const Color(0xFFF3F4F6),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            suffixIcon: suffixIcon,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 2),
             ),
           ),
         ),
@@ -91,39 +98,55 @@ class MaterialRequestDateField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: InkWell(
-            onTap: enabled ? () => _selectDate(context) : null,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      controller.text.isEmpty ? 'Select date' : controller.text,
-                      style: TextStyle(
-                        color: controller.text.isEmpty
-                            ? const Color(0xFF9CA3AF)
-                            : const Color(0xFF111827),
-                      ),
+        InkWell(
+          onTap: enabled ? () => _selectDate(context) : null,
+          borderRadius: BorderRadius.circular(8),
+          child: InputDecorator(
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: enabled
+                  ? const Color(0xFFF9FAFB)
+                  : const Color(0xFFF3F4F6),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              ),
+              disabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: Color(0xFFE2E8F0),
+                  width: 2,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    controller.text.isEmpty ? 'Select date' : controller.text,
+                    style: TextStyle(
+                      color: controller.text.isEmpty
+                          ? const Color(0xFF9CA3AF)
+                          : const Color(0xFF111827),
                     ),
                   ),
-                  Icon(
-                    Icons.calendar_today,
-                    color: enabled
-                        ? const Color(0xFF6B7280)
-                        : const Color(0xFF9CA3AF),
-                    size: 20,
-                  ),
-                ],
-              ),
+                ),
+                Icon(
+                  Icons.calendar_today,
+                  color: enabled
+                      ? const Color(0xFF6B7280)
+                      : const Color(0xFF9CA3AF),
+                  size: 20,
+                ),
+              ],
             ),
           ),
         ),
@@ -139,9 +162,11 @@ class MaterialRequestDateField extends StatelessWidget {
       lastDate: DateTime(2100),
     );
     if (picked != null) {
-      final formattedDate =
-          '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
-      controller.text = formattedDate;
+      final yyyy = picked.year.toString().padLeft(4, '0');
+      final mm = picked.month.toString().padLeft(2, '0');
+      final dd = picked.day.toString().padLeft(2, '0');
+      // Format sesuai API: YYYY-MM-DD
+      controller.text = '$yyyy-$mm-$dd';
     }
   }
 }
@@ -178,40 +203,45 @@ class MaterialRequestDropdownField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: DropdownButtonFormField<String>(
-            value: value,
-            onChanged: enabled ? onChanged : null,
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 15,
-              ),
+        DropdownButtonFormField<String>(
+          value: value,
+          onChanged: enabled ? onChanged : null,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: enabled
+                ? const Color(0xFFF9FAFB)
+                : const Color(0xFFF3F4F6),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
             ),
-            items: [
-              if (placeholder != null)
-                DropdownMenuItem<String>(
-                  value: null,
-                  child: Text(
-                    placeholder!,
-                    style: const TextStyle(color: Color(0xFF9CA3AF)),
-                  ),
-                ),
-              ...options.map(
-                (option) => DropdownMenuItem<String>(
-                  value: option,
-                  child: Text(option),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 2),
+            ),
+          ),
+          items: [
+            if (placeholder != null)
+              DropdownMenuItem<String>(
+                value: null,
+                child: Text(
+                  placeholder!,
+                  style: const TextStyle(color: Color(0xFF9CA3AF)),
                 ),
               ),
-            ],
-          ),
+            ...options.map(
+              (option) =>
+                  DropdownMenuItem<String>(value: option, child: Text(option)),
+            ),
+          ],
         ),
       ],
     );
@@ -248,21 +278,29 @@ class MaterialRequestTextAreaField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF9FAFB) : const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: TextField(
-            controller: controller,
-            enabled: enabled,
-            maxLines: maxLines,
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.all(16),
+        TextField(
+          controller: controller,
+          enabled: enabled,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            filled: true,
+            fillColor: enabled
+                ? const Color(0xFFF9FAFB)
+                : const Color(0xFFF3F4F6),
+            contentPadding: const EdgeInsets.all(16),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 2),
             ),
           ),
         ),

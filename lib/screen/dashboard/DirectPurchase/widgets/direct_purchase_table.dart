@@ -5,7 +5,7 @@ class DirectPurchaseTable extends StatelessWidget {
   final List<dynamic> purchaseItems;
   final bool isMobile;
   final bool isTablet;
-  final Function(int)? onDetailPressed;
+  final Function(String)? onDetailPressed;
 
   const DirectPurchaseTable({
     super.key,
@@ -59,9 +59,11 @@ class DirectPurchaseTable extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  DirectPurchaseTableHeader(text: 'Purchase ID', flex: 2),
-                  DirectPurchaseTableHeader(text: 'Date', flex: 2),
-                  DirectPurchaseTableHeader(text: 'Store Name', flex: 2),
+                  DirectPurchaseTableHeader(
+                    text: 'No Direct Purchase',
+                    flex: 2,
+                  ),
+                  DirectPurchaseTableHeader(text: 'Supplier', flex: 2),
                   DirectPurchaseTableHeader(text: 'Total', flex: 2),
                   DirectPurchaseTableHeader(text: 'Status', flex: 2),
                   DirectPurchaseTableHeader(text: 'Action', flex: 1),
@@ -94,15 +96,11 @@ class DirectPurchaseTable extends StatelessWidget {
                       flex: 2,
                     ),
                     DirectPurchaseTableCell(
-                      text: _formatDate(purchase.purchaseDate),
-                      flex: 2,
-                    ),
-                    DirectPurchaseTableCell(
                       text: purchase.purchaseStoreName ?? '',
                       flex: 2,
                     ),
                     DirectPurchaseTableCell(
-                      text: _formatCurrency(purchase.totalDirPurch ?? '0'),
+                      text: _formatTotal(purchase),
                       flex: 2,
                     ),
                     DirectPurchaseStatusCell(
@@ -113,9 +111,10 @@ class DirectPurchaseTable extends StatelessWidget {
                       flex: 1,
                       onPressed: () {
                         if (onDetailPressed != null) {
-                          final purchaseId = purchase.directPurchaseId ?? index;
+                          final String id = (purchase.directPurchaseId ?? '')
+                              .toString();
                           onDetailPressed!(
-                            purchaseId is int ? purchaseId : index,
+                            id.isNotEmpty ? id : index.toString(),
                           );
                         }
                       },
@@ -130,16 +129,6 @@ class DirectPurchaseTable extends StatelessWidget {
     );
   }
 
-  String _formatDate(String? dateString) {
-    if (dateString == null) return 'N/A';
-    try {
-      final date = DateTime.parse(dateString);
-      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-    } catch (e) {
-      return 'Invalid Date';
-    }
-  }
-
   String _formatCurrency(String? amount) {
     if (amount == null) return 'Rp 0';
     try {
@@ -148,5 +137,31 @@ class DirectPurchaseTable extends StatelessWidget {
     } catch (e) {
       return 'Rp 0';
     }
+  }
+
+  String _formatTotal(dynamic purchase) {
+    // 1) Coba method helper pada model baru
+    try {
+      final result = purchase.getFormattedTotalAmount();
+      if (result is String && result.isNotEmpty) return result;
+    } catch (_) {}
+
+    // 2) Coba properti double totalDirectPurchase
+    try {
+      final doubleValue = purchase.totalDirectPurchase as double;
+      return _formatCurrencyDouble(doubleValue);
+    } catch (_) {}
+
+    // 3) Coba properti string totalDirPurch (format lama)
+    try {
+      final str = purchase.totalDirPurch?.toString();
+      return _formatCurrency(str);
+    } catch (_) {}
+
+    return 'Rp 0';
+  }
+
+  String _formatCurrencyDouble(double value) {
+    return 'Rp ${value.toStringAsFixed(0)}';
   }
 }

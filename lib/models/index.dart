@@ -10,3 +10,8 @@ export 'store_location.dart';
 export 'transfer.dart';
 export 'user.dart';
 export 'waste.dart';
+export 'uom.dart';
+export 'item.dart';
+export 'expense.dart';
+export 'transaction_type.dart';
+export 'item_uom_type_trans.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../../../widgets/itemRow/transfer_item_form_row.dart';
 
 class TransferInFormUtils {
   static Widget buildFormField({required String label, required Widget child}) {
@@ -107,131 +107,53 @@ class TransferInFormUtils {
     );
   }
 
-  static Widget buildItemRow(
-    Map<String, dynamic> item,
-    int index,
+  // Build items section menggunakan komponen baru
+  static Widget buildItemsSection(
+    List<Map<String, dynamic>> items,
     Function(VoidCallback) setState,
-    VoidCallback onDelete,
+    VoidCallback onAddItem,
   ) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Item ${index + 1}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF374151),
-                ),
-              ),
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Color(0xFFEF4444),
-                  size: 20,
-                ),
-                constraints: const BoxConstraints(),
-                padding: EdgeInsets.zero,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // Desktop layout - horizontal
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: buildDropdownField(
-                  item['itemName'] ?? '',
-                  [
-                    'Sofa 3 Seater',
-                    'Sofa 2 Seater',
-                    'Coffee Table',
-                    'Dining Chair',
-                  ],
-                  (value) {
+    return TransferItemFormSection(
+      title: 'Item',
+      onAddItem: onAddItem,
+      children: [
+        ...items.asMap().entries.map((entry) {
+          int index = entry.key;
+          Map<String, dynamic> item = entry.value;
+          return TransferItemFormRow(
+            index: index,
+            item: item,
+            onDelete: items.length > 1
+                ? () {
                     setState(() {
-                      item['itemName'] = value!;
+                      items.removeAt(index);
                     });
-                  },
-                  placeholder: 'Select item',
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 1,
-                child: TextField(
-                  controller: item['qtyController'],
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    hintText: 'Qty',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF10B981),
-                        width: 2,
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 16,
-                    ),
-                  ),
-                  onChanged: (value) {
-                    setState(() {
-                      item['qty'] = int.tryParse(value) ?? 0;
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 1,
-                child: buildDropdownField(
-                  item['unit'] ?? '',
-                  ['PCS', 'BOX', 'SET'],
-                  (value) {
-                    setState(() {
-                      item['unit'] = value!;
-                    });
-                  },
-                  placeholder: 'Unit',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+                  }
+                : null,
+            showDeleteButton: items.length > 1,
+            onUnitChanged: (value) {
+              setState(() {
+                item['unit'] = value;
+              });
+            },
+            onItemNameChanged: (value) {
+              setState(() {
+                item['itemName'] = value;
+              });
+            },
+            onDescriptionChanged: (value) {
+              setState(() {
+                item['description'] = value;
+              });
+            },
+            onQtyChanged: (value) {
+              setState(() {
+                item['qty'] = value;
+              });
+            },
+          );
+        }),
+      ],
     );
   }
 
@@ -305,34 +227,20 @@ class TransferInFormUtils {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    _getFileIcon(file.extension ?? ''),
-                    color: const Color(0xFF10B981),
+                  const Icon(
+                    Icons.attach_file,
+                    color: Color(0xFF10B981),
                     size: 20,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          file.name,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF374151),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          _formatFileSize(file.size),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF6B7280),
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      file.name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF374151),
+                      ),
                     ),
                   ),
                   IconButton(
@@ -341,8 +249,8 @@ class TransferInFormUtils {
                     },
                     icon: const Icon(
                       Icons.close,
-                      color: Color(0xFF6B7280),
-                      size: 18,
+                      color: Color(0xFFEF4444),
+                      size: 20,
                     ),
                     constraints: const BoxConstraints(),
                     padding: EdgeInsets.zero,
@@ -354,28 +262,5 @@ class TransferInFormUtils {
         ],
       ],
     );
-  }
-
-  static IconData _getFileIcon(String extension) {
-    switch (extension.toLowerCase()) {
-      case 'pdf':
-        return Icons.picture_as_pdf;
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-        return Icons.image;
-      default:
-        return Icons.insert_drive_file;
-    }
-  }
-
-  static String _formatFileSize(int bytes) {
-    if (bytes < 1024) {
-      return '$bytes B';
-    } else if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    } else {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
   }
 }

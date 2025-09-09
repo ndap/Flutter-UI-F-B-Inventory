@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/waste.dart';
 import '../../../services/waste_service.dart';
+import 'waste_form_dialog.dart' show WasteFormDialog;
 
 import '../../../utils/number_utils.dart';
 
@@ -105,6 +106,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
   }
 
   Future<void> _handleStatusUpdate(String status) async {
+    String? rejectionRemarks;
     if (status == 'rejected') {
       final confirm = await showDialog<bool>(
         context: context,
@@ -143,12 +145,18 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: const Text('Reject'),
+              child: const Text('Lanjut'),
             ),
           ],
         ),
       );
       if (confirm != true) return;
+
+      rejectionRemarks = await _promptRejectReason();
+      if (rejectionRemarks == null || rejectionRemarks.trim().isEmpty) {
+        _showErrorMessage('Alasan penolakan wajib diisi.');
+        return;
+      }
     }
 
     if (!mounted) return;
@@ -161,7 +169,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
       final result = await WasteService.updateStatus(
         id: widget.wasteId,
         status: status,
-        remarks: null,
+        remarks: status == 'rejected' ? rejectionRemarks : null,
       );
 
       if (!mounted) return;
@@ -189,47 +197,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
     }
   }
 
-  Future<void> _handleRevision() async {
-    final remarks = await _showRemarksDialog(required: true);
-    if (remarks == null || remarks.trim().isEmpty) {
-      _showErrorMessage('Remarks wajib diisi untuk revisi.');
-      return;
-    }
-
-    setState(() {
-      _isUpdatingStatus = true;
-    });
-
-    try {
-      final result = await WasteService.revision(
-        id: widget.wasteId,
-        remarks: remarks,
-      );
-
-      if (mounted) {
-        setState(() {
-          _isUpdatingStatus = false;
-        });
-      }
-
-      if (result['success'] == true) {
-        if (mounted) {
-          Navigator.of(context).pop(true);
-        }
-      } else {
-        _showErrorMessage(result['message'] ?? 'Failed to move to revision');
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isUpdatingStatus = false;
-        });
-        _showErrorMessage('Error: ${e.toString()}');
-      }
-    }
-  }
-
-  Future<String?> _showRemarksDialog({bool required = false}) async {
+  Future<String?> _promptRejectReason() async {
     return showDialog<String>(
       context: context,
       builder: (context) {
@@ -240,7 +208,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             borderRadius: BorderRadius.circular(12),
           ),
           title: const Text(
-            'Tambahkan Catatan',
+            'Alasan Penolakan',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: Color(0xFF111827),
@@ -251,8 +219,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             child: TextFormField(
               controller: controller,
               decoration: InputDecoration(
-                hintText:
-                    'Catatan${required ? " (wajib diisi)" : " (opsional)"}',
+                hintText: 'Tuliskan alasan penolakan...',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
@@ -263,18 +230,16 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFE91E63)),
+                  borderSide: const BorderSide(color: Color(0xFF3B82F6)),
                 ),
               ),
-              maxLines: 3,
-              validator: required
-                  ? (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Remarks wajib diisi';
-                      }
-                      return null;
-                    }
-                  : null,
+              maxLines: 4,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Alasan penolakan wajib diisi';
+                }
+                return null;
+              },
             ),
           ),
           actions: [
@@ -291,18 +256,18 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             ),
             ElevatedButton(
               onPressed: () {
-                if (!required || formKey.currentState?.validate() == true) {
-                  Navigator.pop(context, controller.text);
+                if (formKey.currentState?.validate() == true) {
+                  Navigator.pop(context, controller.text.trim());
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: const Color(0xFF111827),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: const Text('OK'),
+              child: const Text('Kirim'),
             ),
           ],
         );
@@ -413,31 +378,31 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Tombol Revision untuk status pending
-                          if (_detail!.status.toLowerCase() == 'pending')
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
+                          _buildWasteInfo(false),
+                          const SizedBox(height: 12),
+                          if (_detail!.status.toLowerCase() == 'draft')
+                            Align(
+                              alignment: Alignment.centerLeft,
                               child: ElevatedButton.icon(
                                 icon: const Icon(Icons.edit, size: 18),
-                                label: const Text('Revision'),
+                                label: const Text('Edit Data'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.orange,
+                                  backgroundColor: const Color(0xFF3B82F6),
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
                                 ),
-                                onPressed: _isUpdatingStatus
-                                    ? null
-                                    : () => _handleRevision(),
+                                onPressed: () async {
+                                  final result = await showDialog(
+                                    context: context,
+                                    builder: (context) =>
+                                        WasteFormDialog(initialData: _detail!),
+                                    barrierDismissible: false,
+                                  );
+                                  if (result == true) {
+                                    _fetchDetail();
+                                  }
+                                },
                               ),
                             ),
-
-                          _buildWasteInfo(false),
                           const SizedBox(height: 24),
                           _buildItemsList(false),
                           const SizedBox(height: 24),
@@ -500,19 +465,8 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE91E63).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.delete_outline,
-              color: Color(0xFFE91E63),
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 16),
+          const Icon(Icons.delete_outline, color: Color(0xFF64748B), size: 24),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,7 +476,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   style: TextStyle(
                     fontSize: isMobile ? 18 : 22,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B),
+                    color: const Color(0xFF1F2937),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -532,7 +486,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                       : 'WS-${widget.wasteId.toString().padLeft(6, '0')}',
                   style: TextStyle(
                     fontSize: isMobile ? 14 : 16,
-                    color: const Color(0xFF64748B),
+                    color: const Color(0xFF6B7280),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -565,9 +519,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
-            ),
+            CircularProgressIndicator(),
             SizedBox(height: 16),
             Text(
               'Memuat detail...',
@@ -634,37 +586,20 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 20),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE91E63).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.info_outline,
-                  color: Color(0xFFE91E63),
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Waste Information',
-                style: TextStyle(
-                  fontSize: isMobile ? 16 : 18,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1E293B),
-                ),
-              ),
-            ],
+          Text(
+            'Waste Information',
+            style: TextStyle(
+              fontSize: isMobile ? 16 : 18,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF111827),
+            ),
           ),
           const SizedBox(height: 16),
           if (isMobile)
@@ -779,58 +714,25 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
   }
 
   Widget _buildStatusBadge(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-      case 'draft':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFFD97706);
-        icon = Icons.schedule_outlined;
-        break;
-      case 'approved':
-        backgroundColor = const Color(0xFFF0FDF4);
-        textColor = const Color(0xFF16A34A);
-        icon = Icons.check_circle_outline;
-        break;
-      case 'rejected':
-        backgroundColor = const Color(0xFFFEF2F2);
-        textColor = const Color(0xFFDC2626);
-        icon = Icons.cancel_outlined;
-        break;
-      default:
-        backgroundColor = const Color(0xFFF1F5F9);
-        textColor = const Color(0xFF64748B);
-        icon = Icons.help_outline;
-    }
-
     String displayText =
         status.toLowerCase() == 'approved' && _detail!.approvedBy != null
         ? 'APPROVED by ${_detail!.approvedBy}'
         : status[0].toUpperCase() + status.substring(1);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            displayText,
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
+      child: Text(
+        displayText,
+        style: const TextStyle(
+          color: Color(0xFF374151),
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
+        ),
       ),
     );
   }
@@ -848,7 +750,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
           Container(
             padding: EdgeInsets.all(isMobile ? 16 : 20),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
+              color: Colors.white,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -856,25 +758,18 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             ),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.delete_outline,
-                    color: Color(0xFFE91E63),
-                    size: 20,
-                  ),
+                const Icon(
+                  Icons.delete_outline,
+                  color: Color(0xFF64748B),
+                  size: 20,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 Text(
                   'Waste Items (${_detail!.items.length})',
                   style: TextStyle(
                     fontSize: isMobile ? 16 : 18,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B),
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF111827),
                   ),
                 ),
               ],
@@ -969,45 +864,24 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
-                ),
-                child: Text(
-                  'Reason: ${item.reason}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF92400E),
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                'Reason: ${item.reason}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF6B7280),
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF81D4FA)),
-                ),
-                child: Text(
-                  'Disposal: ${_getDisposalMethodText(item.disposalMethod)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF0277BD),
-                    fontWeight: FontWeight.w600,
-                  ),
+              const SizedBox(height: 6),
+              Text(
+                'Disposal: ${_getDisposalMethodText(item.disposalMethod)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF6B7280),
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -1049,7 +923,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: color,
+            color: const Color(0xFF111827),
           ),
         ),
       ],
@@ -1060,25 +934,18 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 20),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD97706).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.person_outline,
-                  color: Color(0xFFD97706),
-                  size: 20,
-                ),
+              const Icon(
+                Icons.person_outline,
+                color: Color(0xFF6B7280),
+                size: 20,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1090,7 +957,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF92400E),
+                        color: Color(0xFF6B7280),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1099,7 +966,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF92400E),
+                        color: Color(0xFF111827),
                       ),
                     ),
                   ],
@@ -1111,17 +978,10 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.check_circle_outline,
-                    color: Color(0xFF10B981),
-                    size: 20,
-                  ),
+                const Icon(
+                  Icons.check_circle_outline,
+                  color: Color(0xFF6B7280),
+                  size: 20,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1133,7 +993,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFF065F46),
+                          color: Color(0xFF6B7280),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1142,7 +1002,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF065F46),
+                          color: Color(0xFF111827),
                         ),
                       ),
                     ],
@@ -1166,7 +1026,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
     return Container(
       padding: EdgeInsets.all(isMobile ? 20 : 32),
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: Colors.white,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(20),
           bottomRight: Radius.circular(20),

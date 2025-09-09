@@ -9,7 +9,7 @@ Aplikasi manajemen inventori yang dibangun dengan Flutter dan Laravel API.
 
    ```bash
    git clone [repository-url]
-   cd haus
+   cd flutter-haus-inventorysystem
    ```
 
 2. **Install dependencies**

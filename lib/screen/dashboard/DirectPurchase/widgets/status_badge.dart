@@ -17,11 +17,6 @@ class DirectPurchaseStatusBadge extends StatelessWidget {
     IconData icon;
 
     switch (status.toLowerCase()) {
-      case 'draft':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFFD97706);
-        icon = isCompact ? Icons.edit : Icons.edit_outlined;
-        break;
       case 'pending':
         backgroundColor = const Color(0xFFFEF3C7);
         textColor = const Color(0xFFD97706);
