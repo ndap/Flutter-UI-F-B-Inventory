@@ -66,6 +66,19 @@ class DirectPurchaseDetailItem {
   String getItemUnitForDirectPurchase() {
     if (item == null) return '';
 
+    // Debug: Print item data
+    print('DEBUG: Item data for ${item!.itemName}:');
+    print('  - uomTypeTrans: ${item!.uomTypeTrans?.length ?? 0} items');
+    if (item!.uomTypeTrans != null) {
+      for (int i = 0; i < item!.uomTypeTrans!.length; i++) {
+        final config = item!.uomTypeTrans![i];
+        print(
+          '  - Config $i: transactionTypeId=${config.transactionTypeId}, uomName=${config.uom?.uomName}',
+        );
+      }
+    }
+    print('  - Legacy uomName: ${item!.uomName}');
+
     // Try to get UoM for direct purchase transaction type
     // Common transaction type IDs for direct purchase
     final directPurchaseTypes = ['direct_purchase', 'purchase', 'direct_purch'];
@@ -73,17 +86,22 @@ class DirectPurchaseDetailItem {
     for (String typeId in directPurchaseTypes) {
       final uomName = item!.getUomNameForTransactionType(typeId);
       if (uomName != null && uomName.isNotEmpty) {
+        print('  - Found UoM for $typeId: $uomName');
         return uomName;
       }
     }
 
     // Fallback to first available UoM
     if (item!.uomTypeTrans != null && item!.uomTypeTrans!.isNotEmpty) {
-      return item!.uomTypeTrans!.first.uom?.uomName ?? '';
+      final firstUom = item!.uomTypeTrans!.first.uom?.uomName ?? '';
+      print('  - Using first available UoM: $firstUom');
+      return firstUom;
     }
 
     // Final fallback to legacy uomName
-    return item!.uomName ?? '';
+    final legacyUom = item!.uomName ?? '';
+    print('  - Using legacy UoM: $legacyUom');
+    return legacyUom;
   }
 
   String getFormattedItemPrice() {

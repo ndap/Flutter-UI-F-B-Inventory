@@ -82,9 +82,11 @@ class _ItemFormRowState extends State<ItemFormRow> {
           Expanded(
             flex: 1,
             child: TextFormField(
-              initialValue: widget.item['qty'] is TextEditingController
-                  ? widget.item['qty'].text
-                  : widget.item['qty'] ?? '',
+              controller: widget.item['qty'] is TextEditingController
+                  ? widget.item['qty'] as TextEditingController
+                  : TextEditingController(
+                      text: widget.item['qty']?.toString() ?? '',
+                    ),
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 hintText: '0',
@@ -113,11 +115,13 @@ class _ItemFormRowState extends State<ItemFormRow> {
           Expanded(
             flex: 2,
             child: TextFormField(
-              initialValue: NumberUtils.formatCurrency(
-                widget.item['price'] is TextEditingController
-                    ? (widget.item['price'] as TextEditingController).text
-                    : (widget.item['price'] ?? ''),
-              ),
+              controller: widget.item['price'] is TextEditingController
+                  ? widget.item['price'] as TextEditingController
+                  : TextEditingController(
+                      text: NumberUtils.formatCurrency(
+                        widget.item['price']?.toString() ?? '',
+                      ),
+                    ),
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 hintText: '0.00',
