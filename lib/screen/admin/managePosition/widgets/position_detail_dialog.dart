@@ -11,8 +11,8 @@ class PositionDetailDialog extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 8,
       child: Container(
-        width: 500,
-        constraints: const BoxConstraints(maxHeight: 600),
+        width: 560,
+        constraints: const BoxConstraints(maxHeight: 550),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -226,9 +226,10 @@ class PositionDetailDialog extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: 3.5,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        // Perkecil tinggi item agar lebih ringkas
+        childAspectRatio: 3.6,
       ),
       itemCount: infoItems.length,
       itemBuilder: (context, index) {
@@ -237,7 +238,7 @@ class PositionDetailDialog extends StatelessWidget {
         final isActive = item['value'] == 'Aktif';
 
         return Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
@@ -260,7 +261,7 @@ class PositionDetailDialog extends StatelessWidget {
                   color: Color(0xFF6B7280),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 item['value']!,
                 style: TextStyle(

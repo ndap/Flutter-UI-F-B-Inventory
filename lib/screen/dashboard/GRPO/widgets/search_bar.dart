@@ -23,9 +23,7 @@ class GRPOSearchBar extends StatelessWidget {
       width: width,
       height: 40,
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
       ),
       child: TextField(
         controller: controller,
