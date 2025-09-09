@@ -2,24 +2,66 @@ import 'package:flutter/material.dart';
 import '../services/profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import '../services/authService/auth_service.dart';
+import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import 'profile_widget.dart';
 import '../utils/navigation_helper.dart';
-import '../config/theme_config.dart';
-import 'logout.dart';
+import 'dart:collection';
 
-// Item submenu sederhana untuk helper expandable menu
-class _SubItem {
-  final String title;
-  final String route;
-  final String parentMenu;
+// Performance optimization: Cache for frequently accessed data
+class _SidebarCache {
+  static final Map<String, dynamic> _cache = HashMap();
+  static const int _maxCacheSize = 100;
+  static const Duration _cacheExpiry = Duration(minutes: 5);
+  static final Map<String, DateTime> _cacheTimestamps = HashMap();
 
-  const _SubItem({
-    required this.title,
-    required this.route,
-    required this.parentMenu,
-  });
+  static T? get<T>(String key) {
+    if (_cache.containsKey(key)) {
+      final timestamp = _cacheTimestamps[key];
+      if (timestamp != null && DateTime.now().difference(timestamp) < _cacheExpiry) {
+        return _cache[key] as T?;
+      } else {
+        _remove(key);
+      }
+    }
+    return null;
+  }
+
+  static void set(String key, dynamic value) {
+    if (_cache.length >= _maxCacheSize) {
+      _evictOldest();
+    }
+    _cache[key] = value;
+    _cacheTimestamps[key] = DateTime.now();
+  }
+
+  static void _remove(String key) {
+    _cache.remove(key);
+    _cacheTimestamps.remove(key);
+  }
+
+  static void _evictOldest() {
+    if (_cacheTimestamps.isEmpty) return;
+    
+    String? oldestKey;
+    DateTime? oldestTime;
+    
+    for (final entry in _cacheTimestamps.entries) {
+      if (oldestTime == null || entry.value.isBefore(oldestTime)) {
+        oldestTime = entry.value;
+        oldestKey = entry.key;
+      }
+    }
+    
+    if (oldestKey != null) {
+      _remove(oldestKey);
+    }
+  }
+
+  static void clear() {
+    _cache.clear();
+    _cacheTimestamps.clear();
+  }
 }
 
 class Sidebar extends StatefulWidget {
@@ -36,8 +78,8 @@ class _SidebarState extends State<Sidebar>
     with
         TickerProviderStateMixin,
         ProfileImageListenerMixin,
-        UserDataListenerMixin {
-  bool _isAuthenticated = true;
+        UserDataListenerMixin,
+        NavigationOptimizer {
   bool isPurchasingExpanded = false;
   bool isStockManagementExpanded = false;
   String activeMenuItem = '';
@@ -64,9 +106,39 @@ class _SidebarState extends State<Sidebar>
     _initializeAnimations();
     _setActiveMenuFromRoute();
     _loadUserData();
-    _checkAuthentication();
+    
+    // Start periodic user data consistency check
+    _startUserDataConsistencyCheck();
   }
 
+  // Performance optimization: Force refresh sidebar with latest user data
+  void _forceRefreshSidebar() {
+    if (mounted) {
+      setState(() {
+        // Force rebuild with latest data
+        _refreshUserDataFromListener();
+        _ensureUserDataConsistency();
+      });
+    }
+  }
+
+  // Performance optimization: Enhanced user data refresh with immediate UI update
+  void _refreshUserDataFromListener() {
+    if (currentUserData != null) {
+      // Update local user data with latest from listener
+      _userData = currentUserData;
+      
+      // Update profile image if changed
+      final photoProfile = currentUserData!['photo_profile'];
+      if (photoProfile != null) {
+        ProfileImageManager().updateProfileImage(photoProfile);
+      }
+      
+      debugPrint('Sidebar: User data refreshed from listener - Name: ${currentUserData!['full_name']}');
+    }
+  }
+
+  // Performance optimization: Enhanced user data loading with real-time sync
   Future<void> _loadUserData() async {
     try {
       final authService = AuthService();
@@ -75,9 +147,10 @@ class _SidebarState extends State<Sidebar>
       if (result?['success'] == true && result?['data'] != null) {
         if (mounted) {
           setState(() => _userData = result?['data']);
-
+          
+          // Update UserDataManager to ensure consistency
           await _updateUserDataManager(result?['data']);
-
+          
           final photoProfile = result?['data']['photo_profile'];
           if (photoProfile != null) {
             ProfileImageManager().updateProfileImage(photoProfile);
@@ -92,27 +165,35 @@ class _SidebarState extends State<Sidebar>
     }
   }
 
-  // Update UserDataManager for real-time sync
+  // Performance optimization: Update UserDataManager for real-time sync
   Future<void> _updateUserDataManager(Map<String, dynamic>? userData) async {
     if (userData != null) {
       try {
+        // Update SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user', jsonEncode(userData));
-
+        
+        // Update UserDataManager to notify all listeners
         final userDataManager = UserDataManager();
         await userDataManager.updateUserData(userData);
+        
+        debugPrint('Sidebar: UserDataManager updated with new data');
       } catch (e) {
         debugPrint('Error updating UserDataManager: $e');
       }
     }
   }
 
+  // Performance optimization: Ensure user data consistency
   void _ensureUserDataConsistency() {
     if (currentUserData != null && _userData != null) {
+      // Check if there are differences in key fields
       final currentName = currentUserData!['full_name']?.toString();
       final localName = _userData!['full_name']?.toString();
-
+      
       if (currentName != localName) {
+        debugPrint('Sidebar: User name inconsistency detected - Current: $currentName, Local: $localName');
+        // Update local data to match current data
         setState(() {
           _userData = currentUserData;
         });
@@ -120,10 +201,11 @@ class _SidebarState extends State<Sidebar>
     }
   }
 
+  // Performance optimization: Enhanced user data listener callback
   void _onUserDataChanged() {
     if (mounted && currentUserData != null) {
       setState(() {
-        _userData = currentUserData;
+        _refreshUserDataFromListener();
         _ensureUserDataConsistency();
       });
     }
@@ -140,7 +222,19 @@ class _SidebarState extends State<Sidebar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _checkCurrentRoute();
     _ensureUserDataConsistency();
+  }
+
+  // Performance optimization: Periodic user data consistency check
+  void _startUserDataConsistencyCheck() {
+    // Check for user data consistency every 2 seconds
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        _ensureUserDataConsistency();
+        _startUserDataConsistencyCheck(); // Continue checking
+      }
+    });
   }
 
   @override
@@ -201,7 +295,6 @@ class _SidebarState extends State<Sidebar>
         'menu': 'Stock Management',
         'submenu': 'Material Calculate',
       },
-      '/master_data': {'menu': 'Master Data'},
       '/account_settings': {'menu': 'Account & Settings'},
       '/admin_settings': {'menu': 'Admin Settings'},
       '/inventory_report': {'menu': 'Inventory Report'},
@@ -229,29 +322,13 @@ class _SidebarState extends State<Sidebar>
   }) async {
     if (!mounted || ModalRoute.of(context)?.settings.name == route) return;
 
-    try {
-      // Update navigation state
-      _updateNavigationState(route, submenuItem, parentMenu);
-
-      // Perform navigation dengan error handling
-      if (mounted) {
-        await Navigator.pushReplacementNamed(context, route);
-      }
-
-      // Callback setelah navigasi berhasil
-      widget.onNavigate?.call();
-    } catch (e) {
-      debugPrint('Error navigating to $route: $e');
-
-      // Fallback ke dashboard jika ada error
-      if (mounted) {
-        try {
-          await Navigator.pushReplacementNamed(context, '/dashboard');
-        } catch (fallbackError) {
-          debugPrint('Fallback navigation failed: $fallbackError');
-        }
-      }
-    }
+    await navigateOptimized(
+      route,
+      onStateUpdate: () =>
+          _updateNavigationState(route, submenuItem, parentMenu),
+      fallbackRoute: '/dashboard',
+      onNavigationComplete: widget.onNavigate,
+    );
   }
 
   void _updateNavigationState(
@@ -259,9 +336,10 @@ class _SidebarState extends State<Sidebar>
     String? submenuItem,
     String? parentMenu,
   ) {
+    // Reset hover states when navigation changes
     hoveredMenuItem = null;
     hoveredSubmenuItem = null;
-
+    
     if (parentMenu != null) {
       activeMenuItem = parentMenu;
       activeSubmenuItem = submenuItem;
@@ -294,7 +372,6 @@ class _SidebarState extends State<Sidebar>
   void _setMainMenuActive(String route) {
     final mainMenuMap = {
       '/dashboard': 'Dashboard',
-      '/master_data': 'Master Data',
       '/account_settings': 'Account & Settings',
       '/admin_settings': 'Admin Settings',
       '/inventory_report': 'Inventory Report',
@@ -385,11 +462,13 @@ class _SidebarState extends State<Sidebar>
   }
 
   String _getUserName() {
+    // Prioritize current user data from listener
     if (currentUserData != null) {
       final name = currentUserData!['full_name']?.toString();
       if (name != null && name.isNotEmpty) return name;
     }
-
+    
+    // Fallback to local user data
     if (_userData == null) return 'User';
     return _userData!['full_name']?.toString().isNotEmpty == true
         ? _userData!['full_name']
@@ -397,6 +476,7 @@ class _SidebarState extends State<Sidebar>
   }
 
   String _getUserPosition() {
+    // Prioritize current user data from listener
     if (currentUserData != null) {
       final position = currentUserData!['position'];
       if (position is Map && position['position_name'] != null) {
@@ -406,7 +486,7 @@ class _SidebarState extends State<Sidebar>
         return position;
       }
     }
-
+    
     // Fallback to local user data
     if (_userData == null) return 'Position';
     final position = _userData!['position'] ?? _userData!['data']?['position'];
@@ -417,11 +497,6 @@ class _SidebarState extends State<Sidebar>
       return position;
     }
     return 'Position';
-  }
-
-  bool _isITHeadOffice() {
-    final position = _getUserPosition();
-    return position.toLowerCase() == 'it head office';
   }
 
   String _getInitials(String name) {
@@ -453,35 +528,27 @@ class _SidebarState extends State<Sidebar>
             ),
           ],
         ),
-        child: _isAuthenticated
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(),
-                  _buildStoreInfo(),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildGeneralSection(),
-                          _buildToolsSection(),
-                          _buildLogoutButton(),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _buildUserProfile(),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(),
-                  Expanded(child: _buildNotLoggedInAnnouncement()),
-                ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            _buildStoreInfo(),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildGeneralSection(),
+                    _buildToolsSection(),
+                    _buildLogoutButton(),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
+            ),
+            _buildUserProfile(),
+          ],
+        ),
       ),
     );
   }
@@ -499,7 +566,7 @@ class _SidebarState extends State<Sidebar>
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
                 return Container(
-                  decoration: const BoxDecoration(color: AppTheme.primaryColor),
+                  decoration: const BoxDecoration(color: Colors.pink),
                   child: const Icon(Icons.store, color: Colors.white, size: 32),
                 );
               },
@@ -521,82 +588,6 @@ class _SidebarState extends State<Sidebar>
     );
   }
 
-  Future<void> _checkAuthentication() async {
-    try {
-      final isLoggedIn = await AuthService.isLoggedIn();
-      if (mounted) {
-        setState(() {
-          _isAuthenticated = isLoggedIn;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isAuthenticated = false;
-        });
-      }
-    }
-  }
-
-  Widget _buildNotLoggedInAnnouncement() {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.grey[50],
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              children: const [
-                Icon(Icons.info_outline, color: Colors.orange),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Silahkan login terlebih dahulu',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Anda belum masuk. Navigasi disembunyikan sampai Anda login.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  if (!mounted) return;
-                  try {
-                    await Navigator.pushReplacementNamed(context, '/login');
-                  } catch (_) {}
-                },
-                icon: const Icon(Icons.login, size: 18),
-                label: const Text('Ke Halaman Login'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildStoreInfo() {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -608,10 +599,10 @@ class _SidebarState extends State<Sidebar>
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: AppTheme.primaryColor,
+          const CircleAvatar(
+            backgroundColor: Colors.purple,
             radius: 20,
-            child: const Icon(Icons.store, color: Colors.white, size: 20),
+            child: Icon(Icons.store, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -668,119 +659,137 @@ class _SidebarState extends State<Sidebar>
           isActive: _isMainMenuActive('Inventory Report'),
           onTap: () => _navigateToPage('/inventory_report'),
         ),
-        if (_isITHeadOffice())
-          _buildMenuItem(
-            icon: Icons.storage_outlined,
-            title: 'Master Data',
-            isActive: _isMainMenuActive('Master Data'),
-            onTap: () => _navigateToPage('/master_data'),
-          ),
       ],
     );
   }
 
   Widget _buildPurchasingMenu() {
-    return _buildExpandableMenu(
-      title: 'Purchasing',
-      icon: Icons.shopping_bag_outlined,
-      isExpanded: isPurchasingExpanded,
-      animation: _purchasingAnimation,
-      onToggle: _togglePurchasing,
-      items: const [
-        _SubItem(
-          title: 'Direct Purchase',
-          route: '/direct_purchase',
-          parentMenu: 'Purchasing',
-        ),
-        _SubItem(
-          title: 'Inbound MTP',
-          route: '/inbound_mtp',
-          parentMenu: 'Purchasing',
-        ),
-        _SubItem(title: 'GRPO', route: '/grpo', parentMenu: 'Purchasing'),
-      ],
-    );
-  }
-
-  Widget _buildStockManagementMenu() {
-    return _buildExpandableMenu(
-      title: 'Stock Management',
-      icon: Icons.warehouse_outlined,
-      isExpanded: isStockManagementExpanded,
-      animation: _stockAnimation,
-      onToggle: _toggleStockManagement,
-      items: const [
-        _SubItem(
-          title: 'Transfer Stock',
-          route: '/transfer_stock',
-          parentMenu: 'Stock Management',
-        ),
-        _SubItem(
-          title: 'Material Request',
-          route: '/material_request',
-          parentMenu: 'Stock Management',
-        ),
-        _SubItem(
-          title: 'Stock Opname',
-          route: '/stock_opname',
-          parentMenu: 'Stock Management',
-        ),
-        _SubItem(
-          title: 'Material Calculate',
-          route: '/material_calculate',
-          parentMenu: 'Stock Management',
-        ),
-        _SubItem(
-          title: 'Waste',
-          route: '/waste',
-          parentMenu: 'Stock Management',
-        ),
-      ],
-    );
-  }
-
-  // Helper untuk membangun menu expandable generik agar mengurangi duplikasi
-  Widget _buildExpandableMenu({
-    required String title,
-    required IconData icon,
-    required bool isExpanded,
-    required Animation<double> animation,
-    required VoidCallback onToggle,
-    required List<_SubItem> items,
-  }) {
     return Column(
       children: [
         _buildMenuItem(
-          icon: icon,
-          title: title,
-          isActive: _isParentMenuActive(title),
+          icon: Icons.shopping_bag_outlined,
+          title: 'Purchasing',
+          isActive: _isParentMenuActive('Purchasing'),
           hasSubmenu: true,
-          isExpanded: isExpanded,
-          onTap: onToggle,
+          isExpanded: isPurchasingExpanded,
+          onTap: _togglePurchasing,
         ),
         ClipRect(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeInOut,
-            height: isExpanded ? null : 0,
+            height: isPurchasingExpanded ? null : 0,
             child: SizeTransition(
-              sizeFactor: animation,
+              sizeFactor: _purchasingAnimation,
               child: FadeTransition(
-                opacity: animation,
+                opacity: _purchasingAnimation,
                 child: Column(
-                  children: items
-                      .map(
-                        (item) => _buildSubmenuItem(
-                          title: item.title,
-                          isActive: _isSubmenuActive(item.title),
-                          onTap: () => _navigateToPage(
-                            item.route,
-                            submenuItem: item.title,
-                            parentMenu: item.parentMenu,
-                          ),
-                        ),
-                      )
-                      .toList(),
+                  children: [
+                    _buildSubmenuItem(
+                      title: 'Direct Purchase',
+                      isActive: _isSubmenuActive('Direct Purchase'),
+                      onTap: () => _navigateToPage(
+                        '/direct_purchase',
+                        submenuItem: 'Direct Purchase',
+                        parentMenu: 'Purchasing',
+                      ),
+                    ),
+                    _buildSubmenuItem(
+                      title: 'Inbound MTP',
+                      isActive: _isSubmenuActive('Inbound MTP'),
+                      onTap: () => _navigateToPage(
+                        '/inbound_mtp',
+                        submenuItem: 'Inbound MTP',
+                        parentMenu: 'Purchasing',
+                      ),
+                    ),
+                    _buildSubmenuItem(
+                      title: 'GRPO',
+                      isActive: _isSubmenuActive('GRPO'),
+                      onTap: () => _navigateToPage(
+                        '/grpo',
+                        submenuItem: 'GRPO',
+                        parentMenu: 'Purchasing',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStockManagementMenu() {
+    return Column(
+      children: [
+        _buildMenuItem(
+          icon: Icons.warehouse_outlined,
+          title: 'Stock Management',
+          isActive: _isParentMenuActive('Stock Management'),
+          hasSubmenu: true,
+          isExpanded: isStockManagementExpanded,
+          onTap: _toggleStockManagement,
+        ),
+        ClipRect(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            height: isStockManagementExpanded ? null : 0,
+            child: SizeTransition(
+              sizeFactor: _stockAnimation,
+              child: FadeTransition(
+                opacity: _stockAnimation,
+                child: Column(
+                  children: [
+                    _buildSubmenuItem(
+                      title: 'Transfer Stock',
+                      isActive: _isSubmenuActive('Transfer Stock'),
+                      onTap: () => _navigateToPage(
+                        '/transfer_stock',
+                        submenuItem: 'Transfer Stock',
+                        parentMenu: 'Stock Management',
+                      ),
+                    ),
+                    _buildSubmenuItem(
+                      title: 'Material Request',
+                      isActive: _isSubmenuActive('Material Request'),
+                      onTap: () => _navigateToPage(
+                        '/material_request',
+                        submenuItem: 'Material Request',
+                        parentMenu: 'Stock Management',
+                      ),
+                    ),
+                    _buildSubmenuItem(
+                      title: 'Stock Opname',
+                      isActive: _isSubmenuActive('Stock Opname'),
+                      onTap: () => _navigateToPage(
+                        '/stock_opname',
+                        submenuItem: 'Stock Opname',
+                        parentMenu: 'Stock Management',
+                      ),
+                    ),
+                    _buildSubmenuItem(
+                      title: 'Material Calculate',
+                      isActive: _isSubmenuActive('Material Calculate'),
+                      onTap: () => _navigateToPage(
+                        '/material_calculate',
+                        submenuItem: 'Material Calculate',
+                        parentMenu: 'Stock Management',
+                      ),
+                    ),
+                    _buildSubmenuItem(
+                      title: 'Waste',
+                      isActive: _isSubmenuActive('Waste'),
+                      onTap: () => _navigateToPage(
+                        '/waste',
+                        submenuItem: 'Waste',
+                        parentMenu: 'Stock Management',
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -791,8 +800,6 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildToolsSection() {
-    final isITHeadOffice = _isITHeadOffice();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -815,13 +822,12 @@ class _SidebarState extends State<Sidebar>
           isActive: _isMainMenuActive('Account & Settings'),
           onTap: () => _navigateToPage('/account_settings'),
         ),
-        if (isITHeadOffice)
-          _buildMenuItem(
-            icon: Icons.settings_outlined,
-            title: 'Admin Settings',
-            isActive: _isMainMenuActive('Admin Settings'),
-            onTap: () => _navigateToPage('/admin_settings'),
-          ),
+        _buildMenuItem(
+          icon: Icons.settings_outlined,
+          title: 'Admin Settings',
+          isActive: _isMainMenuActive('Admin Settings'),
+          onTap: () => _navigateToPage('/admin_settings'),
+        ),
         _buildMenuItem(
           icon: Icons.support_outlined,
           title: 'Help',
@@ -904,52 +910,43 @@ class _SidebarState extends State<Sidebar>
     bool isExpanded = false,
     Color? textColor,
     Color? iconColor,
-    required VoidCallback? onTap,
-    bool isDisabled = false,
+    required VoidCallback onTap,
   }) {
     final isHovered = hoveredMenuItem == title;
-
+    
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       decoration: BoxDecoration(
-        color: isActive
-            ? AppTheme.primaryColor.withOpacity(0.1)
-            : isHovered
-            ? AppTheme.primaryColor.withOpacity(0.05)
-            : Colors.transparent,
+        color: isActive 
+            ? const Color(0xFFFCE4EC) 
+            : isHovered 
+                ? const Color(0xFFFCE4EC).withOpacity(0.5)
+                : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          onTap: isDisabled ? null : onTap,
-          onHover: isDisabled
-              ? null
-              : (isHovered) {
-                  if (mounted) {
-                    setState(() {
-                      if (isHovered) {
-                        hoveredMenuItem = title;
-                      } else if (hoveredMenuItem == title) {
-                        hoveredMenuItem = null;
-                      }
-                    });
-                  }
-                },
+          onTap: onTap,
+          onHover: (isHovered) {
+            if (mounted) {
+              setState(() {
+                if (isHovered) {
+                  hoveredMenuItem = title;
+                } else if (hoveredMenuItem == title) {
+                  hoveredMenuItem = null;
+                }
+              });
+            }
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
                 Icon(
                   icon,
-                  color:
-                      iconColor ??
-                      (isDisabled
-                          ? Colors.grey[400]
-                          : isActive || isHovered
-                          ? AppTheme.primaryColor
-                          : Colors.grey[600]),
+                  color: iconColor ?? (isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[600]),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -957,13 +954,7 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color:
-                          textColor ??
-                          (isDisabled
-                              ? Colors.grey[400]
-                              : isActive || isHovered
-                              ? AppTheme.primaryColor
-                              : Colors.black87),
+                      color: textColor ?? (isActive || isHovered ? const Color(0xFFE91E63) : Colors.black87),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 14,
                     ),
@@ -976,11 +967,7 @@ class _SidebarState extends State<Sidebar>
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       size: 18,
-                      color: isDisabled
-                          ? Colors.grey[400]
-                          : isActive || isHovered
-                          ? AppTheme.primaryColor
-                          : Colors.grey[600],
+                      color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[600],
                     ),
                   ),
               ],
@@ -994,41 +981,36 @@ class _SidebarState extends State<Sidebar>
   Widget _buildSubmenuItem({
     required String title,
     bool isActive = false,
-    required VoidCallback? onTap,
-    bool isDisabled = false,
+    required VoidCallback onTap,
   }) {
     final isHovered = hoveredSubmenuItem == title;
-
+    
     return Container(
       margin: const EdgeInsets.only(left: 48, right: 16, top: 2, bottom: 2),
       decoration: BoxDecoration(
-        color: isDisabled
-            ? Colors.grey[100]
-            : isActive
-            ? AppTheme.primaryColor.withOpacity(0.1)
-            : isHovered
-            ? AppTheme.primaryColor.withOpacity(0.05)
-            : Colors.transparent,
+        color: isActive 
+            ? const Color(0xFFFCE4EC) 
+            : isHovered 
+                ? const Color(0xFFFCE4EC).withOpacity(0.5)
+                : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: isDisabled ? null : onTap,
-          onHover: isDisabled
-              ? null
-              : (isHovered) {
-                  if (mounted) {
-                    setState(() {
-                      if (isHovered) {
-                        hoveredSubmenuItem = title;
-                      } else if (hoveredSubmenuItem == title) {
-                        hoveredSubmenuItem = null;
-                      }
-                    });
-                  }
-                },
+          onTap: onTap,
+          onHover: (isHovered) {
+            if (mounted) {
+              setState(() {
+                if (isHovered) {
+                  hoveredSubmenuItem = title;
+                } else if (hoveredSubmenuItem == title) {
+                  hoveredSubmenuItem = null;
+                }
+              });
+            }
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
@@ -1037,11 +1019,7 @@ class _SidebarState extends State<Sidebar>
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: isDisabled
-                        ? Colors.grey[300]
-                        : isActive || isHovered
-                        ? AppTheme.primaryColor
-                        : Colors.grey[400],
+                    color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.grey[400],
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -1050,11 +1028,7 @@ class _SidebarState extends State<Sidebar>
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: isDisabled
-                          ? Colors.grey[400]
-                          : isActive || isHovered
-                          ? AppTheme.primaryColor
-                          : Colors.black87,
+                      color: isActive || isHovered ? const Color(0xFFE91E63) : Colors.black87,
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 13,
                     ),
@@ -1069,6 +1043,443 @@ class _SidebarState extends State<Sidebar>
   }
 
   void _showLogoutDialog() {
-    LogoutDialog.show(context);
+    final rootContext = context;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          elevation: 16,
+          child: Container(
+            width: 450,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.white, Colors.grey.shade50],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Colors.red.shade400, Colors.red.shade600],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.red.withOpacity(0.3),
+                        blurRadius: 15,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.logout_rounded,
+                    color: Colors.white,
+                    size: 40,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Konfirmasi Logout',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2D3748),
+                    letterSpacing: 0.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Apakah Anda yakin ingin keluar dari aplikasi?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 32),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildDialogButton(
+                        text: 'Batal',
+                        height: 50,
+                        borderRadius: 12,
+                        fontSize: 16,
+                        isPrimary: false,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildDialogButton(
+                        text: 'Logout',
+                        height: 50,
+                        borderRadius: 12,
+                        fontSize: 16,
+                        isPrimary: true,
+                        onTap: () => _handleLogout(rootContext),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDialogButton({
+    required String text,
+    double? width,
+    required double height,
+    required double borderRadius,
+    required double fontSize,
+    required bool isPrimary,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(borderRadius),
+        gradient: isPrimary
+            ? LinearGradient(colors: [Colors.red.shade500, Colors.red.shade600])
+            : null,
+        border: isPrimary
+            ? null
+            : Border.all(color: Colors.grey.shade300, width: 1.5),
+        boxShadow: isPrimary
+            ? [
+                BoxShadow(
+                  color: Colors.red.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(borderRadius),
+          onTap: onTap,
+          child: Center(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
+                color: isPrimary ? Colors.white : Colors.grey.shade700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleLogout(BuildContext rootContext) async {
+    Navigator.of(rootContext).pop();
+    _showLoadingDialog(rootContext);
+    final success = await _logoutUser();
+    if (mounted) Navigator.of(rootContext).pop();
+    if (success && mounted) {
+      await _showLogoutSuccessDialog(rootContext);
+      if (mounted) {
+        Navigator.of(
+          rootContext,
+          rootNavigator: true,
+        ).pushNamedAndRemoveUntil('/login', (route) => false);
+      }
+    } else if (mounted) {
+      _showErrorSnackBar(rootContext);
+    }
+  }
+
+  void _showLoadingDialog(BuildContext rootContext) {
+    showDialog(
+      context: rootContext,
+      barrierDismissible: false,
+      builder: (context) {
+        return Center(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFFD23F8D),
+                    ),
+                    strokeWidth: 3,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Logging out...',
+                  style: TextStyle(
+                    color: Colors.grey.shade700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showErrorSnackBar(BuildContext rootContext) {
+    ScaffoldMessenger.of(rootContext).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.error_outline, color: Colors.white),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Logout gagal. Silakan coba lagi.',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.red.shade600,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+
+  Future<bool> _logoutUser() async {
+    try {
+      final result = await AuthService().logout();
+      return result['success'] == true;
+    } catch (e) {
+      debugPrint('Logout error in sidebar: $e');
+      return false;
+    }
+  }
+
+  Future<void> _showLogoutSuccessDialog(BuildContext rootContext) async {
+    return showDialog(
+      context: rootContext,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Center(
+          child: Container(
+            width: 450,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.15),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.green.shade200,
+                        width: 2,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.check_circle,
+                      size: 40,
+                      color: Colors.green.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Logout Berhasil',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D3748),
+                      letterSpacing: 0.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Anda telah berhasil keluar dari aplikasi. Terima kasih telah menggunakan HAUS Inventory.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Container(
+                    width: double.infinity,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF4CAF50), Color(0xFF45A049)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.green.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => Navigator.of(context).pop(),
+                        child: const Center(
+                          child: Text(
+                            'OK',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Performance optimization: Memoized route checking with caching
+  void _checkCurrentRoute() {
+    if (mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          final route = ModalRoute.of(context)?.settings.name;
+          if (route != null) {
+            // Check cache first for performance
+            final cachedMenu = _SidebarCache.get<String>('route_$route');
+            if (cachedMenu != null && cachedMenu != activeMenuItem) {
+              setState(() {
+                _updateActiveStatesForRoute(route);
+              });
+              return;
+            }
+            
+            // If not in cache, calculate and cache
+            final expectedMenu = _getMenuFromRoute(route);
+            if (expectedMenu != null && expectedMenu != activeMenuItem) {
+              _SidebarCache.set('route_$route', expectedMenu);
+              setState(() {
+                _updateActiveStatesForRoute(route);
+              });
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Performance optimization: Memoized route to menu mapping with caching
+  String? _getMenuFromRoute(String route) {
+    // Check cache first for performance
+    final cachedMenu = _SidebarCache.get<String>('menu_$route');
+    if (cachedMenu != null) {
+      return cachedMenu;
+    }
+    
+    // Lazy loading: Only load route config when needed
+    final routeConfig = _getRouteConfig();
+    final menu = routeConfig[route];
+    
+    if (menu != null) {
+      _SidebarCache.set('menu_$route', menu);
+    }
+    return menu;
+  }
+
+  // Performance optimization: Lazy loading for route configuration
+  static Map<String, String>? _cachedRouteConfig;
+  Map<String, String> _getRouteConfig() {
+    if (_cachedRouteConfig != null) {
+      return _cachedRouteConfig!;
+    }
+    
+    _cachedRouteConfig = {
+      '/dashboard': 'Dashboard',
+      '/direct_purchase': 'Purchasing',
+      '/grpo': 'Purchasing',
+      '/inbound_mtp': 'Purchasing',
+      '/transfer_stock': 'Stock Management',
+      '/material_request': 'Stock Management',
+      '/stock_opname': 'Stock Management',
+      '/waste': 'Stock Management',
+      '/material_calculate': 'Stock Management',
+      '/account_settings': 'Account & Settings',
+      '/admin_settings': 'Admin Settings',
+      '/inventory_report': 'Inventory Report',
+      '/help': 'Help',
+    };
+    
+    return _cachedRouteConfig!;
   }
 }
