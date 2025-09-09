@@ -6,11 +6,13 @@ import '../../../../models/material_request.dart';
 class MaterialRequestTable extends StatelessWidget {
   final List<MaterialRequest> materialRequests;
   final Function(String)? onDetailPressed;
+  final Function(String)? onEditPressed;
 
   const MaterialRequestTable({
     super.key,
     required this.materialRequests,
     this.onDetailPressed,
+    this.onEditPressed,
   });
 
   @override
@@ -34,7 +36,7 @@ class MaterialRequestTable extends StatelessWidget {
             BaseTableHeader(text: 'Qty', flex: 1),
             BaseTableHeader(text: 'Due Date', flex: 2),
             BaseTableHeader(text: 'Status', flex: 2),
-            BaseTableHeader(text: 'Action', flex: 1),
+            BaseTableHeader(text: 'Actions', flex: 2),
           ],
         ),
         // Table Rows
@@ -81,14 +83,56 @@ class MaterialRequestTable extends StatelessWidget {
                   ),
                 ),
               ),
-              // Action
-              BaseActionCell(
-                flex: 1,
-                onPressed: () {
-                  if (onDetailPressed != null) {
-                    onDetailPressed!(request.materialRequestId);
-                  }
-                },
+              // Actions
+              Expanded(
+                flex: 2,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Edit button (only for pending requests)
+                    if (request.status.toLowerCase() == 'pending' &&
+                        onEditPressed != null)
+                      IconButton(
+                        onPressed: () =>
+                            onEditPressed!(request.materialRequestId),
+                        icon: const Icon(
+                          Icons.edit,
+                          size: 16,
+                          color: Colors.blue,
+                        ),
+                        tooltip: 'Edit',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.blue[50],
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    if (request.status.toLowerCase() == 'pending' &&
+                        onEditPressed != null)
+                      const SizedBox(width: 8),
+                    // Detail button
+                    IconButton(
+                      onPressed: () {
+                        if (onDetailPressed != null) {
+                          onDetailPressed!(request.materialRequestId);
+                        }
+                      },
+                      icon: const Icon(
+                        Icons.visibility,
+                        size: 16,
+                        color: Colors.green,
+                      ),
+                      tooltip: 'View Details',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.green[50],
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           );

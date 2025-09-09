@@ -83,10 +83,10 @@ class MaterialRequestInfoRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          Expanded(
-            child: isStatus && status != null
-                ? MaterialRequestStatusBadge(status: status!)
-                : Text(
+          isStatus && status != null
+              ? MaterialRequestStatusBadge(status: status!)
+              : Expanded(
+                  child: Text(
                     value,
                     style: TextStyle(
                       fontSize: 14,
@@ -94,7 +94,7 @@ class MaterialRequestInfoRow extends StatelessWidget {
                       color: const Color(0xFF111827),
                     ),
                   ),
-          ),
+                ),
         ],
       ),
     );

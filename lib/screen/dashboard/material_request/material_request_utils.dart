@@ -21,12 +21,13 @@ class MaterialRequestUtils {
   // Build header with search and actions
   static Widget buildHeader(
     TextEditingController searchController,
-    VoidCallback onAddPressed,
-  ) {
+    VoidCallback onAddPressed, [
+    VoidCallback? onFilterPressed,
+  ]) {
     return widgets.MaterialRequestHeader(
       searchController: searchController,
       onAddPressed: onAddPressed,
-      onFilterPressed: () {},
+      onFilterPressed: onFilterPressed ?? () {},
     );
   }
 
@@ -49,10 +50,12 @@ class MaterialRequestUtils {
   static Widget buildRequestTable(
     List<MaterialRequest> requests, {
     void Function(String)? onDetailPressed,
+    void Function(String)? onEditPressed,
   }) {
     return widgets.MaterialRequestTable(
       materialRequests: requests,
       onDetailPressed: onDetailPressed,
+      onEditPressed: onEditPressed,
     );
   }
 }
