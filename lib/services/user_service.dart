@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import '../api.dart';
 import 'authService/auth_service.dart';
 import 'profile_service.dart';
+import '../utils/image_utils.dart';
+import '../models/change_password.dart';
 
 class UserService {
   static const String _baseUrl = Api.baseUrl;
@@ -215,6 +217,21 @@ class UserService {
   ) async {
     try {
       debugPrint('UserService: Starting optimized profile image update...');
+
+      // Validate image data size before upload
+      int imageSize = 0;
+      if (kIsWeb && imageData is Uint8List) {
+        imageSize = imageData.length;
+      } else if (!kIsWeb && imageData is File) {
+        imageSize = await imageData.length();
+      }
+
+      if (imageSize > 0 && !ImageUtils.isValidFileSize(imageSize)) {
+        return {
+          'success': false,
+          'message': 'File size too large. Maximum allowed: ${ImageUtils.getFileSizeString(ImageUtils.maxFileSizeBytes)}',
+        };
+      }
 
       final token = await _getAuthToken();
       if (token == null) {
@@ -888,6 +905,82 @@ class UserService {
       }
     } catch (e) {
       debugPrint('UserService.getUserStatistics error: $e');
+      return {
+        'success': false,
+        'message': e.toString().contains('Exception:')
+            ? e.toString().replaceFirst('Exception: ', '')
+            : 'Network error: $e',
+      };
+    }
+  }
+
+  /// Change user password
+  static Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    try {
+      debugPrint('UserService: Starting password change...');
+
+      final token = await _getAuthToken();
+      if (token == null) {
+        throw Exception('Authentication token not found');
+      }
+
+      // Create request object
+      final request = ChangePasswordRequest(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        confirmPassword: confirmPassword,
+      );
+
+      final response = await _client
+          .put(
+            Uri.parse('$_baseUrl/profile/change-password'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(request.toJson()),
+          )
+          .timeout(_requestTimeout);
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Password berhasil diubah',
+          'data': responseData,
+        };
+      } else if (response.statusCode == 422) {
+        // Validation errors
+        final errors = responseData['errors'] ?? {};
+        final errorMessages = <String>[];
+
+        errors.forEach((field, messages) {
+          if (messages is List) {
+            errorMessages.addAll(messages.cast<String>());
+          } else {
+            errorMessages.add(messages.toString());
+          }
+        });
+
+        return {
+          'success': false,
+          'message': 'Validation failed: ${errorMessages.join(', ')}',
+          'errors': errors,
+        };
+      } else if (response.statusCode == 401) {
+        _clearCache();
+        throw Exception('Unauthorized access. Please login again.');
+      } else {
+        throw Exception(responseData['message'] ?? 'Failed to change password');
+      }
+    } catch (e) {
+      debugPrint('UserService.changePassword error: $e');
       return {
         'success': false,
         'message': e.toString().contains('Exception:')

@@ -56,8 +56,6 @@ class ProfileImageManager {
 
   /// Enable auto refresh (placeholder implementation)
   void enableAutoRefresh() {
-    // Disabled to prevent excessive logging
-    // debugPrint('Profile image auto refresh enabled');
   }
 
   /// Get current profile image from storage
@@ -67,9 +65,7 @@ class ProfileImageManager {
       final userJson = prefs.getString('user');
       if (userJson != null) {
         final userData = jsonDecode(userJson);
-        // Use the correct field name 'photo_profile' instead of 'profile_image'
         final photoProfile = userData['photo_profile'] as String?;
-        // debugPrint('ProfileImageManager: Current profile image from storage: $photoProfile');
         return photoProfile;
       }
     } catch (e) {
@@ -81,17 +77,13 @@ class ProfileImageManager {
   /// Update profile image
   Future<void> updateProfileImage(String? imagePath) async {
     try {
-      // debugPrint('ProfileImageManager: Updating profile image to: $imagePath');
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString('user');
       if (userJson != null) {
         final userData = jsonDecode(userJson);
-        // Use the correct field name 'photo_profile' instead of 'profile_image'
         userData['photo_profile'] = imagePath;
         await prefs.setString('user', jsonEncode(userData));
-        // debugPrint('ProfileImageManager: Local storage updated with image: $imagePath');
         
-        // Notify all listeners
         _notifyListeners(imagePath);
       }
     } catch (e) {
@@ -102,17 +94,13 @@ class ProfileImageManager {
   /// Clear profile image
   Future<void> clearProfileImage() async {
     try {
-      // debugPrint('ProfileImageManager: Clearing profile image');
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString('user');
       if (userJson != null) {
         final userData = jsonDecode(userJson);
-        // Use the correct field name 'photo_profile' instead of 'profile_image'
         userData['photo_profile'] = null;
         await prefs.setString('user', jsonEncode(userData));
-        // debugPrint('ProfileImageManager: Profile image cleared from local storage');
         
-        // Notify all listeners
         _notifyListeners(null);
       }
     } catch (e) {
@@ -123,7 +111,6 @@ class ProfileImageManager {
   /// Refresh profile image from server
   Future<void> refreshProfileImage() async {
     try {
-      // debugPrint('ProfileImageManager: Refreshing profile image from server');
       final currentImage = await getCurrentProfileImage();
       if (currentImage != null) {
         _notifyListeners(currentImage);
@@ -144,7 +131,7 @@ mixin ProfileImageListenerMixin {
 
   /// Initialize profile image listener
   void initProfileImageListener([VoidCallback? onImageChanged]) {
-    if (_isInitialized) return; // Prevent multiple initializations
+    if (_isInitialized) return;
     
     _onImageChanged = onImageChanged;
     _loadCurrentProfileImage();

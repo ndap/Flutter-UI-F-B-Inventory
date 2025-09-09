@@ -12,6 +12,7 @@ import '../../../utils/responsive.dart';
 import '../../../services/user_service.dart';
 import '../../../widgets/profile_widget.dart';
 import '../../../services/dropdown_service.dart';
+import '../../../utils/image_utils.dart';
 
 /// Optimized Account Settings Page with performance improvements
 class AccountSettingsPage extends StatefulWidget {
@@ -30,12 +31,25 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
   final TextEditingController _phoneController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // Change Password Controllers
+  final TextEditingController _currentPasswordController = TextEditingController();
+  final TextEditingController _newPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController = TextEditingController();
+  final GlobalKey<FormState> _changePasswordFormKey = GlobalKey<FormState>();
+
   // Optimized state management
   bool _isSaving = false;
   bool _isLoading = true;
   bool _isImageLoading = false;
   Map<String, dynamic>? _userData;
   bool _hasChanges = false;
+
+  // Change Password State
+  bool _isChangingPassword = false;
+  bool _showChangePasswordForm = false;
+  bool _obscureCurrentPassword = true;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
 
   // Cached dropdown data
   List<Map<String, dynamic>> _outletOptions = [];
@@ -50,10 +64,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
   final ImagePicker _imagePicker = ImagePicker();
 
   // Avatar change tracking - prevent automatic saving
-  bool _hasAvatarChanges = false; // Track if avatar has been changed
-  bool _isAvatarDeleted = false; // Track if avatar was deleted
-  bool _isImagePreviewLoading = false; // Track loading state for image preview
-  String? _previewImagePath; // Store temporary image path for preview
+  bool _hasAvatarChanges = false;
+  bool _isAvatarDeleted = false; 
+  bool _isImagePreviewLoading = false; 
+  String? _previewImagePath; 
 
   // Debounce timer for auto-save
   Timer? _debounceTimer;
@@ -279,20 +293,47 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
   }
 
   /// Process selected image efficiently - only prepare, don't upload to database yet
-  void _processSelectedImage(XFile image, String source) {
+  void _processSelectedImage(XFile image, String source) async {
     if (!mounted) return;
 
     setState(() {
       _isImageLoading = true;
-      _selectedImage = image;
-      _hasAvatarChanges = true;
-      _isAvatarDeleted =
-          false; // Reset deletion status when new image is selected
-      _previewImagePath = null; // Reset preview path
     });
 
-    // Show preview modal for confirmation
-    _showImagePreviewModal(image, source);
+    try {
+      // Validate image before processing
+      final validationResult = await ImageUtils.validateImageForUpload(image);
+
+      if (!validationResult['valid']) {
+        if (mounted) {
+          setState(() {
+            _isImageLoading = false;
+          });
+          _showErrorSnackBar(validationResult['error']);
+        }
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          _selectedImage = image;
+          _hasAvatarChanges = true;
+          _isAvatarDeleted =
+              false; // Reset deletion status when new image is selected
+          _previewImagePath = null; // Reset preview path
+        });
+
+        // Show preview modal for confirmation
+        _showImagePreviewModal(image, source);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isImageLoading = false;
+        });
+        _showErrorSnackBar('Error validating image: $e');
+      }
+    }
   }
 
   /// Confirm image selection and prepare for saving
@@ -697,14 +738,29 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         });
         updateProfileImage(null);
       } else if (_selectedImage != null) {
+        // Double-check validation before upload
+        final validationResult = await ImageUtils.validateImageForUpload(
+          _selectedImage!,
+        );
+        if (!validationResult['valid']) {
+          throw Exception(validationResult['error']);
+        }
+
+        // Compress and resize image if needed
+        final compressedImageBytes = await ImageUtils.compressAndResizeImage(
+          _selectedImage!,
+        );
+
         // Update avatar - upload to server
         dynamic payload;
         if (kIsWeb) {
-          // For web, send raw bytes (Uint8List)
-          payload = await _selectedImage!.readAsBytes();
+          // For web, send compressed bytes (Uint8List)
+          payload = compressedImageBytes;
         } else {
-          // For mobile/desktop, send a File
-          payload = File(_selectedImage!.path);
+          // For mobile/desktop, create temporary file with compressed data
+          final tempFile = File('${_selectedImage!.path}_compressed.jpg');
+          await tempFile.writeAsBytes(compressedImageBytes);
+          payload = tempFile;
         }
 
         final result = await UserService.updateProfileImage(payload);
@@ -751,6 +807,275 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     } catch (e) {
       rethrow;
     }
+  }
+
+  /// Handle change password
+  Future<void> _handleChangePassword() async {
+    if (!_changePasswordFormKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isChangingPassword = true;
+    });
+
+    try {
+      final result = await UserService.changePassword(
+        currentPassword: _currentPasswordController.text.trim(),
+        newPassword: _newPasswordController.text.trim(),
+        confirmPassword: _confirmPasswordController.text.trim(),
+      );
+
+      if (result['success']) {
+        _showSuccessSnackBar(result['message'] ?? 'Password berhasil diubah');
+        
+        // Clear form and hide it
+        _currentPasswordController.clear();
+        _newPasswordController.clear();
+        _confirmPasswordController.clear();
+        
+        setState(() {
+          _showChangePasswordForm = false;
+        });
+      } else {
+        _showErrorSnackBar(result['message'] ?? 'Gagal mengubah password');
+      }
+    } catch (e) {
+      _showErrorSnackBar('Error changing password: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isChangingPassword = false;
+        });
+      }
+    }
+  }
+
+  /// Build change password form
+  Widget _buildChangePasswordForm() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromRGBO(0, 0, 0, 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Form(
+        key: _changePasswordFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Change Password',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF333333),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _showChangePasswordForm = false;
+                    });
+                    // Clear form when closing
+                    _currentPasswordController.clear();
+                    _newPasswordController.clear();
+                    _confirmPasswordController.clear();
+                  },
+                  icon: const Icon(Icons.close, color: Colors.grey),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Current Password Field
+            _buildPasswordField(
+              label: 'Current Password',
+              controller: _currentPasswordController,
+              obscureText: _obscureCurrentPassword,
+              onToggleVisibility: () {
+                setState(() {
+                  _obscureCurrentPassword = !_obscureCurrentPassword;
+                });
+              },
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Current password is required';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 20),
+
+            // New Password Field
+            _buildPasswordField(
+              label: 'New Password',
+              controller: _newPasswordController,
+              obscureText: _obscureNewPassword,
+              onToggleVisibility: () {
+                setState(() {
+                  _obscureNewPassword = !_obscureNewPassword;
+                });
+              },
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'New password is required';
+                }
+                if (value.length < 6) {
+                  return 'Password must be at least 6 characters';
+                }
+                if (value == _currentPasswordController.text) {
+                  return 'New password must be different from current password';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 20),
+
+            // Confirm Password Field
+            _buildPasswordField(
+              label: 'Confirm New Password',
+              controller: _confirmPasswordController,
+              obscureText: _obscureConfirmPassword,
+              onToggleVisibility: () {
+                setState(() {
+                  _obscureConfirmPassword = !_obscureConfirmPassword;
+                });
+              },
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please confirm your new password';
+                }
+                if (value != _newPasswordController.text) {
+                  return 'Passwords do not match';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 32),
+
+            // Action Buttons
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _isChangingPassword ? null : () {
+                    setState(() {
+                      _showChangePasswordForm = false;
+                    });
+                    // Clear form when canceling
+                    _currentPasswordController.clear();
+                    _newPasswordController.clear();
+                    _confirmPasswordController.clear();
+                  },
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 16),
+                ElevatedButton(
+                  onPressed: _isChangingPassword ? null : _handleChangePassword,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE91E63),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: _isChangingPassword
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Text('Changing...'),
+                          ],
+                        )
+                      : const Text('Change Password'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Build password field with visibility toggle
+  Widget _buildPasswordField({
+    required String label,
+    required TextEditingController controller,
+    required bool obscureText,
+    required VoidCallback onToggleVisibility,
+    required String? Function(String?) validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF555555),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          obscureText: obscureText,
+          validator: validator,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 16.0,
+              horizontal: 20.0,
+            ),
+            suffixIcon: IconButton(
+              onPressed: onToggleVisibility,
+              icon: Icon(
+                obscureText ? Icons.visibility_off : Icons.visibility,
+                color: Colors.grey[600],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   /// Build preview avatar widget for selected image
@@ -1500,10 +1825,34 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
 
           const SizedBox(height: 32),
 
-          // Optimized save button with change indicator
-          Align(
-            alignment: Alignment.centerRight,
-            child: ElevatedButton(
+          // Action buttons row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Change Password Button
+              ElevatedButton.icon(
+                onPressed: _isSaving ? null : () {
+                  setState(() {
+                    _showChangePasswordForm = !_showChangePasswordForm;
+                  });
+                },
+                icon: const Icon(Icons.lock, size: 18),
+                label: const Text('Change Password'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.grey[600],
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+
+              // Save Changes Button
+              ElevatedButton(
               onPressed: _isSaving ? null : _updateProfile,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE91E63),
@@ -1570,8 +1919,15 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                           ),
                       ],
                     ),
-            ),
+              ),
+            ],
           ),
+
+          // Show change password form if toggled
+          if (_showChangePasswordForm) ...[
+            const SizedBox(height: 24),
+            _buildChangePasswordForm(),
+          ],
         ],
       ),
     );
@@ -1585,6 +1941,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     _employeeIdController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     UserService.dispose();
     super.dispose();
   }
