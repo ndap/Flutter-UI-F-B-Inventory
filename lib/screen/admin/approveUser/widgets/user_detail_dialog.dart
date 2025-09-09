@@ -170,7 +170,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         widget.user['outlet'] == 'Unknown Store Location' && !hasStoreLocation;
     final needsArea = _getAreaName() == 'N/A' && !hasArea;
 
-    if (needsPosition || needsStoreLocation || needsArea) {
+    if (needsPosition || needsArea) {
       setState(() {
         _validationError = 'Semua field harus diisi sebelum approve user';
       });

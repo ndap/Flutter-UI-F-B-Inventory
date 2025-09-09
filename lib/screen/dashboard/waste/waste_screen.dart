@@ -8,6 +8,7 @@ import 'waste_detail.dart';
 import 'widgets/index.dart' as widgets;
 import '../../../services/waste_service.dart';
 import '../../../models/waste.dart';
+import '../../../services/authService/auth_service.dart';
 
 class WasteScreen extends StatefulWidget {
   const WasteScreen({super.key});
@@ -29,12 +30,32 @@ class _WasteScreenState extends State<WasteScreen>
   List<Waste>? _rejectedRequests;
   bool _loading = true;
   String? _error;
+  bool _canCreateWaste = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _checkCreateWastePermission();
     _loadWasteData();
+  }
+
+  Future<void> _checkCreateWastePermission() async {
+    final user = await AuthService().getCurrentUser();
+    bool canCreate = false;
+    if (user != null && user['position'] != null) {
+      final positionRoleTrans = user['position']['position_role_trans'] as List<dynamic>? ?? [];
+      for (final trans in positionRoleTrans) {
+        final role = trans['role'];
+        if (role != null && role['role_name'] == 'create_waste') {
+          canCreate = true;
+          break;
+        }
+      }
+    }
+    setState(() {
+      _canCreateWaste = canCreate;
+    });
   }
 
   Future<void> _loadWasteData() async {
@@ -44,7 +65,7 @@ class _WasteScreenState extends State<WasteScreen>
         _error = null;
       });
 
-      final data = await WasteService.getWasteData();
+      final data = await WasteService.getWasteList();
 
       if (mounted) {
         setState(() {
@@ -53,7 +74,7 @@ class _WasteScreenState extends State<WasteScreen>
               .where(
                 (waste) =>
                     waste.status.toLowerCase() == 'pending' ||
-                    waste.status.toLowerCase() == 'draft',
+                    waste.status.toLowerCase() == 'approved_area_manager',
               )
               .toList();
           _approvedRequests = data
@@ -146,9 +167,10 @@ class _WasteScreenState extends State<WasteScreen>
 
           // Header with Search and Actions
           WasteUtils.buildHeader(
-            searchController: _searchController,
-            onAddPressed: () => _showAddWasteDialog(context),
-          ),
+          searchController: _searchController,
+          onAddPressed: _canCreateWaste ? () => _showAddWasteDialog(context) : () {},
+          showAddButton: _canCreateWaste, // pastikan WasteUtils.buildHeader mendukung parameter ini
+        ),
 
           // Tabs
           WasteUtils.buildTabs(_tabController),
@@ -285,7 +307,7 @@ class _WasteScreenState extends State<WasteScreen>
     );
   }
 
-  void _showDetailDialog(int wasteId) {
+  void _showDetailDialog(String wasteId) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -355,12 +377,11 @@ class _WasteScreenState extends State<WasteScreen>
                 ),
                 child: Row(
                   children: [
-                    _buildDataCell(waste.wasteNumber, flex: 2),
+                    _buildDataCell(waste.wasteId, flex: 2),
                     _buildDataCell(waste.wasteDate, flex: 2),
-                    _buildDataCell(waste.outletName, flex: 2),
-                    _buildDataCell(waste.totalItems.toString(), flex: 1),
+                    _buildDataCell(waste.createdBy.storeLocation?['store_name'] ?? '-', flex: 2),
                     _buildStatusCell(waste.status, flex: 2),
-                    _buildActionCell(context, waste.id, flex: 1),
+                    _buildActionCell(context, waste.wasteId, flex: 1),
                   ],
                 ),
               );
@@ -456,7 +477,7 @@ class _WasteScreenState extends State<WasteScreen>
 
   Widget _buildActionCell(
     BuildContext context,
-    int wasteId, {
+    String wasteId, {
     required int flex,
   }) {
     return Expanded(

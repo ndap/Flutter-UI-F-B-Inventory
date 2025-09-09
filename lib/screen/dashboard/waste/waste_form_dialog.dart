@@ -38,19 +38,23 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
 
     if (widget.initialData != null) {
       final data = widget.initialData!;
-      _noDocController.text = data.wasteNumber;
+      _noDocController.text = data.wasteId;
       _wasteDateController.text = data.wasteDate;
-      _preparedByController.text = data.createdBy;
-      _remarksController.text = data.notes;
+      _preparedByController.text = data.createdBy.fullName;
+      _remarksController.text = data.remarks;
       _items.clear();
-      for (final it in data.items) {
-        _items.add({
-          'itemId': it.itemCode,
-          'itemName': it.itemName,
-          'qty': it.quantity,
-          'uom': it.unit,
-          'description': it.reason,
-        });
+      if (data.wasteDetails.isNotEmpty) {
+        for (final it in data.wasteDetails) {
+          _items.add({
+            'itemId': it.item.itemId,
+            'itemName': it.item.itemName,
+            'qty': it.quantity,
+            'uom': (it.item.uomTypeTrans != null && it.item.uomTypeTrans!.isNotEmpty)
+                ? it.item.uomTypeTrans!.first.uom?.uomName ?? 'PCS'
+                : 'PCS',
+            'description': it.wasteReason?.wasteName ?? '',
+          });
+        }
       }
     } else {
       _wasteDateController.text = DateTime.now().toString().split(' ')[0];
@@ -178,11 +182,11 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
         _isSubmitting = true;
       });
       if (widget.initialData == null) {
-        await WasteService.createWaste(payload: payload);
+        await WasteService.createWaste(payload);
       } else {
         await WasteService.updateWaste(
-          id: widget.initialData!.id,
-          payload: payload,
+          widget.initialData!.wasteId,
+          payload,
         );
       }
       if (mounted) Navigator.of(context).pop(true);
