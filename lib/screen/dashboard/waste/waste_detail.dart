@@ -9,7 +9,7 @@ import 'waste_form_dialog.dart' show WasteFormDialog;
 import '../../../utils/number_utils.dart';
 
 class WasteDetailDialog extends StatefulWidget {
-  final int wasteId;
+  final String wasteId;
   const WasteDetailDialog({super.key, required this.wasteId});
 
   @override
@@ -275,74 +275,6 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
     );
   }
 
-  Future<void> _handleForceDelete() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: const Text(
-          'Hapus Permanen',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF111827),
-          ),
-        ),
-        content: const Text(
-          'Data yang dihapus permanen tidak dapat dikembalikan. Lanjutkan?',
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.pop(context, false),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF6B7280),
-              side: const BorderSide(color: Color(0xFFE5E7EB)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text('Hapus Permanen'),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-
-    setState(() {
-      _isUpdatingStatus = true;
-    });
-
-    try {
-      final result = await WasteService.forceDelete(widget.wasteId);
-
-      setState(() {
-        _isUpdatingStatus = false;
-      });
-
-      if (result['success'] == true) {
-        Navigator.of(context).pop(true);
-        _showSuccessMessage('Data berhasil dihapus permanen.');
-      } else {
-        _showErrorMessage(result['message'] ?? 'Gagal menghapus permanen');
-      }
-    } catch (e) {
-      setState(() {
-        _isUpdatingStatus = false;
-      });
-      _showErrorMessage('Error: ${e.toString()}');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Dialog(
@@ -380,13 +312,14 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                         children: [
                           _buildWasteInfo(false),
                           const SizedBox(height: 12),
-                          if (_detail!.status.toLowerCase() == 'draft')
+                          if (_detail!.status.toLowerCase() == 'pending')
                             Align(
                               alignment: Alignment.centerLeft,
                               child: ElevatedButton.icon(
                                 icon: const Icon(Icons.edit, size: 18),
                                 label: const Text('Edit Data'),
                                 style: ElevatedButton.styleFrom(
+                                  padding: EdgeInsets.symmetric(vertical: 2, horizontal: 10),
                                   backgroundColor: const Color(0xFF3B82F6),
                                   foregroundColor: Colors.white,
                                 ),
@@ -407,38 +340,6 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                           _buildItemsList(false),
                           const SizedBox(height: 24),
                           _buildUserInfo(false),
-
-                          // Tombol Hapus Permanen untuk status rejected
-                          if (_detail!.status.toLowerCase() == 'rejected' &&
-                              (_currentUserPosition == 'area manager' ||
-                                  _currentUserPosition == 'accounting'))
-                            Padding(
-                              padding: const EdgeInsets.only(top: 24),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  icon: const Icon(
-                                    Icons.delete_forever,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Hapus Permanen'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                      vertical: 12,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                  onPressed: _isUpdatingStatus
-                                      ? null
-                                      : _handleForceDelete,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                     ),
@@ -482,7 +383,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                 const SizedBox(height: 4),
                 Text(
                   _detail != null
-                      ? _detail!.wasteNumber
+                      ? _detail!.wasteId
                       : 'WS-${widget.wasteId.toString().padLeft(6, '0')}',
                   style: TextStyle(
                     fontSize: isMobile ? 14 : 16,
@@ -605,23 +506,17 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
           if (isMobile)
             Column(
               children: [
-                _buildInfoItem('No. Waste', _detail!.wasteNumber),
-                _buildInfoItem('Outlet', _detail!.outletName),
+                _buildInfoItem('No. Waste', _detail!.wasteId),
+                _buildInfoItem('Outlet', _detail!.createdBy.storeLocation?['store_name'] ?? '-'),
                 _buildInfoItem(
                   'Tanggal',
                   DateFormat(
                     'dd MMMM yyyy',
                   ).format(DateTime.parse(_detail!.wasteDate)),
                 ),
-                _buildInfoItem('Tipe Waste', _detail!.wasteType),
                 _buildInfoItem('Status', '', isStatus: true),
-                _buildInfoItem('Total Items', _detail!.totalItems.toString()),
-                _buildInfoItem(
-                  'Total Amount',
-                  NumberUtils.formatCurrency(_detail!.totalAmount),
-                ),
-                if (_detail!.notes.isNotEmpty)
-                  _buildInfoItem('Catatan', _detail!.notes),
+                if (_detail!.remarks.isNotEmpty)
+                  _buildInfoItem('Remarks', _detail!.remarks),
               ],
             )
           else
@@ -630,7 +525,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildInfoItem('No. Waste', _detail!.wasteNumber),
+                      child: _buildInfoItem('No. Waste', _detail!.wasteId),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
@@ -647,32 +542,23 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildInfoItem('Outlet', _detail!.outletName),
+                      child: _buildInfoItem('Outlet', _detail!.createdBy.storeLocation?['store_name'] ?? '-'),
                     ),
                     const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem('Tipe Waste', _detail!.wasteType),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
                     Expanded(
                       child: _buildInfoItem('Status', '', isStatus: true),
                     ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: _buildInfoItem(
-                        'Total Amount',
-                        NumberUtils.formatCurrency(_detail!.totalAmount),
-                      ),
-                    ),
                   ],
                 ),
-                if (_detail!.notes.isNotEmpty) ...[
+                if (_detail!.remarks.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  _buildInfoItem('Catatan', _detail!.notes),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildInfoItem('Catatan', _detail!.remarks),
+                      ),
+                    ],
+                  ),
                 ],
               ],
             ),
@@ -715,8 +601,8 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
 
   Widget _buildStatusBadge(String status) {
     String displayText =
-        status.toLowerCase() == 'approved' && _detail!.approvedBy != null
-        ? 'APPROVED by ${_detail!.approvedBy}'
+        status.toLowerCase() == 'approved' && _detail!.approvedAccBy != null
+        ? 'APPROVED by ${_detail!.approvedAccBy}'
         : status[0].toUpperCase() + status.substring(1);
 
     return Container(
@@ -765,7 +651,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Waste Items (${_detail!.items.length})',
+                  'Waste Items (${_detail!.wasteDetails.length})',
                   style: TextStyle(
                     fontSize: isMobile ? 16 : 18,
                     fontWeight: FontWeight.w600,
@@ -775,23 +661,20 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
               ],
             ),
           ),
-          ..._detail!.items.asMap().entries.map((entry) {
-            int index = entry.key;
-            var item = entry.value;
-            return _buildItemCard(item, index, isMobile);
-          }),
+          for (int i = 0; i < _detail!.wasteDetails.length; i++)
+            _buildItemCard(_detail!.wasteDetails[i], i, isMobile),
         ],
       ),
     );
   }
 
-  Widget _buildItemCard(WasteItem item, int index, bool isMobile) {
+  Widget _buildItemCard(WasteDetail item, int index, bool isMobile) {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 20),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: index == _detail!.items.length - 1
+            color: index == _detail!.wasteDetails.length - 1
                 ? Colors.transparent
                 : const Color(0xFFE2E8F0),
             width: 1,
@@ -805,7 +688,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             children: [
               Expanded(
                 child: Text(
-                  item.itemName,
+                  item.item.itemName,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
@@ -820,7 +703,9 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  item.unit,
+                  (item.item.uomTypeTrans != null && item.item.uomTypeTrans!.isNotEmpty)
+                    ? item.item.uomTypeTrans!.first.uom?.uomName ?? 'PCS'
+                    : 'PCS',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -832,7 +717,12 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Code: ${item.itemCode}',
+            'Code: ${item.item.itemId}',
+            style: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Reason: ${item.wasteReason?.wasteName ?? '-'}',
             style: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
           ),
           const SizedBox(height: 12),
@@ -848,44 +738,15 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildQuantityInfo(
-                  'Unit Price',
-                  NumberUtils.formatCurrency(item.unitPrice),
+                  'Unit of Measure', (item.item.uomTypeTrans != null && item.item.uomTypeTrans!.isNotEmpty)
+                    ? item.item.uomTypeTrans!.first.uom?.uomName ?? 'PCS'
+                    : 'PCS',
                   const Color(0xFF8B5CF6),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildQuantityInfo(
-                  'Total',
-                  NumberUtils.formatCurrency(item.total),
-                  const Color(0xFF10B981),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Reason: ${item.reason}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF6B7280),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Disposal: ${_getDisposalMethodText(item.disposalMethod)}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF6B7280),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -962,7 +823,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _detail!.createdBy,
+                      _detail!.createdBy.fullName,
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -974,7 +835,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
               ),
             ],
           ),
-          if (_detail!.approvedBy != null) ...[
+          if (_detail!.approvedAccBy != null) ...[
             const SizedBox(height: 16),
             Row(
               children: [
@@ -998,7 +859,7 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        _detail!.approvedBy!,
+                        _detail!.approvedAccBy!,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
