@@ -13,6 +13,7 @@ import '../../../services/user_service.dart';
 import '../../../widgets/profile_widget.dart';
 import '../../../services/dropdown_service.dart';
 import '../../../models/change_password.dart';
+import '../../../config/theme_config.dart';
 
 /// Optimized Account Settings Page with performance improvements
 class AccountSettingsPage extends StatefulWidget {
@@ -1561,7 +1562,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             child: ElevatedButton(
               onPressed: _isSaving ? null : _updateProfile,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -1634,7 +1635,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
 
   /// Build change password card
   Widget _buildChangePasswordCard(bool isTablet) {
-    final pinkColor = const Color(0xFFE91E63);
     return Container(
       padding: EdgeInsets.all(isTablet ? 20 : 24),
       decoration: BoxDecoration(
@@ -1657,7 +1657,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               children: [
                 Icon(
                   Icons.lock_outline,
-                  color: pinkColor,
+                  color: AppTheme.primaryColor,
                   size: isTablet ? 20 : 24,
                 ),
                 SizedBox(width: 12),
@@ -1728,7 +1728,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               child: ElevatedButton(
                 onPressed: _isChangingPassword ? null : _changePassword,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: pinkColor,
+                  backgroundColor: AppTheme.primaryColor,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
@@ -1752,7 +1752,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                             ),
                           ),
                           SizedBox(width: 8),
-                          Text('Changing...'),
+                          Text(
+                            'Changing...'
+                          ),
                         ],
                       )
                     : Row(

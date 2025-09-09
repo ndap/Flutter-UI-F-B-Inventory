@@ -3,7 +3,8 @@ import '../../../../config/theme_config.dart';
 import 'transfer_out_utils.dart';
 
 class TransferOutScreen extends StatefulWidget {
-  const TransferOutScreen({super.key});
+  final TabController? tabController;
+  const TransferOutScreen({super.key, this.tabController});
 
   @override
   State<TransferOutScreen> createState() => _TransferOutScreenState();
@@ -126,9 +127,7 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
                       child: Container(
                         height: 48,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8F9FA),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
                         ),
                         child: TextField(
                           controller: _searchController,
@@ -187,6 +186,46 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
               ],
             ),
           ),
+
+          // Tabs (dipindah ke bawah header)
+          if (widget.tabController != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+                ),
+              ),
+              child: TabBar(
+                controller: widget.tabController,
+                labelColor: AppTheme.primaryColor,
+                unselectedLabelColor: const Color(0xFF6B7280),
+                indicatorColor: AppTheme.primaryColor,
+                indicatorWeight: 3,
+                tabs: const [
+                  Tab(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.arrow_upward, size: 16),
+                        SizedBox(width: 8),
+                        Text('Transfer Out'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.arrow_downward, size: 16),
+                        SizedBox(width: 8),
+                        Text('Transfer In'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
           // Content
           Expanded(
