@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:haus/widgets/itemRow/material_request_item_form_row_updated.dart';
+import 'package:haus/widgets/itemRow/material_request_item_form_row.dart';
+import 'package:haus/widgets/itemRow/material_request_item_form_header.dart';
 import 'widgets/index.dart' as widgets;
 
 class MaterialRequestFormUtils {
@@ -47,13 +48,20 @@ class MaterialRequestFormUtils {
   static Widget buildItemsSection(
     List<Map<String, dynamic>> items,
     bool isMobile,
-    Function(int) onRemoveItem,
     VoidCallback onAddItem,
   ) {
-    return MaterialRequestItemFormSection(
-      title: 'Items',
-      onAddItem: onAddItem,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const Text(
+          'Items',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 16),
         const MaterialRequestItemFormHeader(),
         const SizedBox(height: 8),
         ...items.asMap().entries.map((entry) {
@@ -62,8 +70,6 @@ class MaterialRequestFormUtils {
           return MaterialRequestItemFormRow(
             index: index,
             item: item,
-            onDelete: items.length > 1 ? () => onRemoveItem(index) : null,
-            showDeleteButton: items.length > 1,
             onUnitChanged: (value) {
               item['uom'] = value;
             },
@@ -75,6 +81,15 @@ class MaterialRequestFormUtils {
             },
           );
         }),
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: onAddItem,
+          icon: const Icon(Icons.add, color: Color(0xFF6B7280)),
+          label: const Text(
+            'Add Item',
+            style: TextStyle(color: Color(0xFF6B7280)),
+          ),
+        ),
       ],
     );
   }

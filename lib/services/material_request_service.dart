@@ -137,16 +137,6 @@ class MaterialRequestService {
     return MaterialRequest.fromJson(Map<String, dynamic>.from(data));
   }
 
-  // DELETE /api/material-requests/{id}/delete
-  Future<void> delete(String id) async {
-    final response = await http.delete(_url('/$id/delete'), headers: _headers);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(
-        'Gagal menghapus material request: ${response.statusCode} ${response.body}',
-      );
-    }
-  }
-
   // PUT /api/material-requests/{id}/approve-area-manager
   Future<MaterialRequest> approveAreaManager(String id) async {
     final response = await http.put(

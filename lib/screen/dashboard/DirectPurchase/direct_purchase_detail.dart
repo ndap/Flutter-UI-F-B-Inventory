@@ -28,14 +28,6 @@ class _DirectPurchaseDetailDialogState
   String _currentUserPosition = '';
   bool _isUpdatingStatus = false;
 
-  // Constants untuk styling yang konsisten
-  static const _primaryColor = Color(0xFFE91E63);
-  static const _borderRadius = 12.0;
-  static const _primaryTextColor = Color(0xFF1E293B);
-  static const _secondaryTextColor = Color(0xFF64748B);
-  static const _backgroundColor = Color(0xFFF8FAFC);
-  static const _borderColor = Color(0xFFE2E8F0);
-
   @override
   void initState() {
     super.initState();
@@ -154,35 +146,10 @@ class _DirectPurchaseDetailDialogState
   }
 
   Future<void> _handleStatusUpdate(String status) async {
+    String? reason;
     if (status == 'rejected') {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_borderRadius),
-          ),
-          title: const Text(
-            'Konfirmasi Reject',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: const Text(
-            'Apakah Anda yakin ingin menolak (reject) Direct Purchase ini?',
-          ),
-          actions: [
-            _buildButton(
-              'Batal',
-              () => Navigator.pop(context, false),
-              isOutlined: true,
-            ),
-            _buildButton(
-              'Reject',
-              () => Navigator.pop(context, true),
-              color: Colors.red,
-            ),
-          ],
-        ),
-      );
-      if (confirm != true) return;
+      reason = await _promptRejectReason();
+      if (reason == null || reason.trim().isEmpty) return;
     }
 
     if (!mounted) return;
@@ -192,7 +159,7 @@ class _DirectPurchaseDetailDialogState
     try {
       final result = status == 'approved'
           ? await _doApproveFlow()
-          : await _doRejectFlow();
+          : await _doRejectFlow(reason);
 
       if (!mounted) return;
 
@@ -232,78 +199,170 @@ class _DirectPurchaseDetailDialogState
     return null;
   }
 
-  Future<ApiResult<DirectPurchase?>?> _doRejectFlow() async {
+  Future<ApiResult<DirectPurchase?>?> _doRejectFlow([String? reason]) async {
     if (_detail == null) return null;
     return DirectPurchaseService.reject(
       _detail!.directPurchaseId!,
-      reason: 'Rejected via UI',
+      reason: reason ?? 'Rejected via UI',
     );
   }
 
-  Widget _buildButton(
-    String text,
-    VoidCallback? onPressed, {
-    bool isOutlined = false,
-    Color? color,
-    bool isLoading = false,
-    IconData? icon,
-  }) {
-    final buttonColor = color ?? _primaryColor;
-
-    if (isOutlined) {
-      return OutlinedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: _secondaryTextColor,
-          side: const BorderSide(color: _borderColor),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_borderRadius),
+  Future<String?> _promptRejectReason() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Container(
+          width: 400,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.cancel_outlined,
+                      color: Color(0xFFEF4444),
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Reject Direct Purchase',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF111827),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              // Content
+              const Text(
+                'Please provide a reason for rejecting this direct purchase:',
+                style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  hintText: 'Enter rejection reason...',
+                  hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                  filled: true,
+                  fillColor: const Color(0xFFF9FAFB),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(
+                      color: Color(0xFFEF4444),
+                      width: 2,
+                    ),
+                  ),
+                  contentPadding: const EdgeInsets.all(12),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Actions
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF6B7280),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    height: 36,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFEF4444).withOpacity(0.3),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(ctx).pop(controller.text),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        shadowColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                      ),
+                      child: const Text(
+                        'Reject Purchase',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        child: isLoading
-            ? SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    _secondaryTextColor,
-                  ),
-                  strokeWidth: 2.0,
-                ),
-              )
-            : Text(text),
-      );
-    }
-
-    return ElevatedButton(
-      onPressed: isLoading ? null : onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: buttonColor,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_borderRadius),
-        ),
       ),
-      child: isLoading
-          ? SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                strokeWidth: 2.0,
-              ),
-            )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 18),
-                  const SizedBox(width: 8),
-                ],
-                Text(text),
-              ],
-            ),
     );
+    controller.dispose();
+    return result;
   }
 
   void _showMessage(String message, {bool isSuccess = true}) {
@@ -323,7 +382,7 @@ class _DirectPurchaseDetailDialogState
           backgroundColor: isSuccess ? Colors.green : Colors.red,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_borderRadius),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       );
@@ -342,98 +401,40 @@ class _DirectPurchaseDetailDialogState
     }
   }
 
-  Future<void> _handleForceDelete() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_borderRadius),
-        ),
-        title: const Text(
-          'Hapus Permanen',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        content: const Text(
-          'Data yang dihapus permanen tidak dapat dikembalikan. Lanjutkan?',
-        ),
-        actions: [
-          _buildButton(
-            'Batal',
-            () => Navigator.pop(context, false),
-            isOutlined: true,
-          ),
-          _buildButton(
-            'Hapus Permanen',
-            () => Navigator.pop(context, true),
-            color: Colors.red,
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-
-    setState(() => _isUpdatingStatus = true);
-
-    try {
-      final result = await DirectPurchaseService.deleteDirectPurchase(
-        widget.purchaseId.toString(),
-      );
-      setState(() => _isUpdatingStatus = false);
-
-      if (result.success) {
-        Navigator.of(context).pop(true);
-        _showMessage('Data berhasil dihapus permanen.', isSuccess: true);
-      } else {
-        _showMessage(
-          result.message ?? 'Gagal menghapus permanen',
-          isSuccess: false,
-        );
-      }
-    } catch (e) {
-      setState(() => _isUpdatingStatus = false);
-      _showMessage('Error: ${e.toString()}', isSuccess: false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(40),
-      child: LoadingWidgets.loadingOverlay(
-        isLoading: _isUpdatingStatus,
-        loadingMessage: 'Memproses permintaan...',
-        overlayColor: Colors.white.withOpacity(0.8),
-        child: Container(
-          width: 800,
-          constraints: const BoxConstraints(maxHeight: 800, maxWidth: 800),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(_borderRadius),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildHeader(context),
-              Flexible(
-                child: _loading
-                    ? _buildLoadingState()
-                    : _error != null
-                    ? _buildErrorState()
-                    : _detail == null
-                    ? _buildNotFoundState()
-                    : _buildDetailContent(),
-              ),
-              if (_detail != null) _buildBottomActionButtons(context),
-            ],
-          ),
+      child: Container(
+        width: 800,
+        height: 600,
+        margin: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          children: [
+            // Header
+            widgets.DirectPurchaseDialogHeader(
+              title: 'Direct Purchase Detail',
+              subtitle: _detail?.directPurchaseId ?? widget.purchaseId,
+              icon: Icons.receipt_long,
+              onClose: () => Navigator.of(context).pop(),
+            ),
+            // Content
+            Expanded(
+              child: _loading
+                  ? _buildLoadingState()
+                  : _error != null
+                  ? _buildErrorState()
+                  : _detail == null
+                  ? _buildNotFoundState()
+                  : _buildDetailContent(),
+            ),
+            // Actions
+            if (_detail != null) _buildBottomActionButtons(context),
+          ],
         ),
       ),
     );
@@ -441,142 +442,298 @@ class _DirectPurchaseDetailDialogState
 
   Widget _buildDetailContent() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildActionButtons(),
-          _buildPurchaseInfo(),
-          const SizedBox(height: 24),
-          if (_detail?.attachment != null) _buildAttachmentSection(),
-          if (_detail?.attachment != null) const SizedBox(height: 24),
-          _buildItemsList(),
-          if (_detail!.createdBy != null) ...[
-            const SizedBox(height: 24),
-            _buildUserInfo(),
-          ],
-          _buildDeleteButton(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionButtons() {
-    if (_detail == null) return const SizedBox.shrink();
-
-    final status = _detail!.status.toLowerCase();
-    final canEdit = status == 'pending';
-
-    if (!canEdit) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: _buildButton(
-        'Edit',
-        _showEditDialog,
-        color: Colors.blue,
-        isLoading: _isUpdatingStatus,
-        icon: Icons.edit,
-      ),
-    );
-  }
-
-  Widget _buildDeleteButton() {
-    if (_detail == null) return const SizedBox.shrink();
-
-    final status = _detail!.status.toLowerCase();
-    final canDelete =
-        status == 'rejected' &&
-        (_currentUserPosition == 'area manager' ||
-            _currentUserPosition == 'accounting');
-
-    if (!canDelete) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: SizedBox(
-        width: double.infinity,
-        child: _buildButton(
-          'Hapus Permanen',
-          _handleForceDelete,
-          color: Colors.red,
-          isLoading: _isUpdatingStatus,
-          icon: Icons.delete_forever,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(32),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(_borderRadius),
-          topRight: Radius.circular(_borderRadius),
-        ),
-        border: const Border(bottom: BorderSide(color: _borderColor, width: 1)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: _primaryColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(_borderRadius),
-            ),
-            child: Icon(Icons.receipt_long, color: _primaryColor, size: 24),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Direct Purchase Detail',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: _primaryTextColor,
-                  ),
+          // Purchase Info Section
+          widgets.DirectPurchaseInfoSection(
+            title: 'Purchase Information',
+            icon: Icons.info_outline,
+            children: [
+              widgets.DirectPurchaseInfoRow(
+                label: 'Purchase Number',
+                value: _detail!.directPurchaseId ?? 'N/A',
+              ),
+              widgets.DirectPurchaseInfoRow(
+                label: 'Purchase Date',
+                value: _formatDate(_detail!.purchaseDate),
+              ),
+              widgets.DirectPurchaseInfoRow(
+                label: 'Supplier',
+                value: _detail!.purchaseStoreName,
+              ),
+              widgets.DirectPurchaseInfoRow(
+                label: 'Type',
+                value: _detail!.expense?.expenseName ?? 'N/A',
+              ),
+              widgets.DirectPurchaseInfoRow(
+                label: 'Status',
+                value: _detail!.status,
+                isStatus: true,
+                status: _detail!.status,
+              ),
+              widgets.DirectPurchaseInfoRow(
+                label: 'Total Amount',
+                value: _detail!.getFormattedTotalAmount(),
+              ),
+              if (_detail!.notes?.isNotEmpty == true)
+                widgets.DirectPurchaseInfoRow(
+                  label: 'Notes',
+                  value: _detail!.notes!,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  _detail?.directPurchaseId ?? widget.purchaseId,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: _secondaryTextColor,
-                    fontWeight: FontWeight.w500,
+            ],
+          ),
+          // Attachment Section
+          if (_detail!.attachment != null)
+            widgets.DirectPurchaseInfoSection(
+              title: 'Purchase Proof',
+              icon: Icons.attachment_outlined,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(
+                      color: const Color(0xFFE5E7EB),
+                      width: 1,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.insert_drive_file_outlined,
+                        color: Color(0xFF6B7280),
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _detail!.attachment!.attachmentName ?? 'Attachment',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF111827),
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          final url = _resolveAttachmentUrl(
+                            _detail!.attachment!.attachmentUrl,
+                          );
+                          final isImage = _isImageUrl(url);
+                          _handleOpenAttachment(url, isImage);
+                        },
+                        icon: Icon(
+                          _isImageUrl(
+                                _resolveAttachmentUrl(
+                                  _detail!.attachment!.attachmentUrl,
+                                ),
+                              )
+                              ? Icons.image_outlined
+                              : Icons.link,
+                          size: 18,
+                        ),
+                        label: Text(
+                          _isImageUrl(
+                                _resolveAttachmentUrl(
+                                  _detail!.attachment!.attachmentUrl,
+                                ),
+                              )
+                              ? 'Lihat'
+                              : 'Salin URL',
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFE91E63),
+                          side: const BorderSide(color: Color(0xFFE91E63)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
+          // Items Section
+          widgets.DirectPurchaseInfoSection(
+            title: 'Purchased Items',
+            icon: Icons.list_alt,
+            children: [
+              if (_detail!.details.isNotEmpty) ...[
+                ..._detail!.details.asMap().entries.map((entry) {
+                  int index = entry.key;
+                  var item = entry.value;
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(
+                        color: const Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE91E63).withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '${index + 1}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFE91E63),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.getItemName(),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF111827),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Code: ${item.item?.itemId ?? 'N/A'}',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: Color(0xFF6B7280),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${item.quantity} ${item.getItemUnitForDirectPurchase()}',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF111827),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.getFormattedItemPrice(),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        if (item.getPurchaseProof() != null) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                final raw = item.getPurchaseProof()!;
+                                final url = raw.startsWith('http')
+                                    ? raw
+                                    : 'http://192.168.1.10:8000/storage/$raw';
+                                final isImage = _isImageUrl(url);
+                                _handleOpenAttachment(url, isImage);
+                              },
+                              icon: const Icon(Icons.image_outlined, size: 18),
+                              label: const Text('Lihat Bukti Pembelian'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFE91E63),
+                                side: const BorderSide(
+                                  color: Color(0xFFE91E63),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
+              ] else ...[
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                    'No items found',
+                    style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
+                  ),
+                ),
+              ],
+            ],
           ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
-              Icons.close_rounded,
-              color: _secondaryTextColor,
-              size: 24,
+          // User Info Section
+          if (_detail!.createdBy != null)
+            widgets.DirectPurchaseInfoSection(
+              title: 'User Information',
+              icon: Icons.person_outline,
+              children: [
+                widgets.DirectPurchaseInfoRow(
+                  label: 'Created By',
+                  value: _detail!.createdBy ?? 'Unknown User',
+                ),
+                widgets.DirectPurchaseInfoRow(
+                  label: 'Created Date',
+                  value: _formatDate(_detail!.purchaseDate),
+                ),
+              ],
             ),
-            style: IconButton.styleFrom(
-              backgroundColor: _backgroundColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(_borderRadius),
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
 
   Widget _buildLoadingState() {
-    return LoadingWidgets.loadingState(
-      message: 'Memuat detail Direct Purchase...',
-      indicatorSize: 56.0,
-      showBackground: false,
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Memuat detail Direct Purchase...',
+              style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -595,7 +752,10 @@ class _DirectPurchaseDetailDialogState
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            _buildButton('Coba Lagi', _fetchDetail),
+            ElevatedButton(
+              onPressed: _fetchDetail,
+              child: const Text('Coba Lagi'),
+            ),
           ],
         ),
       ),
@@ -609,114 +769,15 @@ class _DirectPurchaseDetailDialogState
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.inbox_outlined, size: 64, color: _borderColor),
+            Icon(Icons.inbox_outlined, size: 64, color: Color(0xFFE2E8F0)),
             SizedBox(height: 16),
             Text(
               'Data tidak ditemukan',
-              style: TextStyle(fontSize: 16, color: _secondaryTextColor),
+              style: TextStyle(fontSize: 16, color: Color(0xFF64748B)),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildPurchaseInfo() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _backgroundColor,
-        borderRadius: BorderRadius.circular(_borderRadius),
-        border: Border.all(color: _borderColor, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionHeader('Purchase Information', Icons.info_outline),
-          const SizedBox(height: 16),
-          _buildDesktopInfoLayout(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title, IconData icon) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: _primaryColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(_borderRadius),
-          ),
-          child: Icon(icon, color: _primaryColor, size: 20),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: _primaryTextColor,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDesktopInfoLayout() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _buildInfoItem(
-                'No. Direct Purchase',
-                _detail!.directPurchaseId ?? 'N/A',
-              ),
-            ),
-            const SizedBox(width: 24),
-            Expanded(
-              child: _buildInfoItem(
-                'Tanggal',
-                _formatDate(_detail!.purchaseDate),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _buildInfoItem('Supplier', _detail!.purchaseStoreName),
-            ),
-            const SizedBox(width: 24),
-            Expanded(
-              child: _buildInfoItem(
-                'Tipe',
-                _detail!.expense?.expenseName ?? 'N/A',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(child: _buildInfoItem('Status', '', isStatus: true)),
-            const SizedBox(width: 24),
-            Expanded(
-              child: _buildInfoItem(
-                'Total',
-                _detail!.getFormattedTotalAmount(),
-              ),
-            ),
-          ],
-        ),
-        if (_detail!.notes?.isNotEmpty == true) ...[
-          const SizedBox(height: 16),
-          _buildInfoItem('Catatan', _detail!.notes!),
-        ],
-      ],
     );
   }
 
@@ -726,88 +787,6 @@ class _DirectPurchaseDetailDialogState
     } catch (e) {
       return dateString;
     }
-  }
-
-  // Attachment (Purchase Proof)
-  Widget _buildAttachmentSection() {
-    final attachment = _detail!.attachment!;
-    final url = _resolveAttachmentUrl(attachment.attachmentUrl);
-    final fileName = attachment.attachmentName ?? url.split('/').last;
-    final isImage = _isImageUrl(url);
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _backgroundColor,
-        borderRadius: BorderRadius.circular(_borderRadius),
-        border: Border.all(color: _borderColor, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionHeader('Purchase Proof', Icons.attachment_outlined),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(
-                Icons.insert_drive_file_outlined,
-                color: _secondaryTextColor,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  fileName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _primaryTextColor,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 12),
-              OutlinedButton.icon(
-                onPressed: () => _handleOpenAttachment(url, isImage),
-                icon: Icon(
-                  isImage ? Icons.image_outlined : Icons.link,
-                  size: 18,
-                ),
-                label: Text(isImage ? 'Lihat' : 'Salin URL'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _primaryColor,
-                  side: const BorderSide(color: _primaryColor),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(_borderRadius),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (isImage) ...[
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () => _handleOpenAttachment(url, isImage),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  url,
-                  height: 160,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    height: 160,
-                    color: Colors.white,
-                    alignment: Alignment.center,
-                    child: const Text('Gagal memuat preview'),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
   }
 
   String _resolveAttachmentUrl(String? raw) {
@@ -835,291 +814,13 @@ class _DirectPurchaseDetailDialogState
     _showMessage('URL purchase proof disalin ke clipboard');
   }
 
-  Widget _buildInfoItem(String label, String value, {bool isStatus = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: _secondaryTextColor,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (isStatus)
-            _buildStatusBadge(_detail!.status)
-          else
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: _primaryTextColor,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(String status) {
-    if (status.toLowerCase() == 'approved' &&
-        (_detail!.hasAreaManagerApproval ||
-            _detail!.hasSCMApproval ||
-            _detail!.hasAccountingApproval)) {
-      String approver =
-          _detail!.approvedAmBy ??
-          _detail!.approvedScmBy ??
-          _detail!.approvedAccBy ??
-          'Unknown';
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF0FDF4),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.check_circle_rounded,
-              color: Color(0xFF16A34A),
-              size: 16,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'APPROVED by $approver',
-              style: const TextStyle(
-                color: Color(0xFF16A34A),
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return DirectPurchaseStatusBadge(status: status);
-  }
-
-  Widget _buildItemsList() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(_borderRadius),
-        border: Border.all(color: _borderColor, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: _backgroundColor,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(_borderRadius),
-                topRight: Radius.circular(_borderRadius),
-              ),
-            ),
-            child: _buildSectionHeader(
-              'Items Purchased (${_detail!.details.length})',
-              Icons.inventory_2_outlined,
-            ),
-          ),
-          if (_loading)
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: LoadingWidgets.shimmerLoading(
-                itemCount: 2,
-                itemHeight: 100.0,
-              ),
-            )
-          else
-            ..._detail!.details.asMap().entries.map(
-              (entry) => _buildItemCard(entry.value, entry.key),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildItemCard(item, int index) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: index == _detail!.details.length - 1
-                ? Colors.transparent
-                : _borderColor,
-            width: 1,
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.getItemName(),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: _primaryTextColor,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _primaryColor,
-                  borderRadius: BorderRadius.circular(_borderRadius),
-                ),
-                child: Text(
-                  item.getItemUnitForDirectPurchase().isNotEmpty
-                      ? item.getItemUnitForDirectPurchase()
-                      : 'Unit',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (item.getItemDescription().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              item.getItemDescription(),
-              style: const TextStyle(color: _secondaryTextColor, fontSize: 14),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _buildInfoChip('Qty: ${item.quantity}', const Color(0xFF10B981)),
-              const SizedBox(width: 12),
-              _buildInfoChip(
-                item.getFormattedItemPrice(),
-                const Color(0xFF3B82F6),
-              ),
-            ],
-          ),
-          if (item.getPurchaseProof() != null) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  final raw = item.getPurchaseProof()!;
-                  final url = raw.startsWith('http')
-                      ? raw
-                      : 'http://192.168.1.10:8000/storage/$raw';
-                  final isImage = _isImageUrl(url);
-                  _handleOpenAttachment(url, isImage);
-                },
-                icon: const Icon(Icons.image_outlined, size: 18),
-                label: const Text('Lihat Bukti Pembelian'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _primaryColor,
-                  side: const BorderSide(color: _primaryColor),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(_borderRadius),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoChip(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(_borderRadius),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          color: color,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUserInfo() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(_borderRadius),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFD97706).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(_borderRadius),
-            ),
-            child: const Icon(
-              Icons.person_outline,
-              color: Color(0xFFD97706),
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Created By',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF92400E),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _detail!.createdBy ?? '-',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF92400E),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildBottomActionButtons(BuildContext context) {
     final canApprove = _canApprove();
     final canReject = _canReject();
+    final status = _detail!.status.toLowerCase();
 
-    return widgets.DetailActionButtons(
-      status: _detail!.status,
+    return widgets.DirectPurchaseActionButtons(
+      status: status,
       canApprove: canApprove,
       canReject: canReject,
       isLoading: _isUpdatingStatus,

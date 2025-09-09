@@ -69,22 +69,22 @@ class MaterialRequestStatusBadge extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: textColor, size: 18),
+          Icon(icon, color: textColor, size: 14),
           const SizedBox(width: 4),
           Text(
             status.toUpperCase(),
             style: TextStyle(
               color: textColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              fontSize: 11,
             ),
           ),
         ],

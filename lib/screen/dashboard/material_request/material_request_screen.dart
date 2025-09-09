@@ -25,6 +25,13 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
   final TextEditingController _topSearchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // Advanced filtering
+  String? _selectedStatus;
+  DateTime? _startDate;
+  DateTime? _endDate;
+  String _sortBy = 'created_at';
+  String _sortOrder = 'desc';
+
   // Material request data
   List<MaterialRequest> _pendingRequests = [];
   List<MaterialRequest> _approvedRequests = [];
@@ -60,7 +67,17 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
       }
 
       final service = MaterialRequestService(token);
-      final resp = await service.getList(perPage: 100);
+      final resp = await service.getList(
+        search: _searchController.text.trim().isNotEmpty
+            ? _searchController.text.trim()
+            : null,
+        startDate: _startDate?.toIso8601String().split('T')[0],
+        endDate: _endDate?.toIso8601String().split('T')[0],
+        status: _selectedStatus,
+        sortBy: _sortBy,
+        sortOrder: _sortOrder,
+        perPage: 100,
+      );
       final requests = resp.data;
 
       if (mounted) {
@@ -156,8 +173,65 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
     ).then((_) => _loadMaterialRequests());
   }
 
+  void _showEditDialog(String requestId) {
+    // Find the request by ID
+    final allRequests = [
+      ..._pendingRequests,
+      ..._approvedRequests,
+      ..._rejectedRequests,
+    ];
+    final request = allRequests.firstWhere(
+      (r) => r.materialRequestId == requestId,
+      orElse: () => throw Exception('Request not found'),
+    );
+
+    // Only allow edit if status is pending
+    if (request.status.toLowerCase() != 'pending') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Hanya material request dengan status pending yang dapat diedit',
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+          MaterialRequestFormDialog(materialRequest: _convertToMap(request)),
+    ).then((_) => _loadMaterialRequests());
+  }
+
   void _retryLoad() {
     _loadMaterialRequests();
+  }
+
+  void _showFilterDialog() async {
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (context) => widgets.MaterialRequestFilterDialog(
+        selectedStatus: _selectedStatus,
+        startDate: _startDate,
+        endDate: _endDate,
+        sortBy: _sortBy,
+        sortOrder: _sortOrder,
+      ),
+    );
+
+    if (result != null) {
+      setState(() {
+        _selectedStatus = result['status'];
+        _startDate = result['startDate'];
+        _endDate = result['endDate'];
+        _sortBy = result['sortBy'];
+        _sortOrder = result['sortOrder'];
+      });
+      _loadMaterialRequests();
+    }
   }
 
   @override
@@ -207,7 +281,11 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
           MaterialRequestUtils.buildTitle(),
 
           // Header with Search and Actions
-          MaterialRequestUtils.buildHeader(_searchController, _showAddDialog),
+          MaterialRequestUtils.buildHeader(
+            _searchController,
+            _showAddDialog,
+            _showFilterDialog,
+          ),
 
           // Tabs
           MaterialRequestUtils.buildTabs(
@@ -236,6 +314,7 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                           : MaterialRequestUtils.buildRequestTable(
                               _pendingRequests,
                               onDetailPressed: _showDetailDialog,
+                              onEditPressed: _showEditDialog,
                             ),
 
                       // Approved Requests Tab

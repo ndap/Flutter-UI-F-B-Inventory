@@ -2,6 +2,7 @@ export 'action_buttons.dart';
 export 'dialog_actions.dart';
 export 'dialog_header.dart';
 export 'empty_state.dart';
+export 'filter_dialog.dart';
 export 'form_fields.dart';
 export 'header.dart';
 export 'info_section.dart';

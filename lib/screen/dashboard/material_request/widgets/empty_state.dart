@@ -41,33 +41,11 @@ class MaterialRequestEmptyState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Create a new material request to get started',
-            style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
-            textAlign: TextAlign.center,
-          ),
           const SizedBox(height: 32),
           Container(
             decoration: BoxDecoration(
               color: const Color(0xFFE91E63),
               borderRadius: BorderRadius.circular(12),
-            ),
-            child: ElevatedButton.icon(
-              onPressed: onActionPressed,
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
-              label: const Text('Add New Material Request'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
             ),
           ),
         ],

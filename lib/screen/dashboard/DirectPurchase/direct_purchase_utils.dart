@@ -40,11 +40,6 @@ class DirectPurchaseUtils {
               ),
             ),
             SizedBox(height: 8),
-            Text(
-              'Data akan muncul setelah Anda menambahkan direct purchase',
-              style: TextStyle(fontSize: 14, color: Color(0xFF9CA3AF)),
-              textAlign: TextAlign.center,
-            ),
           ],
         ),
       ),
