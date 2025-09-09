@@ -216,28 +216,51 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         horizontal: isTablet ? 10 : 50,
         vertical: isTablet ? 10 : 24,
       ),
-      child: LoadingWidgets.loadingOverlay(
-        isLoading: _isSubmitting,
-        loadingMessage: 'Menyimpan data...',
-        overlayColor: Colors.white.withOpacity(0.8),
-        child: Container(
-          width: dialogWidth,
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Color.fromRGBO(0, 0, 0, 0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
+      child: Container(
+        width: dialogWidth,
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [_buildHeader(), _buildContent(), _buildFooter()],
+            ),
+            if (_isSubmitting)
+              Container(
+                color: Colors.white.withOpacity(0.8),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: LoadingWidgets.primaryLoadingIndicator(
+                      size: 32.0,
+                      message: 'Menyimpan data...',
+                    ),
+                  ),
+                ),
               ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [_buildHeader(), _buildContent(), _buildFooter()],
-          ),
+          ],
         ),
       ),
     );
@@ -290,7 +313,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   }
 
   Widget _buildContent() {
-    return Expanded(
+    return Flexible(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -513,7 +536,32 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       setState(() {
         _items[index]['itemId'] = selected.itemId;
         _items[index]['itemName'].text = selected.itemName;
-        _items[index]['unit'] = selected.uomName ?? _items[index]['unit'];
+        // Get UoM for direct purchase transaction type
+        String directPurchaseUom = '';
+        final directPurchaseTypes = [
+          'direct_purchase',
+          'purchase',
+          'direct_purch',
+        ];
+        for (String typeId in directPurchaseTypes) {
+          final uomName = selected.getUomNameForTransactionType(typeId);
+          if (uomName != null && uomName.isNotEmpty) {
+            directPurchaseUom = uomName;
+            break;
+          }
+        }
+        // Fallback to first available UoM or legacy uomName
+        if (directPurchaseUom.isEmpty) {
+          if (selected.uomTypeTrans != null &&
+              selected.uomTypeTrans!.isNotEmpty) {
+            directPurchaseUom = selected.uomTypeTrans!.first.uom?.uomName ?? '';
+          } else {
+            directPurchaseUom = selected.uomName ?? '';
+          }
+        }
+        _items[index]['unit'] = directPurchaseUom.isNotEmpty
+            ? directPurchaseUom
+            : _items[index]['unit'];
       });
     }
   }
@@ -697,7 +745,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       onPressed: _submitForm,
       isLoading: _isSubmitting,
       backgroundColor: AppTheme.primaryColor,
-      width: double.infinity,
     );
   }
 

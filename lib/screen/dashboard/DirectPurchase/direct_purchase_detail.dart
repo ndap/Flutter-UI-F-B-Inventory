@@ -982,9 +982,11 @@ class _DirectPurchaseDetailDialogState
                   color: _primaryColor,
                   borderRadius: BorderRadius.circular(_borderRadius),
                 ),
-                child: const Text(
-                  'Unit',
-                  style: TextStyle(
+                child: Text(
+                  item.getItemUnitForDirectPurchase().isNotEmpty
+                      ? item.getItemUnitForDirectPurchase()
+                      : 'Unit',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
@@ -1003,10 +1005,7 @@ class _DirectPurchaseDetailDialogState
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildInfoChip(
-                'Qty: ${item.quantity} (${item.getItemUnitForDirectPurchase()})',
-                const Color(0xFF10B981),
-              ),
+              _buildInfoChip('Qty: ${item.quantity}', const Color(0xFF10B981)),
               const SizedBox(width: 12),
               _buildInfoChip(
                 item.getFormattedItemPrice(),
