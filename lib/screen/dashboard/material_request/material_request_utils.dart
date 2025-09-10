@@ -23,11 +23,17 @@ class MaterialRequestUtils {
     TextEditingController searchController,
     VoidCallback onAddPressed, [
     VoidCallback? onFilterPressed,
+    VoidCallback? onRefreshPressed,
+    VoidCallback? onSummarizePressed,
+    bool isRefreshing = false,
   ]) {
     return widgets.MaterialRequestHeader(
       searchController: searchController,
       onAddPressed: onAddPressed,
       onFilterPressed: onFilterPressed ?? () {},
+      onRefreshPressed: onRefreshPressed ?? () {},
+      onSummarizePressed: onSummarizePressed ?? () {},
+      isRefreshing: isRefreshing,
     );
   }
 
@@ -50,12 +56,10 @@ class MaterialRequestUtils {
   static Widget buildRequestTable(
     List<MaterialRequest> requests, {
     void Function(String)? onDetailPressed,
-    void Function(String)? onEditPressed,
   }) {
     return widgets.MaterialRequestTable(
       materialRequests: requests,
       onDetailPressed: onDetailPressed,
-      onEditPressed: onEditPressed,
     );
   }
 }

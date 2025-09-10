@@ -6,13 +6,11 @@ import '../../../../models/material_request.dart';
 class MaterialRequestTable extends StatelessWidget {
   final List<MaterialRequest> materialRequests;
   final Function(String)? onDetailPressed;
-  final Function(String)? onEditPressed;
 
   const MaterialRequestTable({
     super.key,
     required this.materialRequests,
     this.onDetailPressed,
-    this.onEditPressed,
   });
 
   @override
@@ -57,7 +55,11 @@ class MaterialRequestTable extends StatelessWidget {
               ),
               // Outlet/Store
               BaseTableCell(
-                text: request.createdBy?.fullName ?? 'N/A',
+                text:
+                    request.createdBy?.storeLocation?['store_name'] ??
+                    request.createdBy?.area?['area_name'] ??
+                    request.createdBy?.fullName ??
+                    'N/A',
                 flex: 2,
               ),
               // Qty (sum of item quantities)
@@ -89,46 +91,28 @@ class MaterialRequestTable extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Edit button (only for pending requests)
-                    if (request.status.toLowerCase() == 'pending' &&
-                        onEditPressed != null)
-                      IconButton(
-                        onPressed: () =>
-                            onEditPressed!(request.materialRequestId),
-                        icon: const Icon(
-                          Icons.edit,
-                          size: 16,
-                          color: Colors.blue,
-                        ),
-                        tooltip: 'Edit',
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.blue[50],
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                    if (request.status.toLowerCase() == 'pending' &&
-                        onEditPressed != null)
-                      const SizedBox(width: 8),
-                    // Detail button
-                    IconButton(
+                    // Detail button only
+                    ElevatedButton(
                       onPressed: () {
                         if (onDetailPressed != null) {
                           onDetailPressed!(request.materialRequestId);
                         }
                       },
-                      icon: const Icon(
-                        Icons.visibility,
-                        size: 16,
-                        color: Colors.green,
-                      ),
-                      tooltip: 'View Details',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.green[50],
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE91E63),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
                         ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: const Text(
+                        'Detail',
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   ],

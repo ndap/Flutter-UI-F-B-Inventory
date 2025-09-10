@@ -394,8 +394,6 @@ class _LoginPageState extends State<LoginPage> {
                 vertical: 15,
               ),
               labelStyle: TextStyle(color: Colors.grey[600]),
-              hintText: 'Try: "approved" or "pending" for demo',
-              hintStyle: TextStyle(color: Colors.grey[400], fontSize: 12),
             ),
           ),
         ),

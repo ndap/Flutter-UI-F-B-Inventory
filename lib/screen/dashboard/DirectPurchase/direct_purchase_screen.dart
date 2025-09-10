@@ -44,7 +44,9 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   bool _isRefreshing = false;
   String? _error;
   String _currentStatus = 'pending';
-  bool _canCreate = true;
+
+  // User permissions
+  String _currentUserPosition = '';
 
   // Pagination state
   int _currentPage = 1;
@@ -87,28 +89,65 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     });
     _searchController.addListener(_onSearchChanged);
     _initializeData();
-    _checkCreatePermission();
+    _fetchUserPosition();
   }
 
   void _initializeData() {
     _loadAllStatusesInitial();
   }
 
-  Future<void> _checkCreatePermission() async {
+  Future<void> _fetchUserPosition() async {
     try {
-      final auth = AuthService();
-      final user = await auth.getCurrentUser();
-      final isIT = PositionMiddleware.isITHeadOffice(user);
-      if (mounted) {
-        setState(() {
-          _canCreate = !isIT;
-        });
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        print('DEBUG: No valid token found');
+        return;
+      }
+
+      final userData = await AuthService.getTokenAndUserData();
+      print('DEBUG: User data from AuthService: $userData');
+
+      if (userData['success'] == true && userData['user'] != null) {
+        final user = userData['user']['user'];
+        print('DEBUG: User object: $user');
+
+        // Try multiple ways to get position data
+        String positionName = '';
+
+        // Method 1: user['position']['position_name']
+        final position = user?['position'] as Map<String, dynamic>?;
+        print('DEBUG: Position data (method 1): $position');
+        if (position != null) {
+          positionName = position['position_name']?.toString() ?? '';
+        }
+
+        // Method 2: user['position_name'] (direct)
+        if (positionName.isEmpty) {
+          positionName = user?['position_name']?.toString() ?? '';
+          print('DEBUG: Position name (method 2): "$positionName"');
+        }
+
+        // Method 3: user['position'] as string
+        if (positionName.isEmpty) {
+          positionName = user?['position']?.toString() ?? '';
+          print('DEBUG: Position name (method 3): "$positionName"');
+        }
+
+        print('DEBUG: Final position name: "$positionName"');
+
+        if (mounted) {
+          setState(() {
+            _currentUserPosition = positionName.toLowerCase();
+          });
+          print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
+        }
       }
     } catch (e) {
-      // Jika gagal cek, default izinkan (tidak memblokir UI)
+      print('DEBUG: Error fetching user position: $e');
+      // If error, default to no permission
       if (mounted) {
         setState(() {
-          _canCreate = true;
+          _currentUserPosition = '';
         });
       }
     }
@@ -574,7 +613,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           _buildFilterButton(),
           const SizedBox(width: 16),
           _buildRefreshButton(),
-          if (_canCreate) ...[const SizedBox(width: 16), _buildAddButton()],
+          const SizedBox(width: 16),
+          _buildAddButton(),
         ],
       ),
     );
