@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/snackbar_helper.dart';
 import '../../../services/material_request_summary_service.dart';
 import '../../../services/authService/auth_service.dart';
 import '../../../models/material_request.dart';
@@ -116,11 +117,8 @@ class _MaterialRequestSummaryCreateDialogState
 
   Future<void> _createSummary() async {
     if (_selectedRequests.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one material request'),
-          backgroundColor: Colors.orange,
-        ),
+      context.showWarningSnackBar(
+        'Please select at least one material request',
       );
       return;
     }
@@ -144,21 +142,13 @@ class _MaterialRequestSummaryCreateDialogState
 
       if (mounted) {
         Navigator.of(context).pop(true); // Return true to trigger refresh
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Material request summary created successfully'),
-            backgroundColor: Colors.green,
-          ),
+        context.showSuccessSnackBar(
+          'Material request summary created successfully',
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to create summary: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        context.showErrorSnackBar('Failed to create summary: ${e.toString()}');
       }
     } finally {
       if (mounted) {

@@ -7,6 +7,7 @@ import '../../../models/direct_purchase.dart';
 import '../../../models/item.dart';
 import '../../../services/direct_purchase_service.dart';
 import '../../../widgets/loading_widgets.dart';
+import '../../../widgets/snackbar_helper.dart';
 import 'direct_purchase_form_dialog.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
@@ -22,6 +23,11 @@ class DirectPurchaseDetailDialog extends StatefulWidget {
 
 class _DirectPurchaseDetailDialogState
     extends State<DirectPurchaseDetailDialog> {
+  // Constants
+  static const String _defaultStorageUrl = 'https://127.0.0.1:8000/storage/';
+  static const List<String> _imageExtensions = ['.jpg', '.jpeg', '.png'];
+
+  // State variables
   DirectPurchase? _detail;
   bool _loading = true;
   String? _error;
@@ -36,21 +42,29 @@ class _DirectPurchaseDetailDialogState
   }
 
   Future<void> _fetchUserPosition() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userString = prefs.getString('user');
-    if (userString != null) {
-      final userData = json.decode(userString);
-      final user = userData['user'] ?? userData;
-      String pos = '';
-      final dynamic positionField = user['position'];
-      if (positionField is Map) {
-        pos = (positionField['position_name'] ?? '').toString();
-      } else if (positionField is String) {
-        pos = positionField;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userString = prefs.getString('user');
+      if (userString != null) {
+        final userData = json.decode(userString);
+        final user = userData['user'] ?? userData;
+        final dynamic positionField = user['position'];
+
+        String position = '';
+        if (positionField is Map) {
+          position = (positionField['position_name'] ?? '').toString();
+        } else if (positionField is String) {
+          position = positionField;
+        }
+
+        if (mounted) {
+          setState(() {
+            _currentUserPosition = position.toLowerCase();
+          });
+        }
       }
-      setState(() {
-        _currentUserPosition = pos.toLowerCase();
-      });
+    } catch (e) {
+      // Ignore error, use default empty position
     }
   }
 
@@ -66,32 +80,21 @@ class _DirectPurchaseDetailDialogState
             _detail = response.data;
             _loading = false;
           } else {
-            _useDummyData();
+            _detail = null;
+            _loading = false;
+            _error = response.message ?? 'Data tidak ditemukan';
           }
         });
       }
     } catch (e) {
       if (mounted) {
-        _useDummyData();
+        setState(() {
+          _detail = null;
+          _loading = false;
+          _error = 'Error loading data: ${e.toString()}';
+        });
       }
     }
-  }
-
-  void _useDummyData() {
-    final statuses = [
-      'pending',
-      'approved',
-      'rejected',
-      'approved_am',
-      'approved_scm',
-    ];
-    // Dummy handler tidak digunakan lagi untuk string id; tandai error saja
-
-    setState(() {
-      _detail = null;
-      _loading = false;
-      _error = 'Data tidak ditemukan';
-    });
   }
 
   void _showImageDialog(String imageUrl) {
@@ -167,21 +170,17 @@ class _DirectPurchaseDetailDialogState
 
       if (result?.success == true) {
         setState(() => _detail = result!.data);
-        _showMessage(
+        context.showSuccessSnackBar(
           'Status updated: ${_detail?.status ?? status}',
-          isSuccess: true,
         );
         Navigator.of(context).pop(true);
       } else {
-        _showMessage(
-          result?.message ?? 'Failed to update status',
-          isSuccess: false,
-        );
+        context.showErrorSnackBar(result?.message ?? 'Failed to update status');
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isUpdatingStatus = false);
-        _showMessage('Error: ${e.toString()}', isSuccess: false);
+        context.showErrorSnackBar('Error: ${e.toString()}');
       }
     }
   }
@@ -365,32 +364,7 @@ class _DirectPurchaseDetailDialogState
       controller.dispose();
       return result;
     } catch (e) {
-      debugPrint('Error in _promptRejectReason: $e');
       return null;
-    }
-  }
-
-  void _showMessage(String message, {bool isSuccess = true}) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(
-                isSuccess ? Icons.check_circle : Icons.error_outline,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(message)),
-            ],
-          ),
-          backgroundColor: isSuccess ? Colors.green : Colors.red,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
     }
   }
 
@@ -664,7 +638,7 @@ class _DirectPurchaseDetailDialogState
                                 final raw = item.getPurchaseProof()!;
                                 final url = raw.startsWith('http')
                                     ? raw
-                                    : 'https://haus-be.idsdev.site/storage/$raw';
+                                    : 'https://127.0.0.1:8000/storage/$raw';
                                 final isImage = _isImageUrl(url);
                                 _handleOpenAttachment(url, isImage);
                               },
@@ -797,15 +771,12 @@ class _DirectPurchaseDetailDialogState
   String _resolveAttachmentUrl(String? raw) {
     if (raw == null || raw.isEmpty) return '';
     if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-    // fallback ke storage lokal default (sesuaikan base URL backend jika perlu)
-    return 'https://haus-be.idsdev.site/storage/$raw';
+    return '$_defaultStorageUrl$raw';
   }
 
   bool _isImageUrl(String url) {
     final lower = url.toLowerCase();
-    return lower.endsWith('.jpg') ||
-        lower.endsWith('.jpeg') ||
-        lower.endsWith('.png') ||
+    return _imageExtensions.any((ext) => lower.endsWith(ext)) ||
         lower.contains('=image');
   }
 
@@ -816,7 +787,7 @@ class _DirectPurchaseDetailDialogState
       return;
     }
     await Clipboard.setData(ClipboardData(text: url));
-    _showMessage('URL purchase proof disalin ke clipboard');
+    context.showInfoSnackBar('URL purchase proof disalin ke clipboard');
   }
 
   Widget _buildBottomActionButtons(BuildContext context) {
@@ -857,8 +828,9 @@ class _DirectPurchaseDetailDialogState
     if (_detail == null) return false;
     final status = _detail!.status.toLowerCase();
     // Cannot reject if already approved or already rejected
-    if (status == 'approved' || status == 'reject' || status == 'rejected')
+    if (status == 'approved' || status == 'reject' || status == 'rejected') {
       return false;
+    }
     return _currentUserPosition == 'area manager' ||
         _currentUserPosition == 'accounting' ||
         _currentUserPosition == 'scm' ||
