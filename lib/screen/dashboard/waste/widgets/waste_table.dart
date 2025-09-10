@@ -7,7 +7,7 @@ class WasteTable extends StatelessWidget {
   final List<Waste> wastes;
   final bool isMobile;
   final bool isTablet;
-  final Function(int)? onDetailPressed;
+  final Function(String)? onDetailPressed;
 
   const WasteTable({
     super.key,
@@ -49,26 +49,13 @@ class WasteTable extends StatelessWidget {
           return BaseTableRow(
             isLast: index == wastes.length - 1,
             children: [
-              BaseTableCell(text: waste.wasteNumber, flex: 2),
+              BaseTableCell(text: waste.wasteId, flex: 2),
               BaseTableCell(
                 text: TableUtils.formatDate(waste.wasteDate),
                 flex: 2,
               ),
               BaseTableCell(
-                text: TableUtils.truncateText(waste.outletName, maxLength: 25),
-                flex: 2,
-              ),
-              BaseTableCell(
-                text: TableUtils.capitalizeWords(waste.wasteType),
-                flex: 2,
-              ),
-              BaseTableCell(
-                text: TableUtils.formatNumber(waste.totalItems),
-                flex: 1,
-                textAlign: TextAlign.center,
-              ),
-              BaseTableCell(
-                text: TableUtils.formatCurrency(waste.totalAmount),
+                text: TableUtils.truncateText(waste.createdBy.storeLocation?['store_name'] ?? '-', maxLength: 25),
                 flex: 2,
               ),
               Expanded(
@@ -82,7 +69,7 @@ class WasteTable extends StatelessWidget {
                 flex: 1,
                 onPressed: () {
                   if (onDetailPressed != null) {
-                    onDetailPressed!(waste.id);
+                    onDetailPressed!(waste.wasteId);
                   }
                 },
               ),

@@ -40,7 +40,11 @@ class DirectPurchaseActionButtons extends StatelessWidget {
           ),
           Row(
             children: [
-              if (status == 'pending' && (canApprove || canReject)) ...[
+              // Handle all approval statuses (pending, approved_am, approved_scm)
+              if ((status == 'pending' ||
+                      status == 'approved_am' ||
+                      status == 'approved_scm') &&
+                  (canApprove || canReject)) ...[
                 // Approve Button
                 if (canApprove)
                   Container(
@@ -168,7 +172,10 @@ class DirectPurchaseActionButtons extends StatelessWidget {
                             ),
                     ),
                   ),
-              ] else if (status == 'pending' && !(canApprove || canReject)) ...[
+              ] else if ((status == 'pending' ||
+                      status == 'approved_am' ||
+                      status == 'approved_scm') &&
+                  !(canApprove || canReject)) ...[
                 // Show message for users without access
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -194,6 +201,54 @@ class DirectPurchaseActionButtons extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           color: Color(0xFF6B7280),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (status == 'approved' ||
+                  status == 'reject' ||
+                  status == 'rejected') ...[
+                // Show final status message
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: status == 'approved'
+                        ? const Color(0xFFD1FAE5)
+                        : const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: status == 'approved'
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFFEF4444),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        status == 'approved'
+                            ? Icons.check_circle_outline
+                            : Icons.cancel_outlined,
+                        size: 16,
+                        color: status == 'approved'
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFFEF4444),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        status == 'approved'
+                            ? 'Request has been approved'
+                            : 'Request has been rejected',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: status == 'approved'
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFEF4444),
                           fontWeight: FontWeight.w500,
                         ),
                       ),

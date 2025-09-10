@@ -22,6 +22,7 @@ class WasteUtils {
   static Widget buildHeader({
     required TextEditingController searchController,
     required VoidCallback onAddPressed,
+    bool showAddButton = true
   }) {
     return widgets.WasteHeader(
       searchController: searchController,
@@ -38,7 +39,7 @@ class WasteUtils {
   // Build request table
   static Widget buildRequestTable(
     List<Waste> requests, {
-    Function(int)? onDetailPressed,
+    Function(String)? onDetailPressed,
   }) {
     return widgets.WasteTable(
       wastes: requests,
