@@ -27,6 +27,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   late TabController _tabController;
   List<Map<String, dynamic>> _pendingUsers = [];
   List<Map<String, dynamic>> _approvedUsers = [];
+  List<Map<String, dynamic>> _inactiveUsers = [];
   List<User> _users = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -35,7 +36,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _checkAuthAndLoadUsers();
   }
 
@@ -115,10 +116,13 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   void _initializeUsers() {
     final userDisplayMaps = _users.map((user) => user.toDisplayMap()).toList();
     _pendingUsers = userDisplayMaps
-        .where((user) => user['status'] == 'pending')
+        .where((user) => user['status'] == 'pending' && user['isActive'] == 1)
         .toList();
     _approvedUsers = userDisplayMaps
-        .where((user) => user['status'] != 'pending')
+        .where((user) => user['status'] != 'pending' && user['isActive'] == 1)
+        .toList();
+    _inactiveUsers = userDisplayMaps
+        .where((user) => user['isActive'] == 0)
         .toList();
   }
 
@@ -253,6 +257,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               totalCount: _users.length,
               pendingCount: _pendingUsers.length,
               approvedCount: _approvedUsers.length,
+              inactiveCount: _inactiveUsers.length,
             ),
             const SizedBox(height: 24),
 
@@ -261,6 +266,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               tabController: _tabController,
               pendingCount: _pendingUsers.length,
               approvedCount: _approvedUsers.length,
+              inactiveCount: _inactiveUsers.length,
             ),
             const SizedBox(height: 16),
 
@@ -288,6 +294,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                         children: [
                           _buildUsersList(_pendingUsers), // Pending users
                           _buildUsersList(_approvedUsers), // Approved users
+                          _buildUsersList(_inactiveUsers), // Inactive users
                         ],
                       ),
                     ),

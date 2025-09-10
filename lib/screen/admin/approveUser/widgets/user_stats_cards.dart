@@ -4,12 +4,14 @@ class UserStatsCards extends StatelessWidget {
   final int totalCount;
   final int pendingCount;
   final int approvedCount;
+  final int inactiveCount;
 
   const UserStatsCards({
     super.key,
     required this.totalCount,
     required this.pendingCount,
     required this.approvedCount,
+    required this.inactiveCount,
   });
 
   @override
@@ -40,6 +42,15 @@ class UserStatsCards extends StatelessWidget {
             value: approvedCount.toString(),
             icon: Icons.check_circle,
             color: const Color(0xFFE91E63),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildStatCard(
+            title: 'Inactive',
+            value: inactiveCount.toString(),
+            icon: Icons.person_off,
+            color: const Color(0xFF6B7280),
           ),
         ),
       ],

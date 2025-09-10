@@ -381,6 +381,7 @@ class UserService {
     String? sortOrder,
     int? page,
     int? perPage,
+    int? isActive,
   }) async {
     try {
       final token = await AuthService.getValidToken();
@@ -398,6 +399,7 @@ class UserService {
       }
       if (page != null) queryParams['page'] = page.toString();
       if (perPage != null) queryParams['per_page'] = perPage.toString();
+      if (isActive != null) queryParams['isActive'] = isActive.toString();
 
       final uri = Uri.parse(
         '$_baseUrl/users',

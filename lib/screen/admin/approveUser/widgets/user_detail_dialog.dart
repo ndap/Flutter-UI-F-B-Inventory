@@ -569,7 +569,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
             color: Colors.grey.shade100,
@@ -773,9 +772,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     return Container(
       height: 40,
       decoration: BoxDecoration(
-        border: Border.all(
-          color: isDisabled ? Colors.grey.shade300 : Colors.grey.shade300,
-        ),
         borderRadius: BorderRadius.circular(8),
         color: isDisabled ? Colors.grey.shade100 : Colors.white,
       ),
