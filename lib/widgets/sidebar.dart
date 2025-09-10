@@ -172,8 +172,25 @@ class _SidebarState extends State<Sidebar>
   }
 
   void _setActiveMenuFromRoute() {
-    String currentRoute = widget.currentRoute ?? '/dashboard';
-    _updateActiveStatesForRoute(currentRoute);
+    // Jika parent sudah mengirim currentRoute, gunakan langsung.
+    if (widget.currentRoute != null) {
+      _updateActiveStatesForRoute(widget.currentRoute!);
+      return;
+    }
+
+    // Set default terlebih dahulu agar tidak null selama initState
+    _updateActiveStatesForRoute('/dashboard');
+
+    // Membaca ModalRoute membutuhkan context yang sudah terpasang;
+    // jalankan setelah frame pertama untuk menghindari error dependOnInheritedWidget di initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final detectedRoute = ModalRoute.of(context)?.settings.name;
+      final currentRoute = detectedRoute ?? '/dashboard';
+      setState(() {
+        _updateActiveStatesForRoute(currentRoute);
+      });
+    });
   }
 
   void _updateActiveStatesForRoute(String currentRoute) {

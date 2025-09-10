@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import 'widgets/index.dart' as mc_widgets;
 
 class MaterialCalculatePage extends StatefulWidget {
   const MaterialCalculatePage({super.key});
@@ -154,12 +155,52 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Add Item Section
-                  _buildSimpleAddItemSection(),
+                  // Add Item Section (widgetized)
+                  mc_widgets.MCAddItemSection(
+                    isMobile: false,
+                    isTablet: false,
+                    selectedItemCode: selectedItemCode,
+                    selectedItemName: selectedItemName,
+                    selectedUoM: selectedUoM,
+                    itemCodes: itemCodes,
+                    uomOptions: uomOptions,
+                    qtyController: _qtyController,
+                    onItemCodeChanged: (value) {
+                      setState(() {
+                        selectedItemCode = value;
+                        final selectedItem = itemCodes.firstWhere(
+                          (item) => item['code'] == value,
+                          orElse: () => itemCodes.first,
+                        );
+                        selectedItemName = selectedItem['name'];
+                      });
+                    },
+                    onItemNameChanged: (value) {
+                      setState(() {
+                        selectedItemName = value;
+                        final selectedItem = itemCodes.firstWhere(
+                          (item) => item['name'] == value,
+                          orElse: () => itemCodes.first,
+                        );
+                        selectedItemCode = selectedItem['code'];
+                      });
+                    },
+                    onUomChanged: (value) {
+                      setState(() {
+                        selectedUoM = value;
+                      });
+                    },
+                    onDelete: _deleteItem,
+                    onCalculate: _calculateItem,
+                  ),
                   const SizedBox(height: 32),
 
-                  // Raw Material Breakdown Section
-                  _buildSimpleRawMaterialSection(),
+                  // Raw Material Breakdown Section (widgetized)
+                  mc_widgets.MCRawMaterialSection(
+                    isMobile: false,
+                    rawMaterials: rawMaterials,
+                    onRefresh: _refreshData,
+                  ),
                 ],
               ),
             ),
@@ -1073,9 +1114,8 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
       height: 48,
       constraints: const BoxConstraints(minWidth: 120),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFD1D5DB)),
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white,
+       
       ),
       child: DropdownButtonFormField<String>(
         value: value,
