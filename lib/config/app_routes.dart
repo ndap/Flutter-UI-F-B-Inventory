@@ -4,6 +4,7 @@ import '../screen/auth/splash_screen.dart';
 import '../screen/dashboard/dashboard_home.dart';
 import '../screen/dashboard/account_and_setting/index.dart';
 import '../screen/dashboard/material_request/material_request.dart';
+import '../screen/dashboard/material_request/material_request_summary_screen.dart';
 import '../screen/dashboard/GRPO/grpo.dart';
 import '../screen/dashboard/stock_opname/stock_opname.dart';
 import '../screen/dashboard/transfer_stock/transfer_stock.dart';
@@ -33,6 +34,7 @@ class AppRoutes {
   static const String grpo = '/grpo';
   static const String transferStock = '/transfer_stock';
   static const String materialRequest = '/material_request';
+  static const String materialRequestSummary = '/material_request_summary';
   static const String stockOpname = '/stock_opname';
   static const String waste = '/waste';
   static const String accountSettings = '/account_settings';
@@ -62,6 +64,7 @@ class AppRoutes {
       grpo: (context) => const GRPOScreen(),
       transferStock: (context) => const TransferStock(),
       materialRequest: (context) => const MaterialRequestPage(),
+      materialRequestSummary: (context) => const MaterialRequestSummaryScreen(),
       stockOpname: (context) => const StockOPName(),
       waste: (context) => const WastePage(),
       accountSettings: (context) => const AccountSettingsPage(),
@@ -106,6 +109,8 @@ class AppRoutes {
         return const TransferStock();
       case materialRequest:
         return const MaterialRequestPage();
+      case materialRequestSummary:
+        return const MaterialRequestSummaryScreen();
       case stockOpname:
         return const StockOPName();
       case waste:

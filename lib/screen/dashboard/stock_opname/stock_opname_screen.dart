@@ -7,6 +7,7 @@ import 'stock_opname_detail.dart';
 import 'widgets/index.dart' as widgets;
 import '../../../services/stock_opname_service.dart';
 import '../../../models/stock_opname.dart';
+import '../../../services/authService/auth_service.dart';
 
 class StockOpnameScreen extends StatefulWidget {
   const StockOpnameScreen({super.key});
@@ -27,11 +28,72 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
   bool _isLoading = true;
   String? _errorMessage;
 
+  // User permissions
+  String _currentUserPosition = '';
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _fetchUserPosition();
     _loadStockOpnames();
+  }
+
+  Future<void> _fetchUserPosition() async {
+    try {
+      final token = await AuthService.getValidToken();
+      if (token == null) {
+        print('DEBUG: No valid token found');
+        return;
+      }
+
+      final userData = await AuthService.getTokenAndUserData();
+      print('DEBUG: User data from AuthService: $userData');
+
+      if (userData['success'] == true && userData['user'] != null) {
+        final user = userData['user']['user'];
+        print('DEBUG: User object: $user');
+
+        // Try multiple ways to get position data
+        String positionName = '';
+
+        // Method 1: user['position']['position_name']
+        final position = user?['position'] as Map<String, dynamic>?;
+        print('DEBUG: Position data (method 1): $position');
+        if (position != null) {
+          positionName = position['position_name']?.toString() ?? '';
+        }
+
+        // Method 2: user['position_name'] (direct)
+        if (positionName.isEmpty) {
+          positionName = user?['position_name']?.toString() ?? '';
+          print('DEBUG: Position name (method 2): "$positionName"');
+        }
+
+        // Method 3: user['position'] as string
+        if (positionName.isEmpty) {
+          positionName = user?['position']?.toString() ?? '';
+          print('DEBUG: Position name (method 3): "$positionName"');
+        }
+
+        print('DEBUG: Final position name: "$positionName"');
+
+        if (mounted) {
+          setState(() {
+            _currentUserPosition = positionName.toLowerCase();
+          });
+          print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
+        }
+      }
+    } catch (e) {
+      print('DEBUG: Error fetching user position: $e');
+      // If error, default to no permission
+      if (mounted) {
+        setState(() {
+          _currentUserPosition = '';
+        });
+      }
+    }
   }
 
   Future<void> _loadStockOpnames() async {

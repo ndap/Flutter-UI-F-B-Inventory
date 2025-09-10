@@ -6,12 +6,18 @@ class MaterialRequestHeader extends StatelessWidget {
   final TextEditingController searchController;
   final VoidCallback onAddPressed;
   final VoidCallback onFilterPressed;
+  final VoidCallback onRefreshPressed;
+  final VoidCallback onSummarizePressed;
+  final bool isRefreshing;
 
   const MaterialRequestHeader({
     super.key,
     required this.searchController,
     required this.onAddPressed,
     required this.onFilterPressed,
+    required this.onRefreshPressed,
+    required this.onSummarizePressed,
+    this.isRefreshing = false,
   });
 
   @override
@@ -27,7 +33,14 @@ class MaterialRequestHeader extends StatelessWidget {
             child: MaterialRequestSearchBar(controller: searchController),
           ),
           const SizedBox(width: 16),
+          MaterialRequestRefreshButton(
+            onPressed: onRefreshPressed,
+            isLoading: isRefreshing,
+          ),
+          const SizedBox(width: 16),
           MaterialRequestFilterButton(onPressed: onFilterPressed),
+          const SizedBox(width: 16),
+          MaterialRequestSummarizeButton(onPressed: onSummarizePressed),
           const SizedBox(width: 16),
           MaterialRequestAddButton(onPressed: onAddPressed),
         ],

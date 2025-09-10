@@ -57,10 +57,15 @@ class MaterialRequest {
   });
 
   factory MaterialRequest.fromJson(Map<String, dynamic> json) {
-    // Backend memakai key yang sedikit membingungkan: created_by_id berisi objek UserResource
-    final createdByJson = json['created_by_id'];
+    print('DEBUG: MaterialRequest.fromJson - Raw JSON: $json');
+
+    // Backend mengirim createdBy, bukan created_by_id
+    final createdByJson = json['createdBy'];
     final approvedAmJson = json['approved_AM_by_id'];
     final rejectedByJson = json['rejected_by_id'];
+
+    print('DEBUG: createdBy type: ${createdByJson.runtimeType}');
+    print('DEBUG: createdBy value: $createdByJson');
 
     return MaterialRequest(
       materialRequestId: json['material_request_id']?.toString() ?? '',

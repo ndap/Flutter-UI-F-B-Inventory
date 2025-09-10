@@ -26,7 +26,6 @@ class MaterialRequestService {
     );
   }
 
-  // GET /api/material-requests?search=&start_date=&end_date=&status=&sort_by=&sort_order=&per_page=
   Future<PaginatedMaterialRequestResponse> getList({
     String? search,
     String? startDate,

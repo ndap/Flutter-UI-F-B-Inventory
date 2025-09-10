@@ -50,6 +50,7 @@ class User {
 
   /// Optimized factory constructor with enhanced error handling and validation
   factory User.fromJson(Map<String, dynamic> json) {
+    print('DEBUG: User.fromJson - Raw JSON: $json');
     try {
       // Pre-parse dates with enhanced error handling
       DateTime? createdAt;
@@ -123,9 +124,16 @@ class User {
         }
       }
 
+      final fullName = json['full_name']?.toString() ?? '';
+      print('DEBUG: User fullName extracted: "$fullName"');
+
+      // Debug store_location data
+      print('DEBUG: User storeLocation data: ${json['store_location']}');
+      print('DEBUG: User area data: ${json['area']}');
+
       return User(
         employeeId: json['employee_id']?.toString() ?? '',
-        fullName: json['full_name']?.toString() ?? '',
+        fullName: fullName,
         email: json['email']?.toString() ?? '',
         phone: json['phone']?.toString(),
         photoProfile: json['photo_profile']?.toString(),
