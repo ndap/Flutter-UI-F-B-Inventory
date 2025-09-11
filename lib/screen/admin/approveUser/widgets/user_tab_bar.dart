@@ -39,6 +39,9 @@ class UserTabBar extends StatelessWidget {
           fontWeight: FontWeight.w500,
           fontSize: 16,
         ),
+        indicatorSize: TabBarIndicatorSize.tab, // Add this for better performance
+        isScrollable: false, // Disable scrollable for better performance
+        tabAlignment: TabAlignment.fill, // Fill tabs for better layout
         tabs: [
           Tab(
             child: Row(

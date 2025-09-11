@@ -15,6 +15,7 @@ class User {
   final String? storeLocationId;
   final String? areaId;
   final int isActive;
+  final String? status;
   final Map<String, dynamic>? area;
   final Map<String, dynamic>? storeLocation;
   final Map<String, dynamic>? position;
@@ -42,6 +43,7 @@ class User {
     this.storeLocationId,
     this.areaId,
     required this.isActive,
+    this.status,
     this.area,
     this.storeLocation,
     this.position,
@@ -137,6 +139,7 @@ class User {
         storeLocationId: storeLocationId,
         areaId: areaId,
         isActive: isActive,
+        status: json['status']?.toString(),
         area: json['area'] is Map
             ? Map<String, dynamic>.from(json['area'])
             : null,
@@ -158,6 +161,7 @@ class User {
         fullName: json['full_name']?.toString() ?? 'Unknown User',
         email: json['email']?.toString() ?? '',
         isActive: 0,
+        status: 'pending',
       );
     }
   }
@@ -178,6 +182,7 @@ class User {
       'store_location_id': storeLocationId,
       'area_id': areaId,
       'isActive': isActive,
+      'status': status,
       'area': area,
       'store_location': storeLocation,
       'position': position,
@@ -217,7 +222,25 @@ class User {
 
   /// Cached status text
   String get statusText {
-    _cachedStatusText ??= isActive == 1 ? 'approved' : 'pending';
+    if (_cachedStatusText != null) return _cachedStatusText!;
+    
+    // Gunakan status dari backend jika tersedia, jika tidak gunakan logika fallback
+    if (status != null && status!.isNotEmpty) {
+      _cachedStatusText = status!;
+    } else {
+      // Fallback logic:
+      // - Jika isActive = 0 dan approvedAt = null: pending (baru register)
+      // - Jika isActive = 1: approved (sudah di-approve dan aktif)
+      // - Jika isActive = 0 dan approvedAt != null: inactive (pernah di-approve tapi dinonaktifkan)
+      if (isActive == 1) {
+        _cachedStatusText = 'approved';
+      } else if (isActive == 0 && approvedAt != null) {
+        _cachedStatusText = 'inactive';
+      } else {
+        _cachedStatusText = 'pending';
+      }
+    }
+    
     return _cachedStatusText!;
   }
 
@@ -273,6 +296,7 @@ class User {
       'registeredDate': registeredDate,
       'avatar': initials,
       'isActive': isActive,
+      'status': status,
       'area': area,
       'position_id': positionId,
       'store_location_id': storeLocationId,

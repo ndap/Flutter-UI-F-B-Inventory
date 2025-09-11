@@ -55,7 +55,7 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
 
   Widget _buildTransferOutContent() {
     return Column(
-      children: [
+        children: [
           // Header
           widgets.TransferOutHeader(
             searchController: _searchController,
@@ -66,8 +66,8 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
               setState(() {
                 _selectedStatus = newValue ?? 'All Status';
               });
-              // Handle filter change
-            },
+                            // Handle filter change
+                          },
           ),
 
           // Tabs (dipindah ke bawah header)
@@ -122,7 +122,7 @@ class _TransferOutScreenState extends State<TransferOutScreen> {
 
           // Pagination
           TransferOutUtils.buildPagination(),
-      ],
+        ],
     );
   }
 

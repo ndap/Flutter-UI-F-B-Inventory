@@ -28,6 +28,13 @@ class StatusChip extends StatelessWidget {
         displayText = 'Approved';
         icon = Icons.check_circle;
         break;
+      case 'inactive':
+        backgroundColor = const Color(0xFF6B7280).withOpacity(0.1);
+        textColor = const Color(0xFF6B7280);
+        borderColor = const Color(0xFF6B7280).withOpacity(0.3);
+        displayText = 'Inactive';
+        icon = Icons.person_off;
+        break;
       case 'rejected':
         backgroundColor = const Color(0xFFFEE2E2);
         textColor = const Color(0xFFDC2626);

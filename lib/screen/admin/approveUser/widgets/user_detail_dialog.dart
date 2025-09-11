@@ -909,9 +909,10 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
   Widget _buildActionButtons() {
     final bool isUserActive = _isUserActive();
     final bool isPending = widget.user['status'] == 'pending';
+    final bool isInactive = widget.user['status'] == 'inactive';
 
-    // If user is pending and not active, show approve/reject buttons
-    if (isPending && !isUserActive) {
+    // If user is pending, show approve/reject buttons
+    if (isPending) {
       return Row(
         children: [
           Expanded(
@@ -960,8 +961,8 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       );
     }
 
-    // If user is active, show inactive button
-    if (isUserActive) {
+    // If user is approved (active), show inactive button
+    if (isUserActive && widget.user['status'] == 'approved') {
       return Row(
         children: [
           Expanded(
@@ -994,8 +995,8 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       );
     }
 
-    // If user is inactive (not active and not pending), show reactivate button
-    if (!isUserActive && !isPending) {
+    // If user is inactive, show reactivate button
+    if (isInactive) {
       return Row(
         children: [
           Expanded(

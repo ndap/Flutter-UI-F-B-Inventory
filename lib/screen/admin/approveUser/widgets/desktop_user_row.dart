@@ -19,6 +19,7 @@ class DesktopUserRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: 80, // Fixed height for better performance
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
@@ -47,6 +48,7 @@ class DesktopUserRow extends StatelessWidget {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         user['name'],
@@ -76,6 +78,7 @@ class DesktopUserRow extends StatelessWidget {
             flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   user['email'],
@@ -99,44 +102,52 @@ class DesktopUserRow extends StatelessWidget {
           // Position
           Expanded(
             flex: 2,
-            child: Text(
-              user['position'],
-              style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
-              overflow: TextOverflow.ellipsis,
+            child: Center(
+              child: Text(
+                user['position'],
+                style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
           // Outlet
           Expanded(
             flex: 2,
-            child: Text(
-              user['outlet'],
-              style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
-              overflow: TextOverflow.ellipsis,
+            child: Center(
+              child: Text(
+                user['outlet'],
+                style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
           // Status
-          Expanded(flex: 1, child: StatusChip(status: user['status'])),
+          Expanded(
+            flex: 1, 
+            child: Center(
+              child: StatusChip(status: user['status']),
+            ),
+          ),
           // Actions
           Expanded(
             flex: 2,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: onDetail,
-                  icon: Icon(
-                    Icons.info_outline,
-                    color: AppTheme.primaryColor,
-                    size: 20,
-                  ),
-                  tooltip: 'Detail',
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
+            child: Center(
+              child: IconButton(
+                onPressed: onDetail,
+                icon: Icon(
+                  Icons.info_outline,
+                  color: AppTheme.primaryColor,
+                  size: 20,
                 ),
-              ],
+                tooltip: 'Detail',
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(
+                  minWidth: 32,
+                  minHeight: 32,
+                ),
+              ),
             ),
           ),
         ],
