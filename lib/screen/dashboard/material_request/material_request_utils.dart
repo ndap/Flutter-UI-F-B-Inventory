@@ -21,18 +21,18 @@ class MaterialRequestUtils {
   // Build header with search and actions
   static Widget buildHeader(
     TextEditingController searchController,
-    VoidCallback onAddPressed, [
-    VoidCallback? onFilterPressed,
-    VoidCallback? onRefreshPressed,
-    VoidCallback? onSummarizePressed,
-    bool isRefreshing = false,
-  ]) {
+    VoidCallback onAddPressed,
+    VoidCallback onFilterPressed,
+    VoidCallback onRefreshPressed,
+    VoidCallback onSummarizePressed,
+    bool isRefreshing,
+  ) {
     return widgets.MaterialRequestHeader(
       searchController: searchController,
       onAddPressed: onAddPressed,
-      onFilterPressed: onFilterPressed ?? () {},
-      onRefreshPressed: onRefreshPressed ?? () {},
-      onSummarizePressed: onSummarizePressed ?? () {},
+      onFilterPressed: onFilterPressed,
+      onRefreshPressed: onRefreshPressed,
+      onSummarizePressed: onSummarizePressed,
       isRefreshing: isRefreshing,
     );
   }

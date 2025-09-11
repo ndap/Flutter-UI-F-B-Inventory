@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/snackbar_helper.dart';
 import '../../../services/material_request_summary_service.dart';
 import '../../../services/authService/auth_service.dart';
 import '../../../config/theme_config.dart';
@@ -39,20 +40,10 @@ class _MaterialRequestSummaryDetailDialogState
       await service.approveProc(_id);
       if (!mounted) return;
       Navigator.of(context).pop(true); // Return true to trigger refresh
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Material request summary approved'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      context.showSuccessSnackBar('Material request summary approved');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal approve: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      context.showErrorSnackBar('Gagal approve: ${e.toString()}');
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
@@ -70,20 +61,10 @@ class _MaterialRequestSummaryDetailDialogState
       await service.rejectProc(_id, rejectedRemarks: remarks.trim());
       if (!mounted) return;
       Navigator.of(context).pop(true); // Return true to trigger refresh
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Material request summary rejected'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      context.showWarningSnackBar('Material request summary rejected');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal reject: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      context.showErrorSnackBar('Gagal reject: ${e.toString()}');
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/snackbar_helper.dart';
 import '../../../config/theme_config.dart';
 import 'material_request_utils.dart';
 import 'material_request_form_dialog.dart';
 import 'material_request_detail_dialog.dart';
 import 'material_request_summary_screen.dart';
+import 'user_position_utils.dart';
 import 'widgets/index.dart' as widgets;
 import '../../../services/material_request_service.dart';
 import '../../../models/material_request.dart';
@@ -61,59 +63,12 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
   }
 
   Future<void> _fetchUserPosition() async {
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        print('DEBUG: No valid token found');
-        return;
-      }
-
-      final userData = await AuthService.getTokenAndUserData();
-      print('DEBUG: User data from AuthService: $userData');
-
-      if (userData['success'] == true && userData['user'] != null) {
-        final user = userData['user']['user'];
-        print('DEBUG: User object: $user');
-
-        // Try multiple ways to get position data
-        String positionName = '';
-
-        // Method 1: user['position']['position_name']
-        final position = user?['position'] as Map<String, dynamic>?;
-        print('DEBUG: Position data (method 1): $position');
-        if (position != null) {
-          positionName = position['position_name']?.toString() ?? '';
-        }
-
-        // Method 2: user['position_name'] (direct)
-        if (positionName.isEmpty) {
-          positionName = user?['position_name']?.toString() ?? '';
-          print('DEBUG: Position name (method 2): "$positionName"');
-        }
-
-        // Method 3: user['position'] as string
-        if (positionName.isEmpty) {
-          positionName = user?['position']?.toString() ?? '';
-          print('DEBUG: Position name (method 3): "$positionName"');
-        }
-
-        print('DEBUG: Final position name: "$positionName"');
-
-        if (mounted) {
-          setState(() {
-            _currentUserPosition = positionName.toLowerCase();
-          });
-          print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
-        }
-      }
-    } catch (e) {
-      print('DEBUG: Error fetching user position: $e');
-      // If error, default to no permission
-      if (mounted) {
-        setState(() {
-          _currentUserPosition = '';
-        });
-      }
+    final result = await UserPositionUtils.fetchUserPosition();
+    if (mounted) {
+      setState(() {
+        _currentUserPosition = result['positionName'].toLowerCase();
+      });
+      print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
     }
   }
 

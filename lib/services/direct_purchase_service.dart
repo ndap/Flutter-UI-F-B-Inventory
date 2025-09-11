@@ -37,8 +37,8 @@ class DirectPurchaseService {
 
   // List / Index
   static Future<ApiResult<List<DirectPurchase>>> getDirectPurchases({
-    int page = 1,
-    int perPage = 20,
+    int? page,
+    int? perPage,
     String? status,
     String? search,
     String? sortBy,
@@ -55,10 +55,9 @@ class DirectPurchaseService {
       final token = await AuthService.getValidToken();
       if (token == null) throw Exception('Authentication token not found');
 
-      final query = <String, String>{
-        'page': page.toString(),
-        'per_page': perPage.toString(),
-      };
+      final query = <String, String>{};
+      if (page != null) query['page'] = page.toString();
+      if (perPage != null) query['per_page'] = perPage.toString();
       if (status != null && status.isNotEmpty) query['status'] = status;
       if (search != null && search.isNotEmpty) query['search'] = search;
       if (sortBy != null && sortBy.isNotEmpty) query['sort_by'] = sortBy;

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../widgets/sidebar.dart';
 import '../../widgets/top_nav_bar.dart';
+import '../../widgets/snackbar_helper.dart';
 import '../../services/user_service.dart';
 import '../../services/masterDataService/expense_service.dart';
 import '../../models/expense.dart';
@@ -120,11 +121,8 @@ class _ExpensePageState extends State<ExpensePage>
             _total = int.tryParse(pagination['total']?.toString() ?? '0') ?? 0;
           });
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(res['message']?.toString() ?? 'Gagal memuat data'),
-              backgroundColor: Colors.red,
-            ),
+          context.showErrorSnackBar(
+            res['message']?.toString() ?? 'Gagal memuat data',
           );
         }
       }
@@ -589,12 +587,7 @@ class _ExpensePageState extends State<ExpensePage>
 
   Future<void> _addExpense() async {
     if (_expenseNameController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill in expense name'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      context.showErrorSnackBar('Please fill in expense name');
       return;
     }
 
@@ -609,38 +602,10 @@ class _ExpensePageState extends State<ExpensePage>
       if (res['success'] == true) {
         _expenseNameController.clear();
         await _fetchExpenses(resetPage: true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white, size: 20),
-                SizedBox(width: 12),
-                Text(
-                  'Expense added successfully!',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: AppTheme.primaryColor,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.all(16),
-            duration: const Duration(seconds: 3),
-          ),
-        );
+        context.showSuccessSnackBar('Expense added successfully!');
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              res['message']?.toString() ?? 'Gagal menambah expense',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        context.showErrorSnackBar(
+          res['message']?.toString() ?? 'Gagal menambah expense',
         );
       }
     } finally {
@@ -655,28 +620,7 @@ class _ExpensePageState extends State<ExpensePage>
   Future<void> _refreshData() async {
     await _fetchExpenses();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.refresh, color: Colors.white, size: 20),
-            SizedBox(width: 12),
-            Text(
-              'Data refreshed successfully!',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    context.showInfoSnackBar('Data refreshed successfully!');
   }
 
   Future<void> _showEditExpenseDialog(ExpenseModel expense) async {
@@ -713,30 +657,7 @@ class _ExpensePageState extends State<ExpensePage>
               if (res['success'] == true) {
                 Navigator.of(context).pop();
                 await _fetchExpenses();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Row(
-                      children: [
-                        Icon(Icons.check_circle, color: Colors.white, size: 20),
-                        SizedBox(width: 12),
-                        Text(
-                          'Expense updated successfully!',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    backgroundColor: AppTheme.primaryColor,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    margin: const EdgeInsets.all(16),
-                    duration: const Duration(seconds: 3),
-                  ),
-                );
+                context.showSuccessSnackBar('Expense updated successfully!');
               } else {
                 setLocalState(() {
                   isSaving = false;

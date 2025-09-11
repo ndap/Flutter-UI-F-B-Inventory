@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:haus/screen/dashboard/material_request/widgets/index.dart'
     as widgets;
+import '../../../widgets/snackbar_helper.dart';
 import '../../../services/material_request_service.dart';
 import '../../../services/authService/auth_service.dart';
 import 'material_request_form_dialog.dart';
@@ -132,20 +133,10 @@ class _MaterialRequestDetailDialogState
       await service.approveAreaManager(_id);
       if (!mounted) return;
       Navigator.of(context).pop(true); // Return true to trigger refresh
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Material request approved'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      context.showSuccessSnackBar('Material request approved');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal approve: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      context.showErrorSnackBar('Gagal approve: ${e.toString()}');
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
@@ -163,20 +154,10 @@ class _MaterialRequestDetailDialogState
       await service.reject(_id, rejectedReason: reason.trim());
       if (!mounted) return;
       Navigator.of(context).pop(true); // Return true to trigger refresh
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Material request rejected'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      context.showWarningSnackBar('Material request rejected');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal reject: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      context.showErrorSnackBar('Gagal reject: ${e.toString()}');
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }

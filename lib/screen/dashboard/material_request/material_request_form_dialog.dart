@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'material_request_form_utils.dart';
 import 'widgets/index.dart' as widgets;
+import '../../../widgets/snackbar_helper.dart';
 import '../../../services/material_request_service.dart';
 import '../../../services/authService/auth_service.dart';
 import '../../../services/masterDataService/item_service.dart';
@@ -152,26 +153,16 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
         final item = res['data'] as ItemModel;
         if (!(item.hasUomConfig && item.hasTransactionType)) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Item $id belum memiliki konfigurasi UoM dan Transaction Type',
-                ),
-                backgroundColor: Colors.orange,
-              ),
+            context.showWarningSnackBar(
+              'Item $id belum memiliki konfigurasi UoM dan Transaction Type',
             );
           }
           return false;
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Gagal memeriksa item $id: ${res['message'] ?? 'Unknown error'}',
-              ),
-              backgroundColor: Colors.red,
-            ),
+          context.showErrorSnackBar(
+            'Gagal memeriksa item $id: ${res['message'] ?? 'Unknown error'}',
           );
         }
         return false;
@@ -235,20 +226,12 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
 
       if (mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Material request created successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        context.showSuccessSnackBar('Material request created successfully!');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error creating material request: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
+        context.showErrorSnackBar(
+          'Error creating material request: ${e.toString()}',
         );
       }
     } finally {
@@ -262,22 +245,16 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
 
   bool _validateForm() {
     if (_requestDateController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Request date is required')));
+      context.showErrorSnackBar('Request date is required');
       return false;
     }
 
     if (_dueDateController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Due date is required')));
+      context.showErrorSnackBar('Due date is required');
       return false;
     }
     if (_items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('At least one item is required')),
-      );
+      context.showErrorSnackBar('At least one item is required');
       return false;
     }
 
@@ -288,38 +265,28 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
           ? item['item_id']
           : item['itemCode'];
       if (itemId == null || itemId.toString().trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Item code is required for item ${i + 1}')),
-        );
+        context.showErrorSnackBar('Item code is required for item ${i + 1}');
         return false;
       }
 
       if (item['itemName']?.toString().trim().isEmpty ?? true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Item name is required for item ${i + 1}')),
-        );
+        context.showErrorSnackBar('Item name is required for item ${i + 1}');
         return false;
       }
 
       if (item['qtyController']?.text.trim().isEmpty ?? true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Quantity is required for item ${i + 1}')),
-        );
+        context.showErrorSnackBar('Quantity is required for item ${i + 1}');
         return false;
       }
 
       if (int.tryParse(item['qtyController']?.text ?? '') == null ||
           int.parse(item['qtyController']!.text) <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Quantity must be > 0 for item ${i + 1}')),
-        );
+        context.showErrorSnackBar('Quantity must be > 0 for item ${i + 1}');
         return false;
       }
 
       if (item['uom']?.toString().trim().isEmpty ?? true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unit is required for item ${i + 1}')),
-        );
+        context.showErrorSnackBar('Unit is required for item ${i + 1}');
         return false;
       }
     }
