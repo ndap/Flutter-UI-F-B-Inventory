@@ -231,7 +231,7 @@ class User {
   /// Cached status text
   String get statusText {
     if (_cachedStatusText != null) return _cachedStatusText!;
-    
+
     // Gunakan status dari backend jika tersedia, jika tidak gunakan logika fallback
     if (status != null && status!.isNotEmpty) {
       _cachedStatusText = status!;
@@ -248,7 +248,7 @@ class User {
         _cachedStatusText = 'pending';
       }
     }
-    
+
     return _cachedStatusText!;
   }
 

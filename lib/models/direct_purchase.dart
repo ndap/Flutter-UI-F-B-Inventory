@@ -160,7 +160,7 @@ class DirectPurchase {
   final String status;
   final bool? isInterface;
   final List<DirectPurchaseDetailItem> details;
-  final DirectPurchaseAttachment? attachment;
+  final List<DirectPurchaseAttachment> attachments;
   final String? approvedAmBy;
   final String? approvedAmAt;
   final String? approvedScmBy;
@@ -170,6 +170,7 @@ class DirectPurchase {
   final String? rejectedById;
   final String? rejectedAt;
   final String? rejectedReason;
+  final String? rejectedByName;
 
   DirectPurchase({
     required this.directPurchaseId,
@@ -183,7 +184,7 @@ class DirectPurchase {
     required this.status,
     required this.isInterface,
     required this.details,
-    required this.attachment,
+    required this.attachments,
     required this.approvedAmBy,
     required this.approvedAmAt,
     required this.approvedScmBy,
@@ -193,6 +194,7 @@ class DirectPurchase {
     required this.rejectedById,
     required this.rejectedAt,
     required this.rejectedReason,
+    required this.rejectedByName,
   });
 
   bool get isPending =>
@@ -204,39 +206,50 @@ class DirectPurchase {
 
   factory DirectPurchase.fromJson(Map<String, dynamic> json) {
     final detailsJson = json['details'] ?? json['directPurchaseDetail'];
-    // Support beberapa bentuk struktur attachment dari resource backend
-    dynamic attachmentJson = json['attachment'];
-    if (attachmentJson == null) {
-      final dirAttachCamel = json['dirAttachTrans'];
-      final dirAttachSnake = json['dir_attach_trans'];
-      dynamic pickAttachment(dynamic node) {
-        if (node is Map<String, dynamic>) {
-          // Jika langsung memiliki field attachment_*, gunakan node tsb
-          if (node.containsKey('attachment_url') ||
-              node.containsKey('attachment_id')) {
-            return node;
-          }
-          final inner = node['attachment'];
-          if (inner is Map<String, dynamic>) return inner;
-        }
-        if (node is List) {
-          for (final it in node) {
-            if (it is Map<String, dynamic> &&
-                it['attachment'] is Map<String, dynamic>) {
-              return it['attachment'];
-            }
-            if (it is Map<String, dynamic> &&
-                (it.containsKey('attachment_url') ||
-                    it.containsKey('attachment_id'))) {
-              return it;
-            }
-          }
-        }
-        return null;
-      }
 
-      attachmentJson =
-          pickAttachment(dirAttachCamel) ?? pickAttachment(dirAttachSnake);
+    // Handle multiple attachments from backend
+    List<DirectPurchaseAttachment> attachments = [];
+
+    // Try to get attachments from different possible structures
+    dynamic attachmentsJson = json['attachments'];
+    if (attachmentsJson == null) {
+      // Fallback to single attachment for backward compatibility
+      dynamic attachmentJson = json['attachment'];
+      if (attachmentJson != null) {
+        if (attachmentJson is List) {
+          attachments = attachmentJson
+              .whereType<Map<String, dynamic>>()
+              .map((e) => DirectPurchaseAttachment.fromJson(e))
+              .toList();
+        } else if (attachmentJson is Map<String, dynamic>) {
+          attachments = [DirectPurchaseAttachment.fromJson(attachmentJson)];
+        }
+      } else {
+        // Try to get from dirAttachTrans structure
+        final dirAttachCamel = json['dirAttachTrans'];
+        final dirAttachSnake = json['dir_attach_trans'];
+
+        if (dirAttachCamel is List) {
+          attachments = dirAttachCamel
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (e) => DirectPurchaseAttachment.fromJson(e['attachment'] ?? e),
+              )
+              .toList();
+        } else if (dirAttachSnake is List) {
+          attachments = dirAttachSnake
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (e) => DirectPurchaseAttachment.fromJson(e['attachment'] ?? e),
+              )
+              .toList();
+        }
+      }
+    } else if (attachmentsJson is List) {
+      attachments = attachmentsJson
+          .whereType<Map<String, dynamic>>()
+          .map((e) => DirectPurchaseAttachment.fromJson(e))
+          .toList();
     }
     return DirectPurchase(
       directPurchaseId: json['direct_purchase_id']?.toString(),
@@ -261,9 +274,7 @@ class DirectPurchase {
                 .map((e) => DirectPurchaseDetailItem.fromJson(e))
                 .toList()
           : <DirectPurchaseDetailItem>[],
-      attachment: (attachmentJson is Map<String, dynamic>)
-          ? DirectPurchaseAttachment.fromJson(attachmentJson)
-          : null,
+      attachments: attachments,
       approvedAmBy: json['approved_am_by']?.toString(),
       approvedAmAt: json['approved_am_at']?.toString(),
       approvedScmBy: json['approved_scm_by']?.toString(),
@@ -273,6 +284,7 @@ class DirectPurchase {
       rejectedById: json['rejected_by_id']?.toString(),
       rejectedAt: json['rejected_at']?.toString(),
       rejectedReason: json['rejected_reason']?.toString(),
+      rejectedByName: json['rejected_by_name']?.toString(),
     );
   }
 
@@ -289,7 +301,7 @@ class DirectPurchase {
       'status': status,
       if (isInterface != null) 'isInterface': isInterface,
       'details': details.map((e) => e.toJson()).toList(),
-      if (attachment != null) 'attachment': attachment!.toJson(),
+      'attachments': attachments.map((e) => e.toJson()).toList(),
       if (approvedAmBy != null) 'approved_am_by': approvedAmBy,
       if (approvedAmAt != null) 'approved_am_at': approvedAmAt,
       if (approvedScmBy != null) 'approved_scm_by': approvedScmBy,
@@ -299,6 +311,7 @@ class DirectPurchase {
       if (rejectedById != null) 'rejected_by_id': rejectedById,
       if (rejectedAt != null) 'rejected_at': rejectedAt,
       if (rejectedReason != null) 'rejected_reason': rejectedReason,
+      if (rejectedByName != null) 'rejected_by_name': rejectedByName,
     };
   }
 

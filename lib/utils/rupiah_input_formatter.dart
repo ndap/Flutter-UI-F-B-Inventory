@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'number_utils.dart';
+import 'package:intl/intl.dart';
 
 class RupiahInputFormatter extends TextInputFormatter {
   @override
@@ -19,7 +19,11 @@ class RupiahInputFormatter extends TextInputFormatter {
       );
     }
 
-    final formatted = NumberUtils.formatCurrency(numericOnly);
+    // Format dengan titik sebagai pemisah ribuan
+    final number = int.tryParse(numericOnly) ?? 0;
+    final formatter = NumberFormat('#,###', 'id_ID');
+    final formatted = 'Rp ${formatter.format(number)}';
+
     return TextEditingValue(
       text: formatted,
       selection: TextSelection.collapsed(offset: formatted.length),

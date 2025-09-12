@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/masterDataService/item_service.dart';
-import '../../services/masterDataService/uom_service.dart';
 import '../../models/item.dart';
 import '../../models/item_uom_type_trans.dart';
-import 'dart:async';
 import '../../utils/number_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
 
@@ -41,6 +39,8 @@ class ItemFormRow extends StatefulWidget {
 class _ItemFormRowState extends State<ItemFormRow> {
   final GlobalKey<_UomDropdownFieldState> _uomDropdownKey =
       GlobalKey<_UomDropdownFieldState>();
+  final GlobalKey<_ItemIdFieldState> _itemIdFieldKey =
+      GlobalKey<_ItemIdFieldState>();
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +53,18 @@ class _ItemFormRowState extends State<ItemFormRow> {
       ),
       child: Row(
         children: [
+          // Item ID Field
           Expanded(
             flex: 2,
+            child: ItemIdField(
+              key: _itemIdFieldKey,
+              itemId: (widget.item['itemId'] ?? '').toString(),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Item Name Field
+          Expanded(
+            flex: 3,
             child: ItemDropdownField(
               initialId: (widget.item['itemId'] ?? '').toString(),
               initialLabel: widget.item['itemName'] is TextEditingController
@@ -73,36 +83,33 @@ class _ItemFormRowState extends State<ItemFormRow> {
                 // Refresh UoM dropdown options
                 _uomDropdownKey.currentState?.refreshUomOptions();
 
+                // Refresh Item ID field
+                _itemIdFieldKey.currentState?.updateItemId(selected.itemId);
+
                 widget.onItemNameChanged(selected.itemName);
               },
             ),
           ),
           const SizedBox(width: 12),
-          // Description field removed
+          // Quantity Field
           Expanded(
             flex: 1,
             child: TextFormField(
-              controller: widget.item['qty'] is TextEditingController
-                  ? widget.item['qty'] as TextEditingController
-                  : TextEditingController(
-                      text: widget.item['qty']?.toString() ?? '',
-                    ),
+              controller: _ControllerHelper.getController(widget.item['qty']),
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
+              enableInteractiveSelection: false,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: _FormFieldStyles.defaultDecoration.copyWith(
                 hintText: '0',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
               ),
               onChanged: widget.onQtyChanged,
+              onTap: () => _ControllerHelper.setCursorToEnd(
+                _ControllerHelper.getController(widget.item['qty']),
+              ),
             ),
           ),
           const SizedBox(width: 12),
+          // UoM Field
           Expanded(
             flex: 2,
             child: UomDropdownField(
@@ -112,36 +119,36 @@ class _ItemFormRowState extends State<ItemFormRow> {
             ),
           ),
           const SizedBox(width: 12),
+          // Price Field
           Expanded(
             flex: 2,
             child: TextFormField(
-              controller: widget.item['price'] is TextEditingController
-                  ? widget.item['price'] as TextEditingController
-                  : TextEditingController(
-                      text: NumberUtils.formatCurrency(
-                        widget.item['price']?.toString() ?? '',
-                      ),
-                    ),
+              controller: _ControllerHelper.getController(
+                NumberUtils.formatCurrency(
+                  widget.item['price']?.toString() ?? '',
+                ),
+              ),
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                hintText: '0.00',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
+              enableInteractiveSelection: false,
+              decoration: _FormFieldStyles.defaultDecoration.copyWith(
+                hintText: 'Rp 0',
               ),
               inputFormatters: [RupiahInputFormatter()],
               onChanged: (val) {
                 final parsed = NumberUtils.parseInt(val).toString();
                 widget.onPriceChanged(parsed);
               },
+              onTap: () => _ControllerHelper.setCursorToEnd(
+                _ControllerHelper.getController(
+                  NumberUtils.formatCurrency(
+                    widget.item['price']?.toString() ?? '',
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 12),
+          // Delete Button
           if (widget.showDeleteButton && widget.onDelete != null)
             IconButton(
               onPressed: widget.onDelete,
@@ -161,196 +168,42 @@ class _ItemFormRowState extends State<ItemFormRow> {
   }
 }
 
-// Helper class untuk membuat item data yang konsisten
-class ItemFormData {
-  final String itemName;
-  final String description;
-  final String qty;
-  final String unit;
-  final String price;
+// Helper class untuk styling yang konsisten
+class _FormFieldStyles {
+  static const InputDecoration defaultDecoration = InputDecoration(
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(6)),
+      borderSide: BorderSide(color: Color(0xFFE5E7EB)),
+    ),
+    contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+  );
 
-  ItemFormData({
-    this.itemName = '',
-    this.description = '',
-    this.qty = '',
-    this.unit = 'PCS',
-    this.price = '',
-  });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'itemName': itemName,
-      'description': description,
-      'qty': qty,
-      'unit': unit,
-      'price': price,
-    };
-  }
-
-  ItemFormData copyWith({
-    String? itemName,
-    String? description,
-    String? qty,
-    String? unit,
-    String? price,
-  }) {
-    return ItemFormData(
-      itemName: itemName ?? this.itemName,
-      description: description ?? this.description,
-      qty: qty ?? this.qty,
-      unit: unit ?? this.unit,
-      price: price ?? this.price,
-    );
-  }
+  static const InputDecoration disabledDecoration = InputDecoration(
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(6)),
+      borderSide: BorderSide(color: Color(0xFFE5E7EB)),
+    ),
+    contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+    filled: true,
+    fillColor: Color(0xFFF9FAFB),
+  );
 }
 
-class ItemAutocompleteField extends StatefulWidget {
-  final String initialText;
-  final ValueChanged<ItemModel> onSelected;
-
-  const ItemAutocompleteField({
-    super.key,
-    required this.initialText,
-    required this.onSelected,
-  });
-
-  @override
-  State<ItemAutocompleteField> createState() => _ItemAutocompleteFieldState();
-}
-
-class _ItemAutocompleteFieldState extends State<ItemAutocompleteField> {
-  final TextEditingController _controller = TextEditingController();
-  Timer? _debounce;
-  List<ItemModel> _options = [];
-  bool _loading = false;
-  String _lastQuery = '';
-  int _requestSeq = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.text = widget.initialText;
+// Helper class untuk TextEditingController management
+class _ControllerHelper {
+  static TextEditingController getController(dynamic value) {
+    if (value is TextEditingController) {
+      return value;
+    }
+    return TextEditingController(text: value?.toString() ?? '');
   }
 
-  Future<void> _search(String query) async {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () async {
-      if (!mounted) return;
-      final trimmed = query.trim();
-      if (trimmed == _lastQuery) return;
-      _lastQuery = trimmed;
-      if (trimmed.length < 2) {
-        setState(() {
-          _options = [];
-          _loading = false;
-        });
-        return;
-      }
-      setState(() => _loading = true);
-      final mySeq = ++_requestSeq;
-      final res = await ItemService.getItems(search: trimmed, perPage: 8);
-      if (!mounted) return;
-      if (mySeq != _requestSeq) return; // discard outdated responses
-      if (res['success'] == true) {
-        setState(() {
-          _options = (res['data'] as List<ItemModel>);
-          _loading = false;
-        });
-      } else {
-        setState(() {
-          _options = [];
-          _loading = false;
-        });
-      }
+  static void setCursorToEnd(TextEditingController controller) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.selection = TextSelection.fromPosition(
+        TextPosition(offset: controller.text.length),
+      );
     });
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Autocomplete<ItemModel>(
-      displayStringForOption: (opt) => opt.itemName,
-      optionsBuilder: (TextEditingValue textEditingValue) {
-        final q = textEditingValue.text.trim();
-        // Trigger async search, return current options synchronously
-        _search(q);
-        return _options;
-      },
-      fieldViewBuilder: (context, textController, focusNode, onFieldSubmitted) {
-        // Sinkronkan controller internal dengan Autocomplete controller
-        textController.text = _controller.text;
-        textController.selection = TextSelection.fromPosition(
-          TextPosition(offset: textController.text.length),
-        );
-        return TextField(
-          controller: textController,
-          focusNode: focusNode,
-          decoration: InputDecoration(
-            hintText: 'Cari & pilih item...',
-            suffixIcon: _loading
-                ? const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : const Icon(Icons.search),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 8,
-            ),
-          ),
-          onChanged: (v) => _search(v),
-        );
-      },
-      optionsViewBuilder: (context, onSelected, options) {
-        final list = options.toList();
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 4,
-            borderRadius: BorderRadius.circular(6),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 240, minWidth: 260),
-              child: ListView.separated(
-                padding: EdgeInsets.zero,
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final opt = list[index];
-                  return ListTile(
-                    dense: true,
-                    title: Text(opt.itemName),
-                    subtitle: Text(opt.uomName ?? '-'),
-                    onTap: () {
-                      onSelected(opt);
-                      _controller.text = opt.itemName;
-                      widget.onSelected(opt);
-                    },
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-      },
-      onSelected: (opt) {
-        _controller.text = opt.itemName;
-        widget.onSelected(opt);
-      },
-    );
   }
 }
 
@@ -495,13 +348,7 @@ class _ItemDropdownFieldState extends State<ItemDropdownField> {
         );
         widget.onSelected(found);
       },
-      decoration: InputDecoration(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      ),
+      decoration: _FormFieldStyles.defaultDecoration,
     );
   }
 }
@@ -523,6 +370,13 @@ class ItemFormHeader extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
+            child: Text(
+              'Item ID',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(
+            flex: 3,
             child: Text(
               'Item Name',
               style: TextStyle(fontWeight: FontWeight.w600),
@@ -644,18 +498,12 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
           'purchase',
           'direct_purch',
         ];
-        List<ItemUoMTypeTransModel> filteredConfigs = [];
-
-        // First, try to find configurations for direct purchase transaction types
-        for (String typeId in directPurchaseTypes) {
-          final configs = uomTypeTrans
-              .where((config) => config.transactionTypeId == typeId)
-              .toList();
-          if (configs.isNotEmpty) {
-            filteredConfigs = configs;
-            break;
-          }
-        }
+        List<ItemUoMTypeTransModel> filteredConfigs = uomTypeTrans
+            .where(
+              (config) =>
+                  directPurchaseTypes.contains(config.transactionTypeId),
+            )
+            .toList();
 
         // If no specific direct purchase config found, use all available configs
         if (filteredConfigs.isEmpty) {
@@ -668,9 +516,6 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
                 (config) => {
                   'uomId': config.uomId,
                   'uomName': config.uom?.uomName ?? 'Unknown UoM',
-                  'transactionType':
-                      config.transactionType?.transactionTypeName ??
-                      'Unknown Type',
                 },
               )
               .toList();
@@ -700,40 +545,18 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
 
     return DropdownButtonFormField<String>(
       value: selectedUomId,
-      decoration: InputDecoration(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        hint: const Text('Pilih UoM'),
+      decoration: _FormFieldStyles.defaultDecoration.copyWith(
+        hintText: 'Pilih UoM',
       ),
-      hint: const Text('Pilih UoM'),
       isExpanded: true,
       items: uomOptions.map((uom) {
         return DropdownMenuItem<String>(
           value: uom['uomId'],
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                uom['uomName'] ?? 'Unknown UoM',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (uom['transactionType'] != null &&
-                  uom['transactionType'] != 'Unknown Type')
-                Text(
-                  uom['transactionType'] ?? '',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
+          child: Text(
+            uom['uomName'] ?? 'Unknown UoM',
+            style: const TextStyle(fontWeight: FontWeight.w500),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
           ),
         );
       }).toList(),
@@ -743,12 +566,64 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
                 selectedUomId = value;
                 selectedUomName = uomOptions.firstWhere(
                   (uom) => uom['uomId'] == value,
-                  orElse: () => {'uomName': 'Unknown UoM'},
                 )['uomName'];
               });
               widget.onUnitChanged(selectedUomName);
             }
           : null,
+    );
+  }
+}
+
+class ItemIdField extends StatefulWidget {
+  final String itemId;
+
+  const ItemIdField({super.key, required this.itemId});
+
+  @override
+  State<ItemIdField> createState() => _ItemIdFieldState();
+}
+
+class _ItemIdFieldState extends State<ItemIdField> {
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.itemId);
+  }
+
+  @override
+  void didUpdateWidget(covariant ItemIdField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.itemId != oldWidget.itemId) {
+      _controller.text = widget.itemId;
+    }
+  }
+
+  void updateItemId(String newItemId) {
+    setState(() {
+      _controller.text = newItemId;
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: _controller,
+      enabled: false, // Field disabled
+      decoration: _FormFieldStyles.disabledDecoration.copyWith(
+        hintText: 'Item ID',
+      ),
+      style: const TextStyle(
+        color: Color(0xFF6B7280), // Text color for disabled field
+      ),
     );
   }
 }

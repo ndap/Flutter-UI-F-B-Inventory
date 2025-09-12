@@ -25,6 +25,18 @@ class Api {
     return '$serverUrl/profile-image/$filename';
   }
 
+  // Attachment URL helper
+  static String getAttachmentUrl(String? attachmentPath) {
+    if (attachmentPath == null || attachmentPath.isEmpty) return '';
+    if (attachmentPath.startsWith('http')) return attachmentPath;
+
+    // Remove leading slash if present
+    final cleanPath = attachmentPath.startsWith('/')
+        ? attachmentPath.substring(1)
+        : attachmentPath;
+    return '$storageUrl/$cleanPath';
+  }
+
   // Connection test
   static Future<bool> isConnected({
     Duration timeout = const Duration(seconds: 10),

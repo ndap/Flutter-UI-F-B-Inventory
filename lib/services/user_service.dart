@@ -229,7 +229,8 @@ class UserService {
       if (imageSize > 0 && !ImageUtils.isValidFileSize(imageSize)) {
         return {
           'success': false,
-          'message': 'File size too large. Maximum allowed: ${ImageUtils.getFileSizeString(ImageUtils.maxFileSizeBytes)}',
+          'message':
+              'File size too large. Maximum allowed: ${ImageUtils.getFileSizeString(ImageUtils.maxFileSizeBytes)}',
         };
       }
 

@@ -1,16 +1,28 @@
-import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../api.dart';
 import '../../../models/direct_purchase.dart';
-import '../../../models/item.dart';
 import '../../../services/direct_purchase_service.dart';
-import '../../../widgets/loading_widgets.dart';
 import '../../../widgets/snackbar_helper.dart';
 import 'direct_purchase_form_dialog.dart';
-import 'widgets/status_badge.dart';
 import 'widgets/index.dart' as widgets;
+
+// Constants
+const List<String> _imageExtensions = ['.jpg', '.jpeg', '.png'];
+const double _dialogWidth = 800;
+const double _dialogHeight = 600;
+const double _dialogMargin = 24;
+const double _contentPadding = 24;
+const double _borderRadius = 16;
+const double _smallBorderRadius = 8;
+const double _rejectDialogWidth = 400;
+const double _iconSize = 18;
+const double _smallIconSize = 20;
+const double _largeIconSize = 64;
 
 class DirectPurchaseDetailDialog extends StatefulWidget {
   final String purchaseId;
@@ -23,10 +35,6 @@ class DirectPurchaseDetailDialog extends StatefulWidget {
 
 class _DirectPurchaseDetailDialogState
     extends State<DirectPurchaseDetailDialog> {
-  // Constants
-  static const String _defaultStorageUrl = 'https://127.0.0.1:8000/storage/';
-  static const List<String> _imageExtensions = ['.jpg', '.jpeg', '.png'];
-
   // State variables
   DirectPurchase? _detail;
   bool _loading = true;
@@ -48,14 +56,7 @@ class _DirectPurchaseDetailDialogState
       if (userString != null) {
         final userData = json.decode(userString);
         final user = userData['user'] ?? userData;
-        final dynamic positionField = user['position'];
-
-        String position = '';
-        if (positionField is Map) {
-          position = (positionField['position_name'] ?? '').toString();
-        } else if (positionField is String) {
-          position = positionField;
-        }
+        final position = _extractUserPosition(user['position']);
 
         if (mounted) {
           setState(() {
@@ -66,6 +67,15 @@ class _DirectPurchaseDetailDialogState
     } catch (e) {
       // Ignore error, use default empty position
     }
+  }
+
+  String _extractUserPosition(dynamic positionField) {
+    if (positionField is Map) {
+      return (positionField['position_name'] ?? '').toString();
+    } else if (positionField is String) {
+      return positionField;
+    }
+    return '';
   }
 
   Future<void> _fetchDetail() async {
@@ -100,51 +110,7 @@ class _DirectPurchaseDetailDialogState
   void _showImageDialog(String imageUrl) {
     showDialog(
       context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.black,
-        child: Stack(
-          children: [
-            InteractiveViewer(
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          color: Colors.white,
-                          size: 48,
-                        ),
-                        SizedBox(height: 16),
-                        Text(
-                          'Gagal memuat gambar',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 16,
-              right: 16,
-              child: IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close, color: Colors.white),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.black54,
-                  shape: const CircleBorder(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      builder: (context) => _ImageDialog(imageUrl: imageUrl),
     );
   }
 
@@ -215,11 +181,11 @@ class _DirectPurchaseDetailDialogState
         builder: (ctx) => Dialog(
           backgroundColor: Colors.transparent,
           child: Container(
-            width: 400,
-            padding: const EdgeInsets.all(24),
+            width: _rejectDialogWidth,
+            padding: const EdgeInsets.all(_contentPadding),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(_borderRadius),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.1),
@@ -240,12 +206,12 @@ class _DirectPurchaseDetailDialogState
                       height: 40,
                       decoration: BoxDecoration(
                         color: const Color(0xFFEF4444).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(_smallBorderRadius),
                       ),
                       child: const Icon(
                         Icons.cancel_outlined,
                         color: Color(0xFFEF4444),
-                        size: 20,
+                        size: _smallIconSize,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -277,15 +243,15 @@ class _DirectPurchaseDetailDialogState
                     filled: true,
                     fillColor: const Color(0xFFF9FAFB),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(_smallBorderRadius),
                       borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(_smallBorderRadius),
                       borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(_smallBorderRadius),
                       borderSide: const BorderSide(
                         color: Color(0xFFEF4444),
                         width: 2,
@@ -385,12 +351,12 @@ class _DirectPurchaseDetailDialogState
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
-        width: 800,
-        height: 600,
-        margin: const EdgeInsets.all(24),
+        width: _dialogWidth,
+        height: _dialogHeight,
+        margin: const EdgeInsets.all(_dialogMargin),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(_borderRadius),
         ),
         child: Column(
           children: [
@@ -421,7 +387,7 @@ class _DirectPurchaseDetailDialogState
 
   Widget _buildDetailContent() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(_contentPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -463,78 +429,71 @@ class _DirectPurchaseDetailDialogState
                 ),
             ],
           ),
-          // Attachment Section
-          if (_detail!.attachment != null)
+          // Attachments Section
+          if (_detail!.attachments.isNotEmpty)
             widgets.DirectPurchaseInfoSection(
-              title: 'Purchase Proof',
+              title: 'Purchase Proofs (${_detail!.attachments.length})',
               icon: Icons.attachment_outlined,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(
-                      color: const Color(0xFFE5E7EB),
-                      width: 1,
+                ..._detail!.attachments.map(
+                  (attachment) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(
+                        color: const Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
+                      borderRadius: BorderRadius.circular(_smallBorderRadius),
                     ),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.insert_drive_file_outlined,
-                        color: Color(0xFF6B7280),
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _detail!.attachment!.attachmentName ?? 'Attachment',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF111827),
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          final url = _resolveAttachmentUrl(
-                            _detail!.attachment!.attachmentUrl,
-                          );
-                          final isImage = _isImageUrl(url);
-                          _handleOpenAttachment(url, isImage);
-                        },
-                        icon: Icon(
+                    child: Row(
+                      children: [
+                        Icon(
                           _isImageUrl(
-                                _resolveAttachmentUrl(
-                                  _detail!.attachment!.attachmentUrl,
-                                ),
+                                _resolveAttachmentUrl(attachment.attachmentUrl),
                               )
                               ? Icons.image_outlined
-                              : Icons.link,
-                          size: 18,
-                        ),
-                        label: Text(
-                          _isImageUrl(
-                                _resolveAttachmentUrl(
-                                  _detail!.attachment!.attachmentUrl,
-                                ),
+                              : Icons.insert_drive_file_outlined,
+                          color:
+                              _isImageUrl(
+                                _resolveAttachmentUrl(attachment.attachmentUrl),
                               )
-                              ? 'Lihat'
-                              : 'Salin URL',
+                              ? Colors.blue[600]
+                              : const Color(0xFF6B7280),
+                          size: _iconSize,
                         ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFE91E63),
-                          side: const BorderSide(color: Color(0xFFE91E63)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                attachment.attachmentName ?? 'Attachment',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF111827),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (_isImageUrl(
+                                _resolveAttachmentUrl(attachment.attachmentUrl),
+                              ))
+                                const Text(
+                                  'Image file',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        _buildAttachmentButton(attachment.attachmentUrl),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -557,7 +516,7 @@ class _DirectPurchaseDetailDialogState
                         color: const Color(0xFFE5E7EB),
                         width: 1,
                       ),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(_smallBorderRadius),
                     ),
                     child: Column(
                       children: [
@@ -568,7 +527,9 @@ class _DirectPurchaseDetailDialogState
                               height: 32,
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE91E63).withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(
+                                  _smallBorderRadius,
+                                ),
                               ),
                               child: Center(
                                 child: Text(
@@ -636,9 +597,7 @@ class _DirectPurchaseDetailDialogState
                             child: OutlinedButton.icon(
                               onPressed: () {
                                 final raw = item.getPurchaseProof()!;
-                                final url = raw.startsWith('http')
-                                    ? raw
-                                    : 'https://127.0.0.1:8000/storage/$raw';
+                                final url = Api.getAttachmentUrl(raw);
                                 final isImage = _isImageUrl(url);
                                 _handleOpenAttachment(url, isImage);
                               },
@@ -650,7 +609,9 @@ class _DirectPurchaseDetailDialogState
                                   color: Color(0xFFE91E63),
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(
+                                    _smallBorderRadius,
+                                  ),
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
@@ -690,6 +651,79 @@ class _DirectPurchaseDetailDialogState
                 ),
               ],
             ),
+          // Rejection Info Section - Only show if status is reject/rejected
+          if (_detail!.isRejected &&
+              (_detail!.rejectedById != null ||
+                  _detail!.rejectedAt != null ||
+                  _detail!.rejectedReason != null))
+            widgets.DirectPurchaseInfoSection(
+              title: 'Rejection Information',
+              icon: Icons.cancel_outlined,
+              children: [
+                if (_detail!.rejectedByName != null)
+                  widgets.DirectPurchaseInfoRow(
+                    label: 'Rejected By',
+                    value: _detail!.rejectedByName!,
+                  ),
+                if (_detail!.rejectedAt != null)
+                  widgets.DirectPurchaseInfoRow(
+                    label: 'Rejected At',
+                    value: _formatDate(_detail!.rejectedAt!),
+                  ),
+                if (_detail!.rejectedReason != null)
+                  Container(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 100,
+                              child: Text(
+                                'Reason:',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: const Color(0xFF6B7280),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Flexible(
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 200,
+                                  maxWidth: 400,
+                                ),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEE2E2),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(
+                                      0xFFEF4444,
+                                    ).withOpacity(0.3),
+                                  ),
+                                ),
+                                child: Text(
+                                  _detail!.rejectedReason!,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFFEF4444),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -723,7 +757,11 @@ class _DirectPurchaseDetailDialogState
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const Icon(
+              Icons.error_outline,
+              size: _largeIconSize,
+              color: Colors.red,
+            ),
             const SizedBox(height: 16),
             Text(
               'Error: $_error',
@@ -748,7 +786,11 @@ class _DirectPurchaseDetailDialogState
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.inbox_outlined, size: 64, color: Color(0xFFE2E8F0)),
+            Icon(
+              Icons.inbox_outlined,
+              size: _largeIconSize,
+              color: Color(0xFFE2E8F0),
+            ),
             SizedBox(height: 16),
             Text(
               'Data tidak ditemukan',
@@ -769,9 +811,7 @@ class _DirectPurchaseDetailDialogState
   }
 
   String _resolveAttachmentUrl(String? raw) {
-    if (raw == null || raw.isEmpty) return '';
-    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-    return '$_defaultStorageUrl$raw';
+    return Api.getAttachmentUrl(raw);
   }
 
   bool _isImageUrl(String url) {
@@ -780,14 +820,41 @@ class _DirectPurchaseDetailDialogState
         lower.contains('=image');
   }
 
+  Widget _buildAttachmentButton(String? attachmentUrl) {
+    final url = _resolveAttachmentUrl(attachmentUrl);
+    final isImage = _isImageUrl(url);
+
+    return OutlinedButton.icon(
+      onPressed: () => _handleOpenAttachment(url, isImage),
+      icon: Icon(isImage ? Icons.image_outlined : Icons.link, size: 18),
+      label: Text(isImage ? 'Lihat' : 'Salin URL'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFFE91E63),
+        side: const BorderSide(color: Color(0xFFE91E63)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_smallBorderRadius),
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleOpenAttachment(String url, bool isImage) async {
-    if (url.isEmpty) return;
+    if (url.isEmpty) {
+      context.showErrorSnackBar('URL attachment tidak valid');
+      return;
+    }
+
     if (isImage) {
       _showImageDialog(url);
       return;
     }
-    await Clipboard.setData(ClipboardData(text: url));
-    context.showInfoSnackBar('URL purchase proof disalin ke clipboard');
+
+    try {
+      await Clipboard.setData(ClipboardData(text: url));
+      context.showInfoSnackBar('URL purchase proof disalin ke clipboard');
+    } catch (e) {
+      context.showErrorSnackBar('Gagal menyalin URL: ${e.toString()}');
+    }
   }
 
   Widget _buildBottomActionButtons(BuildContext context) {
@@ -836,5 +903,183 @@ class _DirectPurchaseDetailDialogState
         _currentUserPosition == 'scm' ||
         _currentUserPosition == 'supply chain' ||
         _currentUserPosition == 'supply chain management';
+  }
+}
+
+class _ImageDialog extends StatefulWidget {
+  final String imageUrl;
+
+  const _ImageDialog({required this.imageUrl});
+
+  @override
+  State<_ImageDialog> createState() => _ImageDialogState();
+}
+
+class _ImageDialogState extends State<_ImageDialog> {
+  bool _loading = true;
+  String? _error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.black,
+      child: Stack(
+        children: [
+          InteractiveViewer(child: _buildImageWidget()),
+          Positioned(
+            top: 16,
+            right: 16,
+            child: IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close, color: Colors.white),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black54,
+                shape: const CircleBorder(),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 16,
+            left: 16,
+            child: IconButton(
+              onPressed: () async {
+                try {
+                  await Clipboard.setData(ClipboardData(text: widget.imageUrl));
+                  if (context.mounted) {
+                    context.showInfoSnackBar('URL gambar disalin ke clipboard');
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    context.showErrorSnackBar('Gagal menyalin URL');
+                  }
+                }
+              },
+              icon: const Icon(Icons.copy, color: Colors.white),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black54,
+                shape: const CircleBorder(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImageWidget() {
+    if (_loading) {
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: Colors.white),
+            SizedBox(height: 16),
+            Text('Memuat gambar...', style: TextStyle(color: Colors.white)),
+          ],
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return _buildErrorWidget();
+    }
+
+    return Image.network(
+      widget.imageUrl,
+      fit: BoxFit.contain,
+      headers: const {'Accept': 'image/*', 'User-Agent': 'Flutter App'},
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) {
+          setState(() => _loading = false);
+          return child;
+        }
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(color: Colors.white),
+              SizedBox(height: 16),
+              Text('Memuat gambar...', style: TextStyle(color: Colors.white)),
+            ],
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        setState(() {
+          _loading = false;
+          _error = error.toString();
+        });
+        return _buildErrorWidget();
+      },
+    );
+  }
+
+  Widget _buildErrorWidget() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.white, size: 48),
+            const SizedBox(height: 16),
+            const Text(
+              'Gagal memuat gambar',
+              style: TextStyle(color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'URL: ${widget.imageUrl.length > 50 ? '${widget.imageUrl.substring(0, 50)}...' : widget.imageUrl}',
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _loading = true;
+                      _error = null;
+                    });
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Coba Lagi'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    try {
+                      await Clipboard.setData(
+                        ClipboardData(text: widget.imageUrl),
+                      );
+                      if (context.mounted) {
+                        context.showInfoSnackBar(
+                          'URL disalin ke clipboard. Buka di browser untuk melihat gambar.',
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        context.showErrorSnackBar('Gagal menyalin URL');
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_browser),
+                  label: const Text('Buka di Browser'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

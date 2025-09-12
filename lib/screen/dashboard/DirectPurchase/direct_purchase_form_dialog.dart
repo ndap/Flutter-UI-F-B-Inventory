@@ -27,19 +27,13 @@ class DirectPurchaseFormDialog extends StatefulWidget {
 
 class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   static const List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
-  static const List<String> _allowedFileExtensions = [
-    'jpg',
-    'jpeg',
-    'png',
-    'pdf',
-  ];
+  static const List<String> _allowedFileExtensions = ['jpg', 'jpeg', 'png'];
   static const int _maxFileSizeBytes = 5 * 1024 * 1024; // 5MB
   static const Duration _searchDebounceDelay = Duration(milliseconds: 500);
 
   late TextEditingController _purchaseDateController;
   late TextEditingController _purchaseStoreNameController;
   late TextEditingController _notesController;
-  late TextEditingController _purchaseProofController;
 
   String _selectedExpenseId = '';
   late List<Map<String, dynamic>> _items;
@@ -50,7 +44,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   String? _expenseError;
 
   // Purchase proof upload
-  PlatformFile? _purchaseProofFile;
+  List<PlatformFile> _purchaseProofFiles = [];
   String? _purchaseProofError;
 
   bool get _isEditMode => widget.directPurchase != null;
@@ -74,7 +68,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       );
       _notesController = TextEditingController(text: dp.notes ?? '');
       _selectedExpenseId = dp.expense?.expenseId ?? '';
-      _purchaseProofController = TextEditingController();
 
       _items = dp.details.map((item) {
         return {
@@ -90,26 +83,14 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         };
       }).toList();
 
-      try {
-        final attachment = dp.attachment;
-        if (attachment != null) {
-          final name = (attachment.attachmentName ?? attachment.attachmentUrl)
-              ?.toString()
-              .split('/')
-              .last;
-          if (name != null && name.isNotEmpty) {
-            _purchaseProofController.text = name;
-          }
-        }
-      } catch (_) {
-      }
+      // Handle existing attachment if needed
+      // TODO: Load existing files for edit mode
     } else {
       _purchaseDateController = TextEditingController(
         text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
       );
       _purchaseStoreNameController = TextEditingController();
       _notesController = TextEditingController();
-      _purchaseProofController = TextEditingController();
       _selectedExpenseId = '';
       _items = [];
       _addEmptyItem();
@@ -198,7 +179,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     _purchaseDateController.dispose();
     _purchaseStoreNameController.dispose();
     _notesController.dispose();
-    _purchaseProofController.dispose();
     _scrollController.dispose();
     for (var item in _items) {
       _disposeItemControllers(item);
@@ -814,22 +794,25 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   }
 
   bool _validateFileUpload() {
-    if (_purchaseProofFile == null) return true;
+    if (_purchaseProofFiles.isEmpty) return true;
 
-    final name = _purchaseProofFile!.name.toLowerCase();
     final allowed = _allowedFileExtensions.map((ext) => '.$ext').toList();
-    final isAllowed = allowed.any((ext) => name.endsWith(ext));
-    final int sizeBytes = _purchaseProofFile!.size;
 
-    if (!isAllowed) {
-      _purchaseProofError = 'File harus JPG/PNG/PDF';
-      context.showErrorSnackBar(_purchaseProofError!);
-      return false;
-    }
-    if (sizeBytes > _maxFileSizeBytes) {
-      _purchaseProofError = 'Ukuran file maksimal 5MB';
-      context.showErrorSnackBar(_purchaseProofError!);
-      return false;
+    for (final file in _purchaseProofFiles) {
+      final name = file.name.toLowerCase();
+      final isAllowed = allowed.any((ext) => name.endsWith(ext));
+      final int sizeBytes = file.size;
+
+      if (!isAllowed) {
+        _purchaseProofError = 'File "${file.name}" harus JPG/JPEG/PNG';
+        context.showErrorSnackBar(_purchaseProofError!);
+        return false;
+      }
+      if (sizeBytes > _maxFileSizeBytes) {
+        _purchaseProofError = 'File "${file.name}" ukurannya melebihi 5MB';
+        context.showErrorSnackBar(_purchaseProofError!);
+        return false;
+      }
     }
 
     _purchaseProofError = null;
@@ -841,13 +824,34 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   }
 
   Map<String, dynamic> _getAttachmentParams() {
-    return {
-      'attachmentFile': (!kIsWeb && _purchaseProofFile?.path != null)
-          ? File(_purchaseProofFile!.path!)
-          : null,
-      'webAttachmentBytes': (kIsWeb) ? _purchaseProofFile?.bytes : null,
-      'webAttachmentFilename': (kIsWeb) ? _purchaseProofFile?.name : null,
-    };
+    if (_purchaseProofFiles.isEmpty) {
+      return {
+        'attachmentFiles': null,
+        'webAttachmentBytes': null,
+        'webAttachmentFilenames': null,
+      };
+    }
+
+    if (kIsWeb) {
+      return {
+        'attachmentFiles': null,
+        'webAttachmentBytes': _purchaseProofFiles
+            .map((file) => file.bytes!)
+            .toList(),
+        'webAttachmentFilenames': _purchaseProofFiles
+            .map((file) => file.name)
+            .toList(),
+      };
+    } else {
+      return {
+        'attachmentFiles': _purchaseProofFiles
+            .where((file) => file.path != null)
+            .map((file) => File(file.path!))
+            .toList(),
+        'webAttachmentBytes': null,
+        'webAttachmentFilenames': null,
+      };
+    }
   }
 
   Future<void> _submitData() async {
@@ -866,9 +870,9 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           expenseId: _selectedExpenseId,
           details: details,
           notes: _notesController.text,
-          attachmentFile: attachmentParams['attachmentFile'],
+          attachmentFiles: attachmentParams['attachmentFiles'],
           webAttachmentBytes: attachmentParams['webAttachmentBytes'],
-          webAttachmentFilename: attachmentParams['webAttachmentFilename'],
+          webAttachmentFilenames: attachmentParams['webAttachmentFilenames'],
         );
 
         if (mounted) {
@@ -894,9 +898,9 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           expenseId: _selectedExpenseId,
           details: details,
           notes: _notesController.text,
-          attachmentFile: attachmentParams['attachmentFile'],
+          attachmentFiles: attachmentParams['attachmentFiles'],
           webAttachmentBytes: attachmentParams['webAttachmentBytes'],
-          webAttachmentFilename: attachmentParams['webAttachmentFilename'],
+          webAttachmentFilenames: attachmentParams['webAttachmentFilenames'],
         );
 
         if (mounted) {
@@ -944,63 +948,130 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Upload Purchase proof',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF374151),
-          ),
+        Row(
+          children: [
+            const Text(
+              'Upload Purchase proof',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF374151),
+              ),
+            ),
+            const Spacer(),
+            ElevatedButton.icon(
+              onPressed: _pickPurchaseProof,
+              icon: const Icon(Icons.add_photo_alternate, size: 16),
+              label: const Text('Tambah File'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
-        TextField(
-          controller: _purchaseProofController,
-          readOnly: true,
-          onTap: _pickPurchaseProof,
-          decoration: InputDecoration(
-            hintText: 'Belum ada file dipilih (JPG/PNG/PDF, max 5MB)',
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-            border: OutlineInputBorder(
+        if (_purchaseProofFiles.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFFE5E7EB)),
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: AppTheme.primaryColor),
-            ),
-            errorText: _purchaseProofError,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
-            suffixIcon: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Column(
               children: [
-                IconButton(
-                  tooltip: 'Pilih file',
-                  icon: const Icon(Icons.attach_file),
-                  onPressed: _pickPurchaseProof,
+                Icon(
+                  Icons.photo_library_outlined,
+                  size: 48,
+                  color: Colors.grey[400],
                 ),
-                if (_purchaseProofFile != null)
-                  IconButton(
-                    tooltip: 'Hapus file',
-                    icon: const Icon(Icons.clear, color: Colors.redAccent),
-                    onPressed: () {
-                      setState(() {
-                        _purchaseProofFile = null;
-                        _purchaseProofController.text = '';
-                        _purchaseProofError = null;
-                      });
-                    },
-                  ),
+                const SizedBox(height: 8),
+                Text(
+                  'Belum ada file dipilih',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Format yang didukung: JPG, JPEG, PNG (max 5MB per file)',
+                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                ),
               ],
             ),
+          )
+        else
+          Column(
+            children: [
+              ..._purchaseProofFiles.asMap().entries.map((entry) {
+                int index = entry.key;
+                PlatformFile file = entry.value;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFE5E7EB)),
+                    borderRadius: BorderRadius.circular(8),
+                    color: Colors.grey[50],
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.image, color: AppTheme.primaryColor, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              file.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w500,
+                                fontSize: 14,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '${(file.size / 1024 / 1024).toStringAsFixed(2)} MB',
+                              style: TextStyle(
+                                color: Colors.grey[600],
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.close,
+                          color: Colors.redAccent,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _purchaseProofFiles.removeAt(index);
+                            _purchaseProofError = null;
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
           ),
-        ),
+        if (_purchaseProofError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _purchaseProofError!,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
       ],
     );
   }
@@ -1010,36 +1081,47 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: _allowedFileExtensions,
+        allowMultiple: true,
         withData: kIsWeb,
       );
+
       if (result != null && result.files.isNotEmpty) {
-        final file = result.files.first;
-        final name = file.name.toLowerCase();
-        final allowed = ['.jpg', '.jpeg', '.png', '.pdf'];
-        final isAllowed = allowed.any((ext) => name.endsWith(ext));
-        final int sizeBytes = file.size;
+        final allowed = ['.jpg', '.jpeg', '.png'];
         const int maxSize = 5 * 1024 * 1024;
-        if (!isAllowed) {
-          setState(() {
-            _purchaseProofFile = null;
-            _purchaseProofError = 'File harus JPG/PNG/PDF';
-            _purchaseProofController.text = '';
-          });
-          return;
+
+        List<PlatformFile> validFiles = [];
+        String? errorMessage;
+
+        for (final file in result.files) {
+          final name = file.name.toLowerCase();
+          final isAllowed = allowed.any((ext) => name.endsWith(ext));
+          final int sizeBytes = file.size;
+
+          if (!isAllowed) {
+            errorMessage = 'File "${file.name}" harus berformat JPG/JPEG/PNG';
+            break;
+          }
+
+          if (sizeBytes > maxSize) {
+            errorMessage = 'File "${file.name}" ukurannya melebihi 5MB';
+            break;
+          }
+
+          validFiles.add(file);
         }
-        if (sizeBytes > maxSize) {
-          setState(() {
-            _purchaseProofFile = null;
-            _purchaseProofError = 'Ukuran file maksimal 5MB';
-            _purchaseProofController.text = '';
-          });
-          return;
-        }
+
         setState(() {
-          _purchaseProofFile = file;
-          _purchaseProofError = null;
-          _purchaseProofController.text = file.name;
+          if (errorMessage != null) {
+            _purchaseProofError = errorMessage;
+          } else {
+            _purchaseProofFiles.addAll(validFiles);
+            _purchaseProofError = null;
+          }
         });
+
+        if (errorMessage != null) {
+          context.showErrorSnackBar(errorMessage);
+        }
       }
     } catch (e) {
       context.showErrorSnackBar('Gagal memilih file: ${e.toString()}');
