@@ -50,6 +50,7 @@ class DirectPurchaseService {
     String? createdById,
     String? minTotal,
     String? maxTotal,
+    Map<String, dynamic>? filters,
   }) async {
     try {
       final token = await AuthService.getValidToken();
@@ -75,6 +76,15 @@ class DirectPurchaseService {
         query['min_total'] = minTotal;
       if (maxTotal != null && maxTotal.isNotEmpty)
         query['max_total'] = maxTotal;
+
+      // Apply additional filters from filters parameter
+      if (filters != null) {
+        filters.forEach((key, value) {
+          if (value != null && value.toString().isNotEmpty) {
+            query[key] = value.toString();
+          }
+        });
+      }
 
       final uri = Uri.parse(
         '$_baseUrl/direct-purchases',
@@ -148,10 +158,9 @@ class DirectPurchaseService {
     required String expenseId,
     required List<Map<String, dynamic>> details,
     String? notes,
-    String? attachmentId,
-    File? attachmentFile,
-    Uint8List? webAttachmentBytes,
-    String? webAttachmentFilename,
+    List<File>? attachmentFiles,
+    List<Uint8List>? webAttachmentBytes,
+    List<String>? webAttachmentFilenames,
   }) async {
     try {
       final token = await AuthService.getValidToken();
@@ -166,9 +175,7 @@ class DirectPurchaseService {
 
       request.fields['purchase_store_name'] = purchaseStoreName;
       request.fields['expense_id'] = expenseId;
-      if (attachmentId != null && attachmentId.isNotEmpty) {
-        request.fields['attachment_id'] = attachmentId;
-      }
+
       // Kirim details sebagai array form-data agar lolos validasi Laravel
       for (int i = 0; i < details.length; i++) {
         final d = details[i];
@@ -185,27 +192,28 @@ class DirectPurchaseService {
       }
       if (notes != null) request.fields['notes'] = notes;
 
-      if ((attachmentId == null || attachmentId.isEmpty) &&
-          kIsWeb &&
-          webAttachmentBytes != null) {
-        request.files.add(
-          http.MultipartFile.fromBytes(
-            'attachment_file',
-            webAttachmentBytes,
-            filename:
-                webAttachmentFilename ??
-                'attachment_${DateTime.now().millisecondsSinceEpoch}.bin',
-          ),
-        );
-      } else if ((attachmentId == null || attachmentId.isEmpty) &&
-          !kIsWeb &&
-          attachmentFile != null) {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'attachment_file',
-            attachmentFile.path,
-          ),
-        );
+      // Handle multiple attachment files
+      if (kIsWeb &&
+          webAttachmentBytes != null &&
+          webAttachmentFilenames != null) {
+        for (int i = 0; i < webAttachmentBytes.length; i++) {
+          request.files.add(
+            http.MultipartFile.fromBytes(
+              'attachment_files[$i]',
+              webAttachmentBytes[i],
+              filename: webAttachmentFilenames[i],
+            ),
+          );
+        }
+      } else if (!kIsWeb && attachmentFiles != null) {
+        for (int i = 0; i < attachmentFiles.length; i++) {
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              'attachment_files[$i]',
+              attachmentFiles[i].path,
+            ),
+          );
+        }
       }
 
       final streamed = await request.send().timeout(_timeout);
@@ -235,10 +243,9 @@ class DirectPurchaseService {
     String? expenseId,
     List<Map<String, dynamic>>? details,
     String? notes,
-    String? attachmentId,
-    File? attachmentFile,
-    Uint8List? webAttachmentBytes,
-    String? webAttachmentFilename,
+    List<File>? attachmentFiles,
+    List<Uint8List>? webAttachmentBytes,
+    List<String>? webAttachmentFilenames,
   }) async {
     try {
       final token = await AuthService.getValidToken();
@@ -271,31 +278,29 @@ class DirectPurchaseService {
         }
       }
       if (notes != null) request.fields['notes'] = notes;
-      if (attachmentId != null && attachmentId.isNotEmpty) {
-        request.fields['attachment_id'] = attachmentId;
-      }
 
-      if ((attachmentId == null || attachmentId.isEmpty) &&
-          kIsWeb &&
-          webAttachmentBytes != null) {
-        request.files.add(
-          http.MultipartFile.fromBytes(
-            'attachment_file',
-            webAttachmentBytes,
-            filename:
-                webAttachmentFilename ??
-                'attachment_${DateTime.now().millisecondsSinceEpoch}.bin',
-          ),
-        );
-      } else if ((attachmentId == null || attachmentId.isEmpty) &&
-          !kIsWeb &&
-          attachmentFile != null) {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'attachment_file',
-            attachmentFile.path,
-          ),
-        );
+      // Handle multiple attachment files
+      if (kIsWeb &&
+          webAttachmentBytes != null &&
+          webAttachmentFilenames != null) {
+        for (int i = 0; i < webAttachmentBytes.length; i++) {
+          request.files.add(
+            http.MultipartFile.fromBytes(
+              'attachment_files[$i]',
+              webAttachmentBytes[i],
+              filename: webAttachmentFilenames[i],
+            ),
+          );
+        }
+      } else if (!kIsWeb && attachmentFiles != null) {
+        for (int i = 0; i < attachmentFiles.length; i++) {
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              'attachment_files[$i]',
+              attachmentFiles[i].path,
+            ),
+          );
+        }
       }
 
       final streamed = await request.send().timeout(_timeout);

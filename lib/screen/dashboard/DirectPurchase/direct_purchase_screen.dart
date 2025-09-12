@@ -4,6 +4,7 @@ import '../../../widgets/top_nav_bar.dart';
 import '../../../widgets/snackbar_helper.dart';
 import '../../../config/theme_config.dart';
 import 'direct_purchase_form_dialog.dart';
+import 'direct_purchase_filter_dialog.dart';
 import '../../../models/direct_purchase.dart';
 import 'direct_purchase_detail.dart';
 import 'widgets/index.dart' as widgets;
@@ -42,6 +43,9 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
 
   // Search debounce
   Timer? _searchDebounce;
+
+  // Filter state
+  Map<String, dynamic> _activeFilters = {};
 
   @override
   void initState() {
@@ -101,6 +105,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
           (status) => DirectPurchaseService.getDirectPurchases(
             status: status,
             search: searchQuery,
+            filters: _activeFilters,
           ),
         ),
       );
@@ -194,6 +199,28 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
     });
   }
 
+  void _showFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => DirectPurchaseFilterDialog(
+        currentFilters: _activeFilters,
+        onApplyFilters: (filters) {
+          setState(() {
+            _activeFilters = filters;
+          });
+          _loadAllStatusesInitial();
+        },
+      ),
+    );
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _activeFilters = {};
+    });
+    _loadAllStatusesInitial();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -239,6 +266,7 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         children: [
           _buildTitle(isTablet),
           _buildHeader(isTablet),
+          if (_activeFilters.isNotEmpty) _buildActiveFilters(),
           _buildTabs(),
           _buildTabContent(isTablet),
         ],
@@ -269,6 +297,8 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       child: Row(
         children: [
           Expanded(child: _buildSearchBar()),
+          const SizedBox(width: 16),
+          _buildFilterButton(),
           const SizedBox(width: 16),
           _buildRefreshButton(),
           const SizedBox(width: 16),
@@ -360,6 +390,160 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     );
+  }
+
+  Widget _buildFilterButton() {
+    final bool hasActiveFilters = _activeFilters.isNotEmpty;
+    return OutlinedButton.icon(
+      onPressed: _showFilterDialog,
+      icon: Icon(
+        hasActiveFilters ? Icons.filter_alt : Icons.filter_list,
+        color: hasActiveFilters
+            ? AppTheme.primaryColor
+            : const Color(0xFF6B7280),
+      ),
+      label: Text(
+        hasActiveFilters ? 'Filter (${_activeFilters.length})' : 'Filter',
+        style: TextStyle(
+          color: hasActiveFilters
+              ? AppTheme.primaryColor
+              : const Color(0xFF6B7280),
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: hasActiveFilters
+            ? AppTheme.primaryColor
+            : const Color(0xFF6B7280),
+        side: BorderSide(
+          color: hasActiveFilters
+              ? AppTheme.primaryColor
+              : const Color(0xFFE5E7EB),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+    );
+  }
+
+  Widget _buildActiveFilters() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.filter_alt, size: 16, color: AppTheme.primaryColor),
+              const SizedBox(width: 8),
+              Text(
+                'Filter Aktif (${_activeFilters.length})',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: _clearFilters,
+                child: const Text('Clear All'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _activeFilters.entries.map((entry) {
+              return _buildFilterChip(entry.key, entry.value);
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(String key, dynamic value) {
+    String displayText = _getFilterDisplayText(key, value);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryColor.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            displayText,
+            style: TextStyle(
+              fontSize: 12,
+              color: AppTheme.primaryColor,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(width: 4),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _activeFilters.remove(key);
+              });
+              _loadAllStatusesInitial();
+            },
+            child: Icon(Icons.close, size: 14, color: AppTheme.primaryColor),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getFilterDisplayText(String key, dynamic value) {
+    switch (key) {
+      case 'status':
+        final statusMap = {
+          'pending': 'Pending',
+          'approved_am': 'Approved AM',
+          'approved_scm': 'Approved SCM',
+          'approved': 'Approved',
+          'rejected': 'Rejected',
+        };
+        return 'Status: ${statusMap[value] ?? value}';
+      case 'start_date':
+        return 'Dari: $value';
+      case 'end_date':
+        return 'Sampai: $value';
+      case 'store_id':
+        return 'Store: $value';
+      case 'expense_id':
+        return 'Expense: $value';
+      case 'created_by_id':
+        return 'User: $value';
+      case 'min_total':
+        return 'Min: Rp ${_formatNumber(value)}';
+      case 'max_total':
+        return 'Max: Rp ${_formatNumber(value)}';
+      default:
+        return '$key: $value';
+    }
+  }
+
+  String _formatNumber(String value) {
+    try {
+      final number = int.parse(value);
+      return number.toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+        (Match m) => '${m[1]}.',
+      );
+    } catch (e) {
+      return value;
+    }
   }
 
   Widget _buildRefreshButton() {

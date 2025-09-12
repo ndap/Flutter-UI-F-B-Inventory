@@ -8,11 +8,6 @@ export 'itemRow/direct_purchase_item_form_row.dart';
 export 'itemRow/transfer_item_form_row.dart';
 export 'itemRow/waste_item_form_row.dart';
 
-// SnackBar Helper
 export 'snackbar_helper.dart';
-
-// Table UI Components
 export 'table_components.dart';
 
-// Pagination Components
-export 'pagination_widget.dart';

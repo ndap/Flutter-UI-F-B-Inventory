@@ -6,10 +6,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../../api.dart';
 
+/// Service untuk mengelola autentikasi pengguna
+/// Menyediakan fungsi login, register, logout, dan manajemen token
 class AuthService {
   static const String baseUrl = Api.baseUrl;
 
-  // Performance optimization constants
+  // Timeout constants
   static const Duration _defaultTimeout = Duration(seconds: 15);
   static const Duration _quickTimeout = Duration(seconds: 8);
   static const Duration _longTimeout = Duration(seconds: 30);
@@ -88,6 +90,31 @@ class AuthService {
     await _secureStorage.delete(key: _userDataKey);
   }
 
+  // Helper method untuk clear semua storage
+  static Future<void> _clearAllStorage() async {
+    await _clearSecureStorage();
+    _clearTokenCache();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    await prefs.remove('user');
+  }
+
+  // Helper method untuk save ke semua storage
+  static Future<void> _saveToAllStorage(
+    String token,
+    Map<String, dynamic>? userData,
+  ) async {
+    await _saveToken(token);
+    if (userData != null) {
+      await _saveUserData(userData);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', token);
+    if (userData != null) {
+      await prefs.setString('user', jsonEncode(userData));
+    }
+  }
+
   // Optimized refresh token with concurrent request handling
   static Future<bool> _refreshToken() async {
     const refreshKey = 'refresh_token';
@@ -129,28 +156,13 @@ class AuthService {
         final userData = responseData['user'];
 
         if (newToken != null) {
-          await _saveToken(newToken);
-          if (userData != null) {
-            await _saveUserData(userData);
-          }
-
-          // Update SharedPreferences for backward compatibility
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('auth_token', newToken);
-          if (userData != null) {
-            await prefs.setString('user', jsonEncode(userData));
-          }
-
+          await _saveToAllStorage(newToken, userData);
           completer.complete(newToken);
           _tokenRefreshCompleters.remove(refreshKey);
           return true;
         }
       } else if (response.statusCode == 401) {
-        await _clearSecureStorage();
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove('auth_token');
-        await prefs.remove('user');
-        _clearTokenCache();
+        await _clearAllStorage();
       }
 
       completer.complete(null);
@@ -372,11 +384,7 @@ class AuthService {
       if (response.statusCode == 200) {
         isValid = true;
       } else if (response.statusCode == 401) {
-        await _clearSecureStorage();
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove('auth_token');
-        await prefs.remove('user');
-        _clearTokenCache();
+        await _clearAllStorage();
         isValid = false;
       } else {
         isValid = false;
@@ -456,12 +464,7 @@ class AuthService {
   // Optimized logout method with cleanup
   Future<Map<String, dynamic>> logout() async {
     try {
-      String? token = await _getToken();
-
-      if (token == null) {
-        final prefs = await SharedPreferences.getInstance();
-        token = prefs.getString('auth_token');
-      }
+      final token = await _getAuthToken();
 
       if (token != null) {
         try {
@@ -480,16 +483,11 @@ class AuthService {
         }
       }
 
-      // Clear all local data and caches
       await _performCompleteCleanup();
-
       return {'success': true, 'message': 'Logout successful'};
     } catch (e) {
       debugPrint('Logout error: $e');
-
-      // Always clear local data even if there's an error
       await _performCompleteCleanup();
-
       return {'success': true, 'message': 'Logout successful (local)'};
     }
   }
@@ -497,20 +495,9 @@ class AuthService {
   // Complete cleanup method
   static Future<void> _performCompleteCleanup() async {
     try {
-      // Clear secure storage
-      await _clearSecureStorage();
-
-      // Clear token cache
-      _clearTokenCache();
-
-      // Clear concurrent request completers
+      await _clearAllStorage();
       _tokenRefreshCompleters.clear();
       _validationCompleters.clear();
-
-      // Clear SharedPreferences
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('auth_token');
-      await prefs.remove('user');
     } catch (e) {
       debugPrint('Error during cleanup: $e');
     }
@@ -596,55 +583,14 @@ class AuthService {
     return token != null;
   }
 
-  // Preload token for better performance
-  static Future<void> preloadToken() async {
-    try {
-      await _getAuthToken();
-    } catch (e) {
-      debugPrint('AuthService: Error preloading token: $e');
-    }
-  }
-
-  // Performance monitoring methods
-  static Future<Map<String, dynamic>> getPerformanceMetrics() async {
-    final startTime = DateTime.now();
-
-    try {
-      final token = await _getAuthToken();
-      final tokenTime = DateTime.now().difference(startTime);
-
-      final validationStart = DateTime.now();
-      final isValid = await validateToken();
-      final validationTime = DateTime.now().difference(validationStart);
-
-      return {
-        'token_retrieval_time_ms': tokenTime.inMilliseconds,
-        'token_validation_time_ms': validationTime.inMilliseconds,
-        'total_time_ms': DateTime.now().difference(startTime).inMilliseconds,
-        'token_exists': token != null,
-        'token_valid': isValid,
-        'cache_hit': _isTokenCacheValid(),
-      };
-    } catch (e) {
-      return {
-        'error': e.toString(),
-        'total_time_ms': DateTime.now().difference(startTime).inMilliseconds,
-      };
-    }
-  }
-
   // Get current user from secure storage with fallback to SharedPreferences
   Future<Map<String, dynamic>?> getCurrentUser() async {
     try {
       Map<String, dynamic>? userData = await _getUserData();
-
-      if (userData != null) {
-        return userData;
-      }
+      if (userData != null) return userData;
 
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString('user');
-
       if (userJson != null) {
         userData = jsonDecode(userJson);
         if (userData != null) {
@@ -652,20 +598,17 @@ class AuthService {
         }
         return userData;
       }
-
       return null;
     } catch (e) {
       debugPrint('Get Current User Error: $e');
       try {
         final prefs = await SharedPreferences.getInstance();
         final userJson = prefs.getString('user');
-        if (userJson != null) {
-          return jsonDecode(userJson);
-        }
+        return userJson != null ? jsonDecode(userJson) : null;
       } catch (fallbackError) {
         debugPrint('Fallback getCurrentUser error: $fallbackError');
+        return null;
       }
-      return null;
     }
   }
 
@@ -706,114 +649,60 @@ class AuthService {
     }
   }
 
-  // Smart timeout configuration based on network conditions
-  static Duration getOptimalTimeout(String operation) {
-    switch (operation) {
-      case 'login':
-      case 'register':
-        return _longTimeout; // 30 seconds for auth operations
-      case 'refresh':
-      case 'validate':
-        return _quickTimeout; // 8 seconds for quick operations
-      case 'user_data':
-      case 'profile':
-        return _defaultTimeout; // 15 seconds for data operations
-      default:
-        return _defaultTimeout;
+  // Generic method untuk mengambil data list dari API
+  Future<List<String>> _fetchListData(
+    String endpoint,
+    String fieldName,
+    String errorMessage,
+  ) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse('${Api.baseUrl}$endpoint'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(_defaultTimeout);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        if (data is List) {
+          return data.map((item) => item[fieldName] as String).toList();
+        } else if (data is Map<String, dynamic> && data.containsKey('data')) {
+          final items = data['data'] as List;
+          return items.map((item) => item[fieldName] as String).toList();
+        }
+      }
+      return [];
+    } catch (e) {
+      debugPrint('$errorMessage: $e');
+      return [];
     }
   }
 
-  // Optimized get positions from API
+  // Get positions from API
   Future<List<String>> getPositions() async {
-    try {
-      final response = await http
-          .get(
-            Uri.parse('${Api.baseUrl}/positions'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(getOptimalTimeout('user_data'));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-
-        if (data is List) {
-          return data
-              .map((position) => position['position_name'] as String)
-              .toList();
-        } else if (data is Map<String, dynamic> && data.containsKey('data')) {
-          final positions = data['data'] as List;
-          return positions
-              .map((position) => position['position_name'] as String)
-              .toList();
-        }
-      }
-      return [];
-    } catch (e) {
-      debugPrint('Get positions error: $e');
-      return [];
-    }
+    return await _fetchListData(
+      '/positions',
+      'position_name',
+      'Get positions error',
+    );
   }
 
-  // Optimized get areas from API
+  // Get areas from API
   Future<List<String>> getAreas() async {
-    try {
-      final response = await http
-          .get(
-            Uri.parse('${Api.baseUrl}/areas'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(getOptimalTimeout('user_data'));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-
-        if (data is List) {
-          return data.map((area) => area['area_name'] as String).toList();
-        } else if (data is Map<String, dynamic> && data.containsKey('data')) {
-          final areas = data['data'] as List;
-          return areas.map((area) => area['area_name'] as String).toList();
-        }
-      }
-      return [];
-    } catch (e) {
-      debugPrint('Get areas error: $e');
-      return [];
-    }
+    return await _fetchListData('/areas', 'area_name', 'Get areas error');
   }
 
-  // Optimized get store locations from API
+  // Get store locations from API
   Future<List<String>> getStoreLocations() async {
-    try {
-      final response = await http
-          .get(
-            Uri.parse('${Api.baseUrl}/store-locations'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(getOptimalTimeout('user_data'));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-
-        if (data is List) {
-          return data.map((store) => store['store_name'] as String).toList();
-        } else if (data is Map<String, dynamic> && data.containsKey('data')) {
-          final stores = data['data'] as List;
-          return stores.map((store) => store['store_name'] as String).toList();
-        }
-      }
-      return [];
-    } catch (e) {
-      debugPrint('Get store locations error: $e');
-      return [];
-    }
+    return await _fetchListData(
+      '/store-locations',
+      'store_name',
+      'Get store locations error',
+    );
   }
 }
