@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class PositionTabBar extends StatelessWidget {
   final TabController tabController;
@@ -28,9 +29,9 @@ class PositionTabBar extends StatelessWidget {
       ),
       child: TabBar(
         controller: tabController,
-        labelColor: const Color(0xFFE91E63),
+        labelColor: AppTheme.primaryColor,
         unselectedLabelColor: const Color(0xFF6B7280),
-        indicatorColor: const Color(0xFFE91E63),
+        indicatorColor: AppTheme.primaryColor,
         indicatorWeight: 3,
         labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
         unselectedLabelStyle: const TextStyle(
@@ -52,15 +53,15 @@ class PositionTabBar extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    color: AppTheme.primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     activeCount.toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                     ),
                   ),
                 ),
@@ -81,15 +82,15 @@ class PositionTabBar extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    color: AppTheme.primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     inactiveCount.toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                     ),
                   ),
                 ),

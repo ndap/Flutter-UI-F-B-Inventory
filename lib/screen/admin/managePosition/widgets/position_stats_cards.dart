@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class PositionStatsCards extends StatelessWidget {
   final int totalCount;
@@ -21,7 +22,7 @@ class PositionStatsCards extends StatelessWidget {
             title: 'Total Positions',
             value: totalCount.toString(),
             icon: Icons.work,
-            color: const Color(0xFFE91E63),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(width: 16),
@@ -30,7 +31,7 @@ class PositionStatsCards extends StatelessWidget {
             title: 'Active',
             value: activeCount.toString(),
             icon: Icons.check_circle,
-            color: const Color(0xFFE91E63),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(width: 16),
@@ -39,7 +40,7 @@ class PositionStatsCards extends StatelessWidget {
             title: 'Inactive',
             value: inactiveCount.toString(),
             icon: Icons.cancel,
-            color: const Color(0xFFE91E63),
+            color: AppTheme.primaryColor,
           ),
         ),
       ],

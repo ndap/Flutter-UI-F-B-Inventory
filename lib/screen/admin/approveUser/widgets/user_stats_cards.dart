@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class UserStatsCards extends StatelessWidget {
   final int totalCount;
@@ -23,7 +24,7 @@ class UserStatsCards extends StatelessWidget {
             title: 'Total Users',
             value: totalCount.toString(),
             icon: Icons.people,
-            color: const Color(0xFFE91E63),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(width: 16),
@@ -32,7 +33,7 @@ class UserStatsCards extends StatelessWidget {
             title: 'Pending',
             value: pendingCount.toString(),
             icon: Icons.pending_actions,
-            color: const Color(0xFFE91E63),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(width: 16),
@@ -41,7 +42,7 @@ class UserStatsCards extends StatelessWidget {
             title: 'Approved',
             value: approvedCount.toString(),
             icon: Icons.check_circle,
-            color: const Color(0xFFE91E63),
+            color: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(width: 16),

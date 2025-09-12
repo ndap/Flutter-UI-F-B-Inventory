@@ -4,6 +4,7 @@ import '../../../widgets/sidebar.dart';
 import '../../../widgets/top_nav_bar.dart';
 import '../../../services/area_and_store_location_service.dart';
 import '../../../models/store_location.dart';
+import '../../../config/theme_config.dart';
 import 'widgets/outlet_location_stats_cards.dart';
 import 'widgets/outlet_location_search_bar.dart';
 import 'widgets/desktop_outlet_location_table.dart';
@@ -136,7 +137,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Store location berhasil dibuat'),
-            backgroundColor: Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       }
@@ -145,7 +146,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error creating store location: $e'),
-            backgroundColor: Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       }
@@ -173,7 +174,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Store location berhasil diupdate'),
-            backgroundColor: Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       }
@@ -182,7 +183,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error updating store location: $e'),
-            backgroundColor: Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       }
@@ -204,7 +205,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Store location berhasil dinonaktifkan'),
-              backgroundColor: Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
         }
@@ -214,7 +215,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error toggling store location status: $e'),
-            backgroundColor: Color(0xFFE91E63),
+            backgroundColor: AppTheme.primaryColor,
           ),
         );
       }
@@ -300,7 +301,10 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
               children: [
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Color(0xFFE91E63)),
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: AppTheme.primaryColor,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -329,7 +333,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                   icon: const Icon(Icons.add),
                   label: const Text('Add New Outlet'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE91E63),
+                    backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -340,15 +344,11 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                 const SizedBox(width: 16),
                 IconButton(
                   onPressed: _isLoading ? null : _refreshData,
-                  icon: const Icon(Icons.refresh, color: Color(0xFFE91E63)),
+                  icon: const Icon(Icons.refresh, color: AppTheme.primaryColor),
                   tooltip: 'Refresh',
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-
-            // Stats Cards
-            OutletLocationStatsCards(totalOutlets: _allStoreLocations.length),
             const SizedBox(height: 24),
 
             // Search Bar
@@ -357,6 +357,10 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
               onChanged: _onSearchChanged,
               onClear: _onSearchClear,
             ),
+            const SizedBox(height: 24),
+
+            // Stats Cards
+            OutletLocationStatsCards(totalOutlets: _allStoreLocations.length),
             const SizedBox(height: 24),
 
             // Content
@@ -368,7 +372,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                   ? const Center(
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Color(0xFFE91E63),
+                          AppTheme.primaryColor,
                         ),
                       ),
                     )
@@ -376,7 +380,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                   ? _buildErrorWidget()
                   : RefreshIndicator(
                       onRefresh: _refreshData,
-                      color: const Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                       child: _buildStoreLocationsList(),
                     ),
             ),
@@ -467,7 +471,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
           ElevatedButton(
             onPressed: _refreshData,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
             ),
             child: const Text('Retry'),

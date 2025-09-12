@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class OutletLocationSearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -31,19 +32,16 @@ class OutletLocationSearchBar extends StatelessWidget {
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: 'Search outlet locations...',
-          prefixIcon: const Icon(Icons.search, color: Color(0xFFE91E63)),
+          prefixIcon: const Icon(Icons.search, color: AppTheme.primaryColor),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
                   onPressed: onClear,
-                  icon: const Icon(Icons.clear, color: Color(0xFFE91E63)),
+                  icon: const Icon(Icons.clear, color: AppTheme.primaryColor),
                 )
               : null,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: Colors.white,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 12,

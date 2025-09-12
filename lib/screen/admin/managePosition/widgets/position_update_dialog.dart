@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../services/position_service.dart';
 import '../../../../services/role_service.dart';
 import '../../../../models/position.dart';
+import '../../../../config/theme_config.dart';
 
 class PositionUpdateDialog extends StatefulWidget {
   final Map<String, dynamic> position;
@@ -267,7 +268,7 @@ class _PositionUpdateDialogState extends State<PositionUpdateDialog> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFFE91E63).withOpacity(0.1),
+            color: AppTheme.primaryColor.withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: const Icon(Icons.edit, color: Color(0xFFE91E63), size: 20),
@@ -379,7 +380,7 @@ class _PositionUpdateDialogState extends State<PositionUpdateDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFE91E63).withOpacity(0.1),
+                color: AppTheme.primaryColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -450,11 +451,11 @@ class _PositionUpdateDialogState extends State<PositionUpdateDialog> {
                                 height: 20,
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFFE91E63)
+                                      ? AppTheme.primaryColor
                                       : Colors.transparent,
                                   border: Border.all(
                                     color: isSelected
-                                        ? const Color(0xFFE91E63)
+                                        ? AppTheme.primaryColor
                                         : Colors.grey[400]!,
                                     width: 2,
                                   ),
@@ -478,7 +479,7 @@ class _PositionUpdateDialogState extends State<PositionUpdateDialog> {
                                         ? FontWeight.w600
                                         : FontWeight.normal,
                                     color: isSelected
-                                        ? const Color(0xFFE91E63)
+                                        ? AppTheme.primaryColor
                                         : const Color(0xFF374151),
                                   ),
                                 ),
@@ -612,7 +613,7 @@ class _PositionUpdateDialogState extends State<PositionUpdateDialog> {
           child: ElevatedButton(
             onPressed: _isLoading ? null : _updatePosition,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(
