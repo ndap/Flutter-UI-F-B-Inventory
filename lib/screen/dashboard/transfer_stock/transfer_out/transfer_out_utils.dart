@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import '../../../../config/theme_config.dart';
 import 'add_transfer_out_dialog.dart';
 import 'transfer_out_detail.dart';
+import '../../../../models/transfer.dart';
 
 class TransferOutUtils {
-  static void showAddTransferOutDialog(BuildContext context) {
+  static void showAddTransferOutDialog(BuildContext context,{VoidCallback? onCreated}) {
     showDialog(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
-        return const AddTransferOutDialog();
+        return AddTransferOutDialog(onCreated: onCreated);
       },
     );
   }
@@ -101,6 +102,105 @@ class TransferOutUtils {
         ),
       ),
     );
+  }
+
+  static Widget buildRequestTableFromModel(
+    BuildContext context,
+    List<Transfer> transfers,
+  ) {
+    if (transfers.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              'No transfer out requests found',
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          children: [
+            // Table Header
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8F9FA),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(8),
+                  topRight: Radius.circular(8),
+                ),
+              ),
+              child: Row(
+                children: [
+                  _buildHeaderCell('No. Transfer Out', flex: 2),
+                  _buildHeaderCell('Transfer Date', flex: 2),
+                  _buildHeaderCell('From Outlet', flex: 2),
+                  _buildHeaderCell('To Outlet', flex: 2),
+                  _buildHeaderCell('Qty', flex: 1),
+                  _buildHeaderCell('Status', flex: 2),
+                  _buildHeaderCell('Action', flex: 1),
+                ],
+              ),
+            ),
+            // Table Rows
+            ...transfers.asMap().entries.map((entry) {
+              int index = entry.key;
+              final t = entry.value;
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: const Color(0xFFF1F5F9),
+                      width: index == 0 ? 0 : 1,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _buildDataCell(t.transferNumber, flex: 2),
+                    _buildDataCell(t.transferDate, flex: 2),
+                    _buildDataCell(t.fromOutlet, flex: 2),
+                    _buildDataCell(t.toOutlet, flex: 2),
+                    _buildDataCell(t.totalItems.toString(), flex: 1),
+                    _buildStatusCell(_normalizeStatus(t.status), flex: 2),
+                    _buildActionCell(context, flex: 1),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _normalizeStatus(String status) {
+    final s = status.toLowerCase();
+    if (s.contains('approved')) return 'Approved';
+    if (s.contains('rejected')) return 'Rejected';
+    if (s.contains('pending')) return 'Pending';
+    return status.isEmpty ? 'Pending' : status;
   }
 
   static Widget _buildHeaderCell(String text, {int flex = 1}) {

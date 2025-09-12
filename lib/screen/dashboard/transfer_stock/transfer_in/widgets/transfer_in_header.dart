@@ -5,6 +5,7 @@ class TransferInHeader extends StatelessWidget {
   final TextEditingController searchController;
   final VoidCallback onAddPressed;
   final VoidCallback onFilterPressed;
+  final VoidCallback? onRefreshPressed;
   final String? selectedStatus;
   final ValueChanged<String?>? onStatusChanged;
 
@@ -13,6 +14,7 @@ class TransferInHeader extends StatelessWidget {
     required this.searchController,
     required this.onAddPressed,
     required this.onFilterPressed,
+    this.onRefreshPressed,
     this.selectedStatus = 'All Status',
     this.onStatusChanged,
   });
@@ -28,48 +30,30 @@ class TransferInHeader extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Transfer In',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF111827),
-                    ),
-                  ),
-                ],
+          // Title
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Transfer In',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF111827),
               ),
-              ElevatedButton.icon(
-                onPressed: onAddPressed,
-                icon: const Icon(Icons.add, size: 20),
-                label: const Text('Add Transfer In'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: 16),
+          // Controls Row: Search | Status | Filter | Refresh | Add
           Row(
             children: [
+              // Search
               Expanded(
                 child: Container(
                   height: 48,
                   decoration: BoxDecoration(
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFE5E7EB)),
                   ),
                   child: TextField(
                     controller: searchController,
@@ -90,34 +74,46 @@ class TransferInHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+              // Filter button
+              OutlinedButton.icon(
+                onPressed: onFilterPressed,
+                icon: const Icon(Icons.filter_list, size: 18),
+                label: const Text('Filter'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF374151),
+                  side: const BorderSide(color: Color(0xFFE5E7EB)),
+                  minimumSize: const Size(110, 48),
                 ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: selectedStatus,
-                    items: [
-                      'All Status',
-                      'Pending',
-                      'Received',
-                      'Completed',
-                    ].map((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
-                    onChanged: onStatusChanged,
-                    icon: const Icon(
-                      Icons.expand_more,
-                      color: Color(0xFF6B7280),
-                    ),
+              ),
+              const SizedBox(width: 8),
+              // Refresh button
+              OutlinedButton.icon(
+                onPressed: onRefreshPressed,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Refresh'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF374151),
+                  side: const BorderSide(color: Color(0xFFE5E7EB)),
+                  minimumSize: const Size(120, 48),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Add button
+              ElevatedButton.icon(
+                onPressed: onAddPressed,
+                icon: const Icon(Icons.add, size: 20),
+                label: const Text('Add'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  minimumSize: const Size(100, 48),
                 ),
               ),
             ],

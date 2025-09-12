@@ -17,7 +17,19 @@ class TransferOutFormUtils {
           ),
         ),
         const SizedBox(height: 8),
-        child,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF111827).withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: child,
+        ),
       ],
     );
   }
@@ -36,20 +48,20 @@ class TransferOutFormUtils {
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
-          vertical: 16,
+          vertical: 14,
         ),
       ),
       items: items.map((String item) {
@@ -112,126 +124,159 @@ class TransferOutFormUtils {
     Map<String, dynamic> item,
     int index,
     Function(VoidCallback) setState,
-    VoidCallback onDelete,
+    VoidCallback onDelete, {
+    List<String>? availableItemNames,
+    ValueChanged<String?>? onItemChanged,
+    List<String>? availableItemCodes,
+    ValueChanged<String?>? onItemCodeChanged,
+  }
   ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Item ${index + 1}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF374151),
-                ),
-              ),
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Color(0xFFEF4444),
-                  size: 20,
-                ),
-                constraints: const BoxConstraints(),
-                padding: EdgeInsets.zero,
-              ),
-            ],
+          // Item Code dropdown
+          Expanded(
+            flex: 2,
+            child: buildDropdownField(
+              (item['itemCode'] ?? '').toString(),
+              availableItemCodes ?? const [],
+              (value) {
+                setState(() {
+                  item['itemCode'] = value ?? '';
+                });
+                onItemCodeChanged?.call(value);
+              },
+              placeholder: 'Select code',
+            ),
           ),
-          const SizedBox(height: 12),
-          // Desktop layout - horizontal
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: buildDropdownField(
-                  item['itemName'] ?? '',
-                  [
-                    'Sofa 3 Seater',
-                    'Sofa 2 Seater',
-                    'Coffee Table',
-                    'Dining Chair',
-                  ],
-                  (value) {
-                    setState(() {
-                      item['itemName'] = value!;
-                    });
-                  },
-                  placeholder: 'Select item',
+          const SizedBox(width: 8),
+          // Item Name dropdown
+          Expanded(
+            flex: 4,
+            child: buildDropdownField(
+              item['itemName'] ?? '',
+              availableItemNames ?? const [],
+              (value) {
+                setState(() {
+                  item['itemName'] = value ?? '';
+                });
+                onItemChanged?.call(value);
+              },
+              placeholder: 'Select item',
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Qty
+          Expanded(
+            flex: 2,
+            child: TextField(
+              controller: item['qtyController'],
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                hintText: 'Qty',
+                hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 1,
-                child: TextField(
-                  controller: item['qtyController'],
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    hintText: 'Qty',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE5E7EB),
-                        width: 1,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE91E63),
-                        width: 2,
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 16,
-                    ),
-                  ),
-                  onChanged: (value) {
-                    setState(() {
-                      item['qty'] = int.tryParse(value) ?? 0;
-                    });
-                  },
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 1,
-                child: buildDropdownField(
-                  item['unit'] ?? '',
-                  ['PCS', 'BOX', 'SET'],
-                  (value) {
-                    setState(() {
-                      item['unit'] = value!;
-                    });
-                  },
-                  placeholder: 'Unit',
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
                 ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               ),
-            ],
+              onChanged: (value) {
+                setState(() {
+                  item['qty'] = int.tryParse(value) ?? 0;
+                });
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          // UOM
+          Expanded(
+            flex: 2,
+            child: buildDropdownField(
+              item['unit'] ?? '',
+              const ['PCS', 'BOX', 'SET'],
+              (value) {
+                setState(() {
+                  item['unit'] = value ?? '';
+                });
+              },
+              placeholder: 'Unit',
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Remove button
+          SizedBox(
+            width: 40,
+            child: IconButton(
+              tooltip: 'Remove',
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 20),
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  static Widget buildItemsHeader() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
+      ),
+      child: Row(
+        children: const [
+          Expanded(flex: 2, child: Text('Item Code', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+          SizedBox(width: 8),
+          Expanded(flex: 4, child: Text('Item Name', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+          SizedBox(width: 8),
+          Expanded(flex: 2, child: Text('Qty', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+          SizedBox(width: 8),
+          Expanded(flex: 2, child: Text('UoM', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+          SizedBox(width: 8),
+          SizedBox(width: 40, child: Text('')),
+        ],
+      ),
+    );
+  }
+
+  static Widget _buildReadonlyBox(String text, {String hint = '-'}) {
+    final show = text.isNotEmpty;
+    return Container(
+      height: 40,
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
+      ),
+      child: Text(
+        show ? text : hint,
+        style: TextStyle(
+          fontSize: 13,
+          color: show ? const Color(0xFF374151) : const Color(0xFF9CA3AF),
+        ),
       ),
     );
   }
