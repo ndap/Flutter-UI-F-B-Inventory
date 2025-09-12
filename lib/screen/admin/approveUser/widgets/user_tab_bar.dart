@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class UserTabBar extends StatelessWidget {
   final TabController tabController;
@@ -30,16 +31,17 @@ class UserTabBar extends StatelessWidget {
       ),
       child: TabBar(
         controller: tabController,
-        labelColor: const Color(0xFFE91E63),
+        labelColor: AppTheme.primaryColor,
         unselectedLabelColor: const Color(0xFF6B7280),
-        indicatorColor: const Color(0xFFE91E63),
+        indicatorColor: AppTheme.primaryColor,
         indicatorWeight: 3,
         labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
         unselectedLabelStyle: const TextStyle(
           fontWeight: FontWeight.w500,
           fontSize: 16,
         ),
-        indicatorSize: TabBarIndicatorSize.tab, // Add this for better performance
+        indicatorSize:
+            TabBarIndicatorSize.tab, // Add this for better performance
         isScrollable: false, // Disable scrollable for better performance
         tabAlignment: TabAlignment.fill, // Fill tabs for better layout
         tabs: [
@@ -57,15 +59,15 @@ class UserTabBar extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    color: AppTheme.primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '$pendingCount',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                     ),
                   ),
                 ),
@@ -86,15 +88,15 @@ class UserTabBar extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    color: AppTheme.primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '$approvedCount',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                     ),
                   ),
                 ),
@@ -115,15 +117,15 @@ class UserTabBar extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    color: AppTheme.primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '$inactiveCount',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFE91E63),
+                      color: AppTheme.primaryColor,
                     ),
                   ),
                 ),

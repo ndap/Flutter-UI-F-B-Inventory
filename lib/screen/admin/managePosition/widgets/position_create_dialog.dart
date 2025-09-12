@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../services/position_service.dart';
 import '../../../../services/role_service.dart';
 import '../../../../models/position.dart';
+import '../../../../config/theme_config.dart';
 
 class PositionCreateDialog extends StatefulWidget {
   final VoidCallback onSuccess;
@@ -156,7 +157,7 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFFE91E63).withOpacity(0.1),
+            color: AppTheme.primaryColor.withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: const Icon(Icons.add, color: Color(0xFFE91E63), size: 20),
@@ -268,7 +269,7 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFE91E63).withOpacity(0.1),
+                color: AppTheme.primaryColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -339,11 +340,11 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
                                 height: 20,
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFFE91E63)
+                                      ? AppTheme.primaryColor
                                       : Colors.transparent,
                                   border: Border.all(
                                     color: isSelected
-                                        ? const Color(0xFFE91E63)
+                                        ? AppTheme.primaryColor
                                         : Colors.grey[400]!,
                                     width: 2,
                                   ),
@@ -367,7 +368,7 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
                                         ? FontWeight.w600
                                         : FontWeight.normal,
                                     color: isSelected
-                                        ? const Color(0xFFE91E63)
+                                        ? AppTheme.primaryColor
                                         : const Color(0xFF374151),
                                   ),
                                 ),
@@ -462,8 +463,8 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
                     _isActive = value ? 1 : 0; // Convert to tinyint
                   });
                 },
-                activeColor: const Color(0xFFE91E63),
-                activeTrackColor: const Color(0xFFE91E63).withOpacity(0.3),
+                activeColor: AppTheme.primaryColor,
+                activeTrackColor: AppTheme.primaryColor.withOpacity(0.3),
                 inactiveThumbColor: Colors.grey[400],
                 inactiveTrackColor: Colors.grey[300],
               ),
@@ -501,7 +502,7 @@ class _PositionCreateDialogState extends State<PositionCreateDialog> {
           child: ElevatedButton(
             onPressed: _isLoading ? null : _createPosition,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(

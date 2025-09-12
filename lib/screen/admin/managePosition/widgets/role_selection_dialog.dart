@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../models/position.dart';
 import '../../../../services/role_service.dart';
+import '../../../../config/theme_config.dart';
 
 class RoleSelectionDialog extends StatefulWidget {
   final Map<String, Role> initialRolesMap;
@@ -236,7 +237,7 @@ class _RoleSelectionDialogState extends State<RoleSelectionDialog> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFFE91E63).withOpacity(0.1),
+            color: AppTheme.primaryColor.withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: const Icon(Icons.security, color: Color(0xFFE91E63), size: 20),
@@ -385,11 +386,11 @@ class _RoleSelectionDialogState extends State<RoleSelectionDialog> {
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
               color: isSelected
-                  ? const Color(0xFFE91E63).withOpacity(0.1)
+                  ? AppTheme.primaryColor.withOpacity(0.1)
                   : Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isSelected ? const Color(0xFFE91E63) : Colors.grey[300]!,
+                color: isSelected ? AppTheme.primaryColor : Colors.grey[300]!,
                 width: isSelected ? 2 : 1,
               ),
               boxShadow: [
@@ -410,15 +411,13 @@ class _RoleSelectionDialogState extends State<RoleSelectionDialog> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? const Color(0xFFE91E63).withOpacity(0.2)
+                      ? AppTheme.primaryColor.withOpacity(0.2)
                       : Colors.grey[100],
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   Icons.security,
-                  color: isSelected
-                      ? const Color(0xFFE91E63)
-                      : Colors.grey[600],
+                  color: isSelected ? AppTheme.primaryColor : Colors.grey[600],
                   size: 20,
                 ),
               ),
@@ -428,7 +427,7 @@ class _RoleSelectionDialogState extends State<RoleSelectionDialog> {
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: isSelected
-                      ? const Color(0xFFE91E63)
+                      ? AppTheme.primaryColor
                       : const Color(0xFF374151),
                 ),
               ),
@@ -437,7 +436,7 @@ class _RoleSelectionDialogState extends State<RoleSelectionDialog> {
                 style: TextStyle(
                   fontSize: 12,
                   color: isSelected
-                      ? const Color(0xFFE91E63).withOpacity(0.8)
+                      ? AppTheme.primaryColor.withOpacity(0.8)
                       : Colors.grey[500],
                 ),
               ),
@@ -445,7 +444,7 @@ class _RoleSelectionDialogState extends State<RoleSelectionDialog> {
                   ? Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE91E63),
+                        color: AppTheme.primaryColor,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(

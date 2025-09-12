@@ -38,7 +38,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 3, 
+      length: 3,
       vsync: this,
       animationDuration: const Duration(milliseconds: 200), // Faster animation
     );
@@ -120,17 +120,17 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
   void _initializeUsers() {
     final userDisplayMaps = _users.map((user) => user.toDisplayMap()).toList();
-    
+
     // Pending: User yang baru register (status = 'pending')
     _pendingUsers = userDisplayMaps
         .where((user) => user['status'] == 'pending')
         .toList();
-    
+
     // Approved: User yang sudah di-approve dan aktif (status = 'approved')
     _approvedUsers = userDisplayMaps
         .where((user) => user['status'] == 'approved')
         .toList();
-    
+
     // Inactive: User yang pernah di-approve tapi dinonaktifkan (status = 'inactive')
     _inactiveUsers = userDisplayMaps
         .where((user) => user['status'] == 'inactive')
@@ -226,7 +226,8 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     return Container(
       color: const Color(0xFFF5F5F5),
       child: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(), // Changed from BouncingScrollPhysics
+        physics:
+            const ClampingScrollPhysics(), // Changed from BouncingScrollPhysics
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,15 +265,11 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             const SizedBox(height: 24),
 
             // Stats Cards - Memoized to prevent unnecessary rebuilds
-            RepaintBoundary(
-              child: _buildMemoizedStatsCards(),
-            ),
+            RepaintBoundary(child: _buildMemoizedStatsCards()),
             const SizedBox(height: 24),
 
             // Tab Bar - Memoized to prevent unnecessary rebuilds
-            RepaintBoundary(
-              child: _buildMemoizedTabBar(),
-            ),
+            RepaintBoundary(child: _buildMemoizedTabBar()),
             const SizedBox(height: 16),
 
             // Users Table
@@ -295,7 +292,8 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                       color: AppTheme.primaryColor,
                       child: TabBarView(
                         controller: _tabController,
-                        physics: const NeverScrollableScrollPhysics(), // Disable scroll physics for better touchpad performance
+                        physics:
+                            const NeverScrollableScrollPhysics(), // Disable scroll physics for better touchpad performance
                         children: [
                           RepaintBoundary(
                             child: ValueListenableBuilder<String>(
@@ -437,7 +435,8 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           Expanded(
             child: ListView.builder(
               itemCount: users.length,
-              physics: const BouncingScrollPhysics(), // Use BouncingScrollPhysics for better touchpad feel
+              physics:
+                  const BouncingScrollPhysics(), // Use BouncingScrollPhysics for better touchpad feel
               padding: EdgeInsets.zero,
               cacheExtent: 500, // Increased cache extent for better performance
               addAutomaticKeepAlives: true, // Keep alive for better performance
@@ -498,7 +497,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message'] ?? 'Gagal approve user'),
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.red[600],
           ),
         );
       }
@@ -508,7 +507,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error saat approve user: ${e.toString()}'),
-          backgroundColor: Colors.red,
+          backgroundColor: Colors.red[600],
         ),
       );
     }
@@ -571,7 +570,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.primaryColor,
+                ),
               ),
               SizedBox(width: 16),
               Text('Rejecting user...'),
@@ -599,7 +600,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result['message'] ?? 'Failed to reject user'),
-              backgroundColor: Colors.red,
+              backgroundColor: Colors.red[600],
             ),
           );
         }
@@ -610,7 +611,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.red[600],
           ),
         );
       }
@@ -758,7 +759,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result['message'] ?? 'Gagal reactivate user'),
-              backgroundColor: Colors.red,
+              backgroundColor: Colors.red[600],
             ),
           );
         }
@@ -769,7 +770,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error saat reactivate user: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.red[600],
           ),
         );
       }
@@ -833,7 +834,9 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.primaryColor,
+                ),
               ),
               SizedBox(width: 16),
               Text('Setting user inactive...'),
@@ -854,7 +857,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               content: Text(
                 result['message'] ?? 'User berhasil di-set inactive',
               ),
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
           // Refresh the user list
@@ -863,7 +866,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result['message'] ?? 'Gagal set user inactive'),
-              backgroundColor: Colors.red,
+              backgroundColor: Colors.red[600],
             ),
           );
         }
@@ -874,7 +877,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error saat set user inactive: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.red[600],
           ),
         );
       }

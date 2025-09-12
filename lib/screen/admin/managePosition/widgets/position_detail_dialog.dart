@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class PositionDetailDialog extends StatelessWidget {
   final Map<String, dynamic> position;
@@ -28,7 +29,7 @@ class PositionDetailDialog extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE91E63).withOpacity(0.1),
+                      color: AppTheme.primaryColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
@@ -168,7 +169,7 @@ class PositionDetailDialog extends StatelessWidget {
                       // TODO: Navigate to edit page or show edit dialog
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE91E63),
+                      backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
@@ -202,10 +203,10 @@ class PositionDetailDialog extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: const Color(0xFFE91E63).withOpacity(0.1),
+            color: AppTheme.primaryColor.withOpacity(0.1),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Icon(icon, size: 16, color: const Color(0xFFE91E63)),
+          child: Icon(icon, size: 16, color: AppTheme.primaryColor),
         ),
         const SizedBox(width: 12),
         Text(
