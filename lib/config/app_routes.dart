@@ -11,6 +11,8 @@ import '../screen/dashboard/material_request/index.dart';
 import '../screen/dashboard/GRPO/grpo.dart';
 import '../screen/dashboard/stock_opname/stock_opname.dart';
 import '../screen/dashboard/transfer_stock/transfer_stock.dart';
+import '../screen/dashboard/transfer_stock/transfer_in_page.dart';
+import '../screen/dashboard/transfer_stock/transfer_out_page.dart';
 import '../screen/dashboard/waste/waste.dart';
 import '../screen/dashboard/inventory_report/index.dart';
 import '../screen/dashboard/inbound_mtp/index.dart';
@@ -42,6 +44,8 @@ class AppRoutes {
   static const String directPurchase = '/direct_purchase';
   static const String grpo = '/grpo';
   static const String transferStock = '/transfer_stock';
+  static const String transferIn = '/transfer_in';
+  static const String transferOut = '/transfer_out';
   static const String materialRequest = '/material_request';
   static const String materialRequestSummary = '/material_request_summary';
   static const String stockOpname = '/stock_opname';
@@ -96,6 +100,8 @@ class AppRoutes {
           const AuthGuard(child: DirectPurchaseScreen()),
       grpo: (context) => const AuthGuard(child: GRPOScreen()),
       transferStock: (context) => const AuthGuard(child: TransferStock()),
+      transferIn: (context) => const AuthGuard(child: TransferInPage()),
+      transferOut: (context) => const AuthGuard(child: TransferOutPage()),
       materialRequest: (context) => const AuthGuard(child: MaterialRequest()),
       materialRequestSummary: (context) =>
           const AuthGuard(child: MaterialRequestSummaryScreen()),
@@ -161,6 +167,10 @@ class AppRoutes {
         return const AuthGuard(child: GRPOScreen());
       case transferStock:
         return const AuthGuard(child: TransferStock());
+      case transferIn:
+        return const AuthGuard(child: TransferInPage());
+      case transferOut:
+        return const AuthGuard(child: TransferOutPage());
       case materialRequest:
         return const AuthGuard(child: MaterialRequest());
       case materialRequestSummary:

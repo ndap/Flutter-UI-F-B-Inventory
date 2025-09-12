@@ -3,6 +3,7 @@ import 'item_uom_type_trans.dart';
 class ItemModel {
   final String itemId;
   final String itemName;
+  final String? itemCode;
   final bool? isActive;
   final String? createdAt;
   final String? updatedAt;
@@ -11,6 +12,7 @@ class ItemModel {
   ItemModel({
     required this.itemId,
     required this.itemName,
+    this.itemCode,
     this.isActive,
     this.createdAt,
     this.updatedAt,
@@ -36,6 +38,7 @@ class ItemModel {
     return ItemModel(
       itemId: json['item_id']?.toString() ?? '',
       itemName: json['item_name']?.toString() ?? '',
+      itemCode: json['item_code']?.toString(),
       isActive: json['isActive'] is bool
           ? json['isActive']
           : (json['isActive']?.toString().toLowerCase() == 'true' ||
@@ -50,6 +53,7 @@ class ItemModel {
     return {
       'item_id': itemId,
       'item_name': itemName,
+      if (itemCode != null) 'item_code': itemCode,
       if (isActive != null) 'isActive': isActive,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -61,6 +65,7 @@ class ItemModel {
   ItemModel copyWith({
     String? itemId,
     String? itemName,
+    String? itemCode,
     bool? isActive,
     String? createdAt,
     String? updatedAt,
@@ -69,6 +74,7 @@ class ItemModel {
     return ItemModel(
       itemId: itemId ?? this.itemId,
       itemName: itemName ?? this.itemName,
+      itemCode: itemCode ?? this.itemCode,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

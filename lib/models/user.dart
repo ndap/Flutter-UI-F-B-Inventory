@@ -304,7 +304,7 @@ class User {
       'registeredDate': registeredDate,
       'avatar': initials,
       'isActive': isActive,
-      'status': status,
+      'rawStatus': status,
       'area': area,
       'position_id': positionId,
       'store_location_id': storeLocationId,

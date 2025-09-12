@@ -14,18 +14,41 @@ class TransferInScreen extends StatefulWidget {
   State<TransferInScreen> createState() => _TransferInScreenState();
 }
 
-class _TransferInScreenState extends State<TransferInScreen> {
+class _TransferInScreenState extends State<TransferInScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
 
   List<Transfer> _transferInRequests = [];
   bool _loading = true;
   String? _error;
   String _selectedStatus = 'All Status';
+  late TabController _statusTabController;
 
   @override
   void initState() {
     super.initState();
+    _statusTabController = TabController(length: 3, vsync: this);
+    _statusTabController.addListener(() {
+      if (_statusTabController.indexIsChanging) return;
+      switch (_statusTabController.index) {
+        case 0:
+          setState(() => _selectedStatus = 'Pending');
+          break;
+        case 1:
+          setState(() => _selectedStatus = 'Approved');
+          break;
+        case 2:
+          setState(() => _selectedStatus = 'Rejected');
+          break;
+      }
+    });
     _loadTransferInData();
+  }
+
+  @override
+  void dispose() {
+    _statusTabController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadTransferInData() async {
@@ -66,6 +89,7 @@ class _TransferInScreenState extends State<TransferInScreen> {
             searchController: _searchController,
             onAddPressed: () => TransferInUtils.showAddTransferInDialog(context),
             onFilterPressed: _showFilterDialog,
+            onRefreshPressed: _loadTransferInData,
             selectedStatus: _selectedStatus,
             onStatusChanged: (String? newValue) {
               setState(() {
@@ -73,6 +97,28 @@ class _TransferInScreenState extends State<TransferInScreen> {
               });
               // Handle filter change
             },
+          ),
+
+          // Status Tabs (Pending, Approved, Rejected)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+              ),
+            ),
+            child: TabBar(
+              controller: _statusTabController,
+              labelColor: AppTheme.primaryColor,
+              unselectedLabelColor: const Color(0xFF6B7280),
+              indicatorColor: AppTheme.primaryColor,
+              indicatorWeight: 3,
+              tabs: const [
+                Tab(text: 'Pending'),
+                Tab(text: 'Approved'),
+                Tab(text: 'Rejected'),
+              ],
+            ),
           ),
 
           // Tabs (dipindah ke bawah header)
@@ -163,7 +209,7 @@ class _TransferInScreenState extends State<TransferInScreen> {
                       ],
                     ),
                   )
-                : _transferInRequests.isEmpty
+                : _getFilteredTransfers().isEmpty
                 ? const Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -181,11 +227,10 @@ class _TransferInScreenState extends State<TransferInScreen> {
                       ],
                     ),
                   )
-                : _buildTransferTable(),
+                : _buildTransferTable(_getFilteredTransfers()),
           ),
 
-          // Pagination
-          TransferInUtils.buildPagination(),
+          // Pagination removed as requested
       ],
     );
   }
@@ -200,7 +245,15 @@ class _TransferInScreenState extends State<TransferInScreen> {
     );
   }
 
-  Widget _buildTransferTable() {
+  List<Transfer> _getFilteredTransfers() {
+    final status = _selectedStatus.toLowerCase();
+    if (status == 'all status') return _transferInRequests;
+    return _transferInRequests
+        .where((t) => t.status.toLowerCase().contains(status))
+        .toList();
+  }
+
+  Widget _buildTransferTable(List<Transfer> transfers) {
     return SingleChildScrollView(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 24),
@@ -233,7 +286,7 @@ class _TransferInScreenState extends State<TransferInScreen> {
               ),
             ),
             // Table Rows
-            ..._transferInRequests.asMap().entries.map((entry) {
+            ...transfers.asMap().entries.map((entry) {
               int index = entry.key;
               Transfer transfer = entry.value;
               return Container(

@@ -205,9 +205,13 @@ class _SidebarState extends State<Sidebar>
       '/direct_purchase': {'menu': 'Purchasing', 'submenu': 'Direct Purchase'},
       '/grpo': {'menu': 'Purchasing', 'submenu': 'GRPO'},
       '/inbound_mtp': {'menu': 'Purchasing', 'submenu': 'Inbound MTP'},
-      '/transfer_stock': {
+      '/transfer_in': {
         'menu': 'Stock Management',
-        'submenu': 'Transfer Stock',
+        'submenu': 'Transfer In',
+      },
+      '/transfer_out': {
+        'menu': 'Stock Management',
+        'submenu': 'Transfer Out',
       },
       '/material_request': {
         'menu': 'Stock Management',
@@ -752,8 +756,13 @@ class _SidebarState extends State<Sidebar>
       onToggle: _toggleStockManagement,
       items: const [
         _SubItem(
-          title: 'Transfer Stock',
-          route: '/transfer_stock',
+          title: 'Transfer In',
+          route: '/transfer_in',
+          parentMenu: 'Stock Management',
+        ),
+        _SubItem(
+          title: 'Transfer Out',
+          route: '/transfer_out',
           parentMenu: 'Stock Management',
         ),
         _SubItem(
