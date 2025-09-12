@@ -62,6 +62,13 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       _selectedAreaId = widget.user['area_id'];
     }
 
+    // For inactive users, always initialize with current values if available
+    if (widget.user['status'] == 'inactive') {
+      _selectedPositionId = widget.user['position_id'] ?? _selectedPositionId;
+      _selectedStoreLocationId = widget.user['store_location_id'] ?? _selectedStoreLocationId;
+      _selectedAreaId = widget.user['area_id'] ?? _selectedAreaId;
+    }
+
     // Initialize filtered store locations
     _updateFilteredStoreLocations();
   }
@@ -105,6 +112,13 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
 
   /// Update filtered store locations based on selected area
   void _updateFilteredStoreLocations() {
+    // For inactive users, show all store locations without filtering
+    if (widget.user['status'] == 'inactive') {
+      _filteredStoreLocations = _storeLocations;
+      setState(() {});
+      return;
+    }
+
     if (_selectedAreaId != null && _selectedAreaId!.isNotEmpty) {
       // Filter store locations by selected area
       _filteredStoreLocations = _storeLocations.where((store) {
@@ -141,7 +155,10 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
   void _onAreaChanged(String? areaId) {
     setState(() {
       _selectedAreaId = areaId;
-      _selectedStoreLocationId = null; // Clear outlet when area changes
+      // Only clear outlet when area changes for pending users, not for inactive users
+      if (widget.user['status'] != 'inactive') {
+        _selectedStoreLocationId = null; // Clear outlet when area changes
+      }
     });
     _updateFilteredStoreLocations();
   }
@@ -155,7 +172,15 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       return true;
     }
 
-    // Check if any required fields are missing
+    // If user is inactive, no validation needed (they already have valid data)
+    if (widget.user['status'] == 'inactive') {
+      setState(() {
+        _validationError = null;
+      });
+      return true;
+    }
+
+    // Check if any required fields are missing (only for pending users)
     final hasPosition =
         _selectedPositionId != null && _selectedPositionId!.isNotEmpty;
     final hasStoreLocation =
@@ -542,6 +567,41 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                         ),
                       ),
                     ],
+
+                    // Info message when user is inactive (can edit work information)
+                    if (widget.user['status'] == 'inactive' && !_isUserActive()) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Colors.blue.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.edit_outlined,
+                              color: Colors.blue,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'User tidak aktif. Anda dapat mengubah informasi kerja (posisi, area, outlet) sebelum mengaktifkan kembali.',
+                                style: TextStyle(
+                                  color: Colors.blue,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -641,20 +701,26 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
   ) {
     // Check if user is already active (isActive = 1 or true)
     final bool isUserActive = _isUserActive();
+    
+    // Check if user is inactive (status = 'inactive')
+    final bool isUserInactive = widget.user['status'] == 'inactive';
 
     final bool isNullValue =
         currentValue == 'Unknown Position' ||
         currentValue == 'Unknown Store Location' ||
         currentValue == 'N/A';
 
-    // Check if outlet should be disabled (when area is not selected) - only if user is not active
+    // Check if outlet should be disabled (when area is not selected) - only for pending users
     final bool isOutletDisabled =
         !isUserActive &&
+        !isUserInactive &&
         label == 'Outlet' &&
         (_selectedAreaId == null || _selectedAreaId!.isEmpty);
 
-    // Show dropdown only if user is not active AND has null values
-    final bool shouldShowDropdown = !isUserActive && isNullValue;
+    // Show dropdown if:
+    // 1. User is not active AND has null values (original logic for pending users)
+    // 2. User is inactive (regardless of null values) - NEW: Allow editing for inactive users
+    final bool shouldShowDropdown = (!isUserActive && isNullValue) || isUserInactive;
 
     return Padding(
       padding: const EdgeInsets.all(16),
