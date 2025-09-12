@@ -285,6 +285,111 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           updatedUserData['area'] = area;
         }
 
+        // Ensure the ID is correct for finding the user
+        updatedUserData['id'] = widget.user['id'];
+        updatedUserData['employee_id'] = widget.user['employee_id'] ?? widget.user['id'];
+
+        widget.onDataUpdated!(updatedUserData);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleReactivate() async {
+    if (!_validateForm()) {
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      // Update user data if any fields were changed
+      final hasChanges = _hasFormChanges();
+
+      if (hasChanges) {
+        final updateResult = await _updateUserData();
+        if (!updateResult['success']) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Gagal update data user: ${updateResult['message']}',
+                ),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+          return;
+        }
+
+        // Show success message for update
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Data user berhasil diupdate'),
+              backgroundColor: const Color(0xFFE91E63),
+            ),
+          );
+        }
+      }
+
+      // Call the original onReactivate callback
+      if (widget.onReactivate != null) {
+        widget.onReactivate!();
+      }
+
+      // Notify parent about data update
+      if (widget.onDataUpdated != null) {
+        final updatedUserData = Map<String, dynamic>.from(widget.user);
+        updatedUserData['position_id'] = _selectedPositionId;
+        updatedUserData['store_location_id'] = _selectedStoreLocationId;
+        updatedUserData['area_id'] = _selectedAreaId;
+
+        // Update display values
+        if (_selectedPositionId != null) {
+          final position = _positions.firstWhere(
+            (p) => p['position_id'] == _selectedPositionId,
+            orElse: () => {'position_name': 'Unknown Position'},
+          );
+          updatedUserData['position'] = position['position_name'];
+        }
+
+        if (_selectedStoreLocationId != null) {
+          final storeLocation = _storeLocations.firstWhere(
+            (s) => s['store_location_id'] == _selectedStoreLocationId,
+            orElse: () => {'store_name': 'Unknown Store Location'},
+          );
+          updatedUserData['outlet'] = storeLocation['store_name'];
+        }
+
+        if (_selectedAreaId != null) {
+          final area = _areas.firstWhere(
+            (a) => a['area_id'] == _selectedAreaId,
+            orElse: () => {'area_name': 'N/A'},
+          );
+          updatedUserData['area'] = area;
+        }
+
+        // Ensure the ID is correct for finding the user
+        updatedUserData['id'] = widget.user['id'];
+        updatedUserData['employee_id'] = widget.user['employee_id'] ?? widget.user['id'];
+
         widget.onDataUpdated!(updatedUserData);
       }
     } catch (e) {
@@ -1067,7 +1172,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         children: [
           Expanded(
             child: ElevatedButton.icon(
-              onPressed: _isSubmitting ? null : widget.onReactivate,
+              onPressed: _isSubmitting ? null : _handleReactivate,
               icon: _isSubmitting
                   ? const SizedBox(
                       width: 18,
