@@ -7,6 +7,7 @@ import '../services/user_service.dart';
 import 'profile_widget.dart';
 import '../utils/navigation_helper.dart';
 import '../config/theme_config.dart';
+import '../config/app_routes.dart';
 import 'logout.dart';
 
 // Item submenu sederhana untuk helper expandable menu
@@ -250,9 +251,17 @@ class _SidebarState extends State<Sidebar>
       // Update navigation state
       _updateNavigationState(route, submenuItem, parentMenu);
 
-      // Perform navigation dengan error handling
+      // Perform navigation tanpa animasi dengan error handling
       if (mounted) {
-        await Navigator.pushReplacementNamed(context, route);
+        // Menggunakan NavigationHelper untuk navigasi tanpa animasi
+        final widget = AppRoutes.routes[route]?.call(context);
+        if (widget != null) {
+          await NavigationHelper.pushReplacementNoAnimation(
+            context,
+            widget,
+            routeName: route,
+          );
+        }
       }
 
       // Callback setelah navigasi berhasil
@@ -263,7 +272,14 @@ class _SidebarState extends State<Sidebar>
       // Fallback ke dashboard jika ada error
       if (mounted) {
         try {
-          await Navigator.pushReplacementNamed(context, '/dashboard');
+          final dashboardWidget = AppRoutes.routes['/dashboard']?.call(context);
+          if (dashboardWidget != null) {
+            await NavigationHelper.pushReplacementNoAnimation(
+              context,
+              dashboardWidget,
+              routeName: '/dashboard',
+            );
+          }
         } catch (fallbackError) {
           debugPrint('Fallback navigation failed: $fallbackError');
         }
@@ -597,7 +613,16 @@ class _SidebarState extends State<Sidebar>
                 onPressed: () async {
                   if (!mounted) return;
                   try {
-                    await Navigator.pushReplacementNamed(context, '/login');
+                    final loginWidget = AppRoutes.routes['/login']?.call(
+                      context,
+                    );
+                    if (loginWidget != null) {
+                      await NavigationHelper.pushReplacementNoAnimation(
+                        context,
+                        loginWidget,
+                        routeName: '/login',
+                      );
+                    }
                   } catch (_) {}
                 },
                 icon: const Icon(Icons.login, size: 18),
@@ -685,13 +710,12 @@ class _SidebarState extends State<Sidebar>
           isActive: _isMainMenuActive('Inventory Report'),
           onTap: () => _navigateToPage('/inventory_report'),
         ),
-        if (_isITHeadOffice())
-          _buildMenuItem(
-            icon: Icons.storage_outlined,
-            title: 'Master Data',
-            isActive: _isMainMenuActive('Master Data'),
-            onTap: () => _navigateToPage('/master_data'),
-          ),
+        _buildMenuItem(
+          icon: Icons.storage_outlined,
+          title: 'Master Data',
+          isActive: _isMainMenuActive('Master Data'),
+          onTap: () => _navigateToPage('/master_data'),
+        ),
       ],
     );
   }
@@ -808,8 +832,6 @@ class _SidebarState extends State<Sidebar>
   }
 
   Widget _buildToolsSection() {
-    final isITHeadOffice = _isITHeadOffice();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -832,13 +854,12 @@ class _SidebarState extends State<Sidebar>
           isActive: _isMainMenuActive('Account & Settings'),
           onTap: () => _navigateToPage('/account_settings'),
         ),
-        if (isITHeadOffice)
-          _buildMenuItem(
-            icon: Icons.settings_outlined,
-            title: 'Admin Settings',
-            isActive: _isMainMenuActive('Admin Settings'),
-            onTap: () => _navigateToPage('/admin_settings'),
-          ),
+        _buildMenuItem(
+          icon: Icons.settings_outlined,
+          title: 'Admin Settings',
+          isActive: _isMainMenuActive('Admin Settings'),
+          onTap: () => _navigateToPage('/admin_settings'),
+        ),
         _buildMenuItem(
           icon: Icons.support_outlined,
           title: 'Help',

@@ -10,6 +10,15 @@ class MaterialRequestStatusBadge extends StatelessWidget {
     this.isCompact = false,
   });
 
+  String _getDisplayText(String status) {
+    switch (status.toLowerCase()) {
+      case 'approved area manager':
+        return 'Final Approved';
+      default:
+        return status;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     Color backgroundColor;
@@ -26,6 +35,11 @@ class MaterialRequestStatusBadge extends StatelessWidget {
         backgroundColor = Colors.green.shade100;
         textColor = Colors.green.shade800;
         icon = Icons.check_circle_outline;
+        break;
+      case 'approved area manager':
+        backgroundColor = Colors.green.shade100;
+        textColor = Colors.green.shade800;
+        icon = Icons.check_circle;
         break;
       case 'draft':
         backgroundColor = Colors.blue.shade100;
@@ -57,7 +71,7 @@ class MaterialRequestStatusBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
-          status,
+          _getDisplayText(status),
           style: TextStyle(
             fontSize: 12,
             color: textColor,
@@ -80,7 +94,7 @@ class MaterialRequestStatusBadge extends StatelessWidget {
           Icon(icon, color: textColor, size: 14),
           const SizedBox(width: 4),
           Text(
-            status.toUpperCase(),
+            _getDisplayText(status).toUpperCase(),
             style: TextStyle(
               color: textColor,
               fontWeight: FontWeight.w600,

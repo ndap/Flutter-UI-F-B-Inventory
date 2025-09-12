@@ -8,7 +8,7 @@ import '../../../models/item.dart';
 import '../../../services/masterDataService/expense_service.dart';
 import '../../../models/expense.dart';
 import '../../../widgets/loading_widgets.dart';
-
+import '../../../widgets/snackbar_helper.dart';
 import '../../../utils/responsive.dart';
 import '../../../config/theme_config.dart';
 import 'package:intl/intl.dart';
@@ -16,7 +16,7 @@ import '../../../services/direct_purchase_service.dart';
 import '../../../widgets/itemRow/direct_purchase_item_form_row.dart';
 
 class DirectPurchaseFormDialog extends StatefulWidget {
-  final DirectPurchase? directPurchase; // null untuk add, ada data untuk edit
+  final DirectPurchase? directPurchase;
 
   const DirectPurchaseFormDialog({super.key, this.directPurchase});
 
@@ -26,16 +26,25 @@ class DirectPurchaseFormDialog extends StatefulWidget {
 }
 
 class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
+  static const List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
+  static const List<String> _allowedFileExtensions = [
+    'jpg',
+    'jpeg',
+    'png',
+    'pdf',
+  ];
+  static const int _maxFileSizeBytes = 5 * 1024 * 1024; // 5MB
+  static const Duration _searchDebounceDelay = Duration(milliseconds: 500);
+
   late TextEditingController _purchaseDateController;
   late TextEditingController _purchaseStoreNameController;
   late TextEditingController _notesController;
   late TextEditingController _purchaseProofController;
+
   String _selectedExpenseId = '';
   late List<Map<String, dynamic>> _items;
   bool _isSubmitting = false;
   final ScrollController _scrollController = ScrollController();
-  final List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
-  // Expense state
   List<ExpenseModel> _expenses = [];
   bool _loadingExpenses = true;
   String? _expenseError;
@@ -44,7 +53,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   PlatformFile? _purchaseProofFile;
   String? _purchaseProofError;
 
-  // Getter untuk menentukan mode dialog
   bool get _isEditMode => widget.directPurchase != null;
   String get _dialogTitle =>
       _isEditMode ? 'Edit Direct Purchase' : 'Add Direct Purchase';
@@ -59,7 +67,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
 
   void _initializeControllers() {
     if (_isEditMode) {
-      // Mode edit - inisialisasi dengan data yang ada
       final dp = widget.directPurchase!;
       _purchaseDateController = TextEditingController(text: dp.purchaseDate);
       _purchaseStoreNameController = TextEditingController(
@@ -69,7 +76,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       _selectedExpenseId = dp.expense?.expenseId ?? '';
       _purchaseProofController = TextEditingController();
 
-      // Inisialisasi items dari data yang ada
       _items = dp.details.map((item) {
         return {
           'itemId': item.itemId,
@@ -84,7 +90,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         };
       }).toList();
 
-      // Preload nama file attachment jika ada (tanpa mengubah file state)
       try {
         final attachment = dp.attachment;
         if (attachment != null) {
@@ -97,10 +102,8 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
           }
         }
       } catch (_) {
-        // abaikan jika struktur tidak sesuai
       }
     } else {
-      // Mode add - inisialisasi dengan nilai default
       _purchaseDateController = TextEditingController(
         text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
       );
@@ -174,7 +177,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     try {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+        allowedExtensions: _allowedFileExtensions,
       );
 
       if (result != null && result.files.isNotEmpty) {
@@ -185,7 +188,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
       }
     } catch (e) {
       if (mounted) {
-        _showErrorSnackBar('Error picking file: ${e.toString()}');
+        context.showErrorSnackBar('Error picking file: ${e.toString()}');
       }
     }
   }
@@ -724,7 +727,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
                 value: option['id'],
                 child: Text(option['name']!),
               );
-            }).toList(),
+            }),
           ],
           onChanged: onChanged,
         ),
@@ -767,67 +770,84 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     await _submitData();
   }
 
-  bool _validateForm() {
+  bool _validateBasicFields() {
     if (_purchaseDateController.text.isEmpty) {
-      _showErrorSnackBar('Please select a purchase date');
+      context.showErrorSnackBar('Please select a purchase date');
       return false;
     }
-
     if (_purchaseStoreNameController.text.isEmpty) {
-      _showErrorSnackBar('Please enter a supplier name');
+      context.showErrorSnackBar('Please enter a supplier name');
       return false;
     }
-
-    if (_items.isEmpty) {
-      _showErrorSnackBar('Please add at least one item');
-      return false;
-    }
-
     if (_selectedExpenseId.isEmpty) {
-      _showErrorSnackBar('Please select expense type');
+      context.showErrorSnackBar('Please select expense type');
+      return false;
+    }
+    return true;
+  }
+
+  bool _validateItems() {
+    if (_items.isEmpty) {
+      context.showErrorSnackBar('Please add at least one item');
       return false;
     }
 
     for (var item in _items) {
       if (item['itemName'].text.isEmpty) {
-        _showErrorSnackBar('Please enter a name for all items');
+        context.showErrorSnackBar('Please enter a name for all items');
         return false;
       }
       if (item['qty'].text.isEmpty) {
-        _showErrorSnackBar('Please enter a quantity for all items');
+        context.showErrorSnackBar('Please enter a quantity for all items');
         return false;
       }
       if (item['price'].text.isEmpty) {
-        _showErrorSnackBar('Please enter a price for all items');
+        context.showErrorSnackBar('Please enter a price for all items');
         return false;
       }
       if (item['unit'] == null || item['unit'].toString().isEmpty) {
-        _showErrorSnackBar('Please select a unit for all items');
+        context.showErrorSnackBar('Please select a unit for all items');
         return false;
       }
     }
-
-    // Validasi file upload (opsional; jika ada periksa size/tipe)
-    if (_purchaseProofFile != null) {
-      final name = _purchaseProofFile!.name.toLowerCase();
-      final allowed = ['.jpg', '.jpeg', '.png', '.pdf'];
-      final isAllowed = allowed.any((ext) => name.endsWith(ext));
-      final int sizeBytes = _purchaseProofFile!.size;
-      const int maxSize = 5 * 1024 * 1024; // 5MB
-      if (!isAllowed) {
-        _purchaseProofError = 'File harus JPG/PNG/PDF';
-        _showErrorSnackBar(_purchaseProofError!);
-        return false;
-      }
-      if (sizeBytes > maxSize) {
-        _purchaseProofError = 'Ukuran file maksimal 5MB';
-        _showErrorSnackBar(_purchaseProofError!);
-        return false;
-      }
-      _purchaseProofError = null;
-    }
-
     return true;
+  }
+
+  bool _validateFileUpload() {
+    if (_purchaseProofFile == null) return true;
+
+    final name = _purchaseProofFile!.name.toLowerCase();
+    final allowed = _allowedFileExtensions.map((ext) => '.$ext').toList();
+    final isAllowed = allowed.any((ext) => name.endsWith(ext));
+    final int sizeBytes = _purchaseProofFile!.size;
+
+    if (!isAllowed) {
+      _purchaseProofError = 'File harus JPG/PNG/PDF';
+      context.showErrorSnackBar(_purchaseProofError!);
+      return false;
+    }
+    if (sizeBytes > _maxFileSizeBytes) {
+      _purchaseProofError = 'Ukuran file maksimal 5MB';
+      context.showErrorSnackBar(_purchaseProofError!);
+      return false;
+    }
+
+    _purchaseProofError = null;
+    return true;
+  }
+
+  bool _validateForm() {
+    return _validateBasicFields() && _validateItems() && _validateFileUpload();
+  }
+
+  Map<String, dynamic> _getAttachmentParams() {
+    return {
+      'attachmentFile': (!kIsWeb && _purchaseProofFile?.path != null)
+          ? File(_purchaseProofFile!.path!)
+          : null,
+      'webAttachmentBytes': (kIsWeb) ? _purchaseProofFile?.bytes : null,
+      'webAttachmentFilename': (kIsWeb) ? _purchaseProofFile?.name : null,
+    };
   }
 
   Future<void> _submitData() async {
@@ -837,20 +857,18 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
 
     try {
       final details = _prepareDetailsForAPI();
+      final attachmentParams = _getAttachmentParams();
 
       if (_isEditMode) {
-        // Mode edit - update data
         final result = await DirectPurchaseService.updateDirectPurchase(
           id: widget.directPurchase!.directPurchaseId!,
           purchaseStoreName: _purchaseStoreNameController.text,
           expenseId: _selectedExpenseId,
           details: details,
           notes: _notesController.text,
-          attachmentFile: (!kIsWeb && _purchaseProofFile?.path != null)
-              ? File(_purchaseProofFile!.path!)
-              : null,
-          webAttachmentBytes: (kIsWeb) ? _purchaseProofFile?.bytes : null,
-          webAttachmentFilename: (kIsWeb) ? _purchaseProofFile?.name : null,
+          attachmentFile: attachmentParams['attachmentFile'],
+          webAttachmentBytes: attachmentParams['webAttachmentBytes'],
+          webAttachmentFilename: attachmentParams['webAttachmentFilename'],
         );
 
         if (mounted) {
@@ -860,28 +878,25 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
 
           if (result.success) {
             Navigator.of(context).pop(true);
-            _showSuccessSnackBar(
+            context.showSuccessSnackBar(
               result.message ??
                   'Direct purchase updated and submitted for approval',
             );
           } else {
-            _showErrorSnackBar(
+            context.showErrorSnackBar(
               result.message ?? 'Failed to update direct purchase',
             );
           }
         }
       } else {
-        // Mode add - create data baru
         final result = await DirectPurchaseService.createDirectPurchase(
           purchaseStoreName: _purchaseStoreNameController.text,
           expenseId: _selectedExpenseId,
           details: details,
           notes: _notesController.text,
-          attachmentFile: (!kIsWeb && _purchaseProofFile?.path != null)
-              ? File(_purchaseProofFile!.path!)
-              : null,
-          webAttachmentBytes: (kIsWeb) ? _purchaseProofFile?.bytes : null,
-          webAttachmentFilename: (kIsWeb) ? _purchaseProofFile?.name : null,
+          attachmentFile: attachmentParams['attachmentFile'],
+          webAttachmentBytes: attachmentParams['webAttachmentBytes'],
+          webAttachmentFilename: attachmentParams['webAttachmentFilename'],
         );
 
         if (mounted) {
@@ -891,9 +906,11 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
 
           if (result.success) {
             Navigator.of(context).pop(true);
-            _showSuccessSnackBar('Direct purchase added successfully');
+            context.showSuccessSnackBar('Direct purchase added successfully');
           } else {
-            _showErrorSnackBar(result.message ?? 'Failed to process request');
+            context.showErrorSnackBar(
+              result.message ?? 'Failed to process request',
+            );
           }
         }
       }
@@ -902,7 +919,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         setState(() {
           _isSubmitting = false;
         });
-        _showErrorSnackBar('Error: ${e.toString()}');
+        context.showErrorSnackBar('Error: ${e.toString()}');
       }
     }
   }
@@ -923,23 +940,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     }).toList();
   }
 
-  void _showSuccessSnackBar(String message) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.green),
-      );
-    }
-  }
-
-  void _showErrorSnackBar(String message) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
-      );
-    }
-  }
-
-  // UI: Upload purchase proof
   Widget _buildPurchaseProofField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1009,12 +1009,11 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
-        withData: kIsWeb, // perlu bytes saat web
+        allowedExtensions: _allowedFileExtensions,
+        withData: kIsWeb,
       );
       if (result != null && result.files.isNotEmpty) {
         final file = result.files.first;
-        // Validasi awal cepat
         final name = file.name.toLowerCase();
         final allowed = ['.jpg', '.jpeg', '.png', '.pdf'];
         final isAllowed = allowed.any((ext) => name.endsWith(ext));
@@ -1043,7 +1042,7 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         });
       }
     } catch (e) {
-      _showErrorSnackBar('Gagal memilih file: ${e.toString()}');
+      context.showErrorSnackBar('Gagal memilih file: ${e.toString()}');
     }
   }
 }

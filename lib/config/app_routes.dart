@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import '../screen/auth/login.dart';
 import '../screen/auth/splash_screen.dart';
+import '../screen/auth/forgot_password.dart';
+import '../screen/auth/register.dart';
+import '../screen/auth/reset_password.dart';
+import '../screen/auth/verify_token.dart';
 import '../screen/dashboard/dashboard_home.dart';
 import '../screen/dashboard/account_and_setting/index.dart';
-import '../screen/dashboard/material_request/material_request.dart';
+import '../screen/dashboard/material_request/index.dart';
 import '../screen/dashboard/GRPO/grpo.dart';
 import '../screen/dashboard/stock_opname/stock_opname.dart';
 import '../screen/dashboard/transfer_stock/transfer_stock.dart';
@@ -23,16 +27,23 @@ import '../screen/admin/index.dart';
 import '../screen/admin/approveUser/approve_user_page.dart';
 import '../screen/admin/managePosition/manage_position_page.dart';
 import '../screen/admin/manageAreaOutlets/manage_area_outlets.dart';
+import '../widgets/auth_guard_dialog.dart';
+import '../widgets/auth_redirect_guard.dart';
 
 class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';
+  static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
+  static const String verifyToken = '/verify-token';
   static const String dashboard = '/dashboard';
 
   static const String directPurchase = '/direct_purchase';
   static const String grpo = '/grpo';
   static const String transferStock = '/transfer_stock';
   static const String materialRequest = '/material_request';
+  static const String materialRequestSummary = '/material_request_summary';
   static const String stockOpname = '/stock_opname';
   static const String waste = '/waste';
   static const String accountSettings = '/account_settings';
@@ -54,32 +65,63 @@ class AppRoutes {
 
   static Map<String, WidgetBuilder> get routes {
     return {
+      // Halaman Auth dibungkus dengan AuthRedirectWrapper untuk mencegah akses user yang sudah login
       splash: (context) => const SplashScreen(),
-      login: (context) => const LoginPage(),
-      dashboard: (context) => const DashboardPageRefactored(),
+      login: (context) => const AuthRedirectWrapper(child: LoginPage()),
+      register: (context) => const AuthRedirectWrapper(child: RegisterPage()),
+      forgotPassword: (context) =>
+          const AuthRedirectWrapper(child: ForgotPasswordPage()),
+      resetPassword: (context) {
+        // Ambil parameter dari arguments jika ada
+        final args =
+            ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+        final email = args?['email'] ?? '';
+        final token = args?['token'] ?? '';
+        return AuthRedirectWrapper(
+          child: ResetPasswordPage(email: email, token: token),
+        );
+      },
+      verifyToken: (context) {
+        // Ambil parameter dari arguments jika ada
+        final args =
+            ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+        final email = args?['email'] ?? '';
+        return AuthRedirectWrapper(child: VerifyTokenPage(email: email));
+      },
 
-      directPurchase: (context) => const DirectPurchaseScreen(),
-      grpo: (context) => const GRPOScreen(),
-      transferStock: (context) => const TransferStock(),
-      materialRequest: (context) => const MaterialRequestPage(),
-      stockOpname: (context) => const StockOPName(),
-      waste: (context) => const WastePage(),
-      accountSettings: (context) => const AccountSettingsPage(),
-      adminSettings: (context) => const AdminSettingsPage(),
-      approveUser: (context) => const ApproveUserPage(),
-      managePosition: (context) => const ManagePositionPage(),
-      manageAreaOutlets: (context) => const ManageAreaOutletsPage(),
+      // Semua halaman lain dibungkus dengan AuthGuard
+      dashboard: (context) => const AuthGuard(child: DashboardPageRefactored()),
 
-      inboundMtp: (context) => const InboundMTP(),
-      materialCalculate: (context) => const MaterialCalculatePage(),
-      inventoryReport: (context) => const InventoryReportPage(),
-      help: (context) => const HelpPage(),
+      directPurchase: (context) =>
+          const AuthGuard(child: DirectPurchaseScreen()),
+      grpo: (context) => const AuthGuard(child: GRPOScreen()),
+      transferStock: (context) => const AuthGuard(child: TransferStock()),
+      materialRequest: (context) => const AuthGuard(child: MaterialRequest()),
+      materialRequestSummary: (context) =>
+          const AuthGuard(child: MaterialRequestSummaryScreen()),
+      stockOpname: (context) => const AuthGuard(child: StockOPName()),
+      waste: (context) => const AuthGuard(child: WastePage()),
+      accountSettings: (context) =>
+          const AuthGuard(child: AccountSettingsPage()),
+      adminSettings: (context) => const AuthGuard(child: AdminSettingsPage()),
+      approveUser: (context) => const AuthGuard(child: ApproveUserPage()),
+      managePosition: (context) => const AuthGuard(child: ManagePositionPage()),
+      manageAreaOutlets: (context) =>
+          const AuthGuard(child: ManageAreaOutletsPage()),
 
-      masterData: (context) => const MasterDataHome(),
-      expense: (context) => const ExpensePage(),
-      item: (context) => const ItemPage(),
-      uom: (context) => const UomPage(),
-      transactionType: (context) => const TransactionTypePage(),
+      inboundMtp: (context) => const AuthGuard(child: InboundMTP()),
+      materialCalculate: (context) =>
+          const AuthGuard(child: MaterialCalculatePage()),
+      inventoryReport: (context) =>
+          const AuthGuard(child: InventoryReportPage()),
+      help: (context) => const AuthGuard(child: HelpPage()),
+
+      masterData: (context) => const AuthGuard(child: MasterDataHome()),
+      expense: (context) => const AuthGuard(child: ExpensePage()),
+      item: (context) => const AuthGuard(child: ItemPage()),
+      uom: (context) => const AuthGuard(child: UomPage()),
+      transactionType: (context) =>
+          const AuthGuard(child: TransactionTypePage()),
     };
   }
 
@@ -92,53 +134,70 @@ class AppRoutes {
 
   static Widget _getWidgetForRoute(String routeName) {
     switch (routeName) {
+      // Halaman Auth dibungkus dengan AuthRedirectWrapper untuk mencegah akses user yang sudah login
       case splash:
         return const SplashScreen();
       case login:
-        return const LoginPage();
+        return const AuthRedirectWrapper(child: LoginPage());
+      case register:
+        return const AuthRedirectWrapper(child: RegisterPage());
+      case forgotPassword:
+        return const AuthRedirectWrapper(child: ForgotPasswordPage());
+      case resetPassword:
+        // Default values jika tidak ada arguments
+        return const AuthRedirectWrapper(
+          child: ResetPasswordPage(email: '', token: ''),
+        );
+      case verifyToken:
+        // Default value jika tidak ada arguments
+        return const AuthRedirectWrapper(child: VerifyTokenPage(email: ''));
+
+      // Semua halaman lain dibungkus dengan AuthGuard
       case dashboard:
-        return const DashboardPageRefactored();
+        return const AuthGuard(child: DashboardPageRefactored());
       case directPurchase:
-        return const DirectPurchaseScreen();
+        return const AuthGuard(child: DirectPurchaseScreen());
       case grpo:
-        return const GRPOScreen();
+        return const AuthGuard(child: GRPOScreen());
       case transferStock:
-        return const TransferStock();
+        return const AuthGuard(child: TransferStock());
       case materialRequest:
-        return const MaterialRequestPage();
+        return const AuthGuard(child: MaterialRequest());
+      case materialRequestSummary:
+        return const AuthGuard(child: MaterialRequestSummaryScreen());
       case stockOpname:
-        return const StockOPName();
+        return const AuthGuard(child: StockOPName());
       case waste:
-        return const WastePage();
+        return const AuthGuard(child: WastePage());
       case accountSettings:
-        return const AccountSettingsPage();
+        return const AuthGuard(child: AccountSettingsPage());
       case adminSettings:
-        return const AdminSettingsPage();
+        return const AuthGuard(child: AdminSettingsPage());
       case approveUser:
-        return const ApproveUserPage();
+        return const AuthGuard(child: ApproveUserPage());
       case managePosition:
-        return const ManagePositionPage();
+        return const AuthGuard(child: ManagePositionPage());
       case manageAreaOutlets:
-        return const ManageAreaOutletsPage();
+        return const AuthGuard(child: ManageAreaOutletsPage());
       case inboundMtp:
-        return const InboundMTP();
+        return const AuthGuard(child: InboundMTP());
       case materialCalculate:
-        return const MaterialCalculatePage();
+        return const AuthGuard(child: MaterialCalculatePage());
       case inventoryReport:
-        return const InventoryReportPage();
+        return const AuthGuard(child: InventoryReportPage());
       case help:
-        return const HelpPage();
+        return const AuthGuard(child: HelpPage());
 
       case masterData:
-        return const MasterDataHome();
+        return const AuthGuard(child: MasterDataHome());
       case expense:
-        return const ExpensePage();
+        return const AuthGuard(child: ExpensePage());
       case item:
-        return const ItemPage();
+        return const AuthGuard(child: ItemPage());
       case uom:
-        return const UomPage();
+        return const AuthGuard(child: UomPage());
       case transactionType:
-        return const TransactionTypePage();
+        return const AuthGuard(child: TransactionTypePage());
       default:
         return const LoginPage();
     }
@@ -152,10 +211,15 @@ class AppRoutes {
       pageBuilder: (context, animation, secondaryAnimation) => child,
       settings: RouteSettings(name: routeName),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        // Tidak ada animasi sama sekali - langsung return child tanpa transisi
         return child;
       },
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
+      transitionDuration: Duration.zero, // Durasi transisi masuk = 0
+      reverseTransitionDuration: Duration.zero, // Durasi transisi keluar = 0
+      maintainState: true,
+      opaque: true,
+      barrierDismissible: false,
+      fullscreenDialog: false,
     );
   }
 }

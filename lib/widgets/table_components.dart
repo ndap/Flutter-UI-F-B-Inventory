@@ -29,12 +29,14 @@ class BaseTableCell extends StatelessWidget {
   final String text;
   final int flex;
   final TextAlign? textAlign;
+  final TextStyle? textStyle;
 
   const BaseTableCell({
     super.key,
     required this.text,
     this.flex = 1,
     this.textAlign,
+    this.textStyle,
   });
 
   @override
@@ -43,7 +45,9 @@ class BaseTableCell extends StatelessWidget {
       flex: flex,
       child: Text(
         text,
-        style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+        style:
+            textStyle ??
+            const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
         textAlign: textAlign ?? TextAlign.left,
       ),
     );
@@ -60,6 +64,15 @@ class BaseStatusBadge extends StatelessWidget {
     required this.status,
     this.isCompact = false,
   });
+
+  String _getDisplayText(String status) {
+    switch (status.toLowerCase()) {
+      case 'approved area manager':
+        return 'Approved';
+      default:
+        return status[0].toUpperCase() + status.substring(1);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +95,11 @@ class BaseStatusBadge extends StatelessWidget {
         backgroundColor = const Color(0xFFD1FAE5);
         textColor = const Color(0xFF059669);
         icon = isCompact ? Icons.check_circle : Icons.check_circle_outline;
+        break;
+      case 'approved area manager':
+        backgroundColor = const Color(0xFFD1FAE5);
+        textColor = const Color(0xFF059669);
+        icon = isCompact ? Icons.check_circle : Icons.check_circle;
         break;
       case 'reject':
       case 'rejected':
@@ -110,7 +128,7 @@ class BaseStatusBadge extends StatelessWidget {
         icon = Icons.help;
     }
 
-    String displayText = status[0].toUpperCase() + status.substring(1);
+    String displayText = _getDisplayText(status);
 
     if (isCompact) {
       return Container(
