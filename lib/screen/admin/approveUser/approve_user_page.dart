@@ -20,13 +20,15 @@ class ApproveUserPage extends StatefulWidget {
 }
 
 class _ApproveUserPageState extends State<ApproveUserPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  final ValueNotifier<String> _searchNotifier = ValueNotifier<String>('');
   late TabController _tabController;
   List<Map<String, dynamic>> _pendingUsers = [];
   List<Map<String, dynamic>> _approvedUsers = [];
+  List<Map<String, dynamic>> _inactiveUsers = [];
   List<User> _users = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -35,7 +37,11 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 3, 
+      vsync: this,
+      animationDuration: const Duration(milliseconds: 200), // Faster animation
+    );
     _checkAuthAndLoadUsers();
   }
 
@@ -114,11 +120,20 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
   void _initializeUsers() {
     final userDisplayMaps = _users.map((user) => user.toDisplayMap()).toList();
+    
+    // Pending: User yang baru register (status = 'pending')
     _pendingUsers = userDisplayMaps
         .where((user) => user['status'] == 'pending')
         .toList();
+    
+    // Approved: User yang sudah di-approve dan aktif (status = 'approved')
     _approvedUsers = userDisplayMaps
-        .where((user) => user['status'] != 'pending')
+        .where((user) => user['status'] == 'approved')
+        .toList();
+    
+    // Inactive: User yang pernah di-approve tapi dinonaktifkan (status = 'inactive')
+    _inactiveUsers = userDisplayMaps
+        .where((user) => user['status'] == 'inactive')
         .toList();
   }
 
@@ -210,7 +225,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     return Container(
       color: const Color(0xFFF5F5F5),
       child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(), // Changed from BouncingScrollPhysics
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,26 +256,21 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             UserSearchBar(
               controller: _searchController,
               onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
+                _searchQuery = value;
+                _searchNotifier.value = value;
               },
             ),
             const SizedBox(height: 24),
 
-            // Stats Cards
-            UserStatsCards(
-              totalCount: _users.length,
-              pendingCount: _pendingUsers.length,
-              approvedCount: _approvedUsers.length,
+            // Stats Cards - Memoized to prevent unnecessary rebuilds
+            RepaintBoundary(
+              child: _buildMemoizedStatsCards(),
             ),
             const SizedBox(height: 24),
 
-            // Tab Bar
-            UserTabBar(
-              tabController: _tabController,
-              pendingCount: _pendingUsers.length,
-              approvedCount: _approvedUsers.length,
+            // Tab Bar - Memoized to prevent unnecessary rebuilds
+            RepaintBoundary(
+              child: _buildMemoizedTabBar(),
             ),
             const SizedBox(height: 16),
 
@@ -284,10 +294,32 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                       color: AppTheme.primaryColor,
                       child: TabBarView(
                         controller: _tabController,
-                        physics: const BouncingScrollPhysics(),
+                        physics: const NeverScrollableScrollPhysics(), // Disable scroll physics for better touchpad performance
                         children: [
-                          _buildUsersList(_pendingUsers), // Pending users
-                          _buildUsersList(_approvedUsers), // Approved users
+                          RepaintBoundary(
+                            child: ValueListenableBuilder<String>(
+                              valueListenable: _searchNotifier,
+                              builder: (context, searchValue, child) {
+                                return _buildUsersList(_pendingUsers);
+                              },
+                            ),
+                          ),
+                          RepaintBoundary(
+                            child: ValueListenableBuilder<String>(
+                              valueListenable: _searchNotifier,
+                              builder: (context, searchValue, child) {
+                                return _buildUsersList(_approvedUsers);
+                              },
+                            ),
+                          ),
+                          RepaintBoundary(
+                            child: ValueListenableBuilder<String>(
+                              valueListenable: _searchNotifier,
+                              builder: (context, searchValue, child) {
+                                return _buildUsersList(_inactiveUsers);
+                              },
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -298,6 +330,25 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           ],
         ),
       ),
+    );
+  }
+
+  // Memoized widgets to prevent unnecessary rebuilds
+  Widget _buildMemoizedStatsCards() {
+    return UserStatsCards(
+      totalCount: _users.length,
+      pendingCount: _pendingUsers.length,
+      approvedCount: _approvedUsers.length,
+      inactiveCount: _inactiveUsers.length,
+    );
+  }
+
+  Widget _buildMemoizedTabBar() {
+    return UserTabBar(
+      tabController: _tabController,
+      pendingCount: _pendingUsers.length,
+      approvedCount: _approvedUsers.length,
+      inactiveCount: _inactiveUsers.length,
     );
   }
 
@@ -385,15 +436,22 @@ class _ApproveUserPageState extends State<ApproveUserPage>
           Expanded(
             child: ListView.builder(
               itemCount: users.length,
-              physics: const BouncingScrollPhysics(),
+              physics: const BouncingScrollPhysics(), // Use BouncingScrollPhysics for better touchpad feel
               padding: EdgeInsets.zero,
+              cacheExtent: 500, // Increased cache extent for better performance
+              addAutomaticKeepAlives: true, // Keep alive for better performance
+              addRepaintBoundaries: true, // Add repaint boundaries
+              itemExtent: 80, // Fixed item height for better performance
               itemBuilder: (context, index) {
                 final user = users[index];
-                return DesktopUserRow(
-                  user: user,
-                  onApprove: () => _approveUser(user['id']),
-                  onReject: () => _performRejectUser(user['id']),
-                  onDetail: () => _showUserDetail(user),
+                return RepaintBoundary(
+                  child: DesktopUserRow(
+                    key: ValueKey(user['id']), // Add key for better performance
+                    user: user,
+                    onApprove: () => _approveUser(user['id']),
+                    onReject: () => _performRejectUser(user['id']),
+                    onDetail: () => _showUserDetail(user),
+                  ),
                 );
               },
             ),
@@ -823,8 +881,12 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   }
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   void dispose() {
     _searchController.dispose();
+    _searchNotifier.dispose();
     _tabController.dispose();
     super.dispose();
   }

@@ -4,12 +4,14 @@ class UserTabBar extends StatelessWidget {
   final TabController tabController;
   final int pendingCount;
   final int approvedCount;
+  final int inactiveCount;
 
   const UserTabBar({
     super.key,
     required this.tabController,
     required this.pendingCount,
     required this.approvedCount,
+    required this.inactiveCount,
   });
 
   @override
@@ -37,6 +39,9 @@ class UserTabBar extends StatelessWidget {
           fontWeight: FontWeight.w500,
           fontSize: 16,
         ),
+        indicatorSize: TabBarIndicatorSize.tab, // Add this for better performance
+        isScrollable: false, // Disable scrollable for better performance
+        tabAlignment: TabAlignment.fill, // Fill tabs for better layout
         tabs: [
           Tab(
             child: Row(
@@ -86,6 +91,35 @@ class UserTabBar extends StatelessWidget {
                   ),
                   child: Text(
                     '$approvedCount',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFE91E63),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.person_off, size: 20),
+                const SizedBox(width: 8),
+                const Text('Set InActive'),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$inactiveCount',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,

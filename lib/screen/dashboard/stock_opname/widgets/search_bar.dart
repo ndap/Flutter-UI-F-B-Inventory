@@ -10,9 +10,7 @@ class StockOpnameSearchBar extends StatelessWidget {
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: TextField(
         controller: controller,

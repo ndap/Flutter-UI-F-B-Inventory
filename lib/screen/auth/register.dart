@@ -135,17 +135,23 @@ class _RegisterPageState extends State<RegisterPage> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
+        // Batasi lebar dialog agar tidak terlalu besar di layar lebar
+        final double screenWidth = MediaQuery.of(context).size.width;
+        final double dialogWidth = screenWidth >= 900 ? 600 : screenWidth * 0.9;
+
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: Colors.white,
-            ),
-            child: Column(
+          child: SizedBox(
+            width: dialogWidth,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: Colors.white,
+              ),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Success Icon
@@ -219,6 +225,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ],
             ),
+          ),
           ),
         );
       },
