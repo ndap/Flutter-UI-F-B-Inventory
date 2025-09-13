@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../widgets/components/search_bar.dart';
 
 class StockOpnameSearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -7,21 +8,11 @@ class StockOpnameSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return ReusableSearchBar(
+      controller: controller,
+      hintText: 'Search',
+      simpleStyle: true,
       height: 48,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: TextField(
-        controller: controller,
-        decoration: const InputDecoration(
-          hintText: 'Search',
-          hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-          prefixIcon: Icon(Icons.search, color: Color(0xFF9CA3AF)),
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: 15),
-        ),
-      ),
     );
   }
 }

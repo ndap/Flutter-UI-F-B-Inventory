@@ -1,61 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'login.dart';
-import '../../services/authService/auth_service.dart'; // Make sure this path is correct
+import '../../services/user/auth_service.dart';
 import '/config/theme_config.dart';
-import 'package:http/http.dart' as http; // Added for API testing
-import '/api.dart'; // Added for API testing
-import 'dart:convert'; // Added for jsonDecode
-
-void main() {
-  runApp(MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'HAUSSSS Inventory',
-      theme: ThemeData(
-        primarySwatch: MaterialColor(0xFFC73480, {
-          50: Color(0xFFFCE4EC),
-          100: Color(0xFFF8BBD9),
-          200: Color(0xFFF48FB1),
-          300: Color(0xFFF06292),
-          400: Color(0xFFEC407A),
-          500: Color(0xFFC73480),
-          600: Color(0xFFD81B60),
-          700: Color(0xFFC2185B),
-          800: Color(0xFFAD1457),
-          900: Color(0xFF880E4F),
-        }),
-        fontFamily: 'Poppins',
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: BorderSide(color: Colors.grey[300]!),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: BorderSide(color: Colors.grey[300]!),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: BorderSide(color: AppTheme.primaryColor),
-          ),
-          contentPadding: EdgeInsets.symmetric(
-            vertical: 16.0,
-            horizontal: 20.0,
-          ),
-        ),
-      ),
-      home: LoginPage(),
-    );
-  }
-}
+import '../../widgets/components/snackbar_helper.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -80,7 +28,6 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   void initState() {
     super.initState();
-    // Add listener to password controller to update UI when password changes
     _passwordController.addListener(() {
       setState(() {});
     });
@@ -98,19 +45,25 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  // Helper method to build password requirement indicators
-  Widget _buildPasswordRequirement(
-    String requirement,
-    bool isMet, {
-    bool isDesktop = true,
-  }) {
+  Widget _buildInputContainer({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildPasswordRequirement(String requirement, bool isMet) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
           Icon(
             isMet ? Icons.check_circle : Icons.radio_button_unchecked,
-            size: isDesktop ? 16 : 14,
+            size: 16,
             color: isMet ? const Color(0xFF4CAF50) : Colors.grey[400],
           ),
           const SizedBox(width: 8),
@@ -118,7 +71,7 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Text(
               requirement,
               style: TextStyle(
-                fontSize: isDesktop ? 12 : 11,
+                fontSize: 12,
                 color: isMet ? const Color(0xFF4CAF50) : Colors.grey[600],
                 fontWeight: isMet ? FontWeight.w500 : FontWeight.normal,
               ),
@@ -129,13 +82,88 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // Method to show success dialog
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your password';
+    }
+    if (value.length < 8) {
+      return 'Password must be at least 8 characters';
+    }
+    return null;
+  }
+
+  String? _validateEmail(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your email';
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}').hasMatch(value)) {
+      return 'Please enter a valid email';
+    }
+    return null;
+  }
+
+  String? _validateRequired(String? value, String fieldName) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your $fieldName';
+    }
+    return null;
+  }
+
+  String? _validatePhoneNumber(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your phone number';
+    }
+    if (!RegExp(r'^[0-9]{10,13}$').hasMatch(value)) {
+      return 'Please enter a valid phone number (10-13 digits)';
+    }
+    return null;
+  }
+
+  Future<void> _handleRegister() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final authService = AuthService();
+      final result = await authService.register(
+        employeeId: _employeeIdController.text,
+        name: _fullNameController.text,
+        email: _emailController.text,
+        phone: _phoneController.text,
+        storeLocation: '',
+        area: '',
+        position: '',
+        password: _passwordController.text,
+        passwordConfirmation: _confirmPasswordController.text,
+      );
+
+      if (result['success']) {
+        if (mounted) _showSuccessDialog(context);
+      } else {
+        if (mounted) {
+          SnackBarHelper.showError(
+            context,
+            message: result['message'] ?? 'Registration failed',
+          );
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   void _showSuccessDialog(BuildContext context) {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        // Batasi lebar dialog agar tidak terlalu besar di layar lebar
         final double screenWidth = MediaQuery.of(context).size.width;
         final double dialogWidth = screenWidth >= 900 ? 600 : screenWidth * 0.9;
 
@@ -152,80 +180,76 @@ class _RegisterPageState extends State<RegisterPage> {
                 color: Colors.white,
               ),
               child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Success Icon
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF4CAF50).withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check_circle,
-                    size: 50,
-                    color: Color(0xFF4CAF50),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Title
-                const Text(
-                  'Pendaftaran Berhasil!',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-
-                // Message
-                const Text(
-                  'Pendaftaran akun Anda telah berhasil dan saat ini sedang menunggu persetujuan. Proses verifikasi akan dilakukan dalam waktu maksimal 1x24 jam',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-
-                // OK Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      elevation: 0,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4CAF50).withOpacity(0.1),
+                      shape: BoxShape.circle,
                     ),
-                    onPressed: () {
-                      Navigator.of(context).pop(); // Close dialog
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (_) => LoginPage()),
-                      );
-                    },
-                    child: const Text(
-                      'OK',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                    child: const Icon(
+                      Icons.check_circle,
+                      size: 50,
+                      color: Color(0xFF4CAF50),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  const Text(
+                    'Pendaftaran Berhasil!',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryColor,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+
+                  const Text(
+                    'Pendaftaran akun Anda telah berhasil dan saat ini sedang menunggu persetujuan. Proses verifikasi akan dilakukan dalam waktu maksimal 1x24 jam',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey,
+                      height: 1.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 32),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryColor,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => LoginPage()),
+                        );
+                      },
+                      child: const Text(
+                        'OK',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           ),
         );
       },
@@ -236,16 +260,14 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false, // Prevent overflow when keyboard appears
+      resizeToAvoidBottomInset: false,
       body: SafeArea(child: _buildDesktopLayout()),
     );
   }
 
-  // Desktop/Tablet Layout (Side by Side)
   Widget _buildDesktopLayout() {
     return Row(
       children: [
-        // Left side with logo and illustrations
         Expanded(
           flex: 2,
           child: Container(
@@ -253,21 +275,16 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo
                 Container(
                   height: 400,
                   width: 400,
                   margin: const EdgeInsets.only(top: 100),
-                  child: Image.asset(
-                    'assets/haus.jpg', // Replace with your actual logo image
-                    fit: BoxFit.contain,
-                  ),
+                  child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
                 ),
                 const SizedBox(height: 40),
-                // Illustration
                 Expanded(
                   child: Image.asset(
-                    'assets/tanganBawah.png', // Replace with your actual illustration image
+                    'assets/tanganBawah.png',
                     fit: BoxFit.contain,
                     alignment: Alignment.bottomCenter,
                   ),
@@ -277,7 +294,6 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         ),
 
-        // Right side with registration form
         Expanded(
           flex: 3,
           child: Container(
@@ -289,12 +305,10 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // Common Registration Form
   Widget _buildRegistrationForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Animated Welcome Text
         TweenAnimationBuilder(
           duration: const Duration(milliseconds: 600),
           tween: Tween<double>(begin: 0, end: 1),
@@ -332,21 +346,14 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         const SizedBox(height: 32),
 
-        // Registration Form
         Form(
           key: _formKey,
           child: Column(
             children: [
-              // Row: Employee ID & Full Name
               Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey[50],
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                      ),
+                    child: _buildInputContainer(
                       child: TextFormField(
                         controller: _employeeIdController,
                         decoration: InputDecoration(
@@ -362,23 +369,14 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                           labelStyle: TextStyle(color: Colors.grey[600]),
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your Employee ID';
-                          }
-                          return null;
-                        },
+                        validator: (value) =>
+                            _validateRequired(value, 'Employee ID'),
                       ),
                     ),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey[50],
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                      ),
+                    child: _buildInputContainer(
                       child: TextFormField(
                         controller: _fullNameController,
                         decoration: InputDecoration(
@@ -394,12 +392,8 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                           labelStyle: TextStyle(color: Colors.grey[600]),
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your full name';
-                          }
-                          return null;
-                        },
+                        validator: (value) =>
+                            _validateRequired(value, 'full name'),
                       ),
                     ),
                   ),
@@ -408,16 +402,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const SizedBox(height: 20),
 
-              // Row: Email & Phone Number
               Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey[50],
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                      ),
+                    child: _buildInputContainer(
                       child: TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -434,31 +422,19 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                           labelStyle: TextStyle(color: Colors.grey[600]),
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your email';
-                          }
-                          if (!RegExp(
-                            r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}',
-                          ).hasMatch(value)) {
-                            return 'Please enter a valid email';
-                          }
-                          return null;
-                        },
+                        validator: _validateEmail,
                       ),
                     ),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey[50],
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                      ),
+                    child: _buildInputContainer(
                       child: TextFormField(
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         decoration: InputDecoration(
                           labelText: 'Phone Number',
                           prefixIcon: Icon(
@@ -472,12 +448,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                           labelStyle: TextStyle(color: Colors.grey[600]),
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your phone number';
-                          }
-                          return null;
-                        },
+                        validator: _validatePhoneNumber,
                       ),
                     ),
                   ),
@@ -486,16 +457,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const SizedBox(height: 20),
 
-              // Row: Password & Confirm Password
               Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey[50],
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                      ),
+                    child: _buildInputContainer(
                       child: TextFormField(
                         controller: _passwordController,
                         obscureText: !_isPasswordVisible,
@@ -525,49 +490,13 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                           labelStyle: TextStyle(color: Colors.grey[600]),
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your password';
-                          }
-                          if (value.length < 8) {
-                            return 'Password must be at least 8 characters';
-                          }
-
-                          // Check for uppercase letter
-                          if (!RegExp(r'[A-Z]').hasMatch(value)) {
-                            return 'Password must contain at least one uppercase letter';
-                          }
-
-                          // Check for lowercase letter
-                          if (!RegExp(r'[a-z]').hasMatch(value)) {
-                            return 'Password must contain at least one lowercase letter';
-                          }
-
-                          // Check for number
-                          if (!RegExp(r'[0-9]').hasMatch(value)) {
-                            return 'Password must contain at least one number';
-                          }
-
-                          // Check for special character
-                          if (!RegExp(
-                            r'[!@#$%^&*(),.?":{}|<>]',
-                          ).hasMatch(value)) {
-                            return 'Password must contain at least one special character';
-                          }
-
-                          return null;
-                        },
+                        validator: _validatePassword,
                       ),
                     ),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey[50],
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.withOpacity(0.1)),
-                      ),
+                    child: _buildInputContainer(
                       child: TextFormField(
                         controller: _confirmPasswordController,
                         obscureText: !_isConfirmPasswordVisible,
@@ -613,7 +542,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 ],
               ),
 
-              // Password Requirements Indicator (below the password row)
               if (_passwordController.text.isNotEmpty)
                 Container(
                   margin: const EdgeInsets.only(top: 12),
@@ -663,7 +591,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const SizedBox(height: 32),
 
-              // Sign Up Button
               SizedBox(
                 width: double.infinity,
                 height: 55,
@@ -676,45 +603,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     elevation: 0,
                   ),
-                  onPressed: () async {
-                    if (_formKey.currentState!.validate()) {
-                      setState(() {
-                        _isLoading = true;
-                      });
-
-                      final authService = AuthService();
-                      final result = await authService.register(
-                        employeeId: _employeeIdController.text,
-                        name: _fullNameController.text,
-                        email: _emailController.text,
-                        phone: _phoneController.text,
-                        storeLocation: '',
-                        area: '',
-                        position: '',
-                        password: _passwordController.text,
-                        passwordConfirmation: _confirmPasswordController.text,
-                      );
-
-                      setState(() {
-                        _isLoading = false;
-                      });
-
-                      if (result['success']) {
-                        // ignore: use_build_context_synchronously
-                        _showSuccessDialog(context);
-                      } else {
-                        // ignore: use_build_context_synchronously
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              result['message'] ?? 'Registration failed',
-                            ),
-                            backgroundColor: Colors.red,
-                          ),
-                        );
-                      }
-                    }
-                  },
+                  onPressed: _isLoading ? null : _handleRegister,
                   child: _isLoading
                       ? const CircularProgressIndicator(
                           valueColor: AlwaysStoppedAnimation<Color>(
@@ -733,7 +622,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const SizedBox(height: 24),
 
-              // Already have an account
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

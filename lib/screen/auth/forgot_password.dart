@@ -3,7 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'verify_token.dart';
 import 'login.dart';
 
-import '../../services/password_reset_service.dart';
+import '../../services/user/password_reset_service.dart';
 import '../../models/password_reset.dart';
 import '../../utils/responsive.dart';
 import '../../config/theme_config.dart';
@@ -211,7 +211,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       children: [
         Row(
           children: [
-            // Left side with logo and illustrations
             Expanded(
               flex: 2,
               child: Container(
@@ -219,7 +218,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Logo
                     Container(
                       height: 400,
                       width: 400,
@@ -230,7 +228,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       ),
                     ),
                     const SizedBox(height: 40),
-                    // Illustration
                     Expanded(
                       child: Image.asset(
                         'assets/tanganBawah.png',
@@ -242,7 +239,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 ),
               ),
             ),
-            // Right side with form
             Expanded(
               flex: 3,
               child: Container(
@@ -254,7 +250,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             ),
           ],
         ),
-        // Back button positioned at top left
         Positioned(
           top: 40,
           left: 40,
@@ -290,7 +285,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title
         Text(
           'Forgot Password',
           style: TextStyle(
@@ -305,12 +299,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           style: TextStyle(fontSize: 16, color: Colors.grey[600], height: 1.4),
         ),
         const SizedBox(height: 40),
-        // Form
         Form(
           key: _formKey,
           child: Column(
             children: [
-              // Email field
               Container(
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
@@ -344,7 +336,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 ),
               ),
               const SizedBox(height: 32),
-              // Send button
               SizedBox(
                 width: double.infinity,
                 height: 55,
@@ -377,7 +368,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              // Back to login
               Center(
                 child: RichText(
                   text: TextSpan(

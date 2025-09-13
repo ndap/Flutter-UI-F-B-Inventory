@@ -45,7 +45,6 @@ class StoreLocation {
     };
   }
 
-  // Method untuk membuat copy dengan perubahan tertentu
   StoreLocation copyWith({
     String? storeLocationId,
     String? storeName,

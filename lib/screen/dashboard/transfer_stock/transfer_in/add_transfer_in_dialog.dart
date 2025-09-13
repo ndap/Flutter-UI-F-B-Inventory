@@ -11,7 +11,6 @@ class AddTransferInDialog extends StatefulWidget {
 }
 
 class _AddTransferInDialogState extends State<AddTransferInDialog> {
-  // Form controllers
   final TextEditingController _transferNumberController =
       TextEditingController();
   final TextEditingController _transferDateController = TextEditingController();
@@ -21,10 +20,8 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
       TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
-  // Item list for form
   final List<Map<String, dynamic>> _formItems = [];
 
-  // File picker state
   final List<PlatformFile> _uploadedFiles = [];
   bool _isPickingFile = false;
 
@@ -36,7 +33,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
     _destinationLocationController.dispose();
     _notesController.dispose();
 
-    // Dispose item controllers
     for (var item in _formItems) {
       item['qtyController']?.dispose();
     }
@@ -59,7 +55,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
@@ -84,7 +79,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
               ),
             ),
 
-            // Form Content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -92,7 +86,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
               ),
             ),
 
-            // Footer Buttons
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
@@ -177,7 +170,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Top Row - Transfer Number and Date
         Row(
           children: [
             Expanded(
@@ -210,7 +202,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
 
         const SizedBox(height: 16),
 
-        // Location Row
         Row(
           children: [
             Expanded(
@@ -259,7 +250,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
 
         const SizedBox(height: 24),
 
-        // Items Section
         TransferInFormUtils.buildItemsSection(_formItems, setState, () {
           setState(() {
             _formItems.add({
@@ -273,7 +263,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
 
         const SizedBox(height: 24),
 
-        // Upload File Section
         TransferInFormUtils.buildFormField(
           label: _uploadedFiles.isEmpty ? 'Upload File' : 'Add More Files',
           child: TransferInFormUtils.buildFileUploadSection(
@@ -285,7 +274,6 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
 
         const SizedBox(height: 24),
 
-        // Notes Section
         TransferInFormUtils.buildFormField(
           label: 'Notes',
           child: TextField(
@@ -369,10 +357,8 @@ class _AddTransferInDialogState extends State<AddTransferInDialog> {
   }
 
   void _handleCreateTransferIn() {
-    // Handle create action
     Navigator.of(context).pop();
 
-    // Show success message
     String fileInfo = '';
     if (_uploadedFiles.isNotEmpty) {
       fileInfo =

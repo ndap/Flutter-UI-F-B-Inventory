@@ -13,7 +13,7 @@ import '../screen/dashboard/stock_opname/stock_opname.dart';
 import '../screen/dashboard/transfer_stock/transfer_stock.dart';
 import '../screen/dashboard/transfer_stock/transfer_in_page.dart';
 import '../screen/dashboard/transfer_stock/transfer_out_page.dart';
-import '../screen/dashboard/waste/waste.dart';
+import '../screen/dashboard/waste/index.dart';
 import '../screen/dashboard/inventory_report/index.dart';
 import '../screen/dashboard/inbound_mtp/index.dart';
 import '../screen/dashboard/material_calculate/index.dart';
@@ -29,8 +29,8 @@ import '../screen/admin/index.dart';
 import '../screen/admin/approveUser/approve_user_page.dart';
 import '../screen/admin/managePosition/manage_position_page.dart';
 import '../screen/admin/manageAreaOutlets/manage_area_outlets.dart';
-import '../widgets/auth_guard_dialog.dart';
-import '../widgets/auth_redirect_guard.dart';
+import '../widgets/guard/auth_guard_dialog.dart';
+import '../widgets/guard/auth_redirect_guard.dart';
 
 class AppRoutes {
   static const String splash = '/';
@@ -69,14 +69,12 @@ class AppRoutes {
 
   static Map<String, WidgetBuilder> get routes {
     return {
-      // Halaman Auth dibungkus dengan AuthRedirectWrapper untuk mencegah akses user yang sudah login
       splash: (context) => const SplashScreen(),
       login: (context) => const AuthRedirectWrapper(child: LoginPage()),
       register: (context) => const AuthRedirectWrapper(child: RegisterPage()),
       forgotPassword: (context) =>
           const AuthRedirectWrapper(child: ForgotPasswordPage()),
       resetPassword: (context) {
-        // Ambil parameter dari arguments jika ada
         final args =
             ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
         final email = args?['email'] ?? '';
@@ -86,14 +84,12 @@ class AppRoutes {
         );
       },
       verifyToken: (context) {
-        // Ambil parameter dari arguments jika ada
         final args =
             ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
         final email = args?['email'] ?? '';
         return AuthRedirectWrapper(child: VerifyTokenPage(email: email));
       },
 
-      // Semua halaman lain dibungkus dengan AuthGuard
       dashboard: (context) => const AuthGuard(child: DashboardPageRefactored()),
 
       directPurchase: (context) =>
@@ -106,7 +102,7 @@ class AppRoutes {
       materialRequestSummary: (context) =>
           const AuthGuard(child: MaterialRequestSummaryScreen()),
       stockOpname: (context) => const AuthGuard(child: StockOPName()),
-      waste: (context) => const AuthGuard(child: WastePage()),
+      waste: (context) => const AuthGuard(child: Waste()),
       accountSettings: (context) =>
           const AuthGuard(child: AccountSettingsPage()),
       adminSettings: (context) => const AuthGuard(child: AdminSettingsPage()),
@@ -140,7 +136,6 @@ class AppRoutes {
 
   static Widget _getWidgetForRoute(String routeName) {
     switch (routeName) {
-      // Halaman Auth dibungkus dengan AuthRedirectWrapper untuk mencegah akses user yang sudah login
       case splash:
         return const SplashScreen();
       case login:
@@ -150,15 +145,12 @@ class AppRoutes {
       case forgotPassword:
         return const AuthRedirectWrapper(child: ForgotPasswordPage());
       case resetPassword:
-        // Default values jika tidak ada arguments
         return const AuthRedirectWrapper(
           child: ResetPasswordPage(email: '', token: ''),
         );
       case verifyToken:
-        // Default value jika tidak ada arguments
         return const AuthRedirectWrapper(child: VerifyTokenPage(email: ''));
 
-      // Semua halaman lain dibungkus dengan AuthGuard
       case dashboard:
         return const AuthGuard(child: DashboardPageRefactored());
       case directPurchase:
@@ -178,7 +170,7 @@ class AppRoutes {
       case stockOpname:
         return const AuthGuard(child: StockOPName());
       case waste:
-        return const AuthGuard(child: WastePage());
+        return const AuthGuard(child: Waste());
       case accountSettings:
         return const AuthGuard(child: AccountSettingsPage());
       case adminSettings:
@@ -221,11 +213,10 @@ class AppRoutes {
       pageBuilder: (context, animation, secondaryAnimation) => child,
       settings: RouteSettings(name: routeName),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        // Tidak ada animasi sama sekali - langsung return child tanpa transisi
         return child;
       },
-      transitionDuration: Duration.zero, // Durasi transisi masuk = 0
-      reverseTransitionDuration: Duration.zero, // Durasi transisi keluar = 0
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
       maintainState: true,
       opaque: true,
       barrierDismissible: false,

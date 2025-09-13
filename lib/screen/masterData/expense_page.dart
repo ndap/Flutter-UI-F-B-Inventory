@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/sidebar.dart';
-import '../../widgets/top_nav_bar.dart';
-import '../../widgets/snackbar_helper.dart';
-import '../../services/user_service.dart';
+import '../../widgets/components/sidebar.dart';
+import '../../widgets/components/top_navbar.dart';
+import '../../widgets/components/snackbar_helper.dart';
+import '../../services/user/user_service.dart';
 import '../../services/masterDataService/expense_service.dart';
 import '../../models/expense.dart';
 
@@ -27,13 +27,11 @@ class _ExpensePageState extends State<ExpensePage>
   bool _isAddingExpense = false;
   String? _errorMessage;
 
-  // Form controllers and variables
   final TextEditingController _expenseNameController = TextEditingController();
 
-  // Data dari API
   List<ExpenseModel> expenses = [];
   int _currentPage = 1;
-  int _perPage = 10;
+  final int _perPage = 10;
   int _total = 0;
 
   @override
@@ -187,7 +185,6 @@ class _ExpensePageState extends State<ExpensePage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Title with Back Button
           Row(
             children: [
               IconButton(
@@ -218,11 +215,9 @@ class _ExpensePageState extends State<ExpensePage>
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Add Expense Section
                   _buildSimpleAddExpenseSection(),
                   const SizedBox(height: 32),
 
-                  // Expense List Section
                   _buildSimpleExpenseListSection(),
                 ],
               ),
@@ -261,10 +256,8 @@ class _ExpensePageState extends State<ExpensePage>
           ),
           const SizedBox(height: 24),
 
-          // Desktop Form
           Row(
             children: [
-              // Expense Name
               Flexible(
                 flex: 2,
                 child: _buildSimpleFormField(
@@ -277,7 +270,6 @@ class _ExpensePageState extends State<ExpensePage>
               ),
               const SizedBox(width: 16),
 
-              // Add Button
               Container(
                 margin: const EdgeInsets.only(top: 24),
                 child: ElevatedButton(
@@ -347,7 +339,6 @@ class _ExpensePageState extends State<ExpensePage>
           ),
           const SizedBox(height: 24),
 
-          // Simple Table with loading state
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             child: _isFetchingExpenses
@@ -380,7 +371,6 @@ class _ExpensePageState extends State<ExpensePage>
                       3: FlexColumnWidth(2),
                     },
                     children: [
-                      // Header
                       const TableRow(
                         decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
                         children: [
@@ -430,7 +420,6 @@ class _ExpensePageState extends State<ExpensePage>
                           ),
                         ],
                       ),
-                      // Data rows
                       ...expenses.map((expense) {
                         return TableRow(
                           children: [
@@ -488,7 +477,6 @@ class _ExpensePageState extends State<ExpensePage>
 
           const SizedBox(height: 24),
 
-          // Pagination and Refresh
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -858,7 +846,7 @@ String _formatDate(dynamic date) {
     try {
       parsed = DateTime.parse(date).toLocal();
     } catch (_) {
-      return date; // fallback jika parsing gagal
+      return date;
     }
   } else {
     return date.toString();

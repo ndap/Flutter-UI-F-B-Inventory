@@ -41,7 +41,6 @@ class Area {
     };
   }
 
-  // Method untuk membuat copy dengan perubahan tertentu
   Area copyWith({
     String? areaId,
     String? areaName,

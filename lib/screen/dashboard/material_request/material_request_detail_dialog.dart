@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
 import 'package:haus/screen/dashboard/material_request/widgets/index.dart'
     as widgets;
-import '../../../widgets/snackbar_helper.dart';
-import '../../../services/material_request_service.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../widgets/components/snackbar_helper.dart';
+import '../../../services/generalService/material_request_service.dart';
+import '../../../services/user/auth_service.dart';
 import 'material_request_form_dialog.dart';
+import 'user_position_utils.dart';
+import 'dialog_utils.dart';
 
 class MaterialRequestDetailDialog extends StatefulWidget {
   final Map<String, dynamic> request;
@@ -35,86 +35,13 @@ class _MaterialRequestDetailDialogState
 
   Future<void> _fetchUserPosition() async {
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        print('DEBUG: No valid token found');
-        return;
-      }
-
-      // Get current user info
-      final userData = await AuthService.getTokenAndUserData();
-      print('DEBUG: User data from AuthService: $userData');
-
-      if (userData.isEmpty) {
-        print('DEBUG: User data is empty');
-        return;
-      }
-
-      // Extract user from the response
-      final user = userData['user'];
-      print('DEBUG: User object: $user');
-
-      // Try multiple ways to get position data
-      String positionName = '';
-
-      // Method 1: user['position']['position_name']
-      final position = user?['position'] as Map<String, dynamic>?;
-      print('DEBUG: Position data (method 1): $position');
-      if (position != null) {
-        positionName = position['position_name']?.toString() ?? '';
-      }
-
-      // Method 2: user['position_name'] (direct)
-      if (positionName.isEmpty) {
-        positionName = user?['position_name']?.toString() ?? '';
-        print('DEBUG: Position name (method 2): "$positionName"');
-      }
-
-      // Method 3: user['position'] as string
-      if (positionName.isEmpty) {
-        positionName = user?['position']?.toString() ?? '';
-        print('DEBUG: Position name (method 3): "$positionName"');
-      }
-
-      print('DEBUG: Final position name: "$positionName"');
-
-      // Fallback to SharedPreferences if position is still empty
-      if (positionName.isEmpty) {
-        print('DEBUG: Position is empty, trying SharedPreferences fallback');
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          final userString = prefs.getString('user');
-          if (userString != null) {
-            final userData = json.decode(userString);
-            final user = userData['user'] ?? userData;
-            String pos = '';
-            final dynamic positionField = user['position'];
-            if (positionField is Map) {
-              pos = (positionField['position_name'] ?? '').toString();
-            } else if (positionField is String) {
-              pos = positionField;
-            }
-            if (pos.isNotEmpty) {
-              positionName = pos;
-              print(
-                'DEBUG: Got position from SharedPreferences: "$positionName"',
-              );
-            }
-          }
-        } catch (e) {
-          print('DEBUG: Error getting position from SharedPreferences: $e');
-        }
-      }
-
+      final result = await UserPositionUtils.fetchUserPosition();
       if (mounted) {
         setState(() {
-          _currentUserPosition = positionName.toLowerCase();
+          _currentUserPosition = result['positionName'].toLowerCase();
         });
-        print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
       }
     } catch (e) {
-      print('DEBUG: Error fetching user position: $e');
-      // If error, default to empty position
       if (mounted) {
         setState(() {
           _currentUserPosition = '';
@@ -188,7 +115,6 @@ class _MaterialRequestDetailDialogState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               Row(
                 children: [
                   Container(
@@ -218,7 +144,6 @@ class _MaterialRequestDetailDialogState
                 ],
               ),
               const SizedBox(height: 20),
-              // Content
               const Text(
                 'Please provide a reason for rejecting this material request:',
                 style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
@@ -251,7 +176,6 @@ class _MaterialRequestDetailDialogState
                 ),
               ),
               const SizedBox(height: 24),
-              // Actions
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -323,42 +247,28 @@ class _MaterialRequestDetailDialogState
 
   bool _canApprove() {
     final status = _status;
-    print(
-      'DEBUG: _canApprove() - status: "$status", position: "$_currentUserPosition"',
-    );
     if (status == 'pending') {
-      final canApprove = _currentUserPosition == 'area manager';
-      print('DEBUG: _canApprove() - canApprove: $canApprove');
-      return canApprove;
+      return _currentUserPosition == 'area manager';
     }
     return false;
   }
 
   bool _canReject() {
     final status = _status;
-    print(
-      'DEBUG: _canReject() - status: "$status", position: "$_currentUserPosition"',
-    );
-    // Cannot reject if already approved or already rejected
     if (status == 'approved area manager' || status == 'rejected') {
-      print('DEBUG: _canReject() - cannot reject, status is approved/rejected');
       return false;
     }
-    final canReject = _currentUserPosition == 'area manager';
-    print('DEBUG: _canReject() - canReject: $canReject');
-    return canReject;
+    return _currentUserPosition == 'area manager';
   }
 
   bool _canEdit() {
     final status = _status;
-    // Only allow edit if status is pending
     return status == 'pending';
   }
 
   Future<void> _showEditDialog() async {
     if (_id.isEmpty) return;
 
-    // Import the form dialog
     final result = await showDialog(
       context: context,
       barrierDismissible: false,
@@ -367,7 +277,6 @@ class _MaterialRequestDetailDialogState
     );
 
     if (result == true) {
-      // Close this dialog and refresh the parent
       Navigator.of(context).pop(true);
     }
   }
@@ -396,201 +305,26 @@ class _MaterialRequestDetailDialogState
           ),
           Row(
             children: [
-              // Edit button (only for pending requests)
               if (canEdit) ...[
-                Container(
-                  height: 40,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF3B82F6).withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: _isProcessing ? null : _showEditDialog,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      foregroundColor: Colors.white,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                    ),
-                    child: _isProcessing
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.edit_outlined,
-                                size: 18,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                'Edit',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
+                DialogUtils.buildEditButton(
+                  onPressed: _isProcessing ? null : _showEditDialog,
+                  isLoading: _isProcessing,
                 ),
                 const SizedBox(width: 12),
               ],
               if (status == 'pending' && (canApprove || canReject)) ...[
-                // Approve Button
                 if (canApprove)
-                  Container(
-                    height: 40,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF10B981), Color(0xFF059669)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF10B981).withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: _isProcessing ? null : _approve,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 8,
-                        ),
-                      ),
-                      child: _isProcessing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_outline,
-                                  size: 18,
-                                  color: Colors.white,
-                                ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'Approve',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
+                  DialogUtils.buildApproveButton(
+                    onPressed: _isProcessing ? null : _approve,
+                    isLoading: _isProcessing,
                   ),
                 if (canApprove && canReject) const SizedBox(width: 12),
-                // Reject Button
                 if (canReject)
-                  Container(
-                    height: 40,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFEF4444).withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: _isProcessing ? null : _reject,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 8,
-                        ),
-                      ),
-                      child: _isProcessing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.cancel_outlined,
-                                  size: 18,
-                                  color: Colors.white,
-                                ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'Reject',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
+                  DialogUtils.buildRejectButton(
+                    onPressed: _isProcessing ? null : _reject,
+                    isLoading: _isProcessing,
                   ),
               ] else if (status == 'pending' && !(canApprove || canReject)) ...[
-                // Show message for users without access
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -622,7 +356,6 @@ class _MaterialRequestDetailDialogState
                   ),
                 ),
               ] else if (status == 'approved area manager') ...[
-                // Show approved status
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -654,7 +387,6 @@ class _MaterialRequestDetailDialogState
                   ),
                 ),
               ] else if (status == 'rejected') ...[
-                // Show rejected status
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -708,21 +440,18 @@ class _MaterialRequestDetailDialogState
         ),
         child: Column(
           children: [
-            // Header
             widgets.MaterialRequestDialogHeader(
               title: 'Material Request Detail',
               subtitle: request['docNum'] ?? 'MR-000000',
               icon: Icons.inventory_2,
               onClose: () => Navigator.of(context).pop(),
             ),
-            // Content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Request Info Section
                     widgets.MaterialRequestInfoSection(
                       title: 'Request Information',
                       icon: Icons.info_outline,
@@ -762,7 +491,6 @@ class _MaterialRequestDetailDialogState
                           ),
                       ],
                     ),
-                    // Items Section
                     widgets.MaterialRequestInfoSection(
                       title: 'Requested Items',
                       icon: Icons.list_alt,
@@ -871,7 +599,6 @@ class _MaterialRequestDetailDialogState
                         ],
                       ],
                     ),
-                    // User Info Section
                     widgets.MaterialRequestInfoSection(
                       title: 'User Information',
                       icon: Icons.person_outline,
@@ -925,7 +652,6 @@ class _MaterialRequestDetailDialogState
                 ),
               ),
             ),
-            // Actions
             _buildBottomActionButtons(context),
           ],
         ),

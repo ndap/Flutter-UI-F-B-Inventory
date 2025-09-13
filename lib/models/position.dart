@@ -1,8 +1,7 @@
 class Position {
   final String positionId;
   final String positionName;
-  final int
-  isActive; // Changed from bool to int (tinyint: 1 = active, 0 = inactive)
+  final int isActive;
   final String? createdByUser;
   final DateTime? createdAt;
   final String? updatedByUser;
@@ -21,16 +20,15 @@ class Position {
   });
 
   factory Position.fromJson(Map<String, dynamic> json) {
-    // Handle different data types for isActive field
     int parseIsActive(dynamic value) {
       if (value is int) return value;
       if (value is bool) return value ? 1 : 0;
       if (value is String) {
         if (value.toLowerCase() == 'true' || value == '1') return 1;
         if (value.toLowerCase() == 'false' || value == '0') return 0;
-        return 0; // default to inactive
+        return 0;
       }
-      return 0; // default to inactive
+      return 0;
     }
 
     return Position(
@@ -57,7 +55,7 @@ class Position {
     return {
       'position_id': positionId,
       'position_name': positionName,
-      'isActive': isActive, // Send as int (1 or 0)
+      'isActive': isActive,
       'created_by_user': createdByUser,
       'created_at': createdAt?.toIso8601String(),
       'updated_by_user': updatedByUser,
@@ -71,7 +69,7 @@ class Position {
   Position copyWith({
     String? positionId,
     String? positionName,
-    int? isActive, // Changed from bool? to int?
+    int? isActive,
     String? createdByUser,
     DateTime? createdAt,
     String? updatedByUser,
@@ -90,7 +88,6 @@ class Position {
     );
   }
 
-  // Helper methods for backward compatibility
   bool get isActiveBool => isActive == 1;
   bool get isInactive => isActive == 0;
 
@@ -112,8 +109,7 @@ class Position {
 class PositionRoleTrans {
   final String positionId;
   final String roleId;
-  final int
-  isAllowed; // Changed from bool to int (tinyint: 1 = allowed, 0 = not allowed)
+  final int isAllowed;
   final Role? role;
 
   PositionRoleTrans({
@@ -124,16 +120,15 @@ class PositionRoleTrans {
   });
 
   factory PositionRoleTrans.fromJson(Map<String, dynamic> json) {
-    // Handle different data types for isAllowed field
     int parseIsAllowed(dynamic value) {
       if (value is int) return value;
       if (value is bool) return value ? 1 : 0;
       if (value is String) {
         if (value.toLowerCase() == 'true' || value == '1') return 1;
         if (value.toLowerCase() == 'false' || value == '0') return 0;
-        return 0; // default to not allowed
+        return 0;
       }
-      return 0; // default to not allowed
+      return 0;
     }
 
     return PositionRoleTrans(
@@ -148,12 +143,11 @@ class PositionRoleTrans {
     return {
       'position_id': positionId,
       'role_id': roleId,
-      'is_allowed': isAllowed, // Send as int (1 or 0)
+      'is_allowed': isAllowed,
       'role': role?.toJson(),
     };
   }
 
-  // Helper methods for backward compatibility
   bool get isAllowedBool => isAllowed == 1;
 }
 
@@ -164,7 +158,6 @@ class Role {
   Role({required this.roleId, required this.roleName});
 
   factory Role.fromJson(Map<String, dynamic> json) {
-    // Try different possible field names
     String? roleId =
         json['role_id']?.toString() ??
         json['id']?.toString() ??
@@ -177,14 +170,12 @@ class Role {
         json['roleName']?.toString() ??
         json['rolename']?.toString();
 
-    // Validation: ensure we have valid data
     if (roleId == null || roleId.isEmpty) {
-      roleId =
-          'unknown_${DateTime.now().millisecondsSinceEpoch}'; // Generate fallback ID
+      roleId = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
     }
 
     if (roleName == null || roleName.isEmpty) {
-      roleName = 'Unknown Role'; // Fallback name
+      roleName = 'Unknown Role';
     }
 
     return Role(roleId: roleId, roleName: roleName);
@@ -194,7 +185,6 @@ class Role {
     return {'role_id': roleId, 'role_name': roleName};
   }
 
-  // Helper methods
   String get displayName => roleName;
 
   @override

@@ -14,7 +14,6 @@ class PositionStatusChip extends StatelessWidget {
     this.padding,
   });
 
-  // Constructor for backward compatibility with String status
   const PositionStatusChip.fromString({
     super.key,
     required String status,
@@ -25,20 +24,16 @@ class PositionStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Determine status and colors
     bool isActiveBool;
     String statusText;
 
     if (isActive != null) {
-      // Using new tinyint format
       isActiveBool = isActive == 1;
       statusText = isActiveBool ? 'Active' : 'Inactive';
     } else if (customStatus != null) {
-      // Using custom status (backward compatibility)
       isActiveBool = customStatus!.toLowerCase() == 'active';
       statusText = customStatus!;
     } else {
-      // Default fallback
       isActiveBool = false;
       statusText = 'Inactive';
     }

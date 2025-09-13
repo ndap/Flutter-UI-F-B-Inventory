@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../widgets/table_components.dart';
+import '../../../../widgets/components/table.dart';
 import '../../../../utils/table_utils.dart';
 import '../../../../models/stock_opname.dart';
 
@@ -29,7 +29,6 @@ class StockOpnameTable extends StatelessWidget {
 
     return BaseTableContainer(
       children: [
-        // Table Header
         BaseTableHeaderRow(
           children: [
             BaseTableHeader(text: 'Opname Number', flex: 2),
@@ -41,7 +40,6 @@ class StockOpnameTable extends StatelessWidget {
             BaseTableHeader(text: 'Action', flex: 1),
           ],
         ),
-        // Table Rows
         ...stockOpnames.asMap().entries.map((entry) {
           int index = entry.key;
           StockOpname opname = entry.value;

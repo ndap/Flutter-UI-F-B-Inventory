@@ -16,7 +16,6 @@ class ItemFormRow extends StatefulWidget {
   final Function(String) onItemNameChanged;
   final Function(String) onQtyChanged;
   final Function(String) onPriceChanged;
-  final VoidCallback? onPickItem;
 
   const ItemFormRow({
     super.key,
@@ -29,7 +28,6 @@ class ItemFormRow extends StatefulWidget {
     required this.onItemNameChanged,
     required this.onQtyChanged,
     required this.onPriceChanged,
-    this.onPickItem,
   });
 
   @override
@@ -53,7 +51,6 @@ class _ItemFormRowState extends State<ItemFormRow> {
       ),
       child: Row(
         children: [
-          // Item ID Field
           Expanded(
             flex: 2,
             child: ItemIdField(
@@ -62,7 +59,6 @@ class _ItemFormRowState extends State<ItemFormRow> {
             ),
           ),
           const SizedBox(width: 12),
-          // Item Name Field
           Expanded(
             flex: 3,
             child: ItemDropdownField(
@@ -80,18 +76,13 @@ class _ItemFormRowState extends State<ItemFormRow> {
                 widget.item['itemId'] = selected.itemId;
                 widget.item['uomId'] = selected.uomId;
 
-                // Refresh UoM dropdown options
                 _uomDropdownKey.currentState?.refreshUomOptions();
-
-                // Refresh Item ID field
                 _itemIdFieldKey.currentState?.updateItemId(selected.itemId);
-
                 widget.onItemNameChanged(selected.itemName);
               },
             ),
           ),
           const SizedBox(width: 12),
-          // Quantity Field
           Expanded(
             flex: 1,
             child: TextFormField(
@@ -109,7 +100,6 @@ class _ItemFormRowState extends State<ItemFormRow> {
             ),
           ),
           const SizedBox(width: 12),
-          // UoM Field
           Expanded(
             flex: 2,
             child: UomDropdownField(
@@ -119,7 +109,6 @@ class _ItemFormRowState extends State<ItemFormRow> {
             ),
           ),
           const SizedBox(width: 12),
-          // Price Field
           Expanded(
             flex: 2,
             child: TextFormField(
@@ -148,7 +137,6 @@ class _ItemFormRowState extends State<ItemFormRow> {
             ),
           ),
           const SizedBox(width: 12),
-          // Delete Button
           if (widget.showDeleteButton && widget.onDelete != null)
             IconButton(
               onPressed: widget.onDelete,
@@ -168,7 +156,6 @@ class _ItemFormRowState extends State<ItemFormRow> {
   }
 }
 
-// Helper class untuk styling yang konsisten
 class _FormFieldStyles {
   static const InputDecoration defaultDecoration = InputDecoration(
     border: OutlineInputBorder(
@@ -189,13 +176,11 @@ class _FormFieldStyles {
   );
 }
 
-// Helper class untuk TextEditingController management
 class _ControllerHelper {
   static TextEditingController getController(dynamic value) {
-    if (value is TextEditingController) {
-      return value;
-    }
-    return TextEditingController(text: value?.toString() ?? '');
+    return value is TextEditingController
+        ? value
+        : TextEditingController(text: value?.toString() ?? '');
   }
 
   static void setCursorToEnd(TextEditingController controller) {
@@ -304,34 +289,27 @@ class _ItemDropdownFieldState extends State<ItemDropdownField> {
       );
     }
 
-    final items = _options
-        .map(
-          (e) => DropdownMenuItem<String?>(
-            value: e.itemId,
-            child: Text(
-              e.itemName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-            ),
-          ),
-        )
-        .toList();
-
-    // Tambahkan placeholder
-    items.insert(
-      0,
+    final items = [
       const DropdownMenuItem<String?>(
         value: null,
         child: Text('Pilih item...'),
       ),
-    );
+      ..._options.map(
+        (e) => DropdownMenuItem<String?>(
+          value: e.itemId,
+          child: Text(
+            e.itemName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
+          ),
+        ),
+      ),
+    ];
 
     final availableIds = _options.map((e) => e.itemId).toSet();
     final effectiveValue =
-        (_selectedId != null &&
-            _selectedId!.isNotEmpty &&
-            availableIds.contains(_selectedId))
+        (_selectedId?.isNotEmpty == true && availableIds.contains(_selectedId))
         ? _selectedId
         : null;
 
@@ -353,7 +331,6 @@ class _ItemDropdownFieldState extends State<ItemDropdownField> {
   }
 }
 
-// Widget untuk header table items
 class ItemFormHeader extends StatelessWidget {
   const ItemFormHeader({super.key});
 
@@ -470,7 +447,6 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
   void _loadUomOptions() {
     final itemId = widget.item['itemId']?.toString();
     if (itemId != null && itemId.isNotEmpty) {
-      // Load UoM options from item configuration
       _fetchItemUomConfigurations(itemId);
     } else {
       setState(() {
@@ -492,7 +468,6 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
         final item = res['data'] as ItemModel;
         final uomTypeTrans = item.uomTypeTrans ?? [];
 
-        // Filter UoM configurations for direct purchase transaction type
         final directPurchaseTypes = [
           'direct_purchase',
           'purchase',
@@ -505,7 +480,6 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
             )
             .toList();
 
-        // If no specific direct purchase config found, use all available configs
         if (filteredConfigs.isEmpty) {
           filteredConfigs = uomTypeTrans;
         }
@@ -520,7 +494,6 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
               )
               .toList();
 
-          // Set default selection if available
           if (uomOptions.isNotEmpty) {
             selectedUomId = uomOptions.first['uomId'];
             selectedUomName = uomOptions.first['uomName'];
@@ -549,17 +522,19 @@ class _UomDropdownFieldState extends State<UomDropdownField> {
         hintText: 'Pilih UoM',
       ),
       isExpanded: true,
-      items: uomOptions.map((uom) {
-        return DropdownMenuItem<String>(
-          value: uom['uomId'],
-          child: Text(
-            uom['uomName'] ?? 'Unknown UoM',
-            style: const TextStyle(fontWeight: FontWeight.w500),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-          ),
-        );
-      }).toList(),
+      items: uomOptions
+          .map(
+            (uom) => DropdownMenuItem<String>(
+              value: uom['uomId'],
+              child: Text(
+                uom['uomName'] ?? 'Unknown UoM',
+                style: const TextStyle(fontWeight: FontWeight.w500),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ),
+          )
+          .toList(),
       onChanged: isEnabled
           ? (value) {
               setState(() {
@@ -617,13 +592,11 @@ class _ItemIdFieldState extends State<ItemIdField> {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: _controller,
-      enabled: false, // Field disabled
+      enabled: false,
       decoration: _FormFieldStyles.disabledDecoration.copyWith(
         hintText: 'Item ID',
       ),
-      style: const TextStyle(
-        color: Color(0xFF6B7280), // Text color for disabled field
-      ),
+      style: const TextStyle(color: Color(0xFF6B7280)),
     );
   }
 }

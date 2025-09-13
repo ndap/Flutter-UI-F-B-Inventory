@@ -38,4 +38,3 @@ class MaterialRequestTabs extends StatelessWidget {
   }
 }
 
-// Mobile-specific tabs dihapus; menggunakan satu komponen tabs saja.

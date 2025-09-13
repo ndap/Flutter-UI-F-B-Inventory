@@ -141,7 +141,6 @@ class TransferOutFormUtils {
       ),
       child: Row(
         children: [
-          // Item Code dropdown
           Expanded(
             flex: 2,
             child: buildDropdownField(
@@ -157,7 +156,6 @@ class TransferOutFormUtils {
             ),
           ),
           const SizedBox(width: 8),
-          // Item Name dropdown
           Expanded(
             flex: 4,
             child: buildDropdownField(
@@ -173,7 +171,6 @@ class TransferOutFormUtils {
             ),
           ),
           const SizedBox(width: 8),
-          // Qty
           Expanded(
             flex: 2,
             child: TextField(
@@ -207,7 +204,6 @@ class TransferOutFormUtils {
             ),
           ),
           const SizedBox(width: 8),
-          // UOM
           Expanded(
             flex: 2,
             child: buildDropdownField(
@@ -222,7 +218,6 @@ class TransferOutFormUtils {
             ),
           ),
           const SizedBox(width: 8),
-          // Remove button
           SizedBox(
             width: 40,
             child: IconButton(
@@ -289,7 +284,6 @@ class TransferOutFormUtils {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Upload Button
         InkWell(
           onTap: isPickingFile ? null : onPickFile,
           child: Container(
@@ -335,7 +329,6 @@ class TransferOutFormUtils {
           ),
         ),
 
-        // Uploaded Files List
         if (uploadedFiles.isNotEmpty) ...[
           const SizedBox(height: 12),
           ...uploadedFiles.asMap().entries.map((entry) {

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/sidebar.dart';
-import '../../widgets/top_nav_bar.dart';
-import '../../services/user_service.dart';
+import '../../widgets/components/sidebar.dart';
+import '../../widgets/components/top_navbar.dart';
+import '../../services/user/user_service.dart';
+import '../../services/masterDataService/transaction_type.dart';
+import '../../models/transaction_type.dart';
 
 class TransactionTypePage extends StatefulWidget {
   const TransactionTypePage({super.key});
@@ -13,60 +14,26 @@ class TransactionTypePage extends StatefulWidget {
   State<TransactionTypePage> createState() => _TransactionTypePageState();
 }
 
-class _TransactionTypePageState extends State<TransactionTypePage>
-    with SingleTickerProviderStateMixin {
+class _TransactionTypePageState extends State<TransactionTypePage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
   Map<String, dynamic>? _userData;
-  bool _isLoading = true;
-  String? _errorMessage;
   bool _isFetchingTypes = false;
   bool _isAddingType = false;
 
   final TextEditingController _typeNameController = TextEditingController();
-  bool _isActive = true;
-
-  final List<Map<String, dynamic>> transactionTypes = [
-    {
-      'typeId': 'TT-001',
-      'typeName': 'Inbound',
-      'status': 'active',
-      'createdAt': '2024-07-01T10:15:00Z',
-    },
-    {
-      'typeId': 'TT-002',
-      'typeName': 'Outbound',
-      'status': 'inactive',
-      'createdAt': '2024-07-02T12:30:00Z',
-    },
-    {
-      'typeId': 'TT-003',
-      'typeName': 'Adjustment',
-      'status': 'active',
-      'createdAt': '2024-07-03T09:45:00Z',
-    },
-  ];
+  List<TransactionTypeModel> _transactionTypes = [];
+  bool _hasError = false;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
     _checkAuthAndLoadUserData();
-
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-    );
-    _animationController.forward();
   }
 
   @override
   void dispose() {
     _typeNameController.dispose();
-    _animationController.dispose();
     super.dispose();
   }
 
@@ -77,7 +44,6 @@ class _TransactionTypePageState extends State<TransactionTypePage>
     if (token == null) {
       setState(() {
         _errorMessage = 'Please login first to access this page';
-        _isLoading = false;
       });
       return;
     }
@@ -86,31 +52,21 @@ class _TransactionTypePageState extends State<TransactionTypePage>
   }
 
   Future<void> _loadUserData() async {
-    setState(() {
-      _isLoading = true;
-    });
-
     try {
       final result = await UserService.getCurrentUser();
-
       if (result['success']) {
         setState(() {
           _userData = result['data'];
         });
         await _fetchTransactionTypes();
-        setState(() {
-          _isLoading = false;
-        });
       } else {
         setState(() {
           _userData = null;
-          _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
         _userData = null;
-        _isLoading = false;
       });
     }
   }
@@ -125,6 +81,77 @@ class _TransactionTypePageState extends State<TransactionTypePage>
 
   String _getUserName() {
     return _userData?['full_name'] ?? '';
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              isError ? Icons.error : Icons.check_circle,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: isError ? Colors.red : AppTheme.primaryColor,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(16),
+        duration: Duration(seconds: isError ? 3 : 2),
+      ),
+    );
+  }
+
+  Widget _buildCardContainer({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  InputDecoration _buildInputDecoration({String? hintText, String? errorText}) {
+    return InputDecoration(
+      hintText: hintText,
+      errorText: errorText,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    );
   }
 
   @override
@@ -161,72 +188,53 @@ class _TransactionTypePageState extends State<TransactionTypePage>
   }
 
   Widget _buildDesktopContent() {
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  icon: const Icon(
-                    Icons.arrow_back_ios,
-                    color: Color(0xFF333333),
-                    size: 24,
-                  ),
-                  style: IconButton.styleFrom(padding: const EdgeInsets.all(8)),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(
+                  Icons.arrow_back_ios,
+                  color: Color(0xFF333333),
+                  size: 24,
                 ),
-                const SizedBox(width: 16),
-                Text(
-                  'Transaction Type Management',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF333333),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildAddTransactionTypeSection(),
-                    const SizedBox(height: 32),
-                    _buildTransactionTypeListSection(),
-                  ],
+                style: IconButton.styleFrom(padding: const EdgeInsets.all(8)),
+              ),
+              const SizedBox(width: 16),
+              const Text(
+                'Transaction Type Management',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF333333),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  _buildAddTransactionTypeSection(),
+                  const SizedBox(height: 32),
+                  _buildTransactionTypeListSection(),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildAddTransactionTypeSection() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return _buildCardContainer(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -248,50 +256,6 @@ class _TransactionTypePageState extends State<TransactionTypePage>
                   child: _buildTextField(
                     _typeNameController,
                     placeholder: 'Masukkan nama tipe transaksi',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Flexible(
-                flex: 1,
-                child: _buildFormField(
-                  label: 'Status',
-                  child: DropdownButtonFormField<bool>(
-                    value: _isActive,
-                    items: const [
-                      DropdownMenuItem<bool>(
-                        value: true,
-                        child: Text('Active'),
-                      ),
-                      DropdownMenuItem<bool>(
-                        value: false,
-                        child: Text('Inactive'),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      setState(() => _isActive = val ?? true);
-                    },
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: AppTheme.primaryColor,
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                    ),
                   ),
                 ),
               ),
@@ -338,20 +302,7 @@ class _TransactionTypePageState extends State<TransactionTypePage>
   }
 
   Widget _buildTransactionTypeListSection() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return _buildCardContainer(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -364,166 +315,13 @@ class _TransactionTypePageState extends State<TransactionTypePage>
             ),
           ),
           const SizedBox(height: 24),
-
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            child: _isFetchingTypes
-                ? Padding(
-                    key: const ValueKey('loading'),
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        SizedBox(width: 12),
-                        Text('Memuat data transaction type...'),
-                      ],
-                    ),
-                  )
-                : Table(
-                    key: const ValueKey('table'),
-                    border: TableBorder.all(
-                      color: const Color(0xFFE5E7EB),
-                      width: 1,
-                    ),
-                    columnWidths: const {
-                      0: FlexColumnWidth(2),
-                      1: FlexColumnWidth(3),
-                      2: FlexColumnWidth(2),
-                      3: FlexColumnWidth(2),
-                      4: FlexColumnWidth(2),
-                    },
-                    children: [
-                      const TableRow(
-                        decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'Transaction Type ID',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: Color(0xFF374151),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'Type Name',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: Color(0xFF374151),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'Status',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: Color(0xFF374151),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'Created At',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: Color(0xFF374151),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'Actions',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: Color(0xFF374151),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      ...transactionTypes.map((row) {
-                        return TableRow(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                row['typeId'],
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF6B7280),
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                row['typeName'],
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF6B7280),
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: _buildStatusChip(
-                                row['status'] == 'active',
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                _formatDate(row['createdAt']),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF6B7280),
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: IconButton(
-                                  tooltip: 'Edit',
-                                  onPressed: () =>
-                                      _showEditTransactionTypeDialog(row),
-                                  icon: const Icon(
-                                    Icons.edit,
-                                    color: Color(0xFF2563EB),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      }),
-                    ],
-                  ),
-          ),
+          _buildTransactionTypeContent(),
           const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '1 - ${transactionTypes.length} of ${transactionTypes.length} Pages',
+                '1 - ${_transactionTypes.length} of ${_transactionTypes.length} Pages',
                 style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
               ),
               ElevatedButton(
@@ -591,115 +389,214 @@ class _TransactionTypePageState extends State<TransactionTypePage>
       constraints: const BoxConstraints(minWidth: 120),
       child: TextField(
         controller: controller,
-        decoration: InputDecoration(
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
-          ),
-          hintText: placeholder,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 12,
-          ),
-        ),
+        decoration: _buildInputDecoration(hintText: placeholder),
         style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
       ),
     );
   }
 
-  Widget _buildStatusChip(bool isActive) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: isActive ? const Color(0xFFD1FAE5) : const Color(0xFFFEE2E2),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isActive ? Icons.check_circle : Icons.cancel,
-            color: isActive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-            size: 16,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            isActive ? 'Active' : 'Inactive',
-            style: TextStyle(
-              color: isActive
-                  ? const Color(0xFF065F46)
-                  : const Color(0xFF991B1B),
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
+  Widget _buildTransactionTypeContent() {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: _isFetchingTypes
+          ? Padding(
+              key: const ValueKey('loading'),
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 12),
+                  Text('Memuat data transaction type...'),
+                ],
+              ),
+            )
+          : _hasError
+          ? Padding(
+              key: const ValueKey('error'),
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Column(
+                children: [
+                  const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                  const SizedBox(height: 16),
+                  Text(
+                    _errorMessage ?? 'Terjadi kesalahan saat memuat data',
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: _fetchTransactionTypes,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Coba Lagi'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : (_transactionTypes.isEmpty)
+          ? Padding(
+              key: const ValueKey('empty'),
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.inbox_outlined,
+                    color: Colors.grey,
+                    size: 48,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Belum ada data transaction type',
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Tambahkan transaction type pertama Anda',
+                    style: TextStyle(color: Colors.grey, fontSize: 14),
+                  ),
+                ],
+              ),
+            )
+          : Table(
+              key: const ValueKey('table'),
+              border: TableBorder.all(color: const Color(0xFFE5E7EB), width: 1),
+              columnWidths: const {
+                0: FlexColumnWidth(2),
+                1: FlexColumnWidth(4),
+                2: FlexColumnWidth(1),
+              },
+              children: [
+                const TableRow(
+                  decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'Transaction Type ID',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'Type Name',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'Actions',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                ...(_transactionTypes.isNotEmpty
+                    ? _transactionTypes.map((transactionType) {
+                        return TableRow(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                transactionType.transactionTypeId,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                transactionType.transactionTypeName,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: IconButton(
+                                  tooltip: 'Edit',
+                                  onPressed: () =>
+                                      _showEditTransactionTypeDialog(
+                                        transactionType,
+                                      ),
+                                  icon: const Icon(
+                                    Icons.edit,
+                                    color: Color(0xFF2563EB),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      })
+                    : []),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
   Future<void> _addTransactionType() async {
-    if (_typeNameController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill in type name'),
-          backgroundColor: Colors.red,
-        ),
-      );
+    if (_typeNameController.text.trim().isEmpty) {
+      _showSnackBar('Nama tipe transaksi harus diisi', isError: true);
       return;
     }
 
     setState(() {
       _isAddingType = true;
     });
+
     try {
-      final nextId =
-          'TT-${(transactionTypes.length + 1).toString().padLeft(3, '0')}';
-
-      setState(() {
-        transactionTypes.insert(0, {
-          'typeId': nextId,
-          'typeName': _typeNameController.text,
-          'status': _isActive ? 'active' : 'inactive',
-          'createdAt': DateTime.now().toIso8601String(),
-        });
-      });
-
-      _typeNameController.clear();
-      _isActive = true;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.white, size: 20),
-              SizedBox(width: 12),
-              Text(
-                'Transaction type added successfully!',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppTheme.primaryColor,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.all(16),
-          duration: const Duration(seconds: 3),
-        ),
+      final result = await TransactionTypeService.createTransactionType(
+        transactionTypeName: _typeNameController.text.trim(),
       );
+
+      if (result['success']) {
+        _typeNameController.clear();
+        await _fetchTransactionTypes();
+        _showSnackBar('Transaction type berhasil ditambahkan!');
+      } else {
+        _showSnackBar(
+          result['message'] ?? 'Gagal menambahkan transaction type',
+          isError: true,
+        );
+      }
+    } catch (e) {
+      _showSnackBar('Terjadi kesalahan: ${e.toString()}', isError: true);
     } finally {
       if (mounted) {
         setState(() {
@@ -711,38 +608,39 @@ class _TransactionTypePageState extends State<TransactionTypePage>
 
   Future<void> _refreshData() async {
     await _fetchTransactionTypes();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.refresh, color: Colors.white, size: 20),
-            SizedBox(width: 12),
-            Text(
-              'Data refreshed successfully!',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: AppTheme.primaryColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    _showSnackBar('Data refreshed successfully!');
   }
 
   Future<void> _fetchTransactionTypes() async {
     setState(() {
       _isFetchingTypes = true;
+      _hasError = false;
+      _errorMessage = null;
     });
+
     try {
-      // Placeholder fetch delay (ganti dengan panggilan API saat tersedia)
-      await Future.delayed(const Duration(milliseconds: 300));
+      final result = await TransactionTypeService.getTransactionTypes();
+      if (result['success']) {
+        final data = result['data'];
+        setState(() {
+          _transactionTypes = data is List
+              ? data.cast<TransactionTypeModel>()
+              : [];
+          _hasError = false;
+          _errorMessage = null;
+        });
+      } else {
+        setState(() {
+          _hasError = true;
+          _errorMessage =
+              result['message'] ?? 'Gagal memuat data transaction type';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _hasError = true;
+        _errorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -752,11 +650,12 @@ class _TransactionTypePageState extends State<TransactionTypePage>
     }
   }
 
-  Future<void> _showEditTransactionTypeDialog(Map<String, dynamic> row) async {
+  Future<void> _showEditTransactionTypeDialog(
+    TransactionTypeModel transactionType,
+  ) async {
     final TextEditingController nameCtrl = TextEditingController(
-      text: row['typeName'],
+      text: transactionType.transactionTypeName,
     );
-    bool isActive = row['status'] == 'active';
 
     await showDialog<void>(
       context: context,
@@ -780,37 +679,32 @@ class _TransactionTypePageState extends State<TransactionTypePage>
                 isSaving = true;
               });
 
-              // Placeholder update (ganti ke API saat tersedia)
-              setState(() {
-                row['typeName'] = newName;
-                row['status'] = isActive ? 'active' : 'inactive';
-              });
-              if (!mounted) return;
-              Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Row(
-                    children: [
-                      Icon(Icons.check_circle, color: Colors.white, size: 20),
-                      SizedBox(width: 12),
-                      Text(
-                        'Transaction type updated successfully!',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  backgroundColor: AppTheme.primaryColor,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  margin: const EdgeInsets.all(16),
-                  duration: const Duration(seconds: 3),
-                ),
-              );
+              try {
+                final result =
+                    await TransactionTypeService.updateTransactionType(
+                      id: transactionType.transactionTypeId,
+                      transactionTypeName: newName,
+                    );
+
+                if (result['success']) {
+                  if (!mounted) return;
+                  Navigator.of(context).pop();
+                  await _fetchTransactionTypes();
+                  _showSnackBar('Transaction type berhasil diperbarui!');
+                } else {
+                  setLocalState(() {
+                    errorText =
+                        result['message'] ??
+                        'Gagal memperbarui transaction type';
+                    isSaving = false;
+                  });
+                }
+              } catch (e) {
+                setLocalState(() {
+                  errorText = 'Terjadi kesalahan: ${e.toString()}';
+                  isSaving = false;
+                });
+              }
             }
 
             return Dialog(
@@ -859,7 +753,7 @@ class _TransactionTypePageState extends State<TransactionTypePage>
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Perbarui nama dan status tipe transaksi',
+                                  'Perbarui nama tipe transaksi',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: Color(0xFF6B7280),
@@ -891,35 +785,38 @@ class _TransactionTypePageState extends State<TransactionTypePage>
                           onSubmitted: (_) {
                             if (!isSaving) handleSave();
                           },
-                          decoration: InputDecoration(
-                            hintText: 'Masukkan nama tipe transaksi',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFD1D5DB),
+                          decoration:
+                              _buildInputDecoration(
+                                hintText: 'Masukkan nama tipe transaksi',
+                                errorText:
+                                    errorText == null || errorText!.isEmpty
+                                    ? null
+                                    : errorText,
+                              ).copyWith(
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFD1D5DB),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFD1D5DB),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: AppTheme.primaryColor,
+                                    width: 2,
+                                  ),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 14,
+                                ),
                               ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFD1D5DB),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide(
-                                color: AppTheme.primaryColor,
-                                width: 2,
-                              ),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
-                            ),
-                            errorText: errorText == null || errorText!.isEmpty
-                                ? null
-                                : errorText,
-                          ),
                           onChanged: (_) {
                             if (errorText != null) {
                               setLocalState(() {
@@ -927,55 +824,6 @@ class _TransactionTypePageState extends State<TransactionTypePage>
                               });
                             }
                           },
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _buildFormField(
-                        label: 'Status',
-                        child: DropdownButtonFormField<bool>(
-                          value: isActive,
-                          items: const [
-                            DropdownMenuItem<bool>(
-                              value: true,
-                              child: Text('Active'),
-                            ),
-                            DropdownMenuItem<bool>(
-                              value: false,
-                              child: Text('Inactive'),
-                            ),
-                          ],
-                          onChanged: isSaving
-                              ? null
-                              : (val) {
-                                  setLocalState(() {
-                                    isActive = val ?? true;
-                                  });
-                                },
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFD1D5DB),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFD1D5DB),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide(
-                                color: AppTheme.primaryColor,
-                                width: 2,
-                              ),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
-                          ),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -1042,21 +890,4 @@ class _TransactionTypePageState extends State<TransactionTypePage>
       },
     );
   }
-}
-
-String _formatDate(dynamic date) {
-  if (date == null) return '-';
-  DateTime? parsed;
-  if (date is DateTime) {
-    parsed = date.toLocal();
-  } else if (date is String) {
-    try {
-      parsed = DateTime.parse(date).toLocal();
-    } catch (_) {
-      return date; // fallback jika parsing gagal
-    }
-  } else {
-    return date.toString();
-  }
-  return DateFormat('dd MMM yyyy HH:mm').format(parsed);
 }

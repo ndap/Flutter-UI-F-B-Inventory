@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../api.dart';
-import 'authService/auth_service.dart';
+import '../config/api.dart';
+import 'user/auth_service.dart';
 import '../models/transfer.dart';
 
 class TransferOutService {
@@ -21,11 +21,9 @@ class TransferOutService {
   }
 
   static String _statusFromApi(Map<String, dynamic> json) {
-    // Prefer explicit field if provided by resource
     final explicit = (json['status'] ?? json['approval_status'])?.toString();
     if (explicit != null && explicit.isNotEmpty) return explicit.toLowerCase();
 
-    // Derive from approval columns if available
     final approved = json['approved_am_by_id'] ?? json['approved_by_id'];
     final rejected = json['rejected_by_id'];
     if (approved != null) return 'approved';

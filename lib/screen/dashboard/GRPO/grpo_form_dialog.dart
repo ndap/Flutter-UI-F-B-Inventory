@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../config/theme_config.dart';
-import '../../../widgets/itemRow/grpo_item_form_row.dart';
-import 'widgets/index.dart' as widgets;
-import '../../../services/masterDataService/expense_service.dart';
 import '../../../models/expense.dart';
 import '../../../models/grpo.dart';
+import '../../../services/masterDataService/expense_service.dart';
+import '../../../widgets/itemRow/grpo_item_form_row.dart';
+import 'widgets/index.dart' as widgets;
 
 class GRPOFormDialog extends StatefulWidget {
   final PurchaseOrder? purchaseOrder;
@@ -24,7 +24,6 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
   final TextEditingController _receiveByController = TextEditingController();
   final TextEditingController _supplierController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
-  // Expense Type (API)
   String _selectedExpenseId = '';
   List<ExpenseModel> _expenses = [];
   bool _loadingExpenses = true;
@@ -47,7 +46,6 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
     if (_isEditMode) {
       final po = widget.purchaseOrder!;
       _noPOController.text = po.noPo;
-      // Asumsi format tanggal sumber ISO8601, tampilkan dd/MM/yyyy
       try {
         final dt = DateTime.parse(po.date);
         _receiveDateController.text =
@@ -142,50 +140,38 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
         });
 
         if (mounted) {
-          _showSuccessSnackBar(
-            'File "${result.files.single.name}" berhasil dipilih',
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'File "${result.files.single.name}" berhasil dipilih',
+              ),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 2),
+            ),
           );
         }
       } else {
         if (mounted) {
-          _showWarningSnackBar('Pemilihan file dibatalkan');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pemilihan file dibatalkan'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 2),
+            ),
+          );
         }
       }
     } catch (e) {
       if (mounted) {
-        _showErrorSnackBar('Error memilih file: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error memilih file: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
     }
-  }
-
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  void _showWarningSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.orange,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        duration: const Duration(seconds: 3),
-      ),
-    );
   }
 
   @override
@@ -272,7 +258,6 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
   Widget _buildBasicInfo() {
     return Column(
       children: [
-        // First Row - NO. PO only
         Row(
           children: [
             Expanded(
@@ -285,7 +270,6 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
         ),
         const SizedBox(height: 16),
 
-        // Second Row - Receive Date and NO. GRPO
         Row(
           children: [
             Expanded(
@@ -305,7 +289,6 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
         ),
         const SizedBox(height: 16),
 
-        // Third Row - Expense Type and Shipped by
         Row(
           children: [
             Expanded(child: _buildExpenseType()),
@@ -320,7 +303,6 @@ class _GRPOFormDialogState extends State<GRPOFormDialog> {
         ),
         const SizedBox(height: 16),
 
-        // Fourth Row - Receive by and Supplier
         Row(
           children: [
             Expanded(

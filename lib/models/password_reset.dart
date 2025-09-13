@@ -24,7 +24,7 @@ class ForgotPasswordResponse {
 
 class ResetPasswordRequest {
   final String email;
-  final String token; // Ubah dari int ke String
+  final String token;
   final String password;
   final String passwordConfirmation;
 
@@ -38,7 +38,7 @@ class ResetPasswordRequest {
   Map<String, dynamic> toJson() {
     return {
       'email': email,
-      'token': token, // Kirim sebagai string
+      'token': token,
       'password': password,
       'password_confirmation': passwordConfirmation,
     };

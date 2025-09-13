@@ -10,7 +10,6 @@ class ItemUoMTypeTransModel {
   final String? createdAt;
   final String? updatedAt;
 
-  // Nested objects
   final UomModel? uom;
   final TransactionTypeModel? transactionType;
 

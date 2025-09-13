@@ -27,7 +27,18 @@ class DirectPurchaseStatusBadge extends StatelessWidget {
         textColor = const Color(0xFF059669);
         icon = isCompact ? Icons.check_circle : Icons.check_circle_outline;
         break;
+      case 'approved_am':
+        backgroundColor = const Color(0xFFDBEAFE);
+        textColor = const Color(0xFF2563EB);
+        icon = isCompact ? Icons.check_circle : Icons.check_circle_outline;
+        break;
+      case 'approved_scm':
+        backgroundColor = const Color(0xFFEDE9FE);
+        textColor = const Color(0xFF7C3AED);
+        icon = isCompact ? Icons.check_circle : Icons.check_circle_outline;
+        break;
       case 'reject':
+      case 'rejected':
         backgroundColor = const Color(0xFFFEE2E2);
         textColor = const Color(0xFFDC2626);
         icon = isCompact ? Icons.cancel : Icons.cancel_outlined;
@@ -38,7 +49,7 @@ class DirectPurchaseStatusBadge extends StatelessWidget {
         icon = Icons.help;
     }
 
-    String displayText = status[0].toUpperCase() + status.substring(1);
+    String displayText = _getStatusDisplayText(status);
 
     if (isCompact) {
       return Container(
@@ -87,5 +98,23 @@ class DirectPurchaseStatusBadge extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _getStatusDisplayText(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return 'Pending';
+      case 'approved':
+        return 'Approved';
+      case 'approved_am':
+        return 'Approved AM';
+      case 'approved_scm':
+        return 'Approved SCM';
+      case 'reject':
+      case 'rejected':
+        return 'Rejected';
+      default:
+        return status[0].toUpperCase() + status.substring(1);
+    }
   }
 }

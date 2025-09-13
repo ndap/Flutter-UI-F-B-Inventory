@@ -1,5 +1,6 @@
 import 'user.dart';
 import 'material_request.dart';
+import 'model_utils.dart';
 
 class MRSumTrans {
   final String mrSumTransId;
@@ -64,37 +65,23 @@ class MaterialRequestSummary {
   });
 
   factory MaterialRequestSummary.fromJson(Map<String, dynamic> json) {
-    print('DEBUG: MaterialRequestSummary.fromJson - Raw JSON: $json');
-
-    // Debug createdBy (backend sends this field name)
-    print('DEBUG: createdBy type: ${json['createdBy'].runtimeType}');
-    print('DEBUG: createdBy value: ${json['createdBy']}');
-
-    // Debug approvedBy (backend sends this field name)
-    print('DEBUG: approvedBy type: ${json['approvedBy'].runtimeType}');
-    print('DEBUG: approvedBy value: ${json['approvedBy']}');
-
-    // Debug rejectedBy (backend sends this field name)
-    print('DEBUG: rejectedBy type: ${json['rejectedBy'].runtimeType}');
-    print('DEBUG: rejectedBy value: ${json['rejectedBy']}');
-
     return MaterialRequestSummary(
       materialRequestSumId: json['material_request_sum_id']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
       approvedProcBy: json['approvedBy'] is Map<String, dynamic>
           ? User.fromJson(json['approvedBy'])
           : null,
-      approvedProcAt: _parseDate(json['approvedAt']),
+      approvedProcAt: ModelUtils.parseDate(json['approvedAt']),
       rejectedProcBy: json['rejectedBy'] is Map<String, dynamic>
           ? User.fromJson(json['rejectedBy'])
           : null,
-      rejectedProcAt: _parseDate(json['rejectedAt']),
+      rejectedProcAt: ModelUtils.parseDate(json['rejectedAt']),
       rejectedRemarks: json['rejectedRemarks']?.toString(),
       createdBy: json['createdBy'] is Map<String, dynamic>
           ? User.fromJson(json['createdBy'])
           : null,
-      createdAt: _parseDate(json['created_at']),
-      updatedAt: _parseDate(json['updated_at']),
+      createdAt: ModelUtils.parseDate(json['created_at']),
+      updatedAt: ModelUtils.parseDate(json['updated_at']),
       materialRequestSumTrans: (json['material_request_sum_trans'] is List)
           ? (json['material_request_sum_trans'] as List)
                 .whereType<Map<String, dynamic>>()
@@ -124,7 +111,6 @@ class MaterialRequestSummary {
     };
   }
 
-  // Helper methods
   bool get isPending => status.toLowerCase() == 'pending';
   bool get isApproved => status.toLowerCase() == 'approved proc';
   bool get isRejected => status.toLowerCase() == 'rejected';
@@ -160,28 +146,14 @@ class PaginatedMaterialRequestSummaryResponse {
                 .map(MaterialRequestSummary.fromJson)
                 .toList()
           : <MaterialRequestSummary>[],
-      currentPage: _parseInt(pagination['current_page']) ?? 1,
-      lastPage: _parseInt(pagination['last_page']) ?? 1,
+      currentPage: ModelUtils.parseInt(pagination['current_page']) ?? 1,
+      lastPage: ModelUtils.parseInt(pagination['last_page']) ?? 1,
       perPage:
-          _parseInt(pagination['per_page']) ?? (list is List ? list.length : 0),
-      total: _parseInt(pagination['total']) ?? (list is List ? list.length : 0),
+          ModelUtils.parseInt(pagination['per_page']) ??
+          (list is List ? list.length : 0),
+      total:
+          ModelUtils.parseInt(pagination['total']) ??
+          (list is List ? list.length : 0),
     );
-  }
-}
-
-// Helper functions
-int? _parseInt(dynamic v) {
-  if (v == null) return null;
-  if (v is int) return v;
-  if (v is double) return v.toInt();
-  return int.tryParse(v.toString());
-}
-
-DateTime? _parseDate(dynamic v) {
-  if (v == null) return null;
-  try {
-    return DateTime.parse(v.toString());
-  } catch (_) {
-    return null;
   }
 }

@@ -1,6 +1,3 @@
-import 'package:flutter/material.dart';
-
-/// Optimized User model with caching and performance improvements
 class User {
   final String employeeId;
   final String fullName;
@@ -21,7 +18,6 @@ class User {
   final Map<String, dynamic>? position;
   final Map<String, dynamic>? userApprover;
 
-  // Cache for computed properties
   String? _cachedInitials;
   String? _cachedDisplayName;
   String? _cachedStatusText;
@@ -50,11 +46,8 @@ class User {
     this.userApprover,
   });
 
-  /// Optimized factory constructor with enhanced error handling and validation
   factory User.fromJson(Map<String, dynamic> json) {
-    print('DEBUG: User.fromJson - Raw JSON: $json');
     try {
-      // Pre-parse dates with enhanced error handling
       DateTime? createdAt;
       DateTime? approvedAt;
       DateTime? updatedAt;
@@ -64,7 +57,7 @@ class User {
             ? DateTime.parse(json['created_at'])
             : null;
       } catch (e) {
-        debugPrint('Error parsing created_at: $e');
+        print('Error parsing createdAt: $e');
       }
 
       try {
@@ -72,7 +65,7 @@ class User {
             ? DateTime.parse(json['approved_at'])
             : null;
       } catch (e) {
-        debugPrint('Error parsing approved_at: $e');
+        print('Error parsing approvedAt: $e');
       }
 
       try {
@@ -80,10 +73,9 @@ class User {
             ? DateTime.parse(json['updated_at'])
             : null;
       } catch (e) {
-        debugPrint('Error parsing updated_at: $e');
+        print('Error parsing updatedAt: $e');
       }
 
-      // Enhanced ID extraction with validation
       String? positionId;
       String? storeLocationId;
       String? areaId;
@@ -108,7 +100,6 @@ class User {
         areaId = json['area_id'].toString();
       }
 
-      // Enhanced isActive conversion with validation
       int isActive = 0;
       if (json['isActive'] != null) {
         if (json['isActive'] is int) {
@@ -127,11 +118,6 @@ class User {
       }
 
       final fullName = json['full_name']?.toString() ?? '';
-      print('DEBUG: User fullName extracted: "$fullName"');
-
-      // Debug store_location data
-      print('DEBUG: User storeLocation data: ${json['store_location']}');
-      print('DEBUG: User area data: ${json['area']}');
 
       return User(
         employeeId: json['employee_id']?.toString() ?? '',
@@ -162,8 +148,6 @@ class User {
             : null,
       );
     } catch (e) {
-      debugPrint('Error creating User from JSON: $e');
-      // Return a default user with minimal data
       return User(
         employeeId: json['employee_id']?.toString() ?? '',
         fullName: json['full_name']?.toString() ?? 'Unknown User',
@@ -174,7 +158,6 @@ class User {
     }
   }
 
-  /// Optimized JSON serialization
   Map<String, dynamic> toJson() {
     return {
       'employee_id': employeeId,
@@ -198,13 +181,11 @@ class User {
     };
   }
 
-  /// Cached display name getter
   String get displayName {
     _cachedDisplayName ??= fullName;
     return _cachedDisplayName!;
   }
 
-  /// Optimized initials calculation with caching
   String get initials {
     if (_cachedInitials != null) return _cachedInitials!;
 
@@ -228,18 +209,12 @@ class User {
     return _cachedInitials!;
   }
 
-  /// Cached status text
   String get statusText {
     if (_cachedStatusText != null) return _cachedStatusText!;
 
-    // Gunakan status dari backend jika tersedia, jika tidak gunakan logika fallback
     if (status != null && status!.isNotEmpty) {
       _cachedStatusText = status!;
     } else {
-      // Fallback logic:
-      // - Jika isActive = 0 dan approvedAt = null: pending (baru register)
-      // - Jika isActive = 1: approved (sudah di-approve dan aktif)
-      // - Jika isActive = 0 dan approvedAt != null: inactive (pernah di-approve tapi dinonaktifkan)
       if (isActive == 1) {
         _cachedStatusText = 'approved';
       } else if (isActive == 0 && approvedAt != null) {
@@ -252,7 +227,6 @@ class User {
     return _cachedStatusText!;
   }
 
-  /// Cached position name with efficient lookup
   String get positionName {
     if (_cachedPositionName != null) return _cachedPositionName!;
 
@@ -260,7 +234,6 @@ class User {
     return _cachedPositionName!;
   }
 
-  /// Optimized outlet name with caching
   String get outletName {
     if (_cachedOutletName != null) return _cachedOutletName!;
 
@@ -275,7 +248,6 @@ class User {
     return _cachedOutletName!;
   }
 
-  /// Cached registered date with efficient formatting
   String get registeredDate {
     if (_cachedRegisteredDate != null) return _cachedRegisteredDate!;
 
@@ -291,7 +263,6 @@ class User {
     return _cachedRegisteredDate!;
   }
 
-  /// Optimized display map conversion with lazy loading
   Map<String, dynamic> toDisplayMap() {
     return {
       'id': employeeId,
@@ -312,7 +283,6 @@ class User {
     };
   }
 
-  /// Clear cache when data changes
   void clearCache() {
     _cachedInitials = null;
     _cachedDisplayName = null;
@@ -322,7 +292,6 @@ class User {
     _cachedRegisteredDate = null;
   }
 
-  /// Efficient equality check
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -332,7 +301,6 @@ class User {
   @override
   int get hashCode => employeeId.hashCode;
 
-  /// Optimized toString method
   @override
   String toString() {
     return 'User(employeeId: $employeeId, fullName: $fullName, email: $email)';

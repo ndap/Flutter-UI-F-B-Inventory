@@ -25,7 +25,6 @@ class OutletDetailDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header with title and close button
             Container(
               padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
               child: Row(
@@ -84,12 +83,10 @@ class OutletDetailDialog extends StatelessWidget {
               ),
             ),
 
-            // Outlet Avatar and Basic Info
             Container(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               child: Column(
                 children: [
-                  // Avatar with enhanced styling
                   Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -115,7 +112,6 @@ class OutletDetailDialog extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Outlet name
                   Text(
                     storeLocation['name'] ?? 'Unknown Outlet',
                     style: const TextStyle(
@@ -126,7 +122,6 @@ class OutletDetailDialog extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
-                  // Status chip
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -168,7 +163,6 @@ class OutletDetailDialog extends StatelessWidget {
               ),
             ),
 
-            // Divider
             Container(
               height: 1,
               margin: const EdgeInsets.symmetric(horizontal: 24),
@@ -183,7 +177,6 @@ class OutletDetailDialog extends StatelessWidget {
               ),
             ),
 
-            // Outlet Details
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
@@ -275,7 +268,6 @@ class OutletDetailDialog extends StatelessWidget {
               ),
             ),
 
-            // Action Buttons
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -431,7 +423,7 @@ class OutletDetailDialog extends StatelessWidget {
         return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute}';
       }
     } catch (e) {
-      // Handle parsing error
+      print('Error parsing date: $e');
     }
 
     return date.toString();

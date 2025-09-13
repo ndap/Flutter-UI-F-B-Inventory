@@ -30,7 +30,6 @@ class TransferInHeader extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Title
           const Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -43,10 +42,8 @@ class TransferInHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // Controls Row: Search | Status | Filter | Refresh | Add
           Row(
             children: [
-              // Search
               Expanded(
                 child: Container(
                   height: 48,
@@ -74,7 +71,6 @@ class TransferInHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              // Filter button
               OutlinedButton.icon(
                 onPressed: onFilterPressed,
                 icon: const Icon(Icons.filter_list, size: 18),
@@ -86,7 +82,6 @@ class TransferInHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // Refresh button
               OutlinedButton.icon(
                 onPressed: onRefreshPressed,
                 icon: const Icon(Icons.refresh, size: 18),
@@ -98,7 +93,6 @@ class TransferInHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // Add button
               ElevatedButton.icon(
                 onPressed: onAddPressed,
                 icon: const Icon(Icons.add, size: 20),

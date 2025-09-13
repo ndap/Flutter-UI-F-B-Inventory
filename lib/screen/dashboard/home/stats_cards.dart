@@ -17,38 +17,36 @@ class StatsCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(child: _buildStatsCardsVertical());
-  }
-
-  Widget _buildStatsCardsVertical() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _StatsCard(
-                title: 'Outstanding PO',
-                value: '3',
-                onPressed: onNavigateToPO,
+    return RepaintBoundary(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _StatsCard(
+                  title: 'Outstanding PO',
+                  value: '3',
+                  onPressed: onNavigateToPO,
+                ),
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _StatsCard(
-                title: 'Outstanding Direct Purchase',
-                value: '$directPurchaseCount',
-                onPressed: onNavigateToDirectPurchase,
+              const SizedBox(width: 16),
+              Expanded(
+                child: _StatsCard(
+                  title: 'Outstanding Direct Purchase',
+                  value: '$directPurchaseCount',
+                  onPressed: onNavigateToDirectPurchase,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _StatsCard(
-          title: 'Outstanding Transfer Out',
-          value: '8',
-          onPressed: onNavigateToTransferOut,
-        ),
-      ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          _StatsCard(
+            title: 'Outstanding Transfer Out',
+            value: '8',
+            onPressed: onNavigateToTransferOut,
+          ),
+        ],
+      ),
     );
   }
 }

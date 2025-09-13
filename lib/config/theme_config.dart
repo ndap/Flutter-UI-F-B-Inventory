@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Primary color constant
   static const Color primaryColor = Color(0xFFC73480);
   static const Color primaryLightColor = Color(
     0xFFE91E63,
-  ); // Lighter shade for focused states
+  );
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -15,7 +14,7 @@ class AppTheme {
         200: const Color(0xFFF48FB1),
         300: const Color(0xFFF06292),
         400: const Color(0xFFEC407A),
-        500: const Color(0xFFC73480), // Primary color
+        500: const Color(0xFFC73480),
         600: const Color(0xFFD81B60),
         700: const Color(0xFFC2185B),
         800: const Color(0xFFAD1457),

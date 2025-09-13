@@ -47,13 +47,13 @@ class Waste {
       rejectedById: json['rejected_by_id'],
       rejectedAt: json['rejected_at'],
       rejectedReason: json['rejected_reason'],
-      wasteDetails: (json['waste_details'] ?? json['waste_detail'] is List)
-        ? (json['waste_details'] ?? json['waste_detail'])
-            .map<WasteDetail>((e) => WasteDetail.fromJson(e))
-            .toList()
-        : json['waste_detail'] != null
-            ? [WasteDetail.fromJson(json['waste_detail'])]
-            : [],
+      wasteDetails: (json['waste_details'] is List)
+          ? (json['waste_details'] as List)
+                .map<WasteDetail>((e) => WasteDetail.fromJson(e))
+                .toList()
+          : json['waste_detail'] != null
+          ? [WasteDetail.fromJson(json['waste_detail'])]
+          : [],
       createdAt: json['created_at'] ?? '',
       updatedAt: json['updated_at'] ?? '',
     );
@@ -149,7 +149,8 @@ class WasteReason {
     return WasteReason(
       wasteReasonId: json['waste_reason_id'] ?? '',
       wasteName: json['waste_name'] ?? '',
-      isActive: json['isActive']?.toString() ?? json['is_active']?.toString() ?? '',
+      isActive:
+          json['isActive']?.toString() ?? json['is_active']?.toString() ?? '',
       createdBy: json['created_by'] ?? '',
       updatedBy: json['updated_by'],
     );

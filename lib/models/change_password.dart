@@ -1,4 +1,3 @@
-/// Model untuk request change password
 class ChangePasswordRequest {
   final String currentPassword;
   final String newPassword;
@@ -10,7 +9,6 @@ class ChangePasswordRequest {
     required this.confirmPassword,
   });
 
-  /// Convert ke JSON untuk dikirim ke API
   Map<String, dynamic> toJson() {
     return {
       'current_password': currentPassword,
@@ -20,7 +18,6 @@ class ChangePasswordRequest {
   }
 }
 
-/// Model untuk response change password
 class ChangePasswordResponse {
   final bool success;
   final String message;
@@ -32,7 +29,6 @@ class ChangePasswordResponse {
     this.errors,
   });
 
-  /// Convert dari JSON response API
   factory ChangePasswordResponse.fromJson(Map<String, dynamic> json) {
     return ChangePasswordResponse(
       success: json['success'] ?? false,

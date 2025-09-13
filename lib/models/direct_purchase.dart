@@ -1,6 +1,7 @@
 import 'item.dart';
 import 'expense.dart';
 import 'store_location.dart';
+import 'model_utils.dart';
 
 class DirectPurchaseDetailItem {
   final String directPurchaseDetailId;
@@ -24,9 +25,9 @@ class DirectPurchaseDetailItem {
       directPurchaseDetailId:
           json['direct_purchase_detail_id']?.toString() ?? '',
       itemId: json['item_id']?.toString() ?? '',
-      quantity: _toInt(json['quantity']),
-      itemPrice: _toDouble(json['item_price']),
-      itemTotalPrice: _toDouble(json['item_total_price']),
+      quantity: ModelUtils.parseInt(json['quantity']) ?? 0,
+      itemPrice: ModelUtils.parseDouble(json['item_price']),
+      itemTotalPrice: ModelUtils.parseDouble(json['item_total_price']),
       item: json['item'] is Map<String, dynamic>
           ? ItemModel.fromJson(json['item'] as Map<String, dynamic>)
           : null,
@@ -44,14 +45,12 @@ class DirectPurchaseDetailItem {
     };
   }
 
-  // Helpers untuk UI
   String getItemName() {
     if (item != null && item!.itemName.isNotEmpty) return item!.itemName;
     return itemId;
   }
 
   String getItemDescription() {
-    // Tidak ada deskripsi di API; return empty string agar UI aman
     return '';
   }
 
@@ -62,54 +61,32 @@ class DirectPurchaseDetailItem {
     return '';
   }
 
-  // Get UoM for direct purchase transaction type
   String getItemUnitForDirectPurchase() {
     if (item == null) return '';
 
-    // Debug: Print item data
-    print('DEBUG: Item data for ${item!.itemName}:');
-    print('  - uomTypeTrans: ${item!.uomTypeTrans?.length ?? 0} items');
-    if (item!.uomTypeTrans != null) {
-      for (int i = 0; i < item!.uomTypeTrans!.length; i++) {
-        final config = item!.uomTypeTrans![i];
-        print(
-          '  - Config $i: transactionTypeId=${config.transactionTypeId}, uomName=${config.uom?.uomName}',
-        );
-      }
-    }
-    print('  - Legacy uomName: ${item!.uomName}');
-
-    // Try to get UoM for direct purchase transaction type
-    // Common transaction type IDs for direct purchase
     final directPurchaseTypes = ['direct_purchase', 'purchase', 'direct_purch'];
 
     for (String typeId in directPurchaseTypes) {
       final uomName = item!.getUomNameForTransactionType(typeId);
       if (uomName != null && uomName.isNotEmpty) {
-        print('  - Found UoM for $typeId: $uomName');
         return uomName;
       }
     }
 
-    // Fallback to first available UoM
     if (item!.uomTypeTrans != null && item!.uomTypeTrans!.isNotEmpty) {
       final firstUom = item!.uomTypeTrans!.first.uom?.uomName ?? '';
-      print('  - Using first available UoM: $firstUom');
       return firstUom;
     }
 
-    // Final fallback to legacy uomName
     final legacyUom = item!.uomName ?? '';
-    print('  - Using legacy UoM: $legacyUom');
     return legacyUom;
   }
 
   String getFormattedItemPrice() {
-    return _formatCurrency(itemPrice);
+    return ModelUtils.formatCurrency(itemPrice);
   }
 
   String? getPurchaseProof() {
-    // Bukti per item tidak tersedia di API; null-kan agar UI menyembunyikan tombol
     return null;
   }
 
@@ -207,13 +184,9 @@ class DirectPurchase {
   factory DirectPurchase.fromJson(Map<String, dynamic> json) {
     final detailsJson = json['details'] ?? json['directPurchaseDetail'];
 
-    // Handle multiple attachments from backend
     List<DirectPurchaseAttachment> attachments = [];
-
-    // Try to get attachments from different possible structures
     dynamic attachmentsJson = json['attachments'];
     if (attachmentsJson == null) {
-      // Fallback to single attachment for backward compatibility
       dynamic attachmentJson = json['attachment'];
       if (attachmentJson != null) {
         if (attachmentJson is List) {
@@ -225,7 +198,6 @@ class DirectPurchase {
           attachments = [DirectPurchaseAttachment.fromJson(attachmentJson)];
         }
       } else {
-        // Try to get from dirAttachTrans structure
         final dirAttachCamel = json['dirAttachTrans'];
         final dirAttachSnake = json['dir_attach_trans'];
 
@@ -264,7 +236,7 @@ class DirectPurchase {
             )
           : null,
       createdBy: json['created_by']?.toString(),
-      totalDirectPurchase: _toDouble(json['total_dir_purch']),
+      totalDirectPurchase: ModelUtils.parseDouble(json['total_dir_purch']),
       notes: json['notes']?.toString(),
       status: json['status']?.toString() ?? 'pending',
       isInterface: json['isInterface'] == true || json['isInterface'] == 1,
@@ -315,9 +287,8 @@ class DirectPurchase {
     };
   }
 
-  // Helpers untuk UI
   String getFormattedTotalAmount() {
-    return _formatCurrency(totalDirectPurchase);
+    return ModelUtils.formatCurrency(totalDirectPurchase);
   }
 
   bool get hasAreaManagerApproval =>
@@ -373,37 +344,10 @@ class Pagination {
 
   factory Pagination.fromJson(Map<String, dynamic> json) {
     return Pagination(
-      currentPage: _toInt(json['current_page']),
-      lastPage: _toInt(json['last_page']),
-      perPage: _toInt(json['per_page']),
-      total: _toInt(json['total']),
+      currentPage: ModelUtils.parseInt(json['current_page']) ?? 0,
+      lastPage: ModelUtils.parseInt(json['last_page']) ?? 0,
+      perPage: ModelUtils.parseInt(json['per_page']) ?? 0,
+      total: ModelUtils.parseInt(json['total']) ?? 0,
     );
   }
-}
-
-int _toInt(dynamic value) {
-  if (value is int) return value;
-  if (value is String) return int.tryParse(value) ?? 0;
-  if (value is double) return value.toInt();
-  return 0;
-}
-
-double _toDouble(dynamic value) {
-  if (value is double) return value;
-  if (value is int) return value.toDouble();
-  if (value is String) return double.tryParse(value) ?? 0.0;
-  return 0.0;
-}
-
-String _formatCurrency(num value) {
-  // Format sederhana tanpa dependency tambahan, gunakan format rupiah dasar
-  final intVal = value.round();
-  final str = intVal.toString();
-  final buffer = StringBuffer();
-  for (int i = 0; i < str.length; i++) {
-    final idxFromEnd = str.length - i;
-    buffer.write(str[i]);
-    if (idxFromEnd > 1 && idxFromEnd % 3 == 1) buffer.write('.');
-  }
-  return 'Rp $buffer';
 }

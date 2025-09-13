@@ -65,7 +65,6 @@ class TransferItemFormRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Desktop layout - horizontal
           Row(
             children: [
               Expanded(
@@ -214,7 +213,6 @@ class TransferItemFormRow extends StatelessWidget {
   }
 }
 
-// Widget untuk section Transfer items dengan title dan add button
 class TransferItemFormSection extends StatelessWidget {
   final String title;
   final VoidCallback onAddItem;

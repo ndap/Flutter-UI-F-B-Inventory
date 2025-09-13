@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
 import '../../../config/theme_config.dart';
-import '../../../services/material_request_summary_service.dart';
+import '../../../services/generalService/material_request_summary_service.dart';
 import '../../../models/material_request_summary.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../services/user/auth_service.dart';
 import '../../../utils/table_utils.dart';
 import 'material_request_summary_utils.dart';
 import 'material_request_summary_detail_dialog.dart';
 import 'material_request_summary_create_dialog.dart';
 import 'user_position_utils.dart';
+import 'error_utils.dart';
 import 'widgets/material_request_summary_widgets.dart';
 import 'widgets/material_request_summary_filter_dialog.dart';
 
@@ -28,14 +29,12 @@ class _MaterialRequestSummaryScreenState
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Advanced filtering
   String? _selectedStatus;
   DateTime? _startDate;
   DateTime? _endDate;
   String _sortBy = 'created_at';
   String _sortOrder = 'desc';
 
-  // Material request summary data
   List<MaterialRequestSummary> _pendingSummaries = [];
   List<MaterialRequestSummary> _approvedSummaries = [];
   List<MaterialRequestSummary> _rejectedSummaries = [];
@@ -43,7 +42,6 @@ class _MaterialRequestSummaryScreenState
   bool _isRefreshing = false;
   String? _errorMessage;
 
-  // User permissions
   String _currentUserPosition = '';
   bool _canApproveSummary = false;
 
@@ -65,7 +63,6 @@ class _MaterialRequestSummaryScreenState
   }
 
   void _onSearchChanged() {
-    // Debounce search to avoid too many API calls
     Future.delayed(const Duration(milliseconds: 500), () {
       if (_searchController.text.trim().isNotEmpty ||
           _searchController.text.trim().isEmpty) {
@@ -81,14 +78,16 @@ class _MaterialRequestSummaryScreenState
         _currentUserPosition = result['positionName'].toLowerCase();
         _canApproveSummary = result['canApproveSummary'];
       });
-      print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
-      print('DEBUG: Can approve summary: $_canApproveSummary');
     }
   }
 
-  Future<void> _loadMaterialRequestSummaries() async {
+  Future<void> _loadMaterialRequestSummaries({bool isRefresh = false}) async {
     setState(() {
-      _isLoading = true;
+      if (isRefresh) {
+        _isRefreshing = true;
+      } else {
+        _isLoading = true;
+      }
       _errorMessage = null;
     });
 
@@ -99,40 +98,21 @@ class _MaterialRequestSummaryScreenState
       }
 
       final service = MaterialRequestSummaryService(token);
-      // Always get all data without status filter for tab display
       final resp = await service.getList(
         search: _searchController.text.trim().isNotEmpty
             ? _searchController.text.trim()
             : null,
         startDate: _startDate?.toIso8601String().split('T')[0],
         endDate: _endDate?.toIso8601String().split('T')[0],
-        status: null, // Remove status filter to get all data
+        status: null,
         sortBy: _sortBy,
         sortOrder: _sortOrder,
         perPage: 100,
       );
       final summaries = resp.data;
 
-      // Debug: Print all statuses from backend
-      print('DEBUG: All summary statuses:');
-      for (var summary in summaries) {
-        print(
-          '  - ID: ${summary.materialRequestSumId}, Status: "${summary.status}"',
-        );
-        print(
-          '    Created By: ${summary.createdBy?.fullName ?? "NULL"} (${summary.createdBy?.employeeId ?? "NO_ID"})',
-        );
-        print(
-          '    Approved By: ${summary.approvedProcBy?.fullName ?? "NULL"} (${summary.approvedProcBy?.employeeId ?? "NO_ID"})',
-        );
-        print(
-          '    Rejected By: ${summary.rejectedProcBy?.fullName ?? "NULL"} (${summary.rejectedProcBy?.employeeId ?? "NO_ID"})',
-        );
-      }
-
       if (mounted) {
         setState(() {
-          // Filter summaries berdasarkan status
           _pendingSummaries = summaries.where((s) {
             final status = s.status.toLowerCase();
             return status == 'pending';
@@ -148,87 +128,28 @@ class _MaterialRequestSummaryScreenState
             return status == 'rejected';
           }).toList();
 
-          // Debug: Print filtered results
-          print('DEBUG: Filtered results:');
-          print('  - Pending: ${_pendingSummaries.length}');
-          print('  - Approved: ${_approvedSummaries.length}');
-          print('  - Rejected: ${_rejectedSummaries.length}');
-
           _isLoading = false;
+          _isRefreshing = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage =
-              'Failed to load material request summaries: ${e.toString()}';
+          _isRefreshing = false;
+          _errorMessage = isRefresh
+              ? 'Failed to refresh material request summaries: ${e.toString()}'
+              : 'Failed to load material request summaries: ${e.toString()}';
         });
       }
     }
   }
 
   Future<void> _refreshData() async {
-    setState(() {
-      _isRefreshing = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Token tidak ditemukan atau tidak valid');
-      }
-
-      final service = MaterialRequestSummaryService(token);
-      // Always get all data without status filter for tab display
-      final resp = await service.getList(
-        search: _searchController.text.trim().isNotEmpty
-            ? _searchController.text.trim()
-            : null,
-        startDate: _startDate?.toIso8601String().split('T')[0],
-        endDate: _endDate?.toIso8601String().split('T')[0],
-        status: null, // Remove status filter to get all data
-        sortBy: _sortBy,
-        sortOrder: _sortOrder,
-        perPage: 100,
-      );
-      final summaries = resp.data;
-
-      if (mounted) {
-        setState(() {
-          // Filter summaries berdasarkan status
-          _pendingSummaries = summaries.where((s) {
-            final status = s.status.toLowerCase();
-            return status == 'pending';
-          }).toList();
-
-          _approvedSummaries = summaries.where((s) {
-            final status = s.status.toLowerCase();
-            return status == 'approved proc';
-          }).toList();
-
-          _rejectedSummaries = summaries.where((s) {
-            final status = s.status.toLowerCase();
-            return status == 'rejected';
-          }).toList();
-
-          _isRefreshing = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isRefreshing = false;
-          _errorMessage =
-              'Failed to refresh material request summaries: ${e.toString()}';
-        });
-      }
-    }
+    await _loadMaterialRequestSummaries(isRefresh: true);
   }
 
   Map<String, dynamic> _convertToMap(MaterialRequestSummary summary) {
-    // Convert MaterialRequestSummary to Map<String, dynamic> for widget compatibility
     return {
       'id': summary.materialRequestSumId,
       'docNum': summary.materialRequestSumId,
@@ -322,7 +243,6 @@ class _MaterialRequestSummaryScreenState
   }
 
   void _showDetailDialog(String summaryId) {
-    // Find the summary by ID
     final allSummaries = [
       ..._pendingSummaries,
       ..._approvedSummaries,
@@ -373,26 +293,22 @@ class _MaterialRequestSummaryScreenState
   }
 
   void _showSummarizeDialog() {
-    // Get all material request summaries for summary
     final allSummaries = [
       ..._pendingSummaries,
       ..._approvedSummaries,
       ..._rejectedSummaries,
     ];
 
-    // Calculate summary statistics
     final totalSummaries = allSummaries.length;
     final pendingCount = _pendingSummaries.length;
     final approvedCount = _approvedSummaries.length;
     final rejectedCount = _rejectedSummaries.length;
 
-    // Calculate total material requests in summaries
     final totalMaterialRequests = allSummaries.fold<int>(
       0,
       (sum, summary) => sum + summary.totalMaterialRequests,
     );
 
-    // Get unique creators
     final creators = allSummaries
         .map((summary) => summary.createdBy?.fullName ?? 'Unknown')
         .toSet()
@@ -454,14 +370,11 @@ class _MaterialRequestSummaryScreenState
       backgroundColor: const Color(0xFFF8FAFC),
       body: Row(
         children: [
-          // Sidebar
           const Sidebar(),
 
-          // Main content
           Expanded(
             child: Column(
               children: [
-                // Top navigation bar
                 TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: false),
                 Expanded(child: _buildMaterialRequestSummaryContent()),
               ],
@@ -489,13 +402,11 @@ class _MaterialRequestSummaryScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
           Padding(
             padding: const EdgeInsets.all(24),
             child: MaterialRequestSummaryUtils.buildTitle(),
           ),
 
-          // Header with Search and Actions
           MaterialRequestSummaryUtils.buildHeader(
             _searchController,
             _showCreateDialog,
@@ -505,7 +416,6 @@ class _MaterialRequestSummaryScreenState
             _isRefreshing,
           ),
 
-          // Tabs
           MaterialRequestSummaryUtils.buildTabs(
             _tabController,
             pendingCount: _pendingSummaries.length,
@@ -513,7 +423,6 @@ class _MaterialRequestSummaryScreenState
             rejectedCount: _rejectedSummaries.length,
           ),
 
-          // Tab Content
           Expanded(
             child: _isLoading
                 ? Center(
@@ -526,7 +435,6 @@ class _MaterialRequestSummaryScreenState
                 : TabBarView(
                     controller: _tabController,
                     children: [
-                      // Pending Summaries Tab
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: _pendingSummaries.isEmpty
@@ -537,7 +445,6 @@ class _MaterialRequestSummaryScreenState
                               ),
                       ),
 
-                      // Approved Summaries Tab
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: _approvedSummaries.isEmpty
@@ -548,7 +455,6 @@ class _MaterialRequestSummaryScreenState
                               ),
                       ),
 
-                      // Rejected Summaries Tab
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: _rejectedSummaries.isEmpty
@@ -567,36 +473,19 @@ class _MaterialRequestSummaryScreenState
   }
 
   Widget _buildEmptyState(String type) {
-    return MaterialRequestSummaryEmptyState(
+    return ErrorUtils.buildEmptyState(
       message: 'No $type material request summaries',
+      subtitle: 'Create a new material request summary to get started',
+      icon: Icons.summarize_outlined,
       onActionPressed: _showCreateDialog,
-      isMobile: false,
+      actionText: 'Create Summary',
     );
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(fontSize: 16, color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _retryLoad,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryColor,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Retry'),
-          ),
-        ],
-      ),
+    return ErrorUtils.buildErrorState(
+      message: _errorMessage!,
+      onRetry: _retryLoad,
     );
   }
 }

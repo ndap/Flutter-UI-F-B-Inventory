@@ -4,7 +4,6 @@ import 'package:file_picker/file_picker.dart';
 import '../../../config/theme_config.dart';
 
 class WasteFormUtils {
-  // Constants
   static const double spacing = 16.0;
   static const double borderRadius = 8.0;
   static const Color primaryColor = AppTheme.primaryColor;
@@ -13,7 +12,6 @@ class WasteFormUtils {
   static const Color textColor = Color(0xFF374151);
   static const Color hintColor = Color(0xFF6B7280);
 
-  // Build dialog header
   static Widget buildDialogHeader({
     required String title,
     required VoidCallback onClose,
@@ -54,7 +52,6 @@ class WasteFormUtils {
     );
   }
 
-  // Build dialog footer
   static Widget buildDialogFooter({
     required VoidCallback onCancel,
     required VoidCallback onSubmit,
@@ -115,7 +112,6 @@ class WasteFormUtils {
     );
   }
 
-  // Build text field
   static Widget buildTextField({
     required String label,
     required TextEditingController controller,
@@ -181,7 +177,6 @@ class WasteFormUtils {
     );
   }
 
-  // Build date field
   static Widget buildDateField({
     required String label,
     required TextEditingController controller,
@@ -254,7 +249,6 @@ class WasteFormUtils {
     );
   }
 
-  // Build dropdown field
   static Widget buildDropdownField({
     required String label,
     required String value,
@@ -306,7 +300,6 @@ class WasteFormUtils {
     );
   }
 
-  // Build number field
   static Widget buildNumberField({
     required String label,
     required int value,
@@ -350,9 +343,6 @@ class WasteFormUtils {
     );
   }
 
-  // buildItemSection dan _buildItemRow dihapus karena kini item row diganti ke widget kustom di dialog
-
-  // Build file upload section
   static Widget buildFileUploadSection({
     required PlatformFile? selectedFile,
     required bool isUploading,
@@ -372,7 +362,6 @@ class WasteFormUtils {
         ),
         const SizedBox(height: 8),
 
-        // Compact field-like appearance
         TextFormField(
           readOnly: true,
           controller: TextEditingController(text: selectedFile?.name ?? ''),
@@ -429,7 +418,6 @@ class WasteFormUtils {
     );
   }
 
-  // Helper functions
   static String _formatFileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';

@@ -18,18 +18,15 @@ class WasteFormDialog extends StatefulWidget {
 class _WasteFormDialogState extends State<WasteFormDialog> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  // Controllers
   final TextEditingController _noDocController = TextEditingController();
   final TextEditingController _wasteDateController = TextEditingController();
   final TextEditingController _preparedByController = TextEditingController();
   final TextEditingController _remarksController = TextEditingController();
 
-  // File upload
   PlatformFile? _selectedFile;
   bool _isUploading = false;
   bool _isSubmitting = false;
 
-  // Items for custom row widget
   final List<Map<String, dynamic>> _items = [];
 
   @override
@@ -58,10 +55,8 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
       }
     } else {
       _wasteDateController.text = DateTime.now().toString().split(' ')[0];
-      // start with empty items, no dummy
     }
 
-    // Prefill current user to Prepared by
     _prefillCurrentUser();
   }
 
@@ -108,7 +103,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
       if (result != null) {
         PlatformFile file = result.files.first;
 
-        // Check file size (max 5MB)
         if (file.size <= 5 * 1024 * 1024) {
           setState(() {
             _selectedFile = file;
@@ -222,7 +216,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
         ),
         child: Column(
           children: [
-            // Header
             WasteFormUtils.buildDialogHeader(
               title: widget.initialData == null
                   ? 'Add New Waste'
@@ -230,7 +223,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
               onClose: () => Navigator.of(context).pop(),
             ),
 
-            // Content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -239,7 +231,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // No. Doc and Waste Date Row
                       Row(
                         children: [
                           Expanded(
@@ -263,7 +254,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Prepared by
                       WasteFormUtils.buildTextField(
                         label: 'Prepared by',
                         controller: _preparedByController,
@@ -272,7 +262,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Item Section (custom)
                       WasteItemFormSection(
                         title: 'Items',
                         onAddItem: _addItem,
@@ -312,7 +301,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
 
                       const SizedBox(height: 24),
 
-                      // Upload File Section
                       WasteFormUtils.buildFileUploadSection(
                         selectedFile: _selectedFile,
                         isUploading: _isUploading,
@@ -326,7 +314,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
 
                       const SizedBox(height: 24),
 
-                      // Remarks Section
                       WasteFormUtils.buildTextField(
                         label: 'Remarks',
                         controller: _remarksController,
@@ -339,7 +326,6 @@ class _WasteFormDialogState extends State<WasteFormDialog> {
               ),
             ),
 
-            // Footer
             WasteFormUtils.buildDialogFooter(
               onCancel: () => Navigator.of(context).pop(),
               onSubmit: _submitForm,

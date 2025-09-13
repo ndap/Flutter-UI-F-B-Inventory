@@ -54,7 +54,6 @@ class _StockOpnameItemFormRowState extends State<StockOpnameItemFormRow> {
                 widget.item['itemName'] = selected.itemName;
                 widget.item['uomId'] = selected.uomId;
 
-                // Refresh UoM dropdown options
                 _uomDropdownKey.currentState?.refreshUomOptions();
 
                 widget.onItemNameChanged(selected.itemName);
@@ -112,7 +111,6 @@ class _StockOpnameItemFormRowState extends State<StockOpnameItemFormRow> {
   }
 }
 
-// Widget untuk header table Stock Opname items
 class StockOpnameItemFormHeader extends StatelessWidget {
   const StockOpnameItemFormHeader({super.key});
 
@@ -149,7 +147,6 @@ class StockOpnameItemFormHeader extends StatelessWidget {
   }
 }
 
-// Widget untuk section Stock Opname items dengan title dan add button
 class StockOpnameItemFormSection extends StatelessWidget {
   final String title;
   final VoidCallback onAddItem;

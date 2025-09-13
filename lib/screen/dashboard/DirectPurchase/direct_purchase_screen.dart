@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
-import '../../../widgets/snackbar_helper.dart';
+import 'dart:async';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
+import '../../../widgets/components/snackbar_helper.dart';
 import '../../../config/theme_config.dart';
+import '../../../models/direct_purchase.dart';
+import '../../../services/generalService/direct_purchase_service.dart';
 import 'direct_purchase_form_dialog.dart';
 import 'direct_purchase_filter_dialog.dart';
-import '../../../models/direct_purchase.dart';
 import 'direct_purchase_detail.dart';
 import 'widgets/index.dart' as widgets;
-import 'direct_purchase_utils.dart';
-import '../../../services/direct_purchase_service.dart';
-import 'dart:async';
 
 class DirectPurchaseScreen extends StatefulWidget {
   const DirectPurchaseScreen({super.key});
@@ -25,26 +24,20 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Data state
-  List<DirectPurchase> _allPurchases = [];
   List<DirectPurchase> _pendingPurchases = [];
   List<DirectPurchase> _approvedPurchases = [];
   List<DirectPurchase> _rejectedPurchases = [];
-  // Raw lists per status untuk penggabungan tab Pending
   List<DirectPurchase> _pendingOnly = [];
   List<DirectPurchase> _approvedAmPurchases = [];
   List<DirectPurchase> _approvedScmPurchases = [];
 
-  // UI state
   bool _isLoading = true;
   bool _isRefreshing = false;
   String? _error;
   String _currentStatus = 'pending';
 
-  // Search debounce
   Timer? _searchDebounce;
 
-  // Filter state
   Map<String, dynamic> _activeFilters = {};
 
   @override
@@ -110,12 +103,10 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
         ),
       );
 
-      // Check if all requests failed
       if (results.every((result) => !result.success)) {
         throw Exception(results.first.message ?? 'Gagal memuat data');
       }
 
-      // Extract data from results
       final dataLists = results
           .map((result) => result.success ? result.data : <DirectPurchase>[])
           .toList();
@@ -132,12 +123,6 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
             ..._pendingOnly,
             ..._approvedAmPurchases,
             ..._approvedScmPurchases,
-          ];
-
-          _allPurchases = [
-            ..._pendingPurchases,
-            ..._approvedPurchases,
-            ..._rejectedPurchases,
           ];
 
           _isLoading = false;
@@ -322,22 +307,22 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       child: TabBarView(
         controller: _tabController,
         children: [
-          DirectPurchaseUtils.buildPurchaseTable(
-            _pendingPurchases,
-            false,
-            isTablet,
+          widgets.DirectPurchaseTable(
+            purchaseItems: _pendingPurchases,
+            isMobile: false,
+            isTablet: isTablet,
             onDetailPressed: _showDetailDialog,
           ),
-          DirectPurchaseUtils.buildPurchaseTable(
-            _approvedPurchases,
-            false,
-            isTablet,
+          widgets.DirectPurchaseTable(
+            purchaseItems: _approvedPurchases,
+            isMobile: false,
+            isTablet: isTablet,
             onDetailPressed: _showDetailDialog,
           ),
-          DirectPurchaseUtils.buildPurchaseTable(
-            _rejectedPurchases,
-            false,
-            isTablet,
+          widgets.DirectPurchaseTable(
+            purchaseItems: _rejectedPurchases,
+            isMobile: false,
+            isTablet: isTablet,
             onDetailPressed: _showDetailDialog,
           ),
         ],
@@ -526,23 +511,11 @@ class _DirectPurchaseScreenState extends State<DirectPurchaseScreen>
       case 'created_by_id':
         return 'User: $value';
       case 'min_total':
-        return 'Min: Rp ${_formatNumber(value)}';
+        return 'Min: Rp $value';
       case 'max_total':
-        return 'Max: Rp ${_formatNumber(value)}';
+        return 'Max: Rp $value';
       default:
         return '$key: $value';
-    }
-  }
-
-  String _formatNumber(String value) {
-    try {
-      final number = int.parse(value);
-      return number.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (Match m) => '${m[1]}.',
-      );
-    } catch (e) {
-      return value;
     }
   }
 

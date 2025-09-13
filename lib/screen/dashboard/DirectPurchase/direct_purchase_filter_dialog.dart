@@ -21,19 +21,15 @@ class DirectPurchaseFilterDialog extends StatefulWidget {
 
 class _DirectPurchaseFilterDialogState
     extends State<DirectPurchaseFilterDialog> {
-  // Form controllers
   final TextEditingController _startDateController = TextEditingController();
   final TextEditingController _endDateController = TextEditingController();
   final TextEditingController _minTotalController = TextEditingController();
   final TextEditingController _maxTotalController = TextEditingController();
 
-  // Dropdown values
   String? _selectedExpenseId;
 
-  // Data lists
   List<ExpenseModel> _expenses = [];
 
-  // Loading states
   bool _isLoadingExpenses = true;
   String? _expenseError;
 

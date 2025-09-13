@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
-import '../../../services/area_and_store_location_service.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
+import '../../../widgets/components/snackbar_helper.dart';
+import '../../../services/masterDataService/area_and_store_location_service.dart';
 import '../../../models/store_location.dart';
 import '../../../config/theme_config.dart';
-import 'widgets/outlet_location_stats_cards.dart';
-import 'widgets/outlet_location_search_bar.dart';
-import 'widgets/desktop_outlet_location_table.dart';
-import 'widgets/outlet_location_dialog.dart';
+import 'widgets/stats_cards.dart';
+import 'widgets/search_bar.dart';
+import 'widgets/outlet_location_table.dart';
+import 'widgets/form_dialog.dart';
 import 'widgets/outlet_detail_dialog.dart';
 
 class StoreLocationsPage extends StatefulWidget {
@@ -38,7 +39,6 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
   }
 
   Future<void> _checkAuthAndLoadStoreLocations() async {
-    // Check if user is authenticated first
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
 
@@ -64,13 +64,11 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
     });
 
     try {
-      // Load all store locations and filter by area
       final allStoreLocations =
           await AreaAndStoreLocationService.getAllStoreLocations(
             token: _authToken,
           );
 
-      // Filter store locations by area ID
       final filteredStoreLocations = allStoreLocations
           .where((store) => store.areaId == widget.areaOutlet['id'])
           .toList();
@@ -114,10 +112,6 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
     }).toList();
   }
 
-  Future<void> _refreshData() async {
-    await _loadStoreLocations();
-  }
-
   Future<void> _createStoreLocation(
     String storeName,
     String? storeAddress,
@@ -130,25 +124,14 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         token: _authToken,
       );
 
-      // Refresh data setelah create
       await _loadStoreLocations();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Store location berhasil dibuat'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showSuccessSnackBar('Store location berhasil dibuat');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error creating store location: $e'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showErrorSnackBar('Error creating store location: $e');
       }
     }
   }
@@ -167,25 +150,14 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         token: _authToken,
       );
 
-      // Refresh data setelah update
       await _loadStoreLocations();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Store location berhasil diupdate'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showSuccessSnackBar('Store location berhasil diupdate');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating store location: $e'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showErrorSnackBar('Error updating store location: $e');
       }
     }
   }
@@ -198,26 +170,15 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
       );
 
       if (success) {
-        // Refresh data setelah toggle status
         await _loadStoreLocations();
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Store location berhasil dinonaktifkan'),
-              backgroundColor: AppTheme.primaryColor,
-            ),
-          );
+          context.showSuccessSnackBar('Store location berhasil dinonaktifkan');
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error toggling store location status: $e'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showErrorSnackBar('Error toggling store location status: $e');
       }
     }
   }
@@ -225,8 +186,8 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
   Future<void> _showAddEditDialog({StoreLocation? storeLocation}) async {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (context) => OutletLocationDialog(
-        outletLocation: storeLocation != null
+      builder: (context) => FormDialog(
+        data: storeLocation != null
             ? {
                 'id': storeLocation.storeLocationId,
                 'name': storeLocation.storeName,
@@ -237,19 +198,18 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
             : null,
         areaOutlet: widget.areaOutlet,
         isEditing: storeLocation != null,
+        type: 'outlet',
       ),
     );
 
     if (result != null) {
       if (storeLocation != null) {
-        // Update existing store location
         await _updateStoreLocation(
           storeLocation.storeLocationId,
           result['name'],
           result['address'],
         );
       } else {
-        // Create new store location
         await _createStoreLocation(result['name'], result['address']);
       }
     }
@@ -296,7 +256,6 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
             Row(
               children: [
                 IconButton(
@@ -343,7 +302,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                 ),
                 const SizedBox(width: 16),
                 IconButton(
-                  onPressed: _isLoading ? null : _refreshData,
+                  onPressed: _isLoading ? null : _loadStoreLocations,
                   icon: const Icon(Icons.refresh, color: AppTheme.primaryColor),
                   tooltip: 'Refresh',
                 ),
@@ -351,23 +310,21 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
             ),
             const SizedBox(height: 24),
 
-            // Search Bar
-            OutletLocationSearchBar(
+            CustomSearchBar(
               controller: _searchController,
               onChanged: _onSearchChanged,
               onClear: _onSearchClear,
+              type: 'outlet',
             ),
             const SizedBox(height: 24),
 
-            // Stats Cards
-            OutletLocationStatsCards(totalOutlets: _allStoreLocations.length),
+            StatsCards(totalCount: _allStoreLocations.length, type: 'outlet'),
             const SizedBox(height: 24),
 
-            // Content
             SizedBox(
               height:
                   MediaQuery.of(context).size.height *
-                  0.4, // Reduced height for better scrolling
+                  0.4,
               child: _isLoading
                   ? const Center(
                       child: CircularProgressIndicator(
@@ -379,14 +336,14 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                   : _errorMessage != null
                   ? _buildErrorWidget()
                   : RefreshIndicator(
-                      onRefresh: _refreshData,
+                      onRefresh: _loadStoreLocations,
                       color: AppTheme.primaryColor,
                       child: _buildStoreLocationsList(),
                     ),
             ),
             const SizedBox(
               height: 24,
-            ), // Add bottom padding for better scrolling
+            ),
           ],
         ),
       ),
@@ -394,7 +351,6 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
   }
 
   Widget _buildStoreLocationsList() {
-    // Convert StoreLocation models to Map for compatibility with existing widget
     final storeLocationMaps = _storeLocations
         .map(
           (store) => {
@@ -469,7 +425,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
           ),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: _refreshData,
+            onPressed: _loadStoreLocations,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,

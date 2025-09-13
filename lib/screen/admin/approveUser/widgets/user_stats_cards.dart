@@ -17,44 +17,49 @@ class UserStatsCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stats = [
+      {
+        'title': 'Total Users',
+        'value': totalCount,
+        'icon': Icons.people,
+        'color': AppTheme.primaryColor,
+      },
+      {
+        'title': 'Pending',
+        'value': pendingCount,
+        'icon': Icons.pending_actions,
+        'color': AppTheme.primaryColor,
+      },
+      {
+        'title': 'Approved',
+        'value': approvedCount,
+        'icon': Icons.check_circle,
+        'color': AppTheme.primaryColor,
+      },
+      {
+        'title': 'Inactive',
+        'value': inactiveCount,
+        'icon': Icons.person_off,
+        'color': const Color(0xFF6B7280),
+      },
+    ];
+
     return Row(
-      children: [
-        Expanded(
-          child: _buildStatCard(
-            title: 'Total Users',
-            value: totalCount.toString(),
-            icon: Icons.people,
-            color: AppTheme.primaryColor,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            title: 'Pending',
-            value: pendingCount.toString(),
-            icon: Icons.pending_actions,
-            color: AppTheme.primaryColor,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            title: 'Approved',
-            value: approvedCount.toString(),
-            icon: Icons.check_circle,
-            color: AppTheme.primaryColor,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            title: 'Inactive',
-            value: inactiveCount.toString(),
-            icon: Icons.person_off,
-            color: const Color(0xFF6B7280),
-          ),
-        ),
-      ],
+      children: stats
+          .map(
+            (stat) => Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: stat == stats.last ? 0 : 16),
+                child: _buildStatCard(
+                  title: stat['title'] as String,
+                  value: (stat['value'] as int).toString(),
+                  icon: stat['icon'] as IconData,
+                  color: stat['color'] as Color,
+                ),
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 

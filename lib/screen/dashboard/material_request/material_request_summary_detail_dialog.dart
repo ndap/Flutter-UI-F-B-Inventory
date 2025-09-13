@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/snackbar_helper.dart';
-import '../../../services/material_request_summary_service.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../widgets/components/snackbar_helper.dart';
+import '../../../services/generalService/material_request_summary_service.dart';
+import '../../../services/user/auth_service.dart';
 import '../../../config/theme_config.dart';
 import '../../../utils/table_utils.dart';
+import 'dialog_utils.dart';
+import 'status_utils.dart';
 
 class MaterialRequestSummaryDetailDialog extends StatefulWidget {
   final Map<String, dynamic> summary;
@@ -95,7 +97,6 @@ class _MaterialRequestSummaryDetailDialogState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               Row(
                 children: [
                   Container(
@@ -125,7 +126,6 @@ class _MaterialRequestSummaryDetailDialogState
                 ],
               ),
               const SizedBox(height: 20),
-              // Content
               const Text(
                 'Please provide remarks for rejecting this material request summary:',
                 style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
@@ -158,7 +158,6 @@ class _MaterialRequestSummaryDetailDialogState
                 ),
               ),
               const SizedBox(height: 24),
-              // Actions
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -262,133 +261,16 @@ class _MaterialRequestSummaryDetailDialogState
           Row(
             children: [
               if (status == 'pending') ...[
-                // Approve Button
-                Container(
-                  height: 40,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF10B981), Color(0xFF059669)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF10B981).withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: _isProcessing ? null : _approve,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      foregroundColor: Colors.white,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                    ),
-                    child: _isProcessing
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.check_circle_outline,
-                                size: 18,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                'Approve',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
+                DialogUtils.buildApproveButton(
+                  onPressed: _isProcessing ? null : _approve,
+                  isLoading: _isProcessing,
                 ),
                 const SizedBox(width: 12),
-                // Reject Button
-                Container(
-                  height: 40,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFEF4444).withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: _isProcessing ? null : _reject,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      foregroundColor: Colors.white,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                    ),
-                    child: _isProcessing
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.cancel_outlined,
-                                size: 18,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                'Reject',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
+                DialogUtils.buildRejectButton(
+                  onPressed: _isProcessing ? null : _reject,
+                  isLoading: _isProcessing,
                 ),
               ] else if (status == 'approved proc') ...[
-                // Show approved status
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -420,7 +302,6 @@ class _MaterialRequestSummaryDetailDialogState
                   ),
                 ),
               ] else if (status == 'rejected') ...[
-                // Show rejected status
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -474,7 +355,6 @@ class _MaterialRequestSummaryDetailDialogState
         ),
         child: Column(
           children: [
-            // Header
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
@@ -527,14 +407,12 @@ class _MaterialRequestSummaryDetailDialogState
               ),
             ),
 
-            // Content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Summary Info Section
                     _buildInfoSection(
                       title: 'Summary Information',
                       icon: Icons.info_outline,
@@ -596,7 +474,6 @@ class _MaterialRequestSummaryDetailDialogState
 
                     const SizedBox(height: 24),
 
-                    // Material Requests Section
                     _buildInfoSection(
                       title: 'Material Requests in Summary',
                       icon: Icons.list_alt,
@@ -712,7 +589,6 @@ class _MaterialRequestSummaryDetailDialogState
               ),
             ),
 
-            // Actions
             _buildBottomActionButtons(context),
           ],
         ),
@@ -801,53 +677,6 @@ class _MaterialRequestSummaryDetailDialogState
   }
 
   Widget _buildStatusChip(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFF92400E);
-        icon = Icons.pending;
-        break;
-      case 'approved proc':
-        backgroundColor = const Color(0xFFD1FAE5);
-        textColor = const Color(0xFF065F46);
-        icon = Icons.check_circle;
-        break;
-      case 'rejected':
-        backgroundColor = const Color(0xFFFEE2E2);
-        textColor = const Color(0xFF991B1B);
-        icon = Icons.cancel;
-        break;
-      default:
-        backgroundColor = const Color(0xFFF3F4F6);
-        textColor = const Color(0xFF6B7280);
-        icon = Icons.help_outline;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: textColor),
-          const SizedBox(width: 4),
-          Text(
-            status,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
-    );
+    return StatusUtils.buildStatusChip(status);
   }
 }

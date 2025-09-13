@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/sidebar.dart';
-import '../../widgets/top_nav_bar.dart';
-import '../../services/user_service.dart';
+import '../../widgets/components/sidebar.dart';
+import '../../widgets/components/top_navbar.dart';
+import '../../services/user/user_service.dart';
 import '../../services/masterDataService/uom_service.dart';
 import '../../models/uom.dart';
 
@@ -25,14 +25,12 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
   bool _isFetchingUoms = false;
   bool _isAddingUom = false;
 
-  // Form controllers and variables
   final TextEditingController _uomNameController = TextEditingController();
   final TextEditingController _statusController = TextEditingController();
 
-  // Data dari API
   List<UomModel> uoms = [];
   int _currentPage = 1;
-  int _perPage = 10;
+  final int _perPage = 10;
   int _total = 0;
 
   @override
@@ -190,7 +188,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Title with Back Button
           Row(
             children: [
               IconButton(
@@ -221,11 +218,9 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Add UoM Section
                   _buildSimpleAddUomSection(),
                   const SizedBox(height: 32),
 
-                  // UoM List Section
                   _buildSimpleUomListSection(),
                 ],
               ),
@@ -264,7 +259,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
           ),
           const SizedBox(height: 24),
 
-          // Desktop Form
           Row(
             children: [
               Flexible(
@@ -279,7 +273,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
               ),
               const SizedBox(width: 16),
 
-              // Add Button
               Container(
                 margin: const EdgeInsets.only(top: 24),
                 child: ElevatedButton(
@@ -349,7 +342,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
           ),
           const SizedBox(height: 24),
 
-          // Simple Table with loading state
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             child: _isFetchingUoms
@@ -383,7 +375,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
                       4: FlexColumnWidth(2),
                     },
                     children: [
-                      // Header
                       const TableRow(
                         decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
                         children: [
@@ -444,7 +435,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
                           ),
                         ],
                       ),
-                      // Data rows
                       ...uoms.map((uom) {
                         return TableRow(
                           children: [
@@ -528,7 +518,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
 
           const SizedBox(height: 24),
 
-          // Pagination and Refresh
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

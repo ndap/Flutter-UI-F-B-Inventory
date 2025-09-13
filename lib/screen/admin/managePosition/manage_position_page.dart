@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
-import '../../../services/position_service.dart';
-import '../../../services/user_service.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
+import '../../../services/masterDataService/position_service.dart';
+import '../../../services/user/user_service.dart';
 import '../../../models/position.dart';
 import '../../../config/theme_config.dart';
-import 'widgets/position_search_bar.dart';
-import 'widgets/position_stats_cards.dart';
-import 'widgets/position_tab_bar.dart';
-import 'widgets/desktop_position_table.dart';
-import 'widgets/position_dialog.dart';
-import 'widgets/position_status_chip.dart';
-import 'widgets/position_detail_dialog.dart';
+import 'widgets/index.dart';
 
 class ManagePositionPage extends StatefulWidget {
   const ManagePositionPage({super.key});
@@ -42,7 +36,6 @@ class _ManagePositionPageState extends State<ManagePositionPage>
   }
 
   Future<void> _checkAuthAndLoadPositions() async {
-    // Check if user is authenticated first
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
 
@@ -98,7 +91,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     try {
       final result = await PositionService.getAllPositions(
         search: _searchQuery.isNotEmpty ? _searchQuery : null,
-        perPage: 100, // Load more positions
+        perPage: 100,
       );
 
       if (result['success']) {
@@ -108,11 +101,9 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         _initializePositions();
       } else {
         _errorMessage = result['message'] ?? 'Failed to load positions';
-        print('API Error: ${result['message']}');
       }
     } catch (e) {
       _errorMessage = 'Error loading positions: ${e.toString()}';
-      print('Error in _loadPositions: $e');
     } finally {
       setState(() {
         _isLoading = false;
@@ -120,13 +111,11 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     }
   }
 
-  // Search positions with debounce
   void _onSearchChanged(String value) {
     setState(() {
       _searchQuery = value;
     });
 
-    // Debounce search to avoid too many API calls
     Future.delayed(const Duration(milliseconds: 500), () {
       if (_searchQuery == value) {
         _loadPositions();
@@ -289,7 +278,6 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
             Row(
               children: [
                 IconButton(
@@ -306,7 +294,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                   onPressed: () => showDialog(
                     context: context,
                     builder: (context) =>
-                        PositionDialog(onSuccess: _loadPositions),
+                        PositionFormDialog(onSuccess: _loadPositions),
                   ),
                   icon: const Icon(Icons.add, size: 20),
                   label: const Text('Add Position'),
@@ -329,14 +317,12 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             ),
             const SizedBox(height: 24),
 
-            // Search Bar
             PositionSearchBar(
               controller: _searchController,
               onChanged: _onSearchChanged,
             ),
             const SizedBox(height: 24),
 
-            // Stats Cards
             PositionStatsCards(
               totalCount: _allPositions.length,
               activeCount: _activePositions.length,
@@ -344,7 +330,6 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             ),
             const SizedBox(height: 24),
 
-            // Tab Bar
             PositionTabBar(
               tabController: _tabController,
               activeCount: _activePositions.length,
@@ -352,11 +337,8 @@ class _ManagePositionPageState extends State<ManagePositionPage>
             ),
             const SizedBox(height: 16),
 
-            // Positions Table
             SizedBox(
-              height:
-                  MediaQuery.of(context).size.height *
-                  0.45, // Reduced height for better scrolling
+              height: MediaQuery.of(context).size.height * 0.45,
               child: _isLoading
                   ? _buildLoadingWidget()
                   : _errorMessage != null
@@ -368,19 +350,13 @@ class _ManagePositionPageState extends State<ManagePositionPage>
                         controller: _tabController,
                         physics: const BouncingScrollPhysics(),
                         children: [
-                          _buildPositionsWidget(
-                            _activePositions,
-                          ), // Active positions
-                          _buildPositionsWidget(
-                            _inactivePositions,
-                          ), // Inactive positions
+                          _buildPositionsWidget(_activePositions),
+                          _buildPositionsWidget(_inactivePositions),
                         ],
                       ),
                     ),
             ),
-            const SizedBox(
-              height: 24,
-            ), // Add bottom padding for better scrolling
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -404,7 +380,7 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       onEdit: (position) => showDialog(
         context: context,
         builder: (context) =>
-            PositionDialog(position: position, onSuccess: _loadPositions),
+            PositionFormDialog(position: position, onSuccess: _loadPositions),
       ),
       onToggleStatus: (position) =>
           _togglePositionStatus(_convertMapToPosition(position)),
@@ -415,21 +391,11 @@ class _ManagePositionPageState extends State<ManagePositionPage>
     );
   }
 
-  // Helper method to convert Position to Map for backward compatibility
   Map<String, dynamic> _convertPositionToMap(Position position) {
-    // Extract role information from position_role_trans if available
-    String? roleId;
     List<Map<String, dynamic>>? roleTransList;
 
     if (position.positionRoleTrans != null &&
         position.positionRoleTrans!.isNotEmpty) {
-      final firstRoleTrans = position.positionRoleTrans!.first;
-      if (firstRoleTrans.role != null) {
-        roleId = firstRoleTrans.role!.roleId;
-        print('DEBUG: Found role ID from position_role_trans: $roleId');
-      }
-
-      // Convert position_role_trans to proper format
       roleTransList = position.positionRoleTrans!
           .map(
             (trans) => {
@@ -441,25 +407,19 @@ class _ManagePositionPageState extends State<ManagePositionPage>
           .toList();
     }
 
-    final convertedMap = {
+    return {
       'id': position.positionId,
-      'position_id': position.positionId, // Add both for compatibility
+      'position_id': position.positionId,
       'name': position.positionName,
-      'position_name': position.positionName, // Add both for compatibility
+      'position_name': position.positionName,
       'isActive': position.isActive,
-      'is_active': position.isActive, // Add both for compatibility
-      'roleId': roleId, // Add role ID for dialog
-      'role_id': roleId, // Add both for compatibility
+      'is_active': position.isActive,
       'position_role_trans': roleTransList,
       'createdBy': position.createdByUser ?? 'System',
       'createdAt': position.createdAt?.toIso8601String() ?? '',
     };
-
-    print('DEBUG: Converted position to map: $convertedMap');
-    return convertedMap;
   }
 
-  // Helper method to convert Map to Position
   Position _convertMapToPosition(Map<String, dynamic> map) {
     return Position(
       positionId: map['id']?.toString() ?? '',
@@ -483,7 +443,6 @@ class _ManagePositionPageState extends State<ManagePositionPage>
       );
 
       if (result['success']) {
-        // Reload positions to get updated data
         await _loadPositions();
 
         if (mounted) {

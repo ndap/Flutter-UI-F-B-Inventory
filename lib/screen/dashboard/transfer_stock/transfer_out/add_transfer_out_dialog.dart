@@ -15,7 +15,6 @@ class AddTransferOutDialog extends StatefulWidget {
 }
 
 class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
-  // Form controllers
   final TextEditingController _transferNumberController =
       TextEditingController();
   final TextEditingController _transferDateController = TextEditingController();
@@ -26,13 +25,10 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
   final TextEditingController _notesController = TextEditingController();
   bool _submitting = false;
 
-  // Item list for form
   final List<Map<String, dynamic>> _formItems = [];
 
-  // File picker state
   final List<PlatformFile> _uploadedFiles = [];
   bool _isPickingFile = false;
-  // Catalog items from API
   List<ItemModel> _catalogItems = [];
   List<String> _itemOptions = [];
   final Map<String, String> _itemNameToId = {};
@@ -47,7 +43,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
     _destinationLocationController.dispose();
     _notesController.dispose();
 
-    // Dispose item controllers
     for (var item in _formItems) {
       item['qtyController']?.dispose();
     }
@@ -58,7 +53,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
   @override
   void initState() {
     super.initState();
-    // Default one row visible
     _formItems.add({
       'itemId': 0,
       'itemName': '',
@@ -305,7 +299,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
               setState(() {
                 item['itemId'] = int.tryParse(id ?? '0') ?? 0;
                 item['itemCode'] = (itm.itemCode ?? '').toString();
-                // Optionally auto set UoM if available
                 final uom = itm.getUomNameForTransactionType('transfer_out') ?? itm.uomName;
                 if (uom != null && uom.isNotEmpty) {
                   item['unit'] = uom;
@@ -357,7 +350,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header with label + pill add button
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -384,7 +376,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
           ],
         ),
         const SizedBox(height: 8),
-        // Placeholder area when no files
         if (_uploadedFiles.isEmpty)
           Container(
             width: double.infinity,
@@ -567,7 +558,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Top Row - Transfer Number and Date
         Row(
           children: [
             Expanded(
@@ -600,7 +590,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
 
         const SizedBox(height: 16),
 
-        // Location Row
         Row(
           children: [
             Expanded(
@@ -649,12 +638,10 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
 
         const SizedBox(height: 24),
 
-        // Items Section
         TransferOutFormUtils.buildFormField(
           label: 'Item',
           child: Column(
             children: [
-              // Item List
               ..._formItems.asMap().entries.map((entry) {
                 int index = entry.key;
                 Map<String, dynamic> item = entry.value;
@@ -670,7 +657,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
                 );
               }),
 
-              // Add Item Button
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerLeft,
@@ -698,7 +684,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
 
         const SizedBox(height: 24),
 
-        // Upload File Section
         TransferOutFormUtils.buildFormField(
           label: _uploadedFiles.isEmpty ? 'Upload File' : 'Add More Files',
           child: TransferOutFormUtils.buildFileUploadSection(
@@ -710,7 +695,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
 
         const SizedBox(height: 24),
 
-        // Notes Section
         TransferOutFormUtils.buildFormField(
           label: 'Notes',
           child: TextField(
@@ -838,7 +822,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
     setState(() => _submitting = true);
 
     try {
-      // Build payload for API
       final details = _formItems
           .map<Map<String, dynamic>>((it) => {
                 'item_id': it['itemId'] ?? 0,
@@ -851,7 +834,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
         throw Exception('Please add at least one item with quantity.');
       }
 
-      // Convert date to backend expected format if needed (assume dd/MM/yyyy from UI)
       String transferDate = _transferDateController.text;
       if (transferDate.contains('/')) {
         final parts = transferDate.split('/');
@@ -866,7 +848,6 @@ class _AddTransferOutDialogState extends State<AddTransferOutDialog> {
         throw Exception('Please select valid source and destination locations.');
       }
 
-      // Call service
       final service = TransferOutService();
       await service.create(
         transferDate: transferDate,

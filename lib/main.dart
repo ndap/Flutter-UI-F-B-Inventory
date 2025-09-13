@@ -12,7 +12,6 @@ class HausApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Configure system UI
     SystemUIConfig.configureSystemUI();
 
     return MaterialApp(
@@ -22,7 +21,6 @@ class HausApp extends StatelessWidget {
       initialRoute: AppRoutes.splash,
       routes: AppRoutes.routes,
       onGenerateRoute: AppRoutes.onGenerateRoute,
-      // Menghilangkan animasi default untuk semua transisi
       themeAnimationDuration: Duration.zero,
       themeAnimationCurve: Curves.linear,
     );

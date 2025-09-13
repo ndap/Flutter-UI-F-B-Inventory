@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:haus/services/profile_service.dart';
+import 'package:haus/services/user/profile_service.dart';
 import 'dart:io';
 import 'dart:async';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/gestures.dart';
-import '../../../widgets/top_nav_bar.dart';
-import '../../../widgets/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
+import '../../../widgets/components/sidebar.dart';
 import '../../../utils/responsive.dart';
-import '../../../services/user_service.dart';
-import '../../../widgets/profile_widget.dart';
-import '../../../services/dropdown_service.dart';
-import '../../../models/change_password.dart';
+import '../../../services/user/user_service.dart';
+import '../../../widgets/components/profile.dart';
+import '../../../services/masterDataService/dropdown_store_position_area.dart';
 import '../../../config/theme_config.dart';
 
-/// Optimized Account Settings Page with performance improvements
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key});
 
@@ -25,14 +23,12 @@ class AccountSettingsPage extends StatefulWidget {
 
 class _AccountSettingsPageState extends State<AccountSettingsPage>
     with ProfileImageListenerMixin, AutomaticKeepAliveClientMixin {
-  // Controllers with debouncing
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _employeeIdController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Change password controllers
   final TextEditingController _currentPasswordController =
       TextEditingController();
   final TextEditingController _newPasswordController = TextEditingController();
@@ -40,42 +36,31 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
       TextEditingController();
   final GlobalKey<FormState> _changePasswordFormKey = GlobalKey<FormState>();
 
-  // Optimized state management
   bool _isSaving = false;
   bool _isLoading = true;
   bool _isImageLoading = false;
   Map<String, dynamic>? _userData;
   bool _hasChanges = false;
 
-  // Change password state
   bool _isChangingPassword = false;
   bool _obscureCurrentPassword = true;
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
 
-  // Cached dropdown data
   List<Map<String, dynamic>> _outletOptions = [];
   List<Map<String, dynamic>> _positionOptions = [];
   String? _selectedOutletId;
   String? _selectedPositionId;
   String? _selectedAreaId;
 
-  // Image handling with optimization
   dynamic _selectedImage;
   String? _imageUrl;
   final ImagePicker _imagePicker = ImagePicker();
 
-  // Avatar change tracking - prevent automatic saving
-  bool _hasAvatarChanges = false; // Track if avatar has been changed
-  bool _isAvatarDeleted = false; // Track if avatar was deleted
-  bool _isImagePreviewLoading = false; // Track loading state for image preview
-  String? _previewImagePath; // Store temporary image path for preview
-
-  // Debounce timer for auto-save
-  Timer? _debounceTimer;
-
-  // Cache for computed values
-  String? _cachedAvatarCircle;
+  bool _hasAvatarChanges = false;
+  bool _isAvatarDeleted = false;
+  bool _isImagePreviewLoading = false;
+  String? _previewImagePath;
 
   bool get hasProfileImage => _imageUrl != null && _imageUrl!.isNotEmpty;
 
@@ -94,27 +79,42 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     _setupControllers();
   }
 
-  /// Setup controllers with change detection
   void _setupControllers() {
     _fullNameController.addListener(_onFieldChanged);
     _emailController.addListener(_onFieldChanged);
     _phoneController.addListener(_onFieldChanged);
   }
 
-  /// Optimized field change detection - removed auto-save
   void _onFieldChanged() {
     if (!_isLoading && !_isSaving) {
       _hasChanges = true;
-      // Do not reset _cachedAvatarCircle here; avatar initials update only after save
     }
   }
 
-  /// Enhanced initial data loading with optimized timeout and retry mechanism
+  bool _hasTextChanges() {
+    return _fullNameController.text.trim() !=
+            (_userData?['full_name']?.toString() ?? '') ||
+        _emailController.text.trim() !=
+            (_userData?['email']?.toString() ?? '') ||
+        _phoneController.text.trim() != (_userData?['phone']?.toString() ?? '');
+  }
+
+  bool _validateInputs() {
+    if (_fullNameController.text.trim().isEmpty) {
+      _showErrorSnackBar('Full name cannot be empty');
+      return false;
+    }
+    if (_emailController.text.trim().isEmpty) {
+      _showErrorSnackBar('Email cannot be empty');
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _loadInitialData() async {
     setState(() => _isLoading = true);
 
     try {
-      // Load data in parallel with optimized timeout
       await Future.wait([_loadUserData(), _loadDropdownData()]).timeout(
         const Duration(seconds: 8),
         onTimeout: () {
@@ -122,7 +122,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         },
       );
     } catch (e) {
-      debugPrint('Error loading initial data: $e');
       if (mounted) {
         if (e is TimeoutException) {
           _showErrorSnackBar('Slow connection. Please refresh the page.');
@@ -137,7 +136,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     }
   }
 
-  /// Optimized dropdown data loading with caching and timeout
   Future<void> _loadDropdownData() async {
     try {
       final results = await Future.wait([
@@ -160,12 +158,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         });
       }
     } catch (e) {
-      debugPrint('Error loading dropdown data: $e');
-      // Don't show error for dropdown data as it's not critical
+      print('Error loading dropdown data: $e');
     }
   }
 
-  /// Optimized user data loading with caching and timeout
   Future<void> _loadUserData() async {
     try {
       final result = await UserService.getCurrentUser().timeout(
@@ -182,8 +178,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               userData['employee_id']?.toString() ?? '';
           _emailController.text = userData['email']?.toString() ?? '';
           _phoneController.text = userData['phone']?.toString() ?? '';
-          _cachedAvatarCircle =
-              null; // reset initials cache to reflect loaded name
 
           _selectedOutletId = userData['store_location']?['store_location_id']
               ?.toString();
@@ -192,7 +186,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           _selectedAreaId = userData['area']?['area_id']?.toString();
         });
 
-        // Load profile image efficiently
         _loadProfileImage(userData);
       } else if (mounted) {
         if (result['retry'] == true) {
@@ -204,18 +197,16 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         }
       }
     } catch (e) {
-      debugPrint('Error loading user data: $e');
       if (mounted) {
         if (e is TimeoutException) {
           _showErrorSnackBar('Connection timeout. Please refresh.');
         } else {
-          _showErrorSnackBar('Error: $e');
+          _showErrorSnackBar('Error: ${e.toString()}');
         }
       }
     }
   }
 
-  /// Efficient profile image loading
   void _loadProfileImage(Map<String, dynamic> userData) {
     final imagePath = userData['photo_profile']?.toString();
     if (imagePath != null && imagePath.isNotEmpty) {
@@ -224,7 +215,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         setState(() {
           _imageUrl = imageUrl;
         });
-        updateProfileImage(imagePath); // Use path, not URL
+        updateProfileImage(imagePath);
       }
     } else {
       if (_imageUrl != null) {
@@ -236,7 +227,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     }
   }
 
-  /// Optimized image picking with better error handling
   Future<void> _pickImageFromGallery() async {
     try {
       final XFile? image = await _imagePicker.pickImage(
@@ -250,14 +240,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         _processSelectedImage(image, 'gallery');
       }
     } catch (e) {
-      debugPrint('Error picking image from gallery: $e');
       if (mounted) {
         _showErrorSnackBar('Error picking image: $e');
       }
     }
   }
 
-  /// Optimized camera capture
   Future<void> _takePhotoWithCamera() async {
     try {
       if (Navigator.canPop(context)) {
@@ -287,14 +275,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         _showInfoSnackBar('No photo taken', duration: 1);
       }
     } catch (e) {
-      debugPrint('Error taking photo: $e');
       if (mounted) {
         _showErrorSnackBar(_getCameraErrorMessage(e));
       }
     }
   }
 
-  /// Process selected image efficiently - only prepare, don't upload to database yet
   void _processSelectedImage(XFile image, String source) {
     if (!mounted) return;
 
@@ -302,23 +288,19 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
       _isImageLoading = true;
       _selectedImage = image;
       _hasAvatarChanges = true;
-      _isAvatarDeleted =
-          false; // Reset deletion status when new image is selected
-      _previewImagePath = null; // Reset preview path
+      _isAvatarDeleted = false;
+      _previewImagePath = null;
     });
 
-    // Show preview modal for confirmation
     _showImagePreviewModal(image, source);
   }
 
-  /// Confirm image selection and prepare for saving
   void _confirmImageSelection(XFile image) async {
     setState(() {
       _isImagePreviewLoading = true;
     });
 
     try {
-      // Simulate loading for better UX
       await Future.delayed(const Duration(milliseconds: 800));
 
       if (mounted) {
@@ -328,16 +310,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           _isAvatarDeleted = false;
           _isImageLoading = false;
           _isImagePreviewLoading = false;
-          // Store the image path for immediate preview
           _previewImagePath = image.path;
         });
 
-        // Show success message
         _showSuccessSnackBar(
           'Image selected! Click "Save Changes" to save changes.',
         );
 
-        // Close image picker modal if open
         if (Navigator.canPop(context)) {
           Navigator.pop(context);
         }
@@ -352,17 +331,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     }
   }
 
-  /// Enhanced profile update with optimized timeout and retry mechanism
   Future<void> _updateProfile() async {
     if (_isSaving) return;
 
-    // Check if there are any changes to save
-    bool hasTextChanges =
-        _fullNameController.text.trim() !=
-            (_userData?['full_name']?.toString() ?? '') ||
-        _emailController.text.trim() !=
-            (_userData?['email']?.toString() ?? '') ||
-        _phoneController.text.trim() != (_userData?['phone']?.toString() ?? '');
+    bool hasTextChanges = _hasTextChanges();
 
     bool hasImageChanges =
         _hasAvatarChanges && (_selectedImage != null || _isAvatarDeleted);
@@ -372,43 +344,28 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
       return;
     }
 
-    // Validate input before sending
-    if (_fullNameController.text.trim().isEmpty) {
-      _showErrorSnackBar('Full name cannot be empty');
-      return;
-    }
-
-    if (_emailController.text.trim().isEmpty) {
-      _showErrorSnackBar('Email cannot be empty');
-      return;
-    }
+    if (!_validateInputs()) return;
 
     setState(() {
       _isSaving = true;
     });
 
     try {
-      // Handle avatar changes first if any
       if (hasImageChanges) {
         await _handleAvatarChanges();
       }
 
-      // Handle form changes if any
       if (hasTextChanges) {
         await _handleFormChanges();
       }
 
-      // Reload user data to ensure consistency
       await _loadUserData();
-
-      // Reset all change tracking
       setState(() {
         _hasAvatarChanges = false;
         _isAvatarDeleted = false;
         _selectedImage = null;
         _hasChanges = false;
         _previewImagePath = null;
-        _cachedAvatarCircle = null; // refresh initials after save
       });
 
       _showSuccessSnackBar(
@@ -423,7 +380,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     }
   }
 
-  /// Optimized local data update without full reload
   void _updateLocalUserData() {
     if (_userData != null) {
       setState(() {
@@ -431,43 +387,28 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         _userData!['email'] = _emailController.text.trim();
         _userData!['phone'] = _phoneController.text.trim();
 
-        // Update photo_profile if image was uploaded
         if (_imageUrl != null) {
           final imagePath = _imageUrl!.split('/').last;
           _userData!['photo_profile'] = imagePath;
         }
       });
 
-      // Update SharedPreferences and notify other components
       UserDataManager().updateUserData(_userData!);
     }
   }
 
-  /// Optimized avatar circle calculation with caching
   String _getAvatarCircle() {
-    if (_cachedAvatarCircle != null) return _cachedAvatarCircle!;
+    final fullName = _userData?['full_name']?.toString().trim() ?? '';
+    if (fullName.isEmpty) return 'U';
 
-    String fullName = '';
-    if (_userData != null && _userData!['full_name'] != null) {
-      fullName = _userData!['full_name'].toString().trim();
+    final parts = fullName.split(' ').where((p) => p.isNotEmpty).toList();
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    } else {
+      return (parts.first[0] + parts.last[0]).toUpperCase();
     }
-
-    if (fullName.isNotEmpty) {
-      final parts = fullName.split(' ').where((p) => p.isNotEmpty).toList();
-      if (parts.length == 1) {
-        _cachedAvatarCircle = parts.first[0].toUpperCase();
-      } else {
-        final first = parts.first[0];
-        final last = parts.last[0];
-        _cachedAvatarCircle = (first + last).toUpperCase();
-      }
-    }
-
-    _cachedAvatarCircle ??= 'U';
-    return _cachedAvatarCircle!;
   }
 
-  /// Optimized form field builder with better performance
   Widget _buildFormField(
     String label,
     TextEditingController controller, {
@@ -499,7 +440,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+              borderSide: const BorderSide(color: AppTheme.primaryLightColor),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -517,7 +458,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Optimized dropdown field builder
   Widget _buildDropdownFieldOutlet() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,7 +500,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+              borderSide: const BorderSide(color: AppTheme.primaryLightColor),
             ),
             contentPadding: const EdgeInsets.symmetric(
               vertical: 16.0,
@@ -574,7 +514,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Optimized dropdown field builder for position
   Widget _buildDropdownFieldPosition() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,7 +556,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE91E63)),
+              borderSide: const BorderSide(color: AppTheme.primaryLightColor),
             ),
             contentPadding: const EdgeInsets.symmetric(
               vertical: 16.0,
@@ -631,7 +570,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Enhanced snackbar helpers with better UX
   void _showSuccessSnackBar(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -696,30 +634,24 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Handle avatar changes (delete or update)
   Future<void> _handleAvatarChanges() async {
     try {
       if (_isAvatarDeleted) {
-        // Delete avatar
         final result = await UserService.deleteProfileImage();
         if (!result['success']) {
           throw Exception(result['message'] ?? 'Failed to delete avatar');
         }
 
-        // Update local state after successful deletion
         setState(() {
           _imageUrl = null;
           _previewImagePath = null;
         });
         updateProfileImage(null);
       } else if (_selectedImage != null) {
-        // Update avatar - upload to server
         dynamic payload;
         if (kIsWeb) {
-          // For web, send raw bytes (Uint8List)
           payload = await _selectedImage!.readAsBytes();
         } else {
-          // For mobile/desktop, send a File
           payload = File(_selectedImage!.path);
         }
 
@@ -728,7 +660,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           throw Exception(result['message'] ?? 'Failed to update avatar');
         }
 
-        // Update local state after successful upload
         if (result['data'] != null && result['data']['photo_profile'] != null) {
           final newImagePath = result['data']['photo_profile'];
           final newImageUrl = UserService.getProfileImageUrl(newImagePath);
@@ -738,7 +669,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             _previewImagePath = null;
           });
 
-          // Update profile image manager
           updateProfileImage(newImagePath);
         }
       }
@@ -747,7 +677,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     }
   }
 
-  /// Handle form data changes
   Future<void> _handleFormChanges() async {
     try {
       final result = await UserService.updateProfile(
@@ -762,14 +691,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         throw Exception(result['message'] ?? 'Failed to update data');
       }
 
-      // Update local user data after successful form update
       _updateLocalUserData();
     } catch (e) {
       rethrow;
     }
   }
 
-  /// Handle change password
   Future<void> _changePassword() async {
     if (!_changePasswordFormKey.currentState!.validate()) {
       return;
@@ -787,7 +714,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
       );
 
       if (result['success']) {
-        // Clear form
         _currentPasswordController.clear();
         _newPasswordController.clear();
         _confirmPasswordController.clear();
@@ -807,7 +733,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     }
   }
 
-  /// Build preview avatar widget for selected image
   Widget _buildPreviewAvatar(bool isTablet) {
     final radius = isTablet ? 45.0 : 50.0;
 
@@ -827,7 +752,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return Container(
-                        color: const Color(0xFFC73480),
+                        color: AppTheme.primaryColor,
                         child: Center(
                           child: SizedBox(
                             width: radius * 0.6,
@@ -846,7 +771,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
-                            color: const Color(0xFFC73480),
+                            color: AppTheme.primaryColor,
                             child: Center(
                               child: Text(
                                 _getAvatarCircle(),
@@ -862,7 +787,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                       );
                     }
                     return Container(
-                      color: const Color(0xFFC73480),
+                      color: AppTheme.primaryColor,
                       child: Center(
                         child: Text(
                           _getAvatarCircle(),
@@ -881,7 +806,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
-                      color: const Color(0xFFC73480),
+                      color: AppTheme.primaryColor,
                       child: Center(
                         child: Text(
                           _getAvatarCircle(),
@@ -900,7 +825,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Get camera error message
   String _getCameraErrorMessage(dynamic error) {
     if (error.toString().contains('permission')) {
       return 'Camera permission denied. Please enable camera access in settings.';
@@ -910,7 +834,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     return 'Error taking photo: $error';
   }
 
-  /// Optimized camera permission check
   Future<bool> _checkCameraPermission() async {
     if (kIsWeb) return true;
 
@@ -931,12 +854,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
 
       return false;
     } catch (e) {
-      debugPrint('Error checking camera permission: $e');
       return false;
     }
   }
 
-  /// Show permission dialog
   void _showPermissionDialog() {
     showDialog(
       context: context,
@@ -964,7 +885,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Show image picker modal
   void _showImagePickerModal() {
     showModalBottomSheet(
       context: context,
@@ -1003,7 +923,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               ListTile(
                 leading: const Icon(
                   Icons.photo_library,
-                  color: Color(0xFFC73480),
+                  color: AppTheme.primaryColor,
                   size: 28,
                 ),
                 title: const Text(
@@ -1019,7 +939,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               ListTile(
                 leading: const Icon(
                   Icons.camera_alt,
-                  color: Color(0xFFC73480),
+                  color: AppTheme.primaryColor,
                   size: 28,
                 ),
                 title: const Text(
@@ -1040,7 +960,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Show image preview modal for confirmation - Web & Mobile Compatible
   void _showImagePreviewModal(XFile image, String source) {
     showDialog(
       context: context,
@@ -1048,7 +967,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
         Offset dragOffset = Offset.zero;
         return StatefulBuilder(
           builder: (context, setInnerState) {
-            // Controller untuk pan/zoom
             final TransformationController tx = TransformationController();
             bool isDragging = false;
             void onPointerSignal(PointerSignalEvent e) {
@@ -1056,7 +974,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                 final matrix = tx.value.clone();
                 final currentScale = matrix.getMaxScaleOnAxis();
                 final delta = e.scrollDelta.dy;
-                final scaleChange = delta > 0 ? 0.95 : 1.05; // zoom out / in
+                final scaleChange = delta > 0 ? 0.95 : 1.05;
                 final newScale = (currentScale * scaleChange).clamp(0.8, 3.0);
                 final factor = newScale / currentScale;
                 matrix.scale(factor);
@@ -1190,7 +1108,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                     _confirmImageSelection(image);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE91E63),
+                    backgroundColor: AppTheme.primaryLightColor,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -1210,7 +1128,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Show delete image confirmation dialog
   void _showDeleteImageConfirmDialog() {
     showDialog(
       context: context,
@@ -1232,10 +1149,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
               onPressed: () {
                 Navigator.of(context).pop();
                 setState(() {
-                  // Toggle state: mark for delete or undo delete
                   _isAvatarDeleted = !_isAvatarDeleted;
                   if (_isAvatarDeleted) {
-                    // When marking delete: clear any selected preview
                     _selectedImage = null;
                     _previewImagePath = null;
                   }
@@ -1268,7 +1183,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Optimized desktop layout
   Widget _buildDesktopLayout() {
     return SafeArea(
       child: Row(
@@ -1296,7 +1210,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Optimized account content
   Widget _buildAccountContent(bool isTablet) {
     return Container(
       color: const Color(0xFFF5F5F5),
@@ -1321,7 +1234,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           _isLoading
               ? const Expanded(
                   child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFFC73480)),
+                    child: CircularProgressIndicator(
+                      color: AppTheme.primaryColor,
+                    ),
                   ),
                 )
               : Expanded(
@@ -1343,7 +1258,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Optimized profile information card
   Widget _buildProfileInformationCard(bool isTablet) {
     return Container(
       padding: EdgeInsets.all(isTablet ? 20 : 24),
@@ -1371,18 +1285,16 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
           ),
           const SizedBox(height: 24),
 
-          // Optimized avatar section
           Row(
             children: [
               Stack(
                 children: [
-                  // Show logic priority: deleted → preview → current
                   _isAvatarDeleted
                       ? ProfileImageBuilder.accountSettings(
                           radius: isTablet ? 45 : 50,
                           imagePath: null,
                           fallbackInitials: _getAvatarCircle(),
-                          backgroundColor: const Color(0xFFE91E63),
+                          backgroundColor: AppTheme.primaryColor,
                           onTap: _isSaving ? null : _showImagePickerModal,
                         )
                       : _selectedImage != null && _previewImagePath != null
@@ -1391,10 +1303,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                           radius: isTablet ? 45 : 50,
                           imagePath: currentProfileImage,
                           fallbackInitials: _getAvatarCircle(),
-                          backgroundColor: const Color(0xFFE91E63),
+                          backgroundColor: AppTheme.primaryColor,
                           onTap: _isSaving ? null : _showImagePickerModal,
                         ),
-                  // Show loading indicator when processing image
                   if (_isImagePreviewLoading)
                     Positioned.fill(
                       child: Container(
@@ -1414,7 +1325,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                         ),
                       ),
                     ),
-                  // Show saving indicator when uploading to database
                   if (_isSaving && _hasAvatarChanges)
                     Positioned.fill(
                       child: Container(
@@ -1471,7 +1381,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE91E63),
+                      backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -1518,7 +1428,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
 
           const SizedBox(height: 32),
 
-          // Optimized form fields
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1556,7 +1465,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
 
           const SizedBox(height: 32),
 
-          // Optimized save button with change indicator
           Align(
             alignment: Alignment.centerRight,
             child: ElevatedButton(
@@ -1568,10 +1476,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                   horizontal: 24,
                   vertical: 12,
                 ),
-                minimumSize: const Size(
-                  120,
-                  44,
-                ), // Ensure consistent button size
+                minimumSize: const Size(120, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -1633,7 +1538,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Build change password card
   Widget _buildChangePasswordCard(bool isTablet) {
     return Container(
       padding: EdgeInsets.all(isTablet ? 20 : 24),
@@ -1673,7 +1577,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             ),
             SizedBox(height: isTablet ? 20 : 24),
 
-            // Row untuk Current Password dan New Password (2 kolom)
             Row(
               children: [
                 Expanded(
@@ -1709,7 +1612,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
             ),
             SizedBox(height: isTablet ? 16 : 20),
 
-            // Confirm Password di bawah
             _buildPasswordField(
               controller: _confirmPasswordController,
               label: 'Confirm New Password',
@@ -1752,9 +1654,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
                             ),
                           ),
                           SizedBox(width: 8),
-                          Text(
-                            'Changing...'
-                          ),
+                          Text('Changing...'),
                         ],
                       )
                     : Row(
@@ -1773,7 +1673,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
     );
   }
 
-  /// Build password field widget
   Widget _buildPasswordField({
     required TextEditingController controller,
     required String label,
@@ -1853,7 +1752,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage>
   @override
   void dispose() {
     disposeProfileImageListener();
-    _debounceTimer?.cancel();
     _fullNameController.dispose();
     _employeeIdController.dispose();
     _emailController.dispose();

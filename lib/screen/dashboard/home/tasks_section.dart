@@ -5,64 +5,63 @@ class TasksSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(child: _buildTasksSection());
-  }
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Tasks',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                TextButton.icon(
+                  onPressed: () {},
+                  icon: const Text('Show All'),
+                  label: const Icon(Icons.arrow_forward, size: 16),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
 
-  Widget _buildTasksSection() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Tasks',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              TextButton.icon(
-                onPressed: () {},
-                icon: const Text('Show All'),
-                label: const Icon(Icons.arrow_forward, size: 16),
-                style: TextButton.styleFrom(foregroundColor: Colors.grey[600]),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Task Cards
-          const _TaskCard(
-            priority: 'High Priority',
-            title: 'Stock Opname has not been performed',
-            date: '12/03/2025 09:41',
-            status: 'Needs Attention',
-            statusColor: Colors.red,
-            icon: Icons.error_outline,
-            iconColor: Colors.red,
-          ),
-          const Divider(height: 24),
-          const _TaskCard(
-            priority: 'Medium Priority',
-            title: 'PO-2024-0125 awaiting acceptance from PT. K...',
-            date: '12/03/2025 09:41',
-            status: 'Waiting for Action',
-            statusColor: Colors.orange,
-            icon: Icons.warning_amber_outlined,
-            iconColor: Colors.orange,
-          ),
-        ],
+            const _TaskCard(
+              priority: 'High Priority',
+              title: 'Stock Opname has not been performed',
+              date: '12/03/2025 09:41',
+              status: 'Needs Attention',
+              statusColor: Colors.red,
+              icon: Icons.error_outline,
+              iconColor: Colors.red,
+            ),
+            const Divider(height: 24),
+            const _TaskCard(
+              priority: 'Medium Priority',
+              title: 'PO-2024-0125 awaiting acceptance from PT. K...',
+              date: '12/03/2025 09:41',
+              status: 'Waiting for Action',
+              statusColor: Colors.orange,
+              icon: Icons.warning_amber_outlined,
+              iconColor: Colors.orange,
+            ),
+          ],
+        ),
       ),
     );
   }

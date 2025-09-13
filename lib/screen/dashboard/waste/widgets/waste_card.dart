@@ -30,7 +30,6 @@ class WasteCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -61,7 +60,6 @@ class WasteCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              // Info Section with Background
               Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
@@ -75,7 +73,6 @@ class WasteCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Date
                     Column(
                       children: [
                         const Icon(
@@ -103,7 +100,6 @@ class WasteCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(width: 60),
-                    // Quantity
                     Column(
                       children: [
                         const Icon(

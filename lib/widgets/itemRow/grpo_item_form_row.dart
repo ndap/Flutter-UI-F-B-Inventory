@@ -52,7 +52,6 @@ class _GRPOItemFormRowState extends State<GRPOItemFormRow> {
                 widget.item['itemName'] = selected.itemName;
                 widget.item['uomId'] = selected.uomId;
 
-                // Refresh UoM dropdown options
                 _uomDropdownKey.currentState?.refreshUomOptions();
 
                 widget.onItemNameChanged(selected.itemName);
@@ -70,7 +69,6 @@ class _GRPOItemFormRowState extends State<GRPOItemFormRow> {
                 widget.item['itemName'] = selected.itemName;
                 widget.item['uomId'] = selected.uomId;
 
-                // Refresh UoM dropdown options
                 _uomDropdownKey.currentState?.refreshUomOptions();
 
                 widget.onItemNameChanged(selected.itemName);
@@ -128,7 +126,6 @@ class _GRPOItemFormRowState extends State<GRPOItemFormRow> {
   }
 }
 
-// Widget untuk header table GRPO items
 class GRPOItemFormHeader extends StatelessWidget {
   const GRPOItemFormHeader({super.key});
 
@@ -318,7 +315,6 @@ class _ItemIdDropdownFieldState extends State<ItemIdDropdownField> {
   }
 }
 
-// Widget untuk section GRPO items dengan title dan add button
 class GRPOItemFormSection extends StatelessWidget {
   final String title;
   final VoidCallback onAddItem;

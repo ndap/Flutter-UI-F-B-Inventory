@@ -3,10 +3,8 @@ import '../../../config/theme_config.dart';
 import 'widgets/index.dart' as widgets;
 
 class StockOpnameFormUtils {
-  // Constants
   static const double _spacing = 16.0;
 
-  // Build dialog header
   static Widget buildDialogHeader(BuildContext context, String title) {
     return widgets.StockOpnameDialogHeader(
       title: title,
@@ -16,7 +14,6 @@ class StockOpnameFormUtils {
     );
   }
 
-  // Build desktop form fields
   static List<Widget> buildDesktopFormFields(
     TextEditingController stockOpnameNoController,
     TextEditingController stockOpnameDateController,
