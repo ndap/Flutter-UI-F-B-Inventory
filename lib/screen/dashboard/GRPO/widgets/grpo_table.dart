@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../widgets/table_components.dart';
+import '../../../../widgets/components/table.dart';
 import '../../../../utils/table_utils.dart';
 import '../../../../models/grpo.dart';
 
@@ -29,7 +29,6 @@ class GRPOTable extends StatelessWidget {
 
     return BaseTableContainer(
       children: [
-        // Table Header
         BaseTableHeaderRow(
           children: [
             BaseTableHeader(text: 'PO Number', flex: 2),
@@ -40,7 +39,6 @@ class GRPOTable extends StatelessWidget {
             BaseTableHeader(text: 'Action', flex: 1),
           ],
         ),
-        // Table Rows
         ...grpoItems.asMap().entries.map((entry) {
           int index = entry.key;
           PurchaseOrder grpo = entry.value;

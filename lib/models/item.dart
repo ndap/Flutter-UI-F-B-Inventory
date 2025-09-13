@@ -22,7 +22,6 @@ class ItemModel {
   factory ItemModel.fromJson(Map<String, dynamic> json) {
     List<ItemUoMTypeTransModel>? uomTypeTransList;
 
-    // Handle uom_type_trans data
     if (json['uom_type_trans'] != null) {
       if (json['uom_type_trans'] is List) {
         uomTypeTransList = (json['uom_type_trans'] as List)
@@ -82,9 +81,7 @@ class ItemModel {
     );
   }
 
-  // Helper methods untuk backward compatibility
   String? get uomId {
-    // Return first UoM ID if available
     if (uomTypeTrans != null && uomTypeTrans!.isNotEmpty) {
       return uomTypeTrans!.first.uomId;
     }
@@ -92,7 +89,6 @@ class ItemModel {
   }
 
   String? get uomName {
-    // Return first UoM name if available
     if (uomTypeTrans != null && uomTypeTrans!.isNotEmpty) {
       return uomTypeTrans!.first.uom?.uomName;
     }
@@ -107,7 +103,6 @@ class ItemModel {
     return uomTypeTrans != null && uomTypeTrans!.isNotEmpty;
   }
 
-  // Get UoM for specific transaction type
   String? getUomIdForTransactionType(String transactionTypeId) {
     if (uomTypeTrans == null) return null;
 
@@ -130,7 +125,6 @@ class ItemModel {
     return null;
   }
 
-  // Get all available transaction types for this item
   List<String> getAvailableTransactionTypes() {
     if (uomTypeTrans == null) return [];
 

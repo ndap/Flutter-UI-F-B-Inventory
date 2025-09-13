@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
 import '../../../config/theme_config.dart';
 import 'waste_utils.dart';
 import 'waste_form_dialog.dart';
@@ -8,7 +8,7 @@ import 'waste_detail.dart';
 import 'widgets/index.dart' as widgets;
 import '../../../services/waste_service.dart';
 import '../../../models/waste.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../services/user/auth_service.dart';
 
 class WasteScreen extends StatefulWidget {
   const WasteScreen({super.key});
@@ -110,7 +110,6 @@ class _WasteScreenState extends State<WasteScreen>
 
   @override
   Widget build(BuildContext context) {
-    // Ensure TabController length matches Tabs count (handles hot-reload)
     if (_tabController.length != 3) {
       _tabController.dispose();
       _tabController = TabController(length: 3, vsync: this);
@@ -162,20 +161,16 @@ class _WasteScreenState extends State<WasteScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
           WasteUtils.buildTitle(),
 
-          // Header with Search and Actions
           WasteUtils.buildHeader(
           searchController: _searchController,
           onAddPressed: _canCreateWaste ? () => _showAddWasteDialog(context) : () {},
           showAddButton: _canCreateWaste, // pastikan WasteUtils.buildHeader mendukung parameter ini
         ),
 
-          // Tabs
           WasteUtils.buildTabs(_tabController),
 
-          // Tab Content
           Expanded(
             child: _loading
                 ? const Center(
@@ -226,7 +221,6 @@ class _WasteScreenState extends State<WasteScreen>
                 : TabBarView(
                     controller: _tabController,
                     children: [
-                      // Pending Requests Tab
                       (_pendingRequests?.isEmpty ?? true)
                           ? const Center(
                               child: Column(
@@ -250,7 +244,6 @@ class _WasteScreenState extends State<WasteScreen>
                             )
                           : _buildWasteTable(_pendingRequests!),
 
-                      // Approved Requests Tab
                       (_approvedRequests?.isEmpty ?? true)
                           ? const Center(
                               child: Column(
@@ -274,7 +267,6 @@ class _WasteScreenState extends State<WasteScreen>
                             )
                           : _buildWasteTable(_approvedRequests!),
 
-                      // Rejected Requests Tab
                       (_rejectedRequests?.isEmpty ?? true)
                           ? const Center(
                               child: Column(
@@ -301,7 +293,6 @@ class _WasteScreenState extends State<WasteScreen>
                   ),
           ),
 
-          // Pagination removed as requested
         ],
       ),
     );
@@ -337,7 +328,6 @@ class _WasteScreenState extends State<WasteScreen>
         ),
         child: Column(
           children: [
-            // Table Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
@@ -358,7 +348,6 @@ class _WasteScreenState extends State<WasteScreen>
                 ],
               ),
             ),
-            // Table Rows
             ...wasteList.asMap().entries.map((entry) {
               int index = entry.key;
               Waste waste = entry.value;
@@ -492,7 +481,6 @@ class _WasteScreenState extends State<WasteScreen>
                 builder: (context) => WasteDetailDialog(wasteId: wasteId),
               );
               if (result == true) {
-                // Reload data and switch to Rejected tab to reflect changes
                 await _loadWasteData();
                 if (mounted) {
                   _tabController.index = 2; // 0:Pending, 1:Approved, 2:Rejected

@@ -3,6 +3,48 @@ import '../../services/masterDataService/item_service.dart';
 import '../../models/item.dart';
 import '../../models/item_uom_type_trans.dart';
 
+class MaterialRequestItemFormHeader extends StatelessWidget {
+  const MaterialRequestItemFormHeader({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FAFB),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: const Row(
+        children: [
+          Expanded(
+            flex: 1,
+            child: Text(
+              'Item Code',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Item Name',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: Text('Qty', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+          Expanded(
+            flex: 1,
+            child: Text('UoM', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class MaterialRequestItemFormRow extends StatefulWidget {
   final int index;
   final Map<String, dynamic> item;
@@ -40,7 +82,6 @@ class _MaterialRequestItemFormRowState
       ),
       child: Row(
         children: [
-          // Item Code field (disabled, auto-filled)
           Expanded(
             flex: 1,
             child: TextFormField(
@@ -64,7 +105,6 @@ class _MaterialRequestItemFormRowState
             ),
           ),
           const SizedBox(width: 12),
-          // Item Name dropdown (simplified)
           Expanded(
             flex: 2,
             child: _ItemDropdownField(
@@ -79,20 +119,15 @@ class _MaterialRequestItemFormRowState
                 } else {
                   widget.item['itemName'] = selected.itemName;
                 }
-                // Auto-fill item code and ID
                 widget.item['itemCode'] = selected.itemId;
                 widget.item['itemId'] = selected.itemId;
                 widget.item['uomId'] = selected.uomId;
-
-                // Refresh UoM dropdown options
                 _uomDropdownKey.currentState?.refreshUomOptions();
-
                 widget.onItemNameChanged(selected.itemName);
               },
             ),
           ),
           const SizedBox(width: 12),
-          // Quantity field
           Expanded(
             flex: 1,
             child: TextFormField(
@@ -113,13 +148,10 @@ class _MaterialRequestItemFormRowState
                   vertical: 8,
                 ),
               ),
-              onChanged: (value) {
-                widget.onQtyChanged(value);
-              },
+              onChanged: widget.onQtyChanged,
             ),
           ),
           const SizedBox(width: 12),
-          // UoM field (configured for material request transaction type)
           Expanded(
             flex: 1,
             child: _UomDropdownField(
@@ -128,8 +160,6 @@ class _MaterialRequestItemFormRowState
               onUnitChanged: widget.onUnitChanged,
             ),
           ),
-          const SizedBox(width: 12),
-          // Delete button removed - no longer needed
         ],
       ),
     );
@@ -246,7 +276,6 @@ class _ItemDropdownFieldState extends State<_ItemDropdownField> {
         )
         .toList();
 
-    // Tambahkan placeholder
     items.insert(
       0,
       const DropdownMenuItem<String?>(
@@ -315,7 +344,6 @@ class _UomDropdownFieldState extends State<_UomDropdownField> {
   void _loadUomOptions() {
     final itemId = widget.item['itemId']?.toString();
     if (itemId != null && itemId.isNotEmpty) {
-      // Load UoM options from item configuration
       _fetchItemUomConfigurations(itemId);
     } else {
       setState(() {
@@ -337,17 +365,6 @@ class _UomDropdownFieldState extends State<_UomDropdownField> {
         final item = res['data'] as ItemModel;
         final uomTypeTrans = item.uomTypeTrans ?? [];
 
-        // Debug: Print item data
-        print('DEBUG Material Request: Item data for ${item.itemName}:');
-        print('  - uomTypeTrans: ${uomTypeTrans.length} items');
-        for (int i = 0; i < uomTypeTrans.length; i++) {
-          final config = uomTypeTrans[i];
-          print(
-            '  - Config $i: transactionTypeId=${config.transactionTypeId}, uomName=${config.uom?.uomName}',
-          );
-        }
-        print('  - Legacy uomName: ${item.uomName}');
-
         setState(() {
           uomOptions = uomTypeTrans
               .map(
@@ -360,11 +377,9 @@ class _UomDropdownFieldState extends State<_UomDropdownField> {
               .toList();
 
           if (uomOptions.isNotEmpty) {
-            // Try to find UoM for material request transaction type first
             String? materialRequestUomId;
             String? materialRequestUomName;
 
-            // Common transaction type IDs for material request
             final materialRequestTypes = [
               'material_request',
               'request',
@@ -379,26 +394,19 @@ class _UomDropdownFieldState extends State<_UomDropdownField> {
               if (matchingUom.isNotEmpty) {
                 materialRequestUomId = matchingUom['uomId'];
                 materialRequestUomName = matchingUom['uomName'];
-                print('  - Found UoM for $typeId: $materialRequestUomName');
                 break;
               }
             }
 
-            // Use material request UoM if found, otherwise use first available
             selectedUomId = materialRequestUomId ?? uomOptions.first['uomId'];
             selectedUomName =
                 materialRequestUomName ?? uomOptions.first['uomName'];
-
-            if (materialRequestUomName == null) {
-              print('  - Using first available UoM: $selectedUomName');
-            }
 
             widget.onUnitChanged(selectedUomName);
           }
         });
       }
     } catch (e) {
-      print('DEBUG Material Request: Error fetching UoM configurations: $e');
       setState(() {
         uomOptions = [];
         selectedUomId = null;

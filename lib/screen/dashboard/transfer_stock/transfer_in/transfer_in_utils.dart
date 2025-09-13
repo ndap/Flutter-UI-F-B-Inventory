@@ -47,7 +47,6 @@ class TransferInUtils {
         ),
         child: Column(
           children: [
-            // Table Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
@@ -68,7 +67,6 @@ class TransferInUtils {
                 ],
               ),
             ),
-            // Table Rows
             ...requests.asMap().entries.map((entry) {
               int index = entry.key;
               Map<String, dynamic> request = entry.value;

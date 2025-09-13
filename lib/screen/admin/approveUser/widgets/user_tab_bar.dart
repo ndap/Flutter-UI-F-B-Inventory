@@ -40,100 +40,61 @@ class UserTabBar extends StatelessWidget {
           fontWeight: FontWeight.w500,
           fontSize: 16,
         ),
-        indicatorSize:
-            TabBarIndicatorSize.tab, // Add this for better performance
-        isScrollable: false, // Disable scrollable for better performance
-        tabAlignment: TabAlignment.fill, // Fill tabs for better layout
-        tabs: [
-          Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.pending_actions, size: 20),
-                const SizedBox(width: 8),
-                const Text('Pending'),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$pendingCount',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.check_circle, size: 20),
-                const SizedBox(width: 8),
-                const Text('Approved'),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$approvedCount',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.person_off, size: 20),
-                const SizedBox(width: 8),
-                const Text('Set InActive'),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$inactiveCount',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        indicatorSize: TabBarIndicatorSize.tab,
+        isScrollable: false,
+        tabAlignment: TabAlignment.fill,
+        tabs: _buildTabs(),
       ),
     );
+  }
+
+  List<Tab> _buildTabs() {
+    final tabData = [
+      {
+        'icon': Icons.pending_actions,
+        'label': 'Pending',
+        'count': pendingCount,
+      },
+      {'icon': Icons.check_circle, 'label': 'Approved', 'count': approvedCount},
+      {
+        'icon': Icons.person_off,
+        'label': 'Set InActive',
+        'count': inactiveCount,
+      },
+    ];
+
+    return tabData
+        .map(
+          (data) => Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(data['icon'] as IconData, size: 20),
+                const SizedBox(width: 8),
+                Text(data['label'] as String),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${data['count']}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        )
+        .toList();
   }
 }

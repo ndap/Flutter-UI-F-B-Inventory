@@ -34,7 +34,6 @@ class GRPOCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header row with PO number & status badge
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -75,7 +74,6 @@ class GRPOCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Info strip row
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(

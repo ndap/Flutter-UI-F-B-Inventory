@@ -84,22 +84,41 @@ class _TransferInScreenState extends State<TransferInScreen>
   Widget _buildTransferInContent() {
     return Column(
       children: [
-          // Header
-          widgets.TransferInHeader(
-            searchController: _searchController,
-            onAddPressed: () => TransferInUtils.showAddTransferInDialog(context),
-            onFilterPressed: _showFilterDialog,
-            onRefreshPressed: _loadTransferInData,
-            selectedStatus: _selectedStatus,
-            onStatusChanged: (String? newValue) {
-              setState(() {
-                _selectedStatus = newValue ?? 'All Status';
-              });
-              // Handle filter change
-            },
-          ),
+        widgets.TransferInHeader(
+          searchController: _searchController,
+          onAddPressed: () => TransferInUtils.showAddTransferInDialog(context),
+          onFilterPressed: _showFilterDialog,
+          onRefreshPressed: _loadTransferInData,
+          selectedStatus: _selectedStatus,
+          onStatusChanged: (String? newValue) {
+            setState(() {
+              _selectedStatus = newValue ?? 'All Status';
+            });
+          },
+        ),
 
-          // Status Tabs (Pending, Approved, Rejected)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: const BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+            ),
+          ),
+          child: TabBar(
+            controller: _statusTabController,
+            labelColor: AppTheme.primaryColor,
+            unselectedLabelColor: const Color(0xFF6B7280),
+            indicatorColor: AppTheme.primaryColor,
+            indicatorWeight: 3,
+            tabs: const [
+              Tab(text: 'Pending'),
+              Tab(text: 'Approved'),
+              Tab(text: 'Rejected'),
+            ],
+          ),
+        ),
+
+        if (widget.tabController != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             decoration: const BoxDecoration(
@@ -108,135 +127,102 @@ class _TransferInScreenState extends State<TransferInScreen>
               ),
             ),
             child: TabBar(
-              controller: _statusTabController,
+              controller: widget.tabController,
               labelColor: AppTheme.primaryColor,
               unselectedLabelColor: const Color(0xFF6B7280),
               indicatorColor: AppTheme.primaryColor,
               indicatorWeight: 3,
               tabs: const [
-                Tab(text: 'Pending'),
-                Tab(text: 'Approved'),
-                Tab(text: 'Rejected'),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.arrow_upward, size: 16),
+                      SizedBox(width: 8),
+                      Text('Transfer Out'),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.arrow_downward, size: 16),
+                      SizedBox(width: 8),
+                      Text('Transfer In'),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
 
-          // Tabs (dipindah ke bawah header)
-          if (widget.tabController != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
-                ),
-              ),
-              child: TabBar(
-                controller: widget.tabController,
-                labelColor: AppTheme.primaryColor,
-                unselectedLabelColor: const Color(0xFF6B7280),
-                indicatorColor: AppTheme.primaryColor,
-                indicatorWeight: 3,
-                tabs: const [
-                  Tab(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.arrow_upward, size: 16),
-                        SizedBox(width: 8),
-                        Text('Transfer Out'),
-                      ],
-                    ),
+        Expanded(
+          child: _loading
+              ? const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(color: AppTheme.primaryColor),
+                      SizedBox(height: 16),
+                      Text('Loading transfer data...'),
+                    ],
                   ),
-                  Tab(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.arrow_downward, size: 16),
-                        SizedBox(width: 8),
-                        Text('Transfer In'),
-                      ],
-                    ),
+                )
+              : _error != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: Colors.red[300],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Error loading data',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _loadTransferInData,
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                )
+              : _getFilteredTransfers().isEmpty
+              ? const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
+                      SizedBox(height: 16),
+                      Text(
+                        'No transfer in requests found',
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                )
+              : _buildTransferTable(_getFilteredTransfers()),
+        ),
 
-          // Content
-          Expanded(
-            child: _loading
-                ? const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(color: AppTheme.primaryColor),
-                        SizedBox(height: 16),
-                        Text('Loading transfer data...'),
-                      ],
-                    ),
-                  )
-                : _error != null
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Colors.red[300],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Error loading data',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _error!,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadTransferInData,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  )
-                : _getFilteredTransfers().isEmpty
-                ? const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.inbox_outlined,
-                          size: 64,
-                          color: Colors.grey,
-                        ),
-                        SizedBox(height: 16),
-                        Text(
-                          'No transfer in requests found',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  )
-                : _buildTransferTable(_getFilteredTransfers()),
-          ),
-
-          // Pagination removed as requested
       ],
     );
   }
 
   void _showFilterDialog() {
-    // TODO: Implement filter dialog
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Filter functionality will be implemented soon'),
@@ -263,7 +249,6 @@ class _TransferInScreenState extends State<TransferInScreen>
         ),
         child: Column(
           children: [
-            // Table Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
@@ -285,7 +270,6 @@ class _TransferInScreenState extends State<TransferInScreen>
                 ],
               ),
             ),
-            // Table Rows
             ...transfers.asMap().entries.map((entry) {
               int index = entry.key;
               Transfer transfer = entry.value;

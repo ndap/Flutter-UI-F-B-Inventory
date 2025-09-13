@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../config/theme_config.dart';
 import '../../../../models/material_request_summary.dart';
 import '../../../../utils/table_utils.dart';
-import '../../../../widgets/table_components.dart';
+import '../../../../widgets/components/table.dart';
+import '../status_utils.dart';
 
-// Header Widget
 class MaterialRequestSummaryHeader extends StatelessWidget {
   final TextEditingController searchController;
   final VoidCallback onAddPressed;
@@ -54,7 +54,6 @@ class MaterialRequestSummaryHeader extends StatelessWidget {
   }
 }
 
-// Search Bar Widget
 class MaterialRequestSummarySearchBar extends StatelessWidget {
   final TextEditingController controller;
 
@@ -84,7 +83,6 @@ class MaterialRequestSummarySearchBar extends StatelessWidget {
   }
 }
 
-// Tabs Widget
 class MaterialRequestSummaryTabs extends StatelessWidget {
   final TabController tabController;
   final int pendingCount;
@@ -149,7 +147,6 @@ class MaterialRequestSummaryTabs extends StatelessWidget {
   }
 }
 
-// Table Widget
 class MaterialRequestSummaryTable extends StatelessWidget {
   final List<MaterialRequestSummary> summaries;
   final Function(String)? onDetailPressed;
@@ -172,7 +169,6 @@ class MaterialRequestSummaryTable extends StatelessWidget {
 
     return BaseTableContainer(
       children: [
-        // Table Header
         BaseTableHeaderRow(
           children: [
             BaseTableHeader(text: 'Summary ID', flex: 2),
@@ -185,14 +181,12 @@ class MaterialRequestSummaryTable extends StatelessWidget {
             BaseTableHeader(text: 'Actions', flex: 2),
           ],
         ),
-        // Table Rows
         ...summaries.asMap().entries.map((entry) {
           int index = entry.key;
           MaterialRequestSummary summary = entry.value;
           return BaseTableRow(
             isLast: index == summaries.length - 1,
             children: [
-              // Summary ID
               BaseTableCell(
                 text: summary.materialRequestSumId,
                 flex: 2,
@@ -201,19 +195,16 @@ class MaterialRequestSummaryTable extends StatelessWidget {
                   color: AppTheme.primaryColor,
                 ),
               ),
-              // Created Date
               BaseTableCell(
                 text: TableUtils.formatDate(
                   summary.createdAt?.toIso8601String(),
                 ),
                 flex: 2,
               ),
-              // Created By
               BaseTableCell(
                 text: summary.createdBy?.fullName ?? 'Unknown',
                 flex: 2,
               ),
-              // Total Requests
               Expanded(
                 flex: 1,
                 child: Align(
@@ -237,7 +228,6 @@ class MaterialRequestSummaryTable extends StatelessWidget {
                   ),
                 ),
               ),
-              // Status
               Expanded(
                 flex: 2,
                 child: Align(
@@ -245,19 +235,16 @@ class MaterialRequestSummaryTable extends StatelessWidget {
                   child: _buildStatusChip(summary.status),
                 ),
               ),
-              // Approved By
               BaseTableCell(
                 text: summary.approvedProcBy?.fullName ?? '-',
                 flex: 2,
               ),
-              // Approved Date
               BaseTableCell(
                 text: TableUtils.formatDate(
                   summary.approvedProcAt?.toIso8601String(),
                 ),
                 flex: 2,
               ),
-              // Actions
               Expanded(
                 flex: 2,
                 child: Row(
@@ -294,58 +281,10 @@ class MaterialRequestSummaryTable extends StatelessWidget {
   }
 
   Widget _buildStatusChip(String status) {
-    Color backgroundColor;
-    Color textColor;
-    IconData icon;
-
-    switch (status.toLowerCase()) {
-      case 'pending':
-        backgroundColor = const Color(0xFFFEF3C7);
-        textColor = const Color(0xFF92400E);
-        icon = Icons.pending;
-        break;
-      case 'approved proc':
-        backgroundColor = const Color(0xFFD1FAE5);
-        textColor = const Color(0xFF065F46);
-        icon = Icons.check_circle;
-        break;
-      case 'rejected':
-        backgroundColor = const Color(0xFFFEE2E2);
-        textColor = const Color(0xFF991B1B);
-        icon = Icons.cancel;
-        break;
-      default:
-        backgroundColor = const Color(0xFFF3F4F6);
-        textColor = const Color(0xFF6B7280);
-        icon = Icons.help_outline;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: textColor),
-          const SizedBox(width: 4),
-          Text(
-            status,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
-    );
+    return StatusUtils.buildStatusChip(status);
   }
 }
 
-// Action Button Widgets
 class MaterialRequestSummaryFilterButton extends StatelessWidget {
   final VoidCallback onPressed;
 
@@ -497,7 +436,6 @@ class MaterialRequestSummaryAddButton extends StatelessWidget {
   }
 }
 
-// Empty State Widget
 class MaterialRequestSummaryEmptyState extends StatelessWidget {
   final String message;
   final VoidCallback onActionPressed;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import '../../services/authService/auth_service.dart';
+import '../../services/user/auth_service.dart';
 import '../../config/theme_config.dart';
 import '../dashboard/dashboard_home.dart';
 
@@ -28,9 +28,7 @@ class _LoginPageState extends State<LoginPage> {
     _checkPlatformOnInit();
   }
 
-  void _checkPlatformOnInit() {
-    // Platform check removed - no mobile restrictions
-  }
+  void _checkPlatformOnInit() {}
 
   @override
   void dispose() {
@@ -40,7 +38,6 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
-    // Validate inputs first
     if (_usernameController.text.isEmpty || _passwordController.text.isEmpty) {
       _showCustomAlert(
         title: 'Input Tidak Lengkap',
@@ -66,11 +63,9 @@ class _LoginPageState extends State<LoginPage> {
       });
 
       if (result['success'] == true) {
-        // Check user status for routing - gunakan boolean isActive
         final userStatus = result['user_status'] ?? 'approved';
 
         if (userStatus == 'approved') {
-          // Show success message for approved users
           if (mounted) {
             _showCustomAlert(
               title: 'Login Berhasil',
@@ -88,7 +83,6 @@ class _LoginPageState extends State<LoginPage> {
             );
           }
         } else if (userStatus == 'pending') {
-          // Show pending status message with dialog only
           if (mounted) {
             _showCustomAlert(
               title: 'Akun anda sedang dalam proses approval',
@@ -102,10 +96,8 @@ class _LoginPageState extends State<LoginPage> {
           }
         }
       } else {
-        // Check if this is a pending user case (status code 403)
         final userStatus = result['user_status'];
         if (userStatus == 'pending') {
-          // Show pending approval dialog for users with isActive = 0
           if (mounted) {
             _showCustomAlert(
               title: 'Akun anda sedang dalam proses approval',
@@ -118,7 +110,6 @@ class _LoginPageState extends State<LoginPage> {
             );
           }
         } else {
-          // Show custom error alert
           if (mounted) {
             _showCustomAlert(
               title: 'Login Gagal',
@@ -135,7 +126,6 @@ class _LoginPageState extends State<LoginPage> {
         _isLoading = false;
       });
 
-      // Show custom error alert
       if (mounted) {
         _showCustomAlert(
           title: 'Koneksi Bermasalah',
@@ -173,7 +163,6 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Header with icon
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
@@ -220,7 +209,6 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                   ),
                 ),
-                // Message content
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(
@@ -235,7 +223,6 @@ class _LoginPageState extends State<LoginPage> {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
-                      // Action button
                       SizedBox(
                         width: double.infinity,
                         height: 48,
@@ -287,7 +274,6 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildDesktopLayout() {
     return Row(
       children: [
-        // Left side with logo and illustrations
         Expanded(
           flex: 2,
           child: Container(
@@ -295,7 +281,6 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo
                 Container(
                   height: 400,
                   width: 400,
@@ -303,7 +288,6 @@ class _LoginPageState extends State<LoginPage> {
                   child: Image.asset('assets/haus.jpg', fit: BoxFit.contain),
                 ),
                 const SizedBox(height: 40),
-                // Illustration
                 Expanded(
                   child: Image.asset(
                     'assets/tanganBawah.png',
@@ -316,7 +300,6 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
 
-        // Right side with login form
         Expanded(
           flex: 3,
           child: Container(
@@ -334,7 +317,6 @@ class _LoginPageState extends State<LoginPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Animated Welcome Text
         TweenAnimationBuilder(
           duration: const Duration(milliseconds: 600),
           tween: Tween<double>(begin: 0, end: 1),
@@ -373,7 +355,6 @@ class _LoginPageState extends State<LoginPage> {
 
         const SizedBox(height: 32),
 
-        // Enhanced Input Fields
         Container(
           decoration: BoxDecoration(
             color: Colors.grey[50],
@@ -435,11 +416,8 @@ class _LoginPageState extends State<LoginPage> {
 
         const SizedBox(height: 16),
 
-        // Remember me and Forgot password row (responsive)
         LayoutBuilder(
           builder: (context, constraints) {
-            // If the available width is very narrow we switch to a vertical
-            // arrangement to avoid a RenderFlex overflow.
             final bool veryNarrow = constraints.maxWidth < 350;
 
             if (veryNarrow) {
@@ -497,7 +475,6 @@ class _LoginPageState extends State<LoginPage> {
               );
             }
 
-            // Default horizontal layout when there is sufficient width.
             return Row(
               children: [
                 Transform.scale(
@@ -546,7 +523,6 @@ class _LoginPageState extends State<LoginPage> {
 
         const SizedBox(height: 30),
 
-        // Enhanced Sign In Button
         SizedBox(
           width: double.infinity,
           height: 55,
@@ -583,7 +559,6 @@ class _LoginPageState extends State<LoginPage> {
 
         const SizedBox(height: 24),
 
-        // Sign Up Link
         Center(
           child: RichText(
             text: TextSpan(

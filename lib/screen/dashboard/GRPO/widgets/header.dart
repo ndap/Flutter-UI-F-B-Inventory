@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'search_bar.dart';
-import 'action_buttons.dart';
 
 class GRPOHeader extends StatelessWidget {
   final TextEditingController searchController;
@@ -29,9 +28,34 @@ class GRPOHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          FilterButton(onPressed: () {}),
+          ElevatedButton.icon(
+            onPressed: () {},
+            icon: const Icon(Icons.filter_list, size: 16),
+            label: const Text('Filter'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF6B7280),
+              side: const BorderSide(color: Color(0xFFD1D5DB)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+          ),
           const SizedBox(width: 16),
-          AddButton(onPressed: onAdd, label: 'Add New GRPO'),
+          ElevatedButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add, size: 16),
+            label: const Text('Add New GRPO'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF3B82F6),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+          ),
         ],
       ),
     );

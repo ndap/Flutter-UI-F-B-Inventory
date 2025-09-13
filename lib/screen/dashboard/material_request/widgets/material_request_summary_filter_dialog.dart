@@ -50,7 +50,6 @@ class _MaterialRequestSummaryFilterDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Status Filter
             const Text(
               'Status',
               style: TextStyle(
@@ -86,7 +85,6 @@ class _MaterialRequestSummaryFilterDialogState
             ),
             const SizedBox(height: 16),
 
-            // Date Range Filter
             const Text(
               'Date Range',
               style: TextStyle(
@@ -191,7 +189,6 @@ class _MaterialRequestSummaryFilterDialogState
             ),
             const SizedBox(height: 16),
 
-            // Sort Options
             const Text(
               'Sort By',
               style: TextStyle(

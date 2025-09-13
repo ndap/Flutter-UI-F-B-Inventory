@@ -1,13 +1,8 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../../api.dart';
-import '../authService/auth_service.dart';
+import '../../utils/http_client_optimizer.dart';
 import '../../models/item_uom_type_trans.dart';
 
 class ItemUoMTypeTransService {
-  static const String _baseUrl = Api.baseUrl;
-  static const Duration _requestTimeout = Duration(seconds: 12);
-
   static Future<Map<String, dynamic>> getItemUoMTypeTrans({
     String? itemId,
     String? uomId,
@@ -17,11 +12,6 @@ class ItemUoMTypeTransService {
     int? perPage,
   }) async {
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
       final queryParams = <String, String>{};
       if (itemId != null && itemId.isNotEmpty) queryParams['item_id'] = itemId;
       if (uomId != null && uomId.isNotEmpty) queryParams['uom_id'] = uomId;
@@ -32,20 +22,16 @@ class ItemUoMTypeTransService {
       if (page != null) queryParams['page'] = page.toString();
       if (perPage != null) queryParams['per_page'] = perPage.toString();
 
-      final uri = Uri.parse(
-        '$_baseUrl/item-uom-type-trans/',
-      ).replace(queryParameters: queryParams);
+      final queryString = queryParams.entries
+          .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
+          .join('&');
 
-      final response = await http
-          .get(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
+      final response = await HttpClientOptimizer.makeRequest(
+        'GET',
+        '/item-uom-type-trans/?$queryString',
+        requireAuth: true,
+        enableDeduplication: true,
+      );
 
       final responseData = jsonDecode(response.body);
 
@@ -79,21 +65,12 @@ class ItemUoMTypeTransService {
 
   static Future<Map<String, dynamic>> getItemUoMTypeTransById(String id) async {
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .get(
-            Uri.parse('$_baseUrl/item-uom-type-trans/$id'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
+      final response = await HttpClientOptimizer.makeRequest(
+        'GET',
+        '/item-uom-type-trans/$id',
+        requireAuth: true,
+        enableDeduplication: true,
+      );
 
       final responseData = jsonDecode(response.body);
       if (response.statusCode == 200) {
@@ -122,28 +99,19 @@ class ItemUoMTypeTransService {
     required String transactionTypeId,
   }) async {
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
       final body = jsonEncode({
         'item_id': itemId,
         'uom_id': uomId,
         'transaction_type_id': transactionTypeId,
       });
 
-      final response = await http
-          .post(
-            Uri.parse('$_baseUrl/item-uom-type-trans/add'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: body,
-          )
-          .timeout(_requestTimeout);
+      final response = await HttpClientOptimizer.makeRequest(
+        'POST',
+        '/item-uom-type-trans/add',
+        body: body,
+        requireAuth: true,
+        enableDeduplication: false,
+      );
 
       final responseData = jsonDecode(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -185,28 +153,19 @@ class ItemUoMTypeTransService {
     required String transactionTypeId,
   }) async {
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
       final body = jsonEncode({
         'item_id': itemId,
         'uom_id': uomId,
         'transaction_type_id': transactionTypeId,
       });
 
-      final response = await http
-          .put(
-            Uri.parse('$_baseUrl/item-uom-type-trans/$id/update'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: body,
-          )
-          .timeout(_requestTimeout);
+      final response = await HttpClientOptimizer.makeRequest(
+        'PUT',
+        '/item-uom-type-trans/$id/update',
+        body: body,
+        requireAuth: true,
+        enableDeduplication: false,
+      );
 
       final responseData = jsonDecode(response.body);
       if (response.statusCode == 200) {
@@ -245,21 +204,12 @@ class ItemUoMTypeTransService {
 
   static Future<Map<String, dynamic>> deleteItemUoMTypeTrans(String id) async {
     try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Authentication token not found');
-      }
-
-      final response = await http
-          .delete(
-            Uri.parse('$_baseUrl/item-uom-type-trans/$id/delete'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_requestTimeout);
+      final response = await HttpClientOptimizer.makeRequest(
+        'DELETE',
+        '/item-uom-type-trans/$id/delete',
+        requireAuth: true,
+        enableDeduplication: false,
+      );
 
       final responseData = jsonDecode(response.body);
       if (response.statusCode == 200) {

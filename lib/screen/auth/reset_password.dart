@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'login.dart';
-import '../../services/password_reset_service.dart';
+import '../../services/user/password_reset_service.dart';
 import '../../models/password_reset.dart';
 import '../../utils/responsive.dart';
 import '../../config/theme_config.dart';
@@ -231,7 +231,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       children: [
         Row(
           children: [
-            // Left side with logo and illustrations
             Expanded(
               flex: 2,
               child: Container(
@@ -239,7 +238,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Logo
                     Container(
                       height: 400,
                       width: 400,
@@ -250,7 +248,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       ),
                     ),
                     const SizedBox(height: 40),
-                    // Illustration
                     Expanded(
                       child: Image.asset(
                         'assets/tanganBawah.png',
@@ -262,7 +259,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
               ),
             ),
-            // Right side with form
             Expanded(
               flex: 3,
               child: Container(
@@ -274,7 +270,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             ),
           ],
         ),
-        // Back button positioned at top left
         Positioned(
           top: 40,
           left: 40,
@@ -310,7 +305,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title
         Text(
           'Reset Password',
           style: TextStyle(
@@ -330,12 +324,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           ),
         ),
         const SizedBox(height: 40),
-        // Form
         Form(
           key: _formKey,
           child: Column(
             children: [
-              // Password field
               Container(
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
@@ -383,7 +375,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              // Confirm password field
               Container(
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
@@ -435,7 +426,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
               ),
               const SizedBox(height: 32),
-              // Reset button
               SizedBox(
                 width: double.infinity,
                 height: 55,
@@ -469,7 +459,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              // Back to login
               Center(
                 child: RichText(
                   text: TextSpan(

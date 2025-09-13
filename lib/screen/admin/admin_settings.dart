@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../widgets/sidebar.dart';
-import '../../widgets/top_nav_bar.dart';
-import '../../services/user_service.dart';
+import '../../widgets/components/sidebar.dart';
+import '../../widgets/components/top_navbar.dart';
+import '../../services/user/user_service.dart';
 import '../../config/theme_config.dart';
 
 class AdminSettingsPage extends StatefulWidget {
@@ -112,7 +112,6 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   }
 
   Widget _buildAdminContent(bool isTablet) {
-    // Show error message if user is not authenticated
     if (_errorMessage != null) {
       return Container(
         color: const Color(0xFFF5F5F5),
@@ -162,7 +161,6 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Simple Header
           Padding(
             padding: const EdgeInsets.only(bottom: 24),
             child: Text(
@@ -175,9 +173,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             ),
           ),
 
-          // Stats Section removed
 
-          // Settings Cards
           Expanded(
             child: SingleChildScrollView(
               child: Column(

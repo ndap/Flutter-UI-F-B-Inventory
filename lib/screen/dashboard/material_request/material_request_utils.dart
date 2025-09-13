@@ -3,7 +3,6 @@ import 'widgets/index.dart' as widgets;
 import '../../../models/material_request.dart';
 
 class MaterialRequestUtils {
-  // Build title widget
   static Widget buildTitle() {
     return const Padding(
       padding: EdgeInsets.only(bottom: 24),
@@ -18,7 +17,6 @@ class MaterialRequestUtils {
     );
   }
 
-  // Build header with search and actions
   static Widget buildHeader(
     TextEditingController searchController,
     VoidCallback onAddPressed,
@@ -37,7 +35,6 @@ class MaterialRequestUtils {
     );
   }
 
-  // Build tabs
   static Widget buildTabs(
     TabController tabController, {
     int pendingCount = 0,
@@ -52,7 +49,6 @@ class MaterialRequestUtils {
     );
   }
 
-  // Build request table
   static Widget buildRequestTable(
     List<MaterialRequest> requests, {
     void Function(String)? onDetailPressed,

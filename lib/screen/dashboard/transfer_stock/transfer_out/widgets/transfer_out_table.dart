@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../../../widgets/table_components.dart';
+import '../../../../../widgets/components/table.dart';
 import '../../../../../utils/table_utils.dart';
+import '../../../../../utils/number_utils.dart';
 import '../../../../../models/transfer.dart';
 
 class TransferOutTable extends StatelessWidget {
@@ -29,7 +30,6 @@ class TransferOutTable extends StatelessWidget {
 
     return BaseTableContainer(
       children: [
-        // Table Header
         BaseTableHeaderRow(
           children: [
             BaseTableHeader(text: 'Transfer Number', flex: 2),
@@ -41,7 +41,6 @@ class TransferOutTable extends StatelessWidget {
             BaseTableHeader(text: 'Action', flex: 1),
           ],
         ),
-        // Table Rows
         ...transfers.asMap().entries.map((entry) {
           int index = entry.key;
           Transfer transfer = entry.value;
@@ -63,7 +62,7 @@ class TransferOutTable extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               BaseTableCell(
-                text: TableUtils.formatCurrency(transfer.totalAmount),
+                text: NumberUtils.formatCurrency(transfer.totalAmount),
                 flex: 2,
               ),
               Expanded(

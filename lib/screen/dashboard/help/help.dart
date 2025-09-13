@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
 
 class HelpPage extends StatefulWidget {
   const HelpPage({super.key});
@@ -19,10 +19,8 @@ class _HelpPageState extends State<HelpPage> {
       backgroundColor: const Color(0xFFF8FAFC),
       body: Row(
         children: [
-          // Sidebar
           const Sidebar(),
           
-          // Main content
           Expanded(child: _buildContent(false)),
         ],
       ),
@@ -84,7 +82,6 @@ class _HelpPageState extends State<HelpPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Title
           Text(
             'Help & Support',
             style: TextStyle(
@@ -95,7 +92,6 @@ class _HelpPageState extends State<HelpPage> {
           ),
           const SizedBox(height: 24),
 
-          // Dummy Content
           _buildDummyContent(),
         ],
       ),
@@ -105,7 +101,6 @@ class _HelpPageState extends State<HelpPage> {
   Widget _buildDummyContent() {
     return Column(
       children: [
-        // Welcome Card
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(24),
@@ -164,7 +159,6 @@ class _HelpPageState extends State<HelpPage> {
         ),
         const SizedBox(height: 24),
 
-        // Help Categories
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(24),
@@ -223,7 +217,6 @@ class _HelpPageState extends State<HelpPage> {
         ),
         const SizedBox(height: 24),
 
-        // Quick Contact
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(24),

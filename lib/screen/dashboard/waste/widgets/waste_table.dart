@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../widgets/table_components.dart';
+import '../../../../widgets/components/table.dart';
 import '../../../../utils/table_utils.dart';
 import '../../../../models/waste.dart';
 
@@ -29,7 +29,6 @@ class WasteTable extends StatelessWidget {
 
     return BaseTableContainer(
       children: [
-        // Table Header
         BaseTableHeaderRow(
           children: [
             BaseTableHeader(text: 'Waste Number', flex: 2),
@@ -42,7 +41,6 @@ class WasteTable extends StatelessWidget {
             BaseTableHeader(text: 'Action', flex: 1),
           ],
         ),
-        // Table Rows
         ...wastes.asMap().entries.map((entry) {
           int index = entry.key;
           Waste waste = entry.value;

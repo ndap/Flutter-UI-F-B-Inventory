@@ -65,7 +65,6 @@ class WasteItemFormRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Desktop layout - horizontal
           Row(
             children: [
               Expanded(
@@ -211,7 +210,6 @@ class WasteItemFormRow extends StatelessWidget {
   }
 }
 
-// Widget untuk header table Waste items
 class WasteItemFormHeader extends StatelessWidget {
   const WasteItemFormHeader({super.key});
 
@@ -259,7 +257,6 @@ class WasteItemFormHeader extends StatelessWidget {
   }
 }
 
-// Widget untuk section Waste items dengan title dan add button
 class WasteItemFormSection extends StatelessWidget {
   final String title;
   final VoidCallback onAddItem;

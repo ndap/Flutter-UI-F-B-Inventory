@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../widgets/table_components.dart';
+import '../../../../widgets/components/table.dart';
 import '../../../../utils/table_utils.dart';
 import '../../../../models/material_request.dart';
 
@@ -25,7 +25,6 @@ class MaterialRequestTable extends StatelessWidget {
 
     return BaseTableContainer(
       children: [
-        // Table Header
         BaseTableHeaderRow(
           children: [
             BaseTableHeader(text: 'No. Request', flex: 2),
@@ -37,23 +36,19 @@ class MaterialRequestTable extends StatelessWidget {
             BaseTableHeader(text: 'Actions', flex: 2),
           ],
         ),
-        // Table Rows
         ...materialRequests.asMap().entries.map((entry) {
           int index = entry.key;
           MaterialRequest request = entry.value;
           return BaseTableRow(
             isLast: index == materialRequests.length - 1,
             children: [
-              // No. Request
               BaseTableCell(text: request.materialRequestId, flex: 2),
-              // Tanggal
               BaseTableCell(
                 text: TableUtils.formatDate(
                   request.requestedDate?.toIso8601String(),
                 ),
                 flex: 2,
               ),
-              // Outlet/Store
               BaseTableCell(
                 text:
                     request.createdBy?.storeLocation?['store_name'] ??
@@ -62,19 +57,16 @@ class MaterialRequestTable extends StatelessWidget {
                     'N/A',
                 flex: 2,
               ),
-              // Qty (sum of item quantities)
               BaseTableCell(
                 text: request.details
                     .fold<int>(0, (sum, d) => sum + (d.quantity))
                     .toString(),
                 flex: 1,
               ),
-              // Due Date
               BaseTableCell(
                 text: TableUtils.formatDate(request.dueDate?.toIso8601String()),
                 flex: 2,
               ),
-              // Status
               Expanded(
                 flex: 2,
                 child: Align(
@@ -85,13 +77,11 @@ class MaterialRequestTable extends StatelessWidget {
                   ),
                 ),
               ),
-              // Actions
               Expanded(
                 flex: 2,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Detail button only
                     ElevatedButton(
                       onPressed: () {
                         if (onDetailPressed != null) {

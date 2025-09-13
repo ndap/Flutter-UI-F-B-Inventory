@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
-import '../../../widgets/snackbar_helper.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
 import '../../../config/theme_config.dart';
 import 'material_request_utils.dart';
 import 'material_request_form_dialog.dart';
 import 'material_request_detail_dialog.dart';
 import 'material_request_summary_screen.dart';
 import 'user_position_utils.dart';
+import 'error_utils.dart';
 import 'widgets/index.dart' as widgets;
-import '../../../services/material_request_service.dart';
+import '../../../services/generalService/material_request_service.dart';
 import '../../../models/material_request.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../services/user/auth_service.dart';
 import '../../../utils/table_utils.dart';
 
 class MaterialRequestScreen extends StatefulWidget {
@@ -28,14 +28,12 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
   final TextEditingController _topSearchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Advanced filtering
   String? _selectedStatus;
   DateTime? _startDate;
   DateTime? _endDate;
   String _sortBy = 'created_at';
   String _sortOrder = 'desc';
 
-  // Material request data
   List<MaterialRequest> _pendingRequests = [];
   List<MaterialRequest> _approvedRequests = [];
   bool _isLoading = true;
@@ -43,7 +41,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
   String? _errorMessage;
   List<MaterialRequest> _rejectedRequests = [];
 
-  // User permissions
   String _currentUserPosition = '';
 
   @override
@@ -68,13 +65,16 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
       setState(() {
         _currentUserPosition = result['positionName'].toLowerCase();
       });
-      print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
     }
   }
 
-  Future<void> _loadMaterialRequests() async {
+  Future<void> _loadMaterialRequests({bool isRefresh = false}) async {
     setState(() {
-      _isLoading = true;
+      if (isRefresh) {
+        _isRefreshing = true;
+      } else {
+        _isLoading = true;
+      }
       _errorMessage = null;
     });
 
@@ -85,126 +85,52 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
       }
 
       final service = MaterialRequestService(token);
-      // Always get all data without status filter for tab display
       final resp = await service.getList(
         search: _searchController.text.trim().isNotEmpty
             ? _searchController.text.trim()
             : null,
         startDate: _startDate?.toIso8601String().split('T')[0],
         endDate: _endDate?.toIso8601String().split('T')[0],
-        status: null, // Remove status filter to get all data
+        status: null,
         sortBy: _sortBy,
         sortOrder: _sortOrder,
         perPage: 100,
       );
       final requests = resp.data;
 
-      // Debug: Print all statuses from backend
-      print('DEBUG: All requests statuses:');
-      for (var request in requests) {
-        print(
-          '  - ID: ${request.materialRequestId}, Status: "${request.status}"',
-        );
-      }
-
       if (mounted) {
         setState(() {
-          // Filter requests berdasarkan status - hanya 3 status: Pending, Approved, Rejected
-          _pendingRequests = requests.where((r) {
-            final status = r.status.toLowerCase();
-            return status == 'pending';
-          }).toList();
-
-          _approvedRequests = requests.where((r) {
-            final status = r.status.toLowerCase();
-            return status == 'approved area manager';
-          }).toList();
-
-          _rejectedRequests = requests.where((r) {
-            final status = r.status.toLowerCase();
-            return status == 'rejected';
-          }).toList();
-
-          // Debug: Print filtered results
-          print('DEBUG: Filtered results:');
-          print('  - Pending: ${_pendingRequests.length}');
-          print('  - Approved: ${_approvedRequests.length}');
-          print('  - Rejected: ${_rejectedRequests.length}');
-
+          _pendingRequests = requests
+              .where((r) => r.status.toLowerCase() == 'pending')
+              .toList();
+          _approvedRequests = requests
+              .where((r) => r.status.toLowerCase() == 'approved area manager')
+              .toList();
+          _rejectedRequests = requests
+              .where((r) => r.status.toLowerCase() == 'rejected')
+              .toList();
           _isLoading = false;
+          _isRefreshing = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Failed to load material requests: ${e.toString()}';
+          _isRefreshing = false;
+          _errorMessage = isRefresh
+              ? 'Failed to refresh material requests: ${e.toString()}'
+              : 'Failed to load material requests: ${e.toString()}';
         });
       }
     }
   }
 
   Future<void> _refreshData() async {
-    setState(() {
-      _isRefreshing = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final token = await AuthService.getValidToken();
-      if (token == null) {
-        throw Exception('Token tidak ditemukan atau tidak valid');
-      }
-
-      final service = MaterialRequestService(token);
-      // Always get all data without status filter for tab display
-      final resp = await service.getList(
-        search: _searchController.text.trim().isNotEmpty
-            ? _searchController.text.trim()
-            : null,
-        startDate: _startDate?.toIso8601String().split('T')[0],
-        endDate: _endDate?.toIso8601String().split('T')[0],
-        status: null, // Remove status filter to get all data
-        sortBy: _sortBy,
-        sortOrder: _sortOrder,
-        perPage: 100,
-      );
-      final requests = resp.data;
-
-      if (mounted) {
-        setState(() {
-          // Filter requests berdasarkan status - hanya 3 status: Pending, Approved, Rejected
-          _pendingRequests = requests.where((r) {
-            final status = r.status.toLowerCase();
-            return status == 'pending';
-          }).toList();
-
-          _approvedRequests = requests.where((r) {
-            final status = r.status.toLowerCase();
-            return status == 'approved area manager';
-          }).toList();
-
-          _rejectedRequests = requests.where((r) {
-            final status = r.status.toLowerCase();
-            return status == 'rejected';
-          }).toList();
-
-          _isRefreshing = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isRefreshing = false;
-          _errorMessage =
-              'Failed to refresh material requests: ${e.toString()}';
-        });
-      }
-    }
+    await _loadMaterialRequests(isRefresh: true);
   }
 
   Map<String, dynamic> _convertToMap(MaterialRequest request) {
-    // Convert MaterialRequest to Map<String, dynamic> for widget compatibility
     return {
       'id': request.materialRequestId,
       'docNum': request.materialRequestId,
@@ -259,7 +185,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
   }
 
   void _showDetailDialog(String requestId) {
-    // Find the request by ID
     final allRequests = [
       ..._pendingRequests,
       ..._approvedRequests,
@@ -307,26 +232,20 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
   }
 
   void _showSummarizeDialog() {
-    // Get all material requests for summary
     final allRequests = [
       ..._pendingRequests,
       ..._approvedRequests,
       ..._rejectedRequests,
     ];
 
-    // Calculate summary statistics
     final totalRequests = allRequests.length;
     final pendingCount = _pendingRequests.length;
     final approvedCount = _approvedRequests.length;
     final rejectedCount = _rejectedRequests.length;
-
-    // Calculate total items requested
     final totalItems = allRequests.fold<int>(
       0,
       (sum, request) => sum + request.details.length,
     );
-
-    // Get unique outlets
     final outlets = allRequests
         .map(
           (request) =>
@@ -360,7 +279,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Header
               Container(
                 padding: const EdgeInsets.all(32),
                 decoration: const BoxDecoration(
@@ -429,12 +347,10 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                   ],
                 ),
               ),
-              // Content
               Padding(
                 padding: const EdgeInsets.all(32),
                 child: Column(
                   children: [
-                    // Statistics Cards
                     Row(
                       children: [
                         Expanded(
@@ -501,7 +417,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                       ],
                     ),
                     const SizedBox(height: 32),
-                    // Action Buttons
                     Row(
                       children: [
                         Expanded(
@@ -627,25 +542,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
     );
   }
 
-  Widget _buildSummaryRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-          Text(
-            value,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1F2937),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -653,14 +549,11 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
       backgroundColor: const Color(0xFFF8FAFC),
       body: Row(
         children: [
-          // Sidebar
           const Sidebar(),
 
-          // Main content
           Expanded(
             child: Column(
               children: [
-                // Top navigation bar
                 TopNavBar(scaffoldKey: _scaffoldKey, showMenuButton: false),
                 Expanded(child: _buildMaterialRequestContent()),
               ],
@@ -689,10 +582,8 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
           MaterialRequestUtils.buildTitle(),
 
-          // Header with Search and Actions
           MaterialRequestUtils.buildHeader(
             _searchController,
             _showAddDialog,
@@ -702,7 +593,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
             _isRefreshing,
           ),
 
-          // Tabs
           MaterialRequestUtils.buildTabs(
             _tabController,
             pendingCount: _pendingRequests.length,
@@ -710,7 +600,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
             rejectedCount: _rejectedRequests.length,
           ),
 
-          // Tab Content
           Expanded(
             child: _isLoading
                 ? Center(
@@ -723,7 +612,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                 : TabBarView(
                     controller: _tabController,
                     children: [
-                      // Pending Requests Tab
                       _pendingRequests.isEmpty
                           ? _buildEmptyState('pending')
                           : MaterialRequestUtils.buildRequestTable(
@@ -731,7 +619,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                               onDetailPressed: _showDetailDialog,
                             ),
 
-                      // Approved Requests Tab
                       _approvedRequests.isEmpty
                           ? _buildEmptyState('approved')
                           : MaterialRequestUtils.buildRequestTable(
@@ -739,7 +626,6 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                               onDetailPressed: _showDetailDialog,
                             ),
 
-                      // Rejected Requests Tab
                       _rejectedRequests.isEmpty
                           ? _buildEmptyState('rejected')
                           : MaterialRequestUtils.buildRequestTable(
@@ -749,44 +635,25 @@ class _MaterialRequestScreenState extends State<MaterialRequestScreen>
                     ],
                   ),
           ),
-
-          // Pagination removed
         ],
       ),
     );
   }
 
   Widget _buildEmptyState(String type) {
-    return widgets.MaterialRequestEmptyState(
+    return ErrorUtils.buildEmptyState(
       message: 'No $type material requests',
+      subtitle: 'Create a new material request to get started',
+      icon: Icons.inventory_2_outlined,
       onActionPressed: _showAddDialog,
-      isMobile: false,
+      actionText: 'Add Request',
     );
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(fontSize: 16, color: Colors.red),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _retryLoad,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryColor,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Retry'),
-          ),
-        ],
-      ),
+    return ErrorUtils.buildErrorState(
+      message: _errorMessage!,
+      onRetry: _retryLoad,
     );
   }
 }

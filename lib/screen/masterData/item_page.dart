@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
-import '../../widgets/sidebar.dart';
-import '../../widgets/top_nav_bar.dart';
-import '../../services/user_service.dart';
+import '../../widgets/components/sidebar.dart';
+import '../../widgets/components/top_navbar.dart';
+import '../../services/user/user_service.dart';
 import '../../services/masterDataService/item_service.dart';
 import '../../models/item.dart';
 import '../../services/masterDataService/uom_service.dart';
@@ -13,7 +13,7 @@ import '../../services/masterDataService/transaction_type.dart';
 import '../../models/transaction_type.dart';
 import '../../services/masterDataService/item_uom_type_trans_service.dart';
 import '../../models/item_uom_type_trans.dart';
-import '../../widgets/uom_config_dialog.dart';
+import '../../widgets/components/uom_config_dialog.dart';
 
 class ItemPage extends StatefulWidget {
   const ItemPage({super.key});
@@ -33,11 +33,9 @@ class _ItemPageState extends State<ItemPage>
   bool _isAddingItem = false;
   String? _errorMessage;
 
-  // Form controllers and variables
   final TextEditingController _itemNameController = TextEditingController();
   final TextEditingController _statusController = TextEditingController();
 
-  // Data dari API
   List<ItemModel> items = [];
   int _currentPage = 1;
   final int _perPage = 10;
@@ -169,9 +167,7 @@ class _ItemPageState extends State<ItemPage>
         setState(() {
           _transactionTypeOptions = (res['data'] as List<TransactionTypeModel>);
         });
-        print('Transaction types loaded: ${_transactionTypeOptions.length}');
       } else {
-        print('Failed to load transaction types: ${res['message']}');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -236,7 +232,6 @@ class _ItemPageState extends State<ItemPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Title with Back Button
           Row(
             children: [
               IconButton(
@@ -267,11 +262,9 @@ class _ItemPageState extends State<ItemPage>
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Add Item Section
                   _buildSimpleAddItemSection(),
                   const SizedBox(height: 32),
 
-                  // Item List Section
                   _buildSimpleItemListSection(),
                 ],
               ),
@@ -310,10 +303,8 @@ class _ItemPageState extends State<ItemPage>
           ),
           const SizedBox(height: 24),
 
-          // Desktop Form
           Row(
             children: [
-              // Item Name
               Flexible(
                 flex: 2,
                 child: _buildSimpleFormField(
@@ -323,7 +314,6 @@ class _ItemPageState extends State<ItemPage>
               ),
               const SizedBox(width: 16),
 
-              // Add Button
               Container(
                 margin: const EdgeInsets.only(top: 24),
                 child: ElevatedButton(
@@ -381,7 +371,6 @@ class _ItemPageState extends State<ItemPage>
           ),
           const SizedBox(height: 24),
 
-          // Simple Table with loading state
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             child: _isFetchingItems
@@ -415,7 +404,6 @@ class _ItemPageState extends State<ItemPage>
                       4: FlexColumnWidth(2),
                     },
                     children: [
-                      // Header
                       const TableRow(
                         decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
                         children: [
@@ -476,7 +464,6 @@ class _ItemPageState extends State<ItemPage>
                           ),
                         ],
                       ),
-                      // Data rows
                       ...items.map((item) {
                         return TableRow(
                           children: [
@@ -547,7 +534,6 @@ class _ItemPageState extends State<ItemPage>
 
           const SizedBox(height: 24),
 
-          // Pagination and Refresh
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -717,7 +703,7 @@ class _ItemPageState extends State<ItemPage>
               Icon(Icons.straighten, size: 14, color: AppTheme.primaryColor),
               const SizedBox(width: 4),
               Text(
-                '${config.uom?.uomName ?? config.uomId}',
+                config.uom?.uomName ?? config.uomId,
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,

@@ -40,12 +40,10 @@ class DirectPurchaseActionButtons extends StatelessWidget {
           ),
           Row(
             children: [
-              // Handle all approval statuses (pending, approved_am, approved_scm)
               if ((status == 'pending' ||
                       status == 'approved_am' ||
                       status == 'approved_scm') &&
                   (canApprove || canReject)) ...[
-                // Approve Button
                 if (canApprove)
                   Container(
                     height: 40,
@@ -109,7 +107,6 @@ class DirectPurchaseActionButtons extends StatelessWidget {
                     ),
                   ),
                 if (canApprove && canReject) const SizedBox(width: 12),
-                // Reject Button
                 if (canReject)
                   Container(
                     height: 40,
@@ -176,7 +173,6 @@ class DirectPurchaseActionButtons extends StatelessWidget {
                       status == 'approved_am' ||
                       status == 'approved_scm') &&
                   !(canApprove || canReject)) ...[
-                // Show message for users without access
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -210,7 +206,6 @@ class DirectPurchaseActionButtons extends StatelessWidget {
               ] else if (status == 'approved' ||
                   status == 'reject' ||
                   status == 'rejected') ...[
-                // Show final status message
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,

@@ -30,7 +30,6 @@ class GRPODialogActions extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Close button
           Expanded(
             child: OutlinedButton(
               onPressed: onClose,
@@ -49,7 +48,6 @@ class GRPODialogActions extends StatelessWidget {
             ),
           ),
 
-          // Action buttons for pending status
           if (showActionButtons && onReject != null && onApprove != null) ...[
             const SizedBox(width: 12),
             Expanded(

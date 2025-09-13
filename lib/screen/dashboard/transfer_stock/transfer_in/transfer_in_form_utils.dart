@@ -107,7 +107,6 @@ class TransferInFormUtils {
     );
   }
 
-  // Build items section menggunakan komponen baru
   static Widget buildItemsSection(
     List<Map<String, dynamic>> items,
     Function(VoidCallback) setState,
@@ -165,7 +164,6 @@ class TransferInFormUtils {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Upload Button
         InkWell(
           onTap: isPickingFile ? null : onPickFile,
           child: Container(
@@ -211,7 +209,6 @@ class TransferInFormUtils {
           ),
         ),
 
-        // Uploaded Files List
         if (uploadedFiles.isNotEmpty) ...[
           const SizedBox(height: 12),
           ...uploadedFiles.asMap().entries.map((entry) {

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'status_chip.dart';
-import '../../../../services/dropdown_service.dart';
-import '../../../../services/user_service.dart';
+import '../../../../services/masterDataService/dropdown_store_position_area.dart';
+import '../../../../services/user/user_service.dart';
+import '../../../../config/theme_config.dart';
 
 class UserDetailDialog extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -34,7 +35,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
   List<Map<String, dynamic>> _storeLocations = [];
   List<Map<String, dynamic>> _areas = [];
 
-  // Filtered store locations based on selected area
   List<Map<String, dynamic>> _filteredStoreLocations = [];
 
   bool _isLoadingDropdowns = false;
@@ -49,7 +49,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
   }
 
   void _initializeFormData() {
-    // Initialize form data from user data
     if (widget.user['position'] != null &&
         widget.user['position'] != 'Unknown Position') {
       _selectedPositionId = widget.user['position_id'];
@@ -62,14 +61,13 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       _selectedAreaId = widget.user['area_id'];
     }
 
-    // For inactive users, always initialize with current values if available
     if (widget.user['status'] == 'inactive') {
       _selectedPositionId = widget.user['position_id'] ?? _selectedPositionId;
-      _selectedStoreLocationId = widget.user['store_location_id'] ?? _selectedStoreLocationId;
+      _selectedStoreLocationId =
+          widget.user['store_location_id'] ?? _selectedStoreLocationId;
       _selectedAreaId = widget.user['area_id'] ?? _selectedAreaId;
     }
 
-    // Initialize filtered store locations
     _updateFilteredStoreLocations();
   }
 
@@ -79,13 +77,11 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     });
 
     try {
-      // Load positions
       final positionsResult = await DropdownService.getPositions();
       if (positionsResult['success']) {
         _positions = List<Map<String, dynamic>>.from(positionsResult['data']);
       }
 
-      // Load store locations
       final storeLocationsResult = await DropdownService.getStoreLocations();
       if (storeLocationsResult['success']) {
         _storeLocations = List<Map<String, dynamic>>.from(
@@ -93,16 +89,14 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         );
       }
 
-      // Load areas
       final areasResult = await DropdownService.getAreas();
       if (areasResult['success']) {
         _areas = List<Map<String, dynamic>>.from(areasResult['data']);
       }
 
-      // Update filtered store locations after loading data
       _updateFilteredStoreLocations();
     } catch (e) {
-      // Handle error silently
+      print('Error loading dropdown data: $e');
     } finally {
       setState(() {
         _isLoadingDropdowns = false;
@@ -110,9 +104,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     }
   }
 
-  /// Update filtered store locations based on selected area
   void _updateFilteredStoreLocations() {
-    // For inactive users, show all store locations without filtering
     if (widget.user['status'] == 'inactive') {
       _filteredStoreLocations = _storeLocations;
       setState(() {});
@@ -120,9 +112,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     }
 
     if (_selectedAreaId != null && _selectedAreaId!.isNotEmpty) {
-      // Filter store locations by selected area
       _filteredStoreLocations = _storeLocations.where((store) {
-        // Try different possible field names for area_id
         final storeAreaId =
             store['area_id']?.toString() ??
             store['area']?['area_id']?.toString() ??
@@ -131,7 +121,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         return storeAreaId == selectedAreaId;
       }).toList();
 
-      // Clear outlet selection if it's not in the filtered list
       if (_selectedStoreLocationId != null) {
         final isValidOutlet = _filteredStoreLocations.any(
           (store) =>
@@ -143,7 +132,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         }
       }
     } else {
-      // If no area selected, show all store locations but disable selection
       _filteredStoreLocations = _storeLocations;
       _selectedStoreLocationId = null;
     }
@@ -151,20 +139,17 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     setState(() {});
   }
 
-  /// Handle area selection change
   void _onAreaChanged(String? areaId) {
     setState(() {
       _selectedAreaId = areaId;
-      // Only clear outlet when area changes for pending users, not for inactive users
       if (widget.user['status'] != 'inactive') {
-        _selectedStoreLocationId = null; // Clear outlet when area changes
+        _selectedStoreLocationId = null;
       }
     });
     _updateFilteredStoreLocations();
   }
 
   bool _validateForm() {
-    // If user is already active, no validation needed
     if (_isUserActive()) {
       setState(() {
         _validationError = null;
@@ -172,7 +157,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       return true;
     }
 
-    // If user is inactive, no validation needed (they already have valid data)
     if (widget.user['status'] == 'inactive') {
       setState(() {
         _validationError = null;
@@ -180,7 +164,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       return true;
     }
 
-    // Check if any required fields are missing (only for pending users)
     final hasPosition =
         _selectedPositionId != null && _selectedPositionId!.isNotEmpty;
     final hasStoreLocation =
@@ -188,7 +171,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         _selectedStoreLocationId!.isNotEmpty;
     final hasArea = _selectedAreaId != null && _selectedAreaId!.isNotEmpty;
 
-    // Check if any fields that were previously null are still null
     final needsPosition =
         widget.user['position'] == 'Unknown Position' && !hasPosition;
     final needsStoreLocation =
@@ -218,7 +200,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     });
 
     try {
-      // Update user data if any fields were changed
       final hasChanges = _hasFormChanges();
 
       if (hasChanges) {
@@ -237,30 +218,26 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           return;
         }
 
-        // Show success message for update
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Data user berhasil diupdate'),
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
         }
       }
 
-      // Call the original onApprove callback
       if (widget.onApprove != null) {
         widget.onApprove!();
       }
 
-      // Notify parent about data update
       if (widget.onDataUpdated != null) {
         final updatedUserData = Map<String, dynamic>.from(widget.user);
         updatedUserData['position_id'] = _selectedPositionId;
         updatedUserData['store_location_id'] = _selectedStoreLocationId;
         updatedUserData['area_id'] = _selectedAreaId;
 
-        // Update display values
         if (_selectedPositionId != null) {
           final position = _positions.firstWhere(
             (p) => p['position_id'] == _selectedPositionId,
@@ -285,9 +262,9 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           updatedUserData['area'] = area;
         }
 
-        // Ensure the ID is correct for finding the user
         updatedUserData['id'] = widget.user['id'];
-        updatedUserData['employee_id'] = widget.user['employee_id'] ?? widget.user['id'];
+        updatedUserData['employee_id'] =
+            widget.user['employee_id'] ?? widget.user['id'];
 
         widget.onDataUpdated!(updatedUserData);
       }
@@ -319,7 +296,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     });
 
     try {
-      // Update user data if any fields were changed
       final hasChanges = _hasFormChanges();
 
       if (hasChanges) {
@@ -338,30 +314,26 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           return;
         }
 
-        // Show success message for update
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Data user berhasil diupdate'),
-              backgroundColor: const Color(0xFFE91E63),
+              backgroundColor: AppTheme.primaryColor,
             ),
           );
         }
       }
 
-      // Call the original onReactivate callback
       if (widget.onReactivate != null) {
         widget.onReactivate!();
       }
 
-      // Notify parent about data update
       if (widget.onDataUpdated != null) {
         final updatedUserData = Map<String, dynamic>.from(widget.user);
         updatedUserData['position_id'] = _selectedPositionId;
         updatedUserData['store_location_id'] = _selectedStoreLocationId;
         updatedUserData['area_id'] = _selectedAreaId;
 
-        // Update display values
         if (_selectedPositionId != null) {
           final position = _positions.firstWhere(
             (p) => p['position_id'] == _selectedPositionId,
@@ -386,9 +358,9 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           updatedUserData['area'] = area;
         }
 
-        // Ensure the ID is correct for finding the user
         updatedUserData['id'] = widget.user['id'];
-        updatedUserData['employee_id'] = widget.user['employee_id'] ?? widget.user['id'];
+        updatedUserData['employee_id'] =
+            widget.user['employee_id'] ?? widget.user['id'];
 
         widget.onDataUpdated!(updatedUserData);
       }
@@ -418,7 +390,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
 
   Future<Map<String, dynamic>> _updateUserData() async {
     try {
-      // Use UserService to update user data
       final result = await UserService.updateUserData(
         widget.user['id'],
         positionId: _selectedPositionId,
@@ -450,7 +421,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header with title and close button
             Container(
               padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
               child: Row(
@@ -478,25 +448,23 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                 ],
               ),
             ),
-            // User Avatar and Basic Info
             Container(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               child: Column(
                 children: [
-                  // Avatar with enhanced styling
                   Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFE91E63).withOpacity(0.3),
+                          color: AppTheme.primaryColor.withOpacity(0.3),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
                     child: CircleAvatar(
-                      backgroundColor: const Color(0xFFE91E63),
+                      backgroundColor: AppTheme.primaryColor,
                       radius: 36,
                       child: Text(
                         widget.user['avatar'],
@@ -509,7 +477,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // User name and email
                   Text(
                     widget.user['name'],
                     style: const TextStyle(
@@ -533,7 +500,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                 ],
               ),
             ),
-            // Divider
             Container(
               height: 1,
               margin: const EdgeInsets.symmetric(horizontal: 24),
@@ -547,7 +513,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                 ),
               ),
             ),
-            // User Details
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
@@ -606,7 +571,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                         Icons.calendar_today,
                       ),
                     ]),
-                    // Validation Error Display - Only show if user is not active
                     if (_validationError != null && !_isUserActive()) ...[
                       const SizedBox(height: 16),
                       Container(
@@ -638,23 +602,22 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                       ),
                     ],
 
-                    // Info message when user is already active
                     if (_isUserActive()) ...[
                       const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE91E63).withOpacity(0.1),
+                          color: AppTheme.primaryColor.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: const Color(0xFFE91E63).withOpacity(0.3),
+                            color: AppTheme.primaryColor.withOpacity(0.3),
                           ),
                         ),
                         child: Row(
                           children: [
                             const Icon(
                               Icons.check_circle_outline,
-                              color: Color(0xFFE91E63),
+                              color: AppTheme.primaryColor,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
@@ -662,7 +625,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                               child: Text(
                                 'User sudah aktif dan tidak memerlukan approval',
                                 style: TextStyle(
-                                  color: Color(0xFFE91E63),
+                                  color: AppTheme.primaryColor,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -673,8 +636,8 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                       ),
                     ],
 
-                    // Info message when user is inactive (can edit work information)
-                    if (widget.user['status'] == 'inactive' && !_isUserActive()) ...[
+                    if (widget.user['status'] == 'inactive' &&
+                        !_isUserActive()) ...[
                       const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -711,7 +674,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                 ),
               ),
             ),
-            // Action Buttons
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -744,7 +706,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       ),
       child: Column(
         children: [
-          // Position
           _buildWorkInfoItem(
             'Position',
             widget.user['position'],
@@ -755,13 +716,11 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
             'position_id',
             'position_name',
           ),
-          // Divider
           Container(
             height: 1,
             margin: const EdgeInsets.symmetric(horizontal: 16),
             color: Colors.grey.shade100,
           ),
-          // Area
           _buildWorkInfoItem(
             'Area',
             _getAreaName(),
@@ -772,13 +731,11 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
             'area_id',
             'area_name',
           ),
-          // Divider
           Container(
             height: 1,
             margin: const EdgeInsets.symmetric(horizontal: 16),
             color: Colors.grey.shade100,
           ),
-          // Outlet
           _buildWorkInfoItem(
             'Outlet',
             widget.user['outlet'],
@@ -804,10 +761,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     String idKey,
     String nameKey,
   ) {
-    // Check if user is already active (isActive = 1 or true)
     final bool isUserActive = _isUserActive();
-    
-    // Check if user is inactive (status = 'inactive')
     final bool isUserInactive = widget.user['status'] == 'inactive';
 
     final bool isNullValue =
@@ -815,17 +769,14 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         currentValue == 'Unknown Store Location' ||
         currentValue == 'N/A';
 
-    // Check if outlet should be disabled (when area is not selected) - only for pending users
     final bool isOutletDisabled =
         !isUserActive &&
         !isUserInactive &&
         label == 'Outlet' &&
         (_selectedAreaId == null || _selectedAreaId!.isEmpty);
 
-    // Show dropdown if:
-    // 1. User is not active AND has null values (original logic for pending users)
-    // 2. User is inactive (regardless of null values) - NEW: Allow editing for inactive users
-    final bool shouldShowDropdown = (!isUserActive && isNullValue) || isUserInactive;
+    final bool shouldShowDropdown =
+        (!isUserActive && isNullValue) || isUserInactive;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -834,7 +785,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFFE91E63).withOpacity(0.1),
+              color: AppTheme.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -842,7 +793,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
               size: 20,
               color: isOutletDisabled
                   ? Colors.grey.shade400
-                  : const Color(0xFFE91E63),
+                  : AppTheme.primaryColor,
             ),
           ),
           const SizedBox(width: 16),
@@ -906,7 +857,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            Color(0xFFE91E63),
+                            AppTheme.primaryColor,
                           ),
                         ),
                       ),
@@ -977,7 +928,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         dropdownColor: Colors.white,
         icon: Icon(
           Icons.arrow_drop_down,
-          color: isDisabled ? Colors.grey.shade400 : const Color(0xFFE91E63),
+          color: isDisabled ? Colors.grey.shade400 : AppTheme.primaryColor,
         ),
         style: TextStyle(
           fontSize: 14,
@@ -1029,10 +980,10 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFFE91E63).withOpacity(0.1),
+              color: AppTheme.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 20, color: const Color(0xFFE91E63)),
+            child: Icon(icon, size: 20, color: AppTheme.primaryColor),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -1064,7 +1015,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     );
   }
 
-  /// Check if user is already active (isActive = 1 or true)
   bool _isUserActive() {
     final isActive = widget.user['isActive'];
     if (isActive == null) return false;
@@ -1076,13 +1026,11 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     return false;
   }
 
-  /// Build action buttons based on user status
   Widget _buildActionButtons() {
     final bool isUserActive = _isUserActive();
     final bool isPending = widget.user['status'] == 'pending';
     final bool isInactive = widget.user['status'] == 'inactive';
 
-    // If user is pending, show approve/reject buttons
     if (isPending) {
       return Row(
         children: [
@@ -1092,8 +1040,11 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
               icon: const Icon(Icons.close, size: 18),
               label: const Text('Reject'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFE91E63),
-                side: const BorderSide(color: Color(0xFFE91E63), width: 1.5),
+                foregroundColor: AppTheme.primaryColor,
+                side: const BorderSide(
+                  color: AppTheme.primaryColor,
+                  width: 1.5,
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -1117,14 +1068,14 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                   : const Icon(Icons.check, size: 18),
               label: Text(_isSubmitting ? 'Processing...' : 'Approve'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
                 elevation: 2,
-                shadowColor: const Color(0xFFE91E63).withOpacity(0.3),
+                shadowColor: AppTheme.primaryColor.withOpacity(0.3),
               ),
             ),
           ),
@@ -1132,7 +1083,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       );
     }
 
-    // If user is approved (active), show inactive button
     if (isUserActive && widget.user['status'] == 'approved') {
       return Row(
         children: [
@@ -1151,14 +1101,14 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                   : const Icon(Icons.block, size: 18),
               label: Text(_isSubmitting ? 'Processing...' : 'Set Inactive'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
+                backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
                 elevation: 2,
-                shadowColor: const Color(0xFFE91E63).withOpacity(0.3),
+                shadowColor: AppTheme.primaryColor.withOpacity(0.3),
               ),
             ),
           ),
@@ -1166,7 +1116,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       );
     }
 
-    // If user is inactive, show reactivate button
     if (isInactive) {
       return Row(
         children: [
@@ -1200,12 +1149,10 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       );
     }
 
-    // If user is rejected or other status, show no buttons
     return const SizedBox.shrink();
   }
 
   String _getAreaName() {
-    // Check if user has area data
     if (widget.user['area'] != null && widget.user['area'] is Map) {
       final areaData = widget.user['area'] as Map<String, dynamic>;
       if (areaData['area_name'] != null) {
@@ -1213,7 +1160,6 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
       }
     }
 
-    // Fallback: check if outlet contains area information
     final outlet = widget.user['outlet'];
     if (outlet != null &&
         outlet != 'Unknown Store Location' &&

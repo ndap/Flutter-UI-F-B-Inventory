@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../services/authService/auth_service.dart';
+import '../services/user/auth_service.dart';
 import '../screen/dashboard/dashboard_home.dart';
 
 class AuthRouting {

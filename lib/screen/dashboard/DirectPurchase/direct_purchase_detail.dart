@@ -3,15 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../../api.dart';
+import '../../../config/api.dart';
 import '../../../models/direct_purchase.dart';
-import '../../../services/direct_purchase_service.dart';
-import '../../../widgets/snackbar_helper.dart';
+import '../../../services/generalService/direct_purchase_service.dart';
+import '../../../widgets/components/snackbar_helper.dart';
 import 'direct_purchase_form_dialog.dart';
 import 'widgets/index.dart' as widgets;
 
-// Constants
 const List<String> _imageExtensions = ['.jpg', '.jpeg', '.png'];
 const double _dialogWidth = 800;
 const double _dialogHeight = 600;
@@ -35,7 +33,6 @@ class DirectPurchaseDetailDialog extends StatefulWidget {
 
 class _DirectPurchaseDetailDialogState
     extends State<DirectPurchaseDetailDialog> {
-  // State variables
   DirectPurchase? _detail;
   bool _loading = true;
   String? _error;
@@ -65,7 +62,7 @@ class _DirectPurchaseDetailDialogState
         }
       }
     } catch (e) {
-      // Ignore error, use default empty position
+      print('Error fetching user position: $e');
     }
   }
 
@@ -198,7 +195,6 @@ class _DirectPurchaseDetailDialogState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
                 Row(
                   children: [
                     Container(
@@ -228,7 +224,6 @@ class _DirectPurchaseDetailDialogState
                   ],
                 ),
                 const SizedBox(height: 20),
-                // Content
                 const Text(
                   'Please provide a reason for rejecting this direct purchase:',
                   style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
@@ -261,7 +256,6 @@ class _DirectPurchaseDetailDialogState
                   ),
                 ),
                 const SizedBox(height: 24),
-                // Actions
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -360,14 +354,12 @@ class _DirectPurchaseDetailDialogState
         ),
         child: Column(
           children: [
-            // Header
             widgets.DirectPurchaseDialogHeader(
               title: 'Direct Purchase Detail',
               subtitle: _detail?.directPurchaseId ?? widget.purchaseId,
               icon: Icons.receipt_long,
               onClose: () => Navigator.of(context).pop(),
             ),
-            // Content
             Expanded(
               child: _loading
                   ? _buildLoadingState()
@@ -377,7 +369,6 @@ class _DirectPurchaseDetailDialogState
                   ? _buildNotFoundState()
                   : _buildDetailContent(),
             ),
-            // Actions
             if (_detail != null) _buildBottomActionButtons(context),
           ],
         ),
@@ -391,7 +382,6 @@ class _DirectPurchaseDetailDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Purchase Info Section
           widgets.DirectPurchaseInfoSection(
             title: 'Purchase Information',
             icon: Icons.info_outline,
@@ -429,7 +419,6 @@ class _DirectPurchaseDetailDialogState
                 ),
             ],
           ),
-          // Attachments Section
           if (_detail!.attachments.isNotEmpty)
             widgets.DirectPurchaseInfoSection(
               title: 'Purchase Proofs (${_detail!.attachments.length})',
@@ -498,7 +487,6 @@ class _DirectPurchaseDetailDialogState
                 ),
               ],
             ),
-          // Items Section
           widgets.DirectPurchaseInfoSection(
             title: 'Purchased Items',
             icon: Icons.list_alt,
@@ -635,7 +623,6 @@ class _DirectPurchaseDetailDialogState
               ],
             ],
           ),
-          // User Info Section
           if (_detail!.createdBy != null)
             widgets.DirectPurchaseInfoSection(
               title: 'User Information',
@@ -651,7 +638,6 @@ class _DirectPurchaseDetailDialogState
                 ),
               ],
             ),
-          // Rejection Info Section - Only show if status is reject/rejected
           if (_detail!.isRejected &&
               (_detail!.rejectedById != null ||
                   _detail!.rejectedAt != null ||
@@ -894,7 +880,6 @@ class _DirectPurchaseDetailDialogState
   bool _canReject() {
     if (_detail == null) return false;
     final status = _detail!.status.toLowerCase();
-    // Cannot reject if already approved or already rejected
     if (status == 'approved' || status == 'reject' || status == 'rejected') {
       return false;
     }

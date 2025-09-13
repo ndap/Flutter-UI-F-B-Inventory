@@ -21,7 +21,6 @@ class PositionDetailDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header with title and close button
             Container(
               padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
               child: Row(
@@ -80,14 +79,12 @@ class PositionDetailDialog extends StatelessWidget {
               ),
             ),
 
-            // Content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Position Information Section
                     _buildSectionHeader(
                       'Informasi Position',
                       Icons.info_outline,
@@ -124,7 +121,6 @@ class PositionDetailDialog extends StatelessWidget {
 
                     const SizedBox(height: 32),
 
-                    // Accessible Roles Section
                     _buildSectionHeader(
                       'Role yang Dapat Diakses',
                       Icons.security,
@@ -138,7 +134,6 @@ class PositionDetailDialog extends StatelessWidget {
               ),
             ),
 
-            // Footer
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
@@ -166,7 +161,6 @@ class PositionDetailDialog extends StatelessWidget {
                   ElevatedButton(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      // TODO: Navigate to edit page or show edit dialog
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryColor,
@@ -229,7 +223,6 @@ class PositionDetailDialog extends StatelessWidget {
         crossAxisCount: 2,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        // Perkecil tinggi item agar lebih ringkas
         childAspectRatio: 3.6,
       ),
       itemCount: infoItems.length,
@@ -283,25 +276,14 @@ class PositionDetailDialog extends StatelessWidget {
   }
 
   Widget _buildAccessibleRolesList() {
-    // Debug: Tampilkan data position yang diterima
-    print('DEBUG: Building accessible roles list');
-    print('DEBUG: Position data: $position');
-    print('DEBUG: position_role_trans: ${position['position_role_trans']}');
-
-    // Ambil data role yang sebenarnya dari position
     final List<Map<String, dynamic>> accessibleRoles = [];
 
     if (position['position_role_trans'] != null) {
       final roleTrans = position['position_role_trans'] as List;
-      print('DEBUG: Found ${roleTrans.length} role transactions');
 
-      for (int i = 0; i < roleTrans.length; i++) {
-        final trans = roleTrans[i];
-        print('DEBUG: Role trans $i: $trans');
-
+      for (final trans in roleTrans) {
         if (trans['role'] != null && trans['is_allowed'] == 1) {
           final roleData = trans['role'] as Map<String, dynamic>;
-          print('DEBUG: Role $i data: $roleData');
 
           accessibleRoles.add({
             'name': roleData['role_name'] ?? roleData['name'] ?? 'Unknown Role',
@@ -310,21 +292,10 @@ class PositionDetailDialog extends StatelessWidget {
             'isActive': true,
             'roleId': roleData['role_id'] ?? roleData['id'] ?? '',
           });
-
-          print(
-            'DEBUG: Added role: ${roleData['role_name'] ?? roleData['name']}',
-          );
-        } else {
-          print(
-            'DEBUG: Skipping role $i - role: ${trans['role']}, is_allowed: ${trans['is_allowed']}',
-          );
         }
       }
     }
 
-    print('DEBUG: Total accessible roles: ${accessibleRoles.length}');
-
-    // Jika tidak ada role yang dapat diakses, tampilkan pesan
     if (accessibleRoles.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(24),
@@ -447,9 +418,7 @@ class PositionDetailDialog extends StatelessWidget {
     );
   }
 
-  // Helper method untuk mendapatkan permissions berdasarkan role ID
   List<String> _getRolePermissions(String roleId) {
-    // Mapping permissions berdasarkan role ID
     switch (roleId.toLowerCase()) {
       case 'admin':
         return ['view', 'create', 'edit', 'delete', 'manage', 'approve'];
@@ -475,7 +444,7 @@ class PositionDetailDialog extends StatelessWidget {
         return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute}';
       }
     } catch (e) {
-      // Handle parsing error
+      print('Error formatting date: $e');
     }
 
     return date.toString();

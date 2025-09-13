@@ -47,7 +47,6 @@ class DirectPurchaseTable extends StatelessWidget {
         ),
         child: Column(
           children: [
-            // Table Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: const BoxDecoration(
@@ -70,7 +69,6 @@ class DirectPurchaseTable extends StatelessWidget {
                 ],
               ),
             ),
-            // Table Rows
             ...purchaseItems.asMap().entries.map((entry) {
               int index = entry.key;
               dynamic purchase = entry.value;
@@ -129,39 +127,25 @@ class DirectPurchaseTable extends StatelessWidget {
     );
   }
 
-  String _formatCurrency(String? amount) {
-    if (amount == null) return 'Rp 0';
-    try {
-      final value = double.parse(amount);
-      return 'Rp ${value.toStringAsFixed(0)}';
-    } catch (e) {
-      return 'Rp 0';
-    }
-  }
-
   String _formatTotal(dynamic purchase) {
-    // 1) Coba method helper pada model baru
     try {
       final result = purchase.getFormattedTotalAmount();
       if (result is String && result.isNotEmpty) return result;
     } catch (_) {}
 
-    // 2) Coba properti double totalDirectPurchase
     try {
       final doubleValue = purchase.totalDirectPurchase as double;
-      return _formatCurrencyDouble(doubleValue);
+      return 'Rp ${doubleValue.toStringAsFixed(0)}';
     } catch (_) {}
 
-    // 3) Coba properti string totalDirPurch (format lama)
     try {
       final str = purchase.totalDirPurch?.toString();
-      return _formatCurrency(str);
+      if (str != null && str.isNotEmpty) {
+        final value = double.parse(str);
+        return 'Rp ${value.toStringAsFixed(0)}';
+      }
     } catch (_) {}
 
     return 'Rp 0';
-  }
-
-  String _formatCurrencyDouble(double value) {
-    return 'Rp ${value.toStringAsFixed(0)}';
   }
 }

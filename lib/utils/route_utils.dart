@@ -1,74 +1,100 @@
 import 'package:flutter/material.dart';
 
-/// Utility class untuk membuat route tanpa animasi
 class RouteUtils {
-  /// Membuat route tanpa animasi untuk navigasi
-  static Route<T> createNoAnimationRoute<T extends Object?>(
+  static Route<T> _createNoAnimationRoute<T extends Object?>(
     Widget child, {
     String? routeName,
-    bool maintainState = true,
-    bool opaque = true,
-    bool barrierDismissible = false,
+    Object? arguments,
   }) {
     return PageRouteBuilder<T>(
       pageBuilder: (context, animation, secondaryAnimation) => child,
-      settings: RouteSettings(name: routeName),
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        // Tidak ada animasi sama sekali
-        return child;
-      },
+      settings: RouteSettings(name: routeName, arguments: arguments),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          child,
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
-      maintainState: maintainState,
-      opaque: opaque,
-      barrierDismissible: barrierDismissible,
+      maintainState: true,
+      opaque: true,
+      barrierDismissible: false,
     );
   }
 
-  /// Navigate dengan route tanpa animasi
-  static Future<T?> navigateNoAnimation<T extends Object?>(
+  static Future<T?> pushNoAnimation<T extends Object?>(
     BuildContext context,
-    Widget destination, {
+    Widget page, {
     String? routeName,
-    bool replace = false,
-    bool clearStack = false,
+    Object? arguments,
   }) {
-    final route = createNoAnimationRoute<T>(destination, routeName: routeName);
-
-    if (clearStack) {
-      return Navigator.pushAndRemoveUntil<T>(context, route, (route) => false);
-    } else if (replace) {
-      return Navigator.pushReplacement<T, dynamic>(context, route);
-    } else {
-      return Navigator.push<T>(context, route);
-    }
+    return Navigator.push<T>(
+      context,
+      _createNoAnimationRoute<T>(
+        page,
+        routeName: routeName,
+        arguments: arguments,
+      ),
+    );
   }
 
-  /// Navigate dan clear stack tanpa animasi
+  static Future<T?> pushReplacementNoAnimation<
+    T extends Object?,
+    TO extends Object?
+  >(BuildContext context, Widget page, {String? routeName, Object? arguments}) {
+    return Navigator.pushReplacement<T, TO>(
+      context,
+      _createNoAnimationRoute<T>(
+        page,
+        routeName: routeName,
+        arguments: arguments,
+      ),
+    );
+  }
+
+  static Future<T?> pushAndRemoveUntilNoAnimation<T extends Object?>(
+    BuildContext context,
+    Widget page,
+    RoutePredicate predicate, {
+    String? routeName,
+    Object? arguments,
+  }) {
+    return Navigator.pushAndRemoveUntil<T>(
+      context,
+      _createNoAnimationRoute<T>(
+        page,
+        routeName: routeName,
+        arguments: arguments,
+      ),
+      predicate,
+    );
+  }
+
   static Future<T?> navigateAndClearStack<T extends Object?>(
     BuildContext context,
     Widget destination, {
     String? routeName,
   }) {
-    return navigateNoAnimation<T>(
+    return pushAndRemoveUntilNoAnimation<T>(
       context,
       destination,
+      (route) => false,
       routeName: routeName,
-      clearStack: true,
     );
   }
 
-  /// Navigate dan replace tanpa animasi
-  static Future<T?> navigateAndReplace<T extends Object?>(
+  static void popNoAnimation<T extends Object?>(
+    BuildContext context, [
+    T? result,
+  ]) {
+    Navigator.pop<T>(context, result);
+  }
+
+  static void popUntilNoAnimation(
     BuildContext context,
-    Widget destination, {
-    String? routeName,
-  }) {
-    return navigateNoAnimation<T>(
-      context,
-      destination,
-      routeName: routeName,
-      replace: true,
-    );
+    RoutePredicate predicate,
+  ) {
+    Navigator.popUntil(context, predicate);
+  }
+
+  static void popToRootNoAnimation(BuildContext context) {
+    Navigator.popUntil(context, (route) => route.isFirst);
   }
 }

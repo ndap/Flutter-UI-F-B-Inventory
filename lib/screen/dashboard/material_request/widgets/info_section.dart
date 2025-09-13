@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'status_badge.dart';
+import '../status_utils.dart';
 
 class MaterialRequestInfoSection extends StatelessWidget {
   final String title;
@@ -84,7 +84,7 @@ class MaterialRequestInfoRow extends StatelessWidget {
           ),
           const SizedBox(width: 16),
           isStatus && status != null
-              ? MaterialRequestStatusBadge(status: status!)
+              ? StatusUtils.buildStatusChip(status!)
               : Expanded(
                   child: Text(
                     value,

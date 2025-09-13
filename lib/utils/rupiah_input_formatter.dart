@@ -10,7 +10,6 @@ class RupiahInputFormatter extends TextInputFormatter {
     final raw = newValue.text;
     final numericOnly = raw.replaceAll(RegExp(r'[^0-9]'), '');
 
-    // Jika kosong, tampilkan Rp 0
     if (numericOnly.isEmpty) {
       const displayed = 'Rp 0';
       return TextEditingValue(
@@ -19,7 +18,6 @@ class RupiahInputFormatter extends TextInputFormatter {
       );
     }
 
-    // Format dengan titik sebagai pemisah ribuan
     final number = int.tryParse(numericOnly) ?? 0;
     final formatter = NumberFormat('#,###', 'id_ID');
     final formatted = 'Rp ${formatter.format(number)}';

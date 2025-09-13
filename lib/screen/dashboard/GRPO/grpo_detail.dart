@@ -12,8 +12,6 @@ class GRPODetailDialog extends StatefulWidget {
 }
 
 class _GRPODetailDialogState extends State<GRPODetailDialog> {
-  final bool _loading = false;
-  String? _error;
   final String _currentUserPosition = 'area manager';
   final bool _isUpdatingStatus = false;
 
@@ -40,13 +38,7 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildHeader(context, false),
-            Flexible(
-              child: _loading
-                  ? _buildLoadingState()
-                  : _error != null
-                  ? _buildErrorState()
-                  : _buildDetailContent(false),
-            ),
+            Flexible(child: _buildDetailContent(false)),
             _buildActionButtons(context, false),
           ],
         ),
@@ -61,59 +53,6 @@ class _GRPODetailDialogState extends State<GRPODetailDialog> {
           'PO-${DateTime.now().year}-${widget.purchaseOrder.id.toString().padLeft(4, '0')}',
       icon: Icons.inventory,
       onClose: () => Navigator.of(context).pop(),
-    );
-  }
-
-  Widget _buildLoadingState() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(40),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Memuat detail...',
-              style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(40),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 64, color: Color(0xFFEF4444)),
-            const SizedBox(height: 16),
-            Text(
-              'Error: $_error',
-              style: const TextStyle(color: Color(0xFFEF4444)),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE91E63),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

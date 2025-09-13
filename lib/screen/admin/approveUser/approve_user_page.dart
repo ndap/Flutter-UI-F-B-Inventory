@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
-import '../../../services/user_service.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
+import '../../../widgets/components/search_bar.dart';
+import '../../../services/user/user_service.dart';
 import '../../../models/user.dart';
 import '../../../config/theme_config.dart';
 import 'widgets/user_stats_cards.dart';
-import 'widgets/user_search_bar.dart';
 import 'widgets/user_tab_bar.dart';
-import 'widgets/desktop_user_row.dart';
-import 'widgets/status_chip.dart';
+import 'widgets/user_row.dart';
 import 'widgets/user_detail_dialog.dart';
 
 class ApproveUserPage extends StatefulWidget {
@@ -24,7 +23,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  final ValueNotifier<String> _searchNotifier = ValueNotifier<String>('');
   late TabController _tabController;
   List<Map<String, dynamic>> _pendingUsers = [];
   List<Map<String, dynamic>> _approvedUsers = [];
@@ -40,13 +38,12 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     _tabController = TabController(
       length: 3,
       vsync: this,
-      animationDuration: const Duration(milliseconds: 200), // Faster animation
+      animationDuration: const Duration(milliseconds: 200),
     );
     _checkAuthAndLoadUsers();
   }
 
   Future<void> _checkAuthAndLoadUsers() async {
-    // Check if user is authenticated first
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
 
@@ -121,17 +118,14 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   void _initializeUsers() {
     final userDisplayMaps = _users.map((user) => user.toDisplayMap()).toList();
 
-    // Pending: User yang baru register (status = 'pending')
     _pendingUsers = userDisplayMaps
         .where((user) => user['status'] == 'pending')
         .toList();
 
-    // Approved: User yang sudah di-approve dan aktif (status = 'approved')
     _approvedUsers = userDisplayMaps
         .where((user) => user['status'] == 'approved')
         .toList();
 
-    // Inactive: User yang pernah di-approve tapi dinonaktifkan (status = 'inactive')
     _inactiveUsers = userDisplayMaps
         .where((user) => user['status'] == 'inactive')
         .toList();
@@ -226,13 +220,11 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     return Container(
       color: const Color(0xFFF5F5F5),
       child: SingleChildScrollView(
-        physics:
-            const ClampingScrollPhysics(), // Changed from BouncingScrollPhysics
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
             Row(
               children: [
                 IconButton(
@@ -254,29 +246,24 @@ class _ApproveUserPageState extends State<ApproveUserPage>
             ),
             const SizedBox(height: 24),
 
-            // Search Bar
-            UserSearchBar(
+            ReusableSearchBar(
               controller: _searchController,
               onChanged: (value) {
-                _searchQuery = value;
-                _searchNotifier.value = value;
+                setState(() {
+                  _searchQuery = value;
+                });
               },
+              hintText: 'Search users...',
             ),
             const SizedBox(height: 24),
 
-            // Stats Cards - Memoized to prevent unnecessary rebuilds
-            RepaintBoundary(child: _buildMemoizedStatsCards()),
+            _buildStatsCards(),
             const SizedBox(height: 24),
 
-            // Tab Bar - Memoized to prevent unnecessary rebuilds
-            RepaintBoundary(child: _buildMemoizedTabBar()),
+            _buildTabBar(),
             const SizedBox(height: 16),
-
-            // Users Table
             SizedBox(
-              height:
-                  MediaQuery.of(context).size.height *
-                  0.5, // Reduced height for better scrolling
+              height: MediaQuery.of(context).size.height * 0.5,
               child: _isLoading
                   ? const Center(
                       child: CircularProgressIndicator(
@@ -292,48 +279,23 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                       color: AppTheme.primaryColor,
                       child: TabBarView(
                         controller: _tabController,
-                        physics:
-                            const NeverScrollableScrollPhysics(), // Disable scroll physics for better touchpad performance
+                        physics: const NeverScrollableScrollPhysics(),
                         children: [
-                          RepaintBoundary(
-                            child: ValueListenableBuilder<String>(
-                              valueListenable: _searchNotifier,
-                              builder: (context, searchValue, child) {
-                                return _buildUsersList(_pendingUsers);
-                              },
-                            ),
-                          ),
-                          RepaintBoundary(
-                            child: ValueListenableBuilder<String>(
-                              valueListenable: _searchNotifier,
-                              builder: (context, searchValue, child) {
-                                return _buildUsersList(_approvedUsers);
-                              },
-                            ),
-                          ),
-                          RepaintBoundary(
-                            child: ValueListenableBuilder<String>(
-                              valueListenable: _searchNotifier,
-                              builder: (context, searchValue, child) {
-                                return _buildUsersList(_inactiveUsers);
-                              },
-                            ),
-                          ),
+                          _buildUsersList(_pendingUsers),
+                          _buildUsersList(_approvedUsers),
+                          _buildUsersList(_inactiveUsers),
                         ],
                       ),
                     ),
             ),
-            const SizedBox(
-              height: 24,
-            ), // Add bottom padding for better scrolling
+            const SizedBox(height: 24),
           ],
         ),
       ),
     );
   }
 
-  // Memoized widgets to prevent unnecessary rebuilds
-  Widget _buildMemoizedStatsCards() {
+  Widget _buildStatsCards() {
     return UserStatsCards(
       totalCount: _users.length,
       pendingCount: _pendingUsers.length,
@@ -342,7 +304,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     );
   }
 
-  Widget _buildMemoizedTabBar() {
+  Widget _buildTabBar() {
     return UserTabBar(
       tabController: _tabController,
       pendingCount: _pendingUsers.length,
@@ -374,7 +336,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       color: Colors.white,
       child: Column(
         children: [
-          // Table Header
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
@@ -431,27 +392,23 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               ],
             ),
           ),
-          // Table Body
           Expanded(
             child: ListView.builder(
               itemCount: users.length,
-              physics:
-                  const BouncingScrollPhysics(), // Use BouncingScrollPhysics for better touchpad feel
+              physics: const BouncingScrollPhysics(),
               padding: EdgeInsets.zero,
-              cacheExtent: 500, // Increased cache extent for better performance
-              addAutomaticKeepAlives: true, // Keep alive for better performance
-              addRepaintBoundaries: true, // Add repaint boundaries
-              itemExtent: 80, // Fixed item height for better performance
+              cacheExtent: 500,
+              addAutomaticKeepAlives: true,
+              addRepaintBoundaries: true,
+              itemExtent: 80,
               itemBuilder: (context, index) {
                 final user = users[index];
-                return RepaintBoundary(
-                  child: DesktopUserRow(
-                    key: ValueKey(user['id']), // Add key for better performance
-                    user: user,
-                    onApprove: () => _approveUser(user['id']),
-                    onReject: () => _performRejectUser(user['id']),
-                    onDetail: () => _showUserDetail(user),
-                  ),
+                return DesktopUserRow(
+                  key: ValueKey(user['id']),
+                  user: user,
+                  onApprove: () => _approveUser(user['id']),
+                  onReject: () => _performRejectUser(user['id']),
+                  onDetail: () => _showUserDetail(user),
                 );
               },
             ),
@@ -462,9 +419,22 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   }
 
   Future<void> _approveUser(dynamic userId) async {
-    final String employeeId = userId.toString();
+    await _handleUserAction(
+      userId: userId,
+      action: 'approve',
+      serviceCall: () => UserService.approveUser(userId.toString()),
+      successMessage: 'User approved successfully',
+      errorMessage: 'Gagal approve user',
+    );
+  }
 
-    // Show loading dialog
+  Future<void> _handleUserAction({
+    required dynamic userId,
+    required String action,
+    required Future<Map<String, dynamic>> Function() serviceCall,
+    required String successMessage,
+    required String errorMessage,
+  }) async {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -476,37 +446,34 @@ class _ApproveUserPageState extends State<ApproveUserPage>
     );
 
     try {
-      final result = await UserService.approveUser(employeeId);
+      final result = await serviceCall();
 
-      if (!mounted) return; // In case the widget was disposed while awaiting
-
-      Navigator.of(context).pop(); // Close loading dialog
+      if (!mounted) return;
+      Navigator.of(context).pop();
 
       if (result['success'] == true) {
-        // Refresh users from server to keep state consistent
         await _loadUsers();
-
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(result['message'] ?? 'User approved successfully'),
+            content: Text(result['message'] ?? successMessage),
             backgroundColor: AppTheme.primaryColor,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(result['message'] ?? 'Gagal approve user'),
+            content: Text(result['message'] ?? errorMessage),
             backgroundColor: Colors.red[600],
           ),
         );
       }
     } catch (e) {
       if (!mounted) return;
-      Navigator.of(context).pop(); // Ensure dialog is closed on error
+      Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error saat approve user: ${e.toString()}'),
+          content: Text('Error saat $action user: ${e.toString()}'),
           backgroundColor: Colors.red[600],
         ),
       );
@@ -515,7 +482,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
   void _performRejectUser(dynamic userId) async {
     try {
-      // Show confirmation dialog
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -561,7 +527,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
       if (confirm != true) return;
 
-      // Show loading dialog
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -581,11 +546,10 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ),
       );
 
-      // Call rejectUser service (delete user)
       final result = await UserService.rejectUser(userId.toString());
 
       if (mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
+        Navigator.of(context).pop();
 
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -594,7 +558,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               backgroundColor: AppTheme.primaryColor,
             ),
           );
-          // Refresh the user list
           _loadUsers();
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -607,7 +570,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       }
     } catch (e) {
       if (mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
+        Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
@@ -654,17 +617,13 @@ class _ApproveUserPageState extends State<ApproveUserPage>
                 }
               : null,
           onDataUpdated: (updatedUserData) {
-            // Update the user data in the local list
             final userIndex = _users.indexWhere(
               (u) => u.employeeId == updatedUserData['id'],
             );
             if (userIndex != -1) {
               setState(() {
-                // Update the user in the list
                 final updatedUser = User.fromJson(updatedUserData);
                 _users[userIndex] = updatedUser;
-
-                // Reinitialize users to update the display maps
                 _initializeUsers();
               });
             }
@@ -676,7 +635,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
   Future<void> _setUserActive(dynamic userId) async {
     try {
-      // Show confirmation dialog
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -722,7 +680,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
       if (confirm != true) return;
 
-      // Show loading dialog
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -740,11 +697,10 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ),
       );
 
-      // Call reactivate service
       final result = await UserService.reactivateUser(userId.toString());
 
       if (mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
+        Navigator.of(context).pop();
 
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -753,7 +709,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               backgroundColor: Colors.green,
             ),
           );
-          // Refresh the user list
           _loadUsers();
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -766,7 +721,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       }
     } catch (e) {
       if (mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
+        Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error saat reactivate user: ${e.toString()}'),
@@ -779,7 +734,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
   Future<void> _setUserInactive(dynamic userId) async {
     try {
-      // Show confirmation dialog
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -825,7 +779,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
 
       if (confirm != true) return;
 
-      // Show loading dialog
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -845,11 +798,10 @@ class _ApproveUserPageState extends State<ApproveUserPage>
         ),
       );
 
-      // Call deactivate service
       final result = await UserService.deactivateUser(userId.toString());
 
       if (mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
+        Navigator.of(context).pop();
 
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -860,7 +812,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
               backgroundColor: AppTheme.primaryColor,
             ),
           );
-          // Refresh the user list
           _loadUsers();
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -873,7 +824,7 @@ class _ApproveUserPageState extends State<ApproveUserPage>
       }
     } catch (e) {
       if (mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
+        Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error saat set user inactive: ${e.toString()}'),
@@ -890,7 +841,6 @@ class _ApproveUserPageState extends State<ApproveUserPage>
   @override
   void dispose() {
     _searchController.dispose();
-    _searchNotifier.dispose();
     _tabController.dispose();
     super.dispose();
   }

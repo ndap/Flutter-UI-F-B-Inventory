@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
 import 'dart:io';
 import '../../../models/direct_purchase.dart';
-import '../../../services/masterDataService/item_service.dart';
 import '../../../models/item.dart';
-import '../../../services/masterDataService/expense_service.dart';
 import '../../../models/expense.dart';
-import '../../../widgets/loading_widgets.dart';
-import '../../../widgets/snackbar_helper.dart';
+import '../../../services/masterDataService/item_service.dart';
+import '../../../services/masterDataService/expense_service.dart';
+import '../../../services/generalService/direct_purchase_service.dart';
+import '../../../widgets/components/loading.dart';
+import '../../../widgets/components/snackbar_helper.dart';
 import '../../../utils/responsive.dart';
 import '../../../config/theme_config.dart';
-import 'package:intl/intl.dart';
-import '../../../services/direct_purchase_service.dart';
 import '../../../widgets/itemRow/direct_purchase_item_form_row.dart';
 
 class DirectPurchaseFormDialog extends StatefulWidget {
@@ -29,7 +29,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   static const List<String> _unitOptions = ['PCS', 'KG', 'LITER', 'BOX'];
   static const List<String> _allowedFileExtensions = ['jpg', 'jpeg', 'png'];
   static const int _maxFileSizeBytes = 5 * 1024 * 1024; // 5MB
-  static const Duration _searchDebounceDelay = Duration(milliseconds: 500);
 
   late TextEditingController _purchaseDateController;
   late TextEditingController _purchaseStoreNameController;
@@ -38,13 +37,11 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
   String _selectedExpenseId = '';
   late List<Map<String, dynamic>> _items;
   bool _isSubmitting = false;
-  final ScrollController _scrollController = ScrollController();
   List<ExpenseModel> _expenses = [];
   bool _loadingExpenses = true;
   String? _expenseError;
 
-  // Purchase proof upload
-  List<PlatformFile> _purchaseProofFiles = [];
+  final List<PlatformFile> _purchaseProofFiles = [];
   String? _purchaseProofError;
 
   bool get _isEditMode => widget.directPurchase != null;
@@ -83,8 +80,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         };
       }).toList();
 
-      // Handle existing attachment if needed
-      // TODO: Load existing files for edit mode
     } else {
       _purchaseDateController = TextEditingController(
         text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
@@ -154,32 +149,11 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     item['price'].dispose();
   }
 
-  Future<void> _pickFileForItem(int index) async {
-    try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: _allowedFileExtensions,
-      );
-
-      if (result != null && result.files.isNotEmpty) {
-        setState(() {
-          _items[index]['file'] = result.files.first;
-          _items[index]['fileName'] = result.files.first.name;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        context.showErrorSnackBar('Error picking file: ${e.toString()}');
-      }
-    }
-  }
-
   @override
   void dispose() {
     _purchaseDateController.dispose();
     _purchaseStoreNameController.dispose();
     _notesController.dispose();
-    _scrollController.dispose();
     for (var item in _items) {
       _disposeItemControllers(item);
     }
@@ -457,7 +431,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
                 });
               }
             },
-            onPickItem: () => _openItemPicker(index),
             onItemNameChanged: (_) {},
             onQtyChanged: (value) {
               item['qty'].text = value;
@@ -507,46 +480,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
         ),
       ],
     );
-  }
-
-  Future<void> _openItemPicker(int index) async {
-    final selected = await showDialog<ItemModel>(
-      context: context,
-      barrierDismissible: true,
-      builder: (context) => _ItemPickerDialog(),
-    );
-    if (selected != null) {
-      setState(() {
-        _items[index]['itemId'] = selected.itemId;
-        _items[index]['itemName'].text = selected.itemName;
-        // Get UoM for direct purchase transaction type
-        String directPurchaseUom = '';
-        final directPurchaseTypes = [
-          'direct_purchase',
-          'purchase',
-          'direct_purch',
-        ];
-        for (String typeId in directPurchaseTypes) {
-          final uomName = selected.getUomNameForTransactionType(typeId);
-          if (uomName != null && uomName.isNotEmpty) {
-            directPurchaseUom = uomName;
-            break;
-          }
-        }
-        // Fallback to first available UoM or legacy uomName
-        if (directPurchaseUom.isEmpty) {
-          if (selected.uomTypeTrans != null &&
-              selected.uomTypeTrans!.isNotEmpty) {
-            directPurchaseUom = selected.uomTypeTrans!.first.uom?.uomName ?? '';
-          } else {
-            directPurchaseUom = selected.uomName ?? '';
-          }
-        }
-        _items[index]['unit'] = directPurchaseUom.isNotEmpty
-            ? directPurchaseUom
-            : _items[index]['unit'];
-      });
-    }
   }
 
   Widget _buildInfoMessage() {
@@ -660,61 +593,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     );
   }
 
-  Widget _buildDropdownField({
-    required String label,
-    required String? value,
-    required List<Map<String, String>> options,
-    required String placeholder,
-    required Function(String?) onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String?>(
-          value: value,
-          decoration: InputDecoration(
-            hintText: placeholder,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: AppTheme.primaryColor),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
-          ),
-          items: [
-            DropdownMenuItem<String?>(value: null, child: Text(placeholder)),
-            ...options.map((Map<String, String> option) {
-              return DropdownMenuItem<String?>(
-                value: option['id'],
-                child: Text(option['name']!),
-              );
-            }),
-          ],
-          onChanged: onChanged,
-        ),
-      ],
-    );
-  }
-
   Widget _buildCancelButton() {
     return TextButton(
       onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
@@ -741,7 +619,6 @@ class _DirectPurchaseFormDialogState extends State<DirectPurchaseFormDialog> {
     );
     if (picked != null) {
       _purchaseDateController.text = DateFormat('yyyy-MM-dd').format(picked);
-      setState(() {});
     }
   }
 

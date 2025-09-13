@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
-import '../../../services/area_and_store_location_service.dart';
-import '../../../services/user_service.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
+import '../../../widgets/components/snackbar_helper.dart';
+import '../../../services/masterDataService/area_and_store_location_service.dart';
+import '../../../services/user/user_service.dart';
 import '../../../models/area.dart';
 import '../../../config/theme_config.dart';
-import 'widgets/area_outlet_stats_cards.dart';
-import 'widgets/area_outlet_search_bar.dart';
-import 'widgets/desktop_area_outlet_table.dart';
-import 'widgets/area_outlet_dialog.dart';
+import 'widgets/stats_cards.dart';
+import 'widgets/search_bar.dart';
+import 'widgets/area_outlet_table.dart';
+import 'widgets/form_dialog.dart';
 import 'outlet_locations_page.dart';
 
 class ManageAreaOutletsPage extends StatefulWidget {
@@ -38,7 +39,6 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
   }
 
   Future<void> _checkAuthAndLoadAreas() async {
-    // Check if user is authenticated first
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
 
@@ -136,86 +136,21 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
     }).toList();
   }
 
-  Future<void> _refreshData() async {
-    await _loadAreas();
-  }
-
   Future<void> _createArea(String areaName) async {
     try {
-      // Test authentication terlebih dahulu
-      final isAuthenticated =
-          await AreaAndStoreLocationService.testAuthentication(
-            token: _authToken,
-          );
-      if (!isAuthenticated) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Authentication gagal. Silakan login ulang.'),
-              backgroundColor: AppTheme.primaryColor,
-            ),
-          );
-        }
-        return;
-      }
-
-      // Test koneksi API
-      final isConnected = await AreaAndStoreLocationService.testApiConnection(
-        token: _authToken,
-      );
-      if (!isConnected) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Tidak dapat terhubung ke server. Silakan cek koneksi internet dan coba lagi.',
-              ),
-              backgroundColor: AppTheme.primaryColor,
-            ),
-          );
-        }
-        return;
-      }
-
       await AreaAndStoreLocationService.createArea(
         areaName: areaName,
         token: _authToken,
       );
 
-      // Refresh data setelah create
       await _loadAreas();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Area berhasil dibuat'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showSuccessSnackBar('Area berhasil dibuat');
       }
     } catch (e) {
       if (mounted) {
-        String errorMessage = 'Error creating area: $e';
-
-        // Customize error message berdasarkan jenis error
-        if (e.toString().contains('HTML error page')) {
-          errorMessage =
-              'Server error: Endpoint API tidak ditemukan atau authentication gagal. Silakan cek konfigurasi API.';
-        } else if (e.toString().contains('invalid response format')) {
-          errorMessage =
-              'Server error: Response tidak valid. Silakan cek koneksi dan coba lagi.';
-        } else if (e.toString().contains('timeout')) {
-          errorMessage =
-              'Koneksi timeout. Silakan cek koneksi internet dan coba lagi.';
-        }
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: AppTheme.primaryColor,
-            duration: const Duration(seconds: 5),
-          ),
-        );
+        context.showErrorSnackBar('Error creating area: $e');
       }
     }
   }
@@ -228,25 +163,14 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         token: _authToken,
       );
 
-      // Refresh data setelah update
       await _loadAreas();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Area berhasil diupdate'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showSuccessSnackBar('Area berhasil diupdate');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating area: $e'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showErrorSnackBar('Error updating area: $e');
       }
     }
   }
@@ -267,36 +191,24 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
       }
 
       if (success) {
-        // Refresh data setelah toggle status
         await _loadAreas();
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                area.isActive
-                    ? 'Area berhasil dinonaktifkan'
-                    : 'Area berhasil diaktifkan',
-              ),
-              backgroundColor: AppTheme.primaryColor,
-            ),
+          context.showSuccessSnackBar(
+            area.isActive
+                ? 'Area berhasil dinonaktifkan'
+                : 'Area berhasil diaktifkan',
           );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error toggling area status: $e'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
-        );
+        context.showErrorSnackBar('Error toggling area status: $e');
       }
     }
   }
 
   void _navigateToStoreLocations(Area area) {
-    // Convert Area model to Map for compatibility with existing StoreLocationsPage
     final areaMap = {
       'id': area.areaId,
       'name': area.areaName,
@@ -316,8 +228,8 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
   Future<void> _showAddEditDialog({Area? area}) async {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (context) => AreaOutletDialog(
-        areaOutlet: area != null
+      builder: (context) => FormDialog(
+        data: area != null
             ? {
                 'id': area.areaId,
                 'name': area.areaName,
@@ -327,15 +239,14 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
               }
             : null,
         isEditing: area != null,
+        type: 'area',
       ),
     );
 
     if (result != null) {
       if (area != null) {
-        // Update existing area
         await _updateArea(area.areaId, result['name']);
       } else {
-        // Create new area
         await _createArea(result['name']);
       }
     }
@@ -420,7 +331,6 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
             Row(
               children: [
                 IconButton(
@@ -456,23 +366,21 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
             ),
             const SizedBox(height: 24),
 
-            // Search Bar
-            AreaOutletSearchBar(
+            CustomSearchBar(
               controller: _searchController,
               onChanged: _onSearchChanged,
               onClear: _onSearchClear,
+              type: 'area',
             ),
             const SizedBox(height: 24),
 
-            // Stats Cards
-            AreaOutletStatsCards(totalAreas: _allAreas.length),
+            StatsCards(totalCount: _allAreas.length, type: 'area'),
             const SizedBox(height: 24),
 
-            // Area Outlets Table
             SizedBox(
               height:
                   MediaQuery.of(context).size.height *
-                  0.45, // Reduced height for better scrolling
+                  0.45,
               child: _isLoading
                   ? const Center(
                       child: CircularProgressIndicator(
@@ -491,7 +399,7 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
             ),
             const SizedBox(
               height: 24,
-            ), // Add bottom padding for better scrolling
+            ),
           ],
         ),
       ),
@@ -517,7 +425,6 @@ class _ManageAreaOutletsPageState extends State<ManageAreaOutletsPage>
   }
 
   Widget _buildDesktopAreaOutletsTable(List<Area> areas) {
-    // Convert Area models to Map for compatibility with existing widget
     final areaMaps = areas
         .map(
           (area) => {

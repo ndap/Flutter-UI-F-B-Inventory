@@ -41,7 +41,6 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
 
   Future<void> _fetchDetail() async {
     try {
-      // Menggunakan data dummy langsung dari service
       final detail = await TransferService.getTransferById(
         widget.transferId,
         true,
@@ -465,7 +464,6 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
           else
             Column(
               children: [
-                // Header
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -531,7 +529,6 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Items
                 ..._detail!.items.asMap().entries.map((entry) {
                   int index = entry.key;
                   var item = entry.value;
@@ -965,7 +962,6 @@ class _TransferInDetailDialogState extends State<TransferInDetailDialog> {
     });
 
     try {
-      // Menggunakan service dummy untuk update status
       final success = await TransferService.updateTransferStatus(
         widget.transferId,
         newStatus,

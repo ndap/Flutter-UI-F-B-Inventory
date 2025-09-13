@@ -3,7 +3,6 @@ import 'widgets/index.dart' as widgets;
 import '../../../models/waste.dart';
 
 class WasteUtils {
-  // Build title widget
   static Widget buildTitle() {
     return const Padding(
       padding: EdgeInsets.only(bottom: 24),
@@ -18,7 +17,6 @@ class WasteUtils {
     );
   }
 
-  // Build header with search and actions
   static Widget buildHeader({
     required TextEditingController searchController,
     required VoidCallback onAddPressed,
@@ -31,12 +29,10 @@ class WasteUtils {
     );
   }
 
-  // Build tabs
   static Widget buildTabs(TabController tabController) {
     return widgets.WasteTabs(tabController: tabController);
   }
 
-  // Build request table
   static Widget buildRequestTable(
     List<Waste> requests, {
     Function(String)? onDetailPressed,

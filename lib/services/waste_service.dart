@@ -1,16 +1,14 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../api.dart';
-import 'authService/auth_service.dart'; // tambahkan ini
+import '../config/api.dart';
+import 'user/auth_service.dart'; // tambahkan ini
 import '../models/waste.dart';
 
 class WasteService {
-  // Ambil token dengan cara yang sama seperti DirectPurchaseService
   static Future<String?> getToken() async {
     return await AuthService.getValidToken();
   }
 
-  // GET: baseurl/wastes/
   static Future<List<Waste>> getWasteList({Map<String, String>? params}) async {
     final token = await getToken();
     if (token == null) throw Exception('Token not found');
@@ -35,7 +33,6 @@ class WasteService {
     }
   }
 
-  // POST: baseurl/waste/
   static Future<Waste> createWaste(Map<String, dynamic> payload) async {
     final token = await getToken();
     if (token == null) throw Exception('Token not found');
@@ -59,7 +56,6 @@ class WasteService {
     }
   }
 
-  // GET: baseurl/wastes/{wasteid}/
   static Future<Waste?> getWasteDetail(String wasteId) async {
     final token = await getToken();
     if (token == null) throw Exception('Token not found');
@@ -79,7 +75,6 @@ class WasteService {
     }
   }
 
-  // PUT: baseurl/wastes/{wasteid}/
   static Future<Waste> updateWaste(String wasteId, Map<String, dynamic> payload) async {
     final token = await getToken();
     if (token == null) throw Exception('Token not found');
@@ -103,7 +98,6 @@ class WasteService {
     }
   }
 
-  // Approve by Area Manager
   static Future<Map<String, dynamic>> approveAreaManager(String wasteId) async {
     final token = await getToken();
     if (token == null) throw Exception('Token not found');
@@ -129,7 +123,6 @@ class WasteService {
     }
   }
 
-  // Approve by Accounting
   static Future<Map<String, dynamic>> approveAccounting(String wasteId) async {
     final token = await getToken();
     if (token == null) throw Exception('Token not found');
@@ -155,7 +148,6 @@ class WasteService {
     }
   }
 
-  // Reject Waste
   static Future<Map<String, dynamic>> rejectWaste(String wasteId, String rejectedReason) async {
     final token = await getToken();
     if (token == null) throw Exception('Token not found');

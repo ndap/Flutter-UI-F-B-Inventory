@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
 import '../../../config/theme_config.dart';
 import 'transfer_out/transfer_out_screen.dart';
 import 'transfer_in/transfer_in_screen.dart';
@@ -78,7 +78,6 @@ class _TransferStock extends State<TransferStock>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Tab Content
           Expanded(
             child: TabBarView(
               controller: _tabController,

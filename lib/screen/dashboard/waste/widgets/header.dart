@@ -23,15 +23,12 @@ class WasteHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Search Field
           Expanded(child: WasteSearchBar(controller: searchController)),
           const SizedBox(width: 16),
 
-          // Filter Button
           WasteFilterButton(onPressed: onFilterPressed),
           const SizedBox(width: 16),
 
-          // Add New Waste Button
           WasteAddButton(onPressed: onAddPressed),
         ],
       ),

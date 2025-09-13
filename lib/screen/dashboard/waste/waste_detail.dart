@@ -6,8 +6,6 @@ import '../../../models/waste.dart';
 import '../../../services/waste_service.dart';
 import 'waste_form_dialog.dart' show WasteFormDialog;
 
-import '../../../utils/number_utils.dart';
-
 class WasteDetailDialog extends StatefulWidget {
   final String wasteId;
   const WasteDetailDialog({super.key, required this.wasteId});
@@ -44,7 +42,6 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
 
   Future<void> _fetchDetail() async {
     try {
-      // Menggunakan data dummy langsung dari service
       final detail = await WasteService.getWasteDetail(widget.wasteId);
 
       if (detail == null) {
@@ -319,7 +316,10 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                                 icon: const Icon(Icons.edit, size: 18),
                                 label: const Text('Edit Data'),
                                 style: ElevatedButton.styleFrom(
-                                  padding: EdgeInsets.symmetric(vertical: 2, horizontal: 10),
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: 2,
+                                    horizontal: 10,
+                                  ),
                                   backgroundColor: const Color(0xFF3B82F6),
                                   foregroundColor: Colors.white,
                                 ),
@@ -507,7 +507,10 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             Column(
               children: [
                 _buildInfoItem('No. Waste', _detail!.wasteId),
-                _buildInfoItem('Outlet', _detail!.createdBy.storeLocation?['store_name'] ?? '-'),
+                _buildInfoItem(
+                  'Outlet',
+                  _detail!.createdBy.storeLocation?['store_name'] ?? '-',
+                ),
                 _buildInfoItem(
                   'Tanggal',
                   DateFormat(
@@ -542,7 +545,10 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildInfoItem('Outlet', _detail!.createdBy.storeLocation?['store_name'] ?? '-'),
+                      child: _buildInfoItem(
+                        'Outlet',
+                        _detail!.createdBy.storeLocation?['store_name'] ?? '-',
+                      ),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
@@ -703,9 +709,10 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  (item.item.uomTypeTrans != null && item.item.uomTypeTrans!.isNotEmpty)
-                    ? item.item.uomTypeTrans!.first.uom?.uomName ?? 'PCS'
-                    : 'PCS',
+                  (item.item.uomTypeTrans != null &&
+                          item.item.uomTypeTrans!.isNotEmpty)
+                      ? item.item.uomTypeTrans!.first.uom?.uomName ?? 'PCS'
+                      : 'PCS',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -738,9 +745,11 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildQuantityInfo(
-                  'Unit of Measure', (item.item.uomTypeTrans != null && item.item.uomTypeTrans!.isNotEmpty)
-                    ? item.item.uomTypeTrans!.first.uom?.uomName ?? 'PCS'
-                    : 'PCS',
+                  'Unit of Measure',
+                  (item.item.uomTypeTrans != null &&
+                          item.item.uomTypeTrans!.isNotEmpty)
+                      ? item.item.uomTypeTrans!.first.uom?.uomName ?? 'PCS'
+                      : 'PCS',
                   const Color(0xFF8B5CF6),
                 ),
               ),
@@ -896,7 +905,6 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
       ),
       child: Row(
         children: [
-          // Close button
           Expanded(
             child: OutlinedButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -915,7 +923,6 @@ class _WasteDetailDialogState extends State<WasteDetailDialog> {
             ),
           ),
 
-          // Action buttons for pending status
           if (isPending && (canApprove || canReject)) ...[
             const SizedBox(width: 12),
             if (canReject)

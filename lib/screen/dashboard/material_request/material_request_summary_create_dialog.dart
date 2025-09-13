@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/snackbar_helper.dart';
-import '../../../services/material_request_summary_service.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../widgets/components/snackbar_helper.dart';
+import '../../../services/generalService/material_request_summary_service.dart';
+import '../../../services/user/auth_service.dart';
 import '../../../models/material_request.dart';
 import '../../../utils/table_utils.dart';
 import '../../../config/theme_config.dart';
@@ -57,10 +57,6 @@ class _MaterialRequestSummaryCreateDialogState
         throw Exception('Token tidak ditemukan atau tidak valid');
       }
 
-      print('DEBUG: Loading available material requests...');
-      print('DEBUG: Search term: ${_searchController.text.trim()}');
-      print('DEBUG: Current page: $_currentPage');
-
       final service = MaterialRequestSummaryService(token);
       final response = await service.getAvailableMaterialRequests(
         search: _searchController.text.trim().isNotEmpty
@@ -68,13 +64,6 @@ class _MaterialRequestSummaryCreateDialogState
             : null,
         perPage: 20,
         page: _currentPage,
-      );
-
-      print(
-        'DEBUG: Response received - Total: ${response.total}, Data count: ${response.data.length}',
-      );
-      print(
-        'DEBUG: Pagination - Current: ${response.currentPage}, Last: ${response.lastPage}',
       );
 
       if (mounted) {
@@ -90,7 +79,6 @@ class _MaterialRequestSummaryCreateDialogState
         });
       }
     } catch (e) {
-      print('DEBUG: Error loading available material requests: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -175,7 +163,6 @@ class _MaterialRequestSummaryCreateDialogState
         ),
         child: Column(
           children: [
-            // Header
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
@@ -228,7 +215,6 @@ class _MaterialRequestSummaryCreateDialogState
               ),
             ),
 
-            // Search Bar
             Container(
               padding: const EdgeInsets.all(16),
               decoration: const BoxDecoration(
@@ -296,7 +282,6 @@ class _MaterialRequestSummaryCreateDialogState
               ),
             ),
 
-            // Content
             Expanded(
               child: _isLoading
                   ? const Center(
@@ -311,7 +296,6 @@ class _MaterialRequestSummaryCreateDialogState
                   : _buildMaterialRequestList(),
             ),
 
-            // Footer
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
@@ -432,7 +416,6 @@ class _MaterialRequestSummaryCreateDialogState
       itemCount: _availableRequests.length + (_hasMoreData ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == _availableRequests.length) {
-          // Load more button
           return Padding(
             padding: const EdgeInsets.all(16),
             child: Center(
@@ -495,10 +478,8 @@ class _MaterialRequestSummaryCreateDialogState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header Row
                   Row(
                     children: [
-                      // Checkbox
                       Transform.scale(
                         scale: 1.2,
                         child: Checkbox(
@@ -512,7 +493,6 @@ class _MaterialRequestSummaryCreateDialogState
                       ),
                       const SizedBox(width: 12),
 
-                      // Request ID and Status
                       Expanded(
                         child: Row(
                           children: [
@@ -580,7 +560,6 @@ class _MaterialRequestSummaryCreateDialogState
                         ),
                       ),
 
-                      // Selection indicator
                       if (isSelected)
                         Container(
                           padding: const EdgeInsets.all(8),
@@ -599,10 +578,8 @@ class _MaterialRequestSummaryCreateDialogState
 
                   const SizedBox(height: 12),
 
-                  // Content Grid
                   Row(
                     children: [
-                      // Left Column - Basic Info
                       Expanded(
                         flex: 2,
                         child: Column(
@@ -636,7 +613,6 @@ class _MaterialRequestSummaryCreateDialogState
 
                       const SizedBox(width: 16),
 
-                      // Right Column - Additional Info
                       Expanded(
                         flex: 2,
                         child: Column(
@@ -676,7 +652,6 @@ class _MaterialRequestSummaryCreateDialogState
                     ],
                   ),
 
-                  // Reason Section
                   if (request.reason.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Container(
@@ -724,7 +699,6 @@ class _MaterialRequestSummaryCreateDialogState
                     ),
                   ],
 
-                  // Items Preview
                   if (request.details.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Container(

@@ -55,26 +55,46 @@ class _TransferOutScreenState extends State<TransferOutScreen>
 
   Widget _buildTransferOutContent() {
     return Column(
-        children: [
-          // Header
-          widgets.TransferOutHeader(
-            searchController: _searchController,
-            onAddPressed: () => TransferOutUtils.showAddTransferOutDialog(
-              context,
-              onCreated: _loadTransferOutData,
-            ),
-            onFilterPressed: _showFilterDialog,
-            onRefreshPressed: _loadTransferOutData,
-            selectedStatus: _selectedStatus,
-            onStatusChanged: (String? newValue) {
-              setState(() {
-                _selectedStatus = newValue ?? 'All Status';
-              });
-              _loadTransferOutData();
-                          },
+      children: [
+        widgets.TransferOutHeader(
+          searchController: _searchController,
+          onAddPressed: () => TransferOutUtils.showAddTransferOutDialog(
+            context,
+            onCreated: _loadTransferOutData,
           ),
+          onFilterPressed: _showFilterDialog,
+          onRefreshPressed: _loadTransferOutData,
+          selectedStatus: _selectedStatus,
+          onStatusChanged: (String? newValue) {
+            setState(() {
+              _selectedStatus = newValue ?? 'All Status';
+            });
+            _loadTransferOutData();
+          },
+        ),
 
-          // Status Tabs (Pending, Approved, Rejected)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: const BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+            ),
+          ),
+          child: TabBar(
+            controller: _statusTabController,
+            labelColor: AppTheme.primaryColor,
+            unselectedLabelColor: const Color(0xFF6B7280),
+            indicatorColor: AppTheme.primaryColor,
+            indicatorWeight: 3,
+            tabs: const [
+              Tab(text: 'Pending'),
+              Tab(text: 'Approved'),
+              Tab(text: 'Rejected'),
+            ],
+          ),
+        ),
+
+        if (widget.tabController != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             decoration: const BoxDecoration(
@@ -83,94 +103,74 @@ class _TransferOutScreenState extends State<TransferOutScreen>
               ),
             ),
             child: TabBar(
-              controller: _statusTabController,
+              controller: widget.tabController,
               labelColor: AppTheme.primaryColor,
               unselectedLabelColor: const Color(0xFF6B7280),
               indicatorColor: AppTheme.primaryColor,
               indicatorWeight: 3,
               tabs: const [
-                Tab(text: 'Pending'),
-                Tab(text: 'Approved'),
-                Tab(text: 'Rejected'),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.arrow_upward, size: 16),
+                      SizedBox(width: 8),
+                      Text('Transfer Out'),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.arrow_downward, size: 16),
+                      SizedBox(width: 8),
+                      Text('Transfer In'),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
 
-          // Tabs (dipindah ke bawah header)
-          if (widget.tabController != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+        Expanded(
+          child: _loading
+              ? const Center(
+                  child: CircularProgressIndicator(
+                    color: AppTheme.primaryColor,
+                  ),
+                )
+              : _error != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Colors.red[300],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(_error!, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: _loadTransferOutData,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              : TransferOutUtils.buildRequestTableFromModel(
+                  context,
+                  _getFilteredRequests(),
                 ),
-              ),
-              child: TabBar(
-                controller: widget.tabController,
-                labelColor: AppTheme.primaryColor,
-                unselectedLabelColor: const Color(0xFF6B7280),
-                indicatorColor: AppTheme.primaryColor,
-                indicatorWeight: 3,
-                tabs: const [
-                  Tab(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.arrow_upward, size: 16),
-                        SizedBox(width: 8),
-                        Text('Transfer Out'),
-                      ],
-                    ),
-                  ),
-                  Tab(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.arrow_downward, size: 16),
-                        SizedBox(width: 8),
-                        Text('Transfer In'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        ),
 
-          // Content
-          Expanded(
-            child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: AppTheme.primaryColor),
-                  )
-                : _error != null
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.error_outline, size: 48, color: Colors.red[300]),
-                        const SizedBox(height: 8),
-                        Text(_error!, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed: _loadTransferOutData,
-                          child: const Text('Retry'),
-                        )
-                      ],
-                    ),
-                  )
-                : TransferOutUtils.buildRequestTableFromModel(
-                    context,
-                    _getFilteredRequests(),
-                  ),
-          ),
-
-          // Pagination removed as requested
-        ],
+      ],
     );
   }
 
   void _showFilterDialog() {
-    // TODO: Implement filter dialog
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Filter functionality will be implemented soon'),

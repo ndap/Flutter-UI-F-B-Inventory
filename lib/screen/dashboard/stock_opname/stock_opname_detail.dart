@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../../../models/stock_opname.dart';
-import '../../../services/stock_opname_service.dart';
+import '../../../services/generalService/stock_opname_service.dart';
 import '../../../utils/number_utils.dart';
 import 'widgets/index.dart' as widgets;
 

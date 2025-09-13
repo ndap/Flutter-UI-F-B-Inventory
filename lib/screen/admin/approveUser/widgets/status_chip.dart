@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../config/theme_config.dart';
 
 class StatusChip extends StatelessWidget {
   final String status;
@@ -15,16 +16,16 @@ class StatusChip extends StatelessWidget {
 
     switch (status.toLowerCase()) {
       case 'pending':
-        backgroundColor = const Color(0xFFE91E63).withOpacity(0.1);
-        textColor = const Color(0xFFE91E63);
-        borderColor = const Color(0xFFE91E63).withOpacity(0.3);
+        backgroundColor = AppTheme.primaryColor.withOpacity(0.1);
+        textColor = AppTheme.primaryColor;
+        borderColor = AppTheme.primaryColor.withOpacity(0.3);
         displayText = 'Pending Review';
         icon = Icons.schedule;
         break;
       case 'approved':
-        backgroundColor = const Color(0xFFE91E63).withOpacity(0.1);
-        textColor = const Color(0xFFE91E63);
-        borderColor = const Color(0xFFE91E63).withOpacity(0.3);
+        backgroundColor = AppTheme.primaryColor.withOpacity(0.1);
+        textColor = AppTheme.primaryColor;
+        borderColor = AppTheme.primaryColor.withOpacity(0.3);
         displayText = 'Approved';
         icon = Icons.check_circle;
         break;

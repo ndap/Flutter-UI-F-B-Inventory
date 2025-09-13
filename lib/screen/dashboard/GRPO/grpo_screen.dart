@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
+import '../../../widgets/components/table.dart';
 import '../../../config/theme_config.dart';
-import 'grpo_form_dialog.dart';
-import 'grpo_utils.dart';
-import 'widgets/index.dart' as widgets;
 import '../../../models/grpo.dart';
-import '../../../services/grpo_service.dart';
+import '../../../services/generalService/grpo_service.dart';
+import 'grpo_form_dialog.dart';
 import 'grpo_detail.dart';
+import 'widgets/index.dart' as widgets;
 
 class GRPOScreen extends StatefulWidget {
   const GRPOScreen({super.key});
@@ -120,8 +120,7 @@ class _GRPOScreenState extends State<GRPOScreen>
   }
 
   Widget _buildHeader() {
-    return GRPOUtils.buildHeader(
-      context,
+    return widgets.GRPOHeader(
       searchController: _searchController,
       onAdd: () => _showAddGRPODialog(context),
     );
@@ -141,8 +140,8 @@ class _GRPOScreenState extends State<GRPOScreen>
               .where((po) => po.status == 'received')
               .length;
         }
-        return GRPOUtils.buildTabs(
-          _tabController,
+        return widgets.GRPOTabs(
+          tabController: _tabController,
           pendingCount: pendingCount,
           receivedCount: receivedCount,
         );
@@ -268,12 +267,72 @@ class _GRPOScreenState extends State<GRPOScreen>
       ),
       child: Row(
         children: [
-          Expanded(flex: 2, child: _buildTableHeaderCell('Purchase Order')),
-          Expanded(flex: 3, child: _buildTableHeaderCell('Supplier')),
-          Expanded(flex: 2, child: _buildTableHeaderCell('Date')),
-          Expanded(flex: 1, child: _buildTableHeaderCell('Items')),
-          Expanded(flex: 2, child: _buildTableHeaderCell('Status')),
-          Expanded(flex: 1, child: _buildTableHeaderCell('Action')),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Purchase Order',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              'Supplier',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Date',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: Text(
+              'Items',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Status',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: Text(
+              'Action',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -301,15 +360,46 @@ class _GRPOScreenState extends State<GRPOScreen>
             ),
             child: Row(
               children: [
-                Expanded(flex: 2, child: _buildDataCell(po.noPo)),
-                Expanded(flex: 3, child: _buildDataCell(po.supplier)),
                 Expanded(
                   flex: 2,
-                  child: _buildDataCell(
-                    DateFormat('dd MMM yyyy').format(DateTime.parse(po.date)),
+                  child: Text(
+                    po.noPo,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF6B7280),
+                    ),
                   ),
                 ),
-                Expanded(flex: 1, child: _buildDataCell('${po.items.length}')),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    po.supplier,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    DateFormat('dd MMM yyyy').format(DateTime.parse(po.date)),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    '${po.items.length}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                ),
                 Expanded(flex: 2, child: _buildStatusCell(po.status)),
                 Expanded(
                   flex: 1,
@@ -328,29 +418,11 @@ class _GRPOScreenState extends State<GRPOScreen>
     );
   }
 
-  Widget _buildTableHeaderCell(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 14,
-        color: Color(0xFF374151),
-      ),
-    );
-  }
-
-  Widget _buildDataCell(String text) {
-    return Text(
-      text,
-      style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
-    );
-  }
-
   Widget _buildStatusCell(String status) {
     return widgets.StatusCell(status: status);
   }
 
   Widget _buildActionCell(VoidCallback? onPressed) {
-    return widgets.ActionCell(onPressed: onPressed ?? () {}, label: 'Detail');
+    return BaseActionCell(onPressed: onPressed ?? () {}, buttonText: 'Detail');
   }
 }

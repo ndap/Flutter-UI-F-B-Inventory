@@ -3,7 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'forgot_password.dart';
 import 'reset_password.dart';
-import '../../services/password_reset_service.dart';
+import '../../services/user/password_reset_service.dart';
 import '../../models/password_reset.dart';
 import '../../utils/responsive.dart';
 import '../../config/theme_config.dart';
@@ -49,7 +49,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
     });
   }
 
-  // Tambahan fungsi untuk resend token
   Future<void> _resendToken() async {
     setState(() {
       _isResending = true;
@@ -109,7 +108,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
     });
 
     try {
-      // Validasi dengan backend
       final response = await PasswordResetService.verifyToken(
         email: widget.email,
         token: _tokenController.text,
@@ -290,7 +288,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
       children: [
         Row(
           children: [
-            // Left side with logo and illustrations
             Expanded(
               flex: 2,
               child: Container(
@@ -298,7 +295,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Logo
                     Container(
                       height: 400,
                       width: 400,
@@ -309,7 +305,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                       ),
                     ),
                     const SizedBox(height: 40),
-                    // Illustration
                     Expanded(
                       child: Image.asset(
                         'assets/tanganBawah.png',
@@ -321,7 +316,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 ),
               ),
             ),
-            // Right side with form
             Expanded(
               flex: 3,
               child: Container(
@@ -333,7 +327,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
             ),
           ],
         ),
-        // Back button positioned at top left
         Positioned(
           top: 40,
           left: 40,
@@ -369,7 +362,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title
         Text(
           'Verify Code',
           style: TextStyle(
@@ -384,12 +376,10 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
           style: TextStyle(fontSize: 16, color: Colors.grey[600], height: 1.4),
         ),
         const SizedBox(height: 40),
-        // Form
         Form(
           key: _formKey,
           child: Column(
             children: [
-              // Token field
               Container(
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
@@ -442,7 +432,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 ),
               ),
               const SizedBox(height: 32),
-              // Verify button
               SizedBox(
                 width: double.infinity,
                 height: 55,
@@ -475,7 +464,6 @@ class _VerifyTokenPageState extends State<VerifyTokenPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              // Resend code - DIPERBAIKI
               Center(
                 child: RichText(
                   text: TextSpan(

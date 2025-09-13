@@ -43,7 +43,6 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
 
   Future<void> _fetchDetail() async {
     try {
-      // Menggunakan data dummy langsung dari service
       final detail = await TransferService.getTransferById(
         widget.transferId,
         false,
@@ -871,7 +870,6 @@ class _TransferOutDetailDialogState extends State<TransferOutDetailDialog> {
     });
 
     try {
-      // Menggunakan service dummy untuk update status
       final success = await TransferService.updateTransferStatus(
         widget.transferId,
         newStatus,

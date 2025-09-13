@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
 import '../../../config/theme_config.dart';
 import 'stock_opname_form_dialog.dart';
 import 'stock_opname_detail.dart';
 import 'widgets/index.dart' as widgets;
-import '../../../services/stock_opname_service.dart';
+import '../../../services/generalService/stock_opname_service.dart';
 import '../../../models/stock_opname.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../services/user/auth_service.dart';
 
 class StockOpnameScreen extends StatefulWidget {
   const StockOpnameScreen({super.key});
@@ -22,13 +22,11 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Stock opname data
   List<StockOpname> _pendingRequests = [];
   List<StockOpname> _completedRequests = [];
   bool _isLoading = true;
   String? _errorMessage;
 
-  // User permissions
   String _currentUserPosition = '';
 
   @override
@@ -43,51 +41,36 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
     try {
       final token = await AuthService.getValidToken();
       if (token == null) {
-        print('DEBUG: No valid token found');
         return;
       }
 
       final userData = await AuthService.getTokenAndUserData();
-      print('DEBUG: User data from AuthService: $userData');
 
       if (userData['success'] == true && userData['user'] != null) {
         final user = userData['user']['user'];
-        print('DEBUG: User object: $user');
 
-        // Try multiple ways to get position data
         String positionName = '';
 
-        // Method 1: user['position']['position_name']
         final position = user?['position'] as Map<String, dynamic>?;
-        print('DEBUG: Position data (method 1): $position');
         if (position != null) {
           positionName = position['position_name']?.toString() ?? '';
         }
 
-        // Method 2: user['position_name'] (direct)
         if (positionName.isEmpty) {
           positionName = user?['position_name']?.toString() ?? '';
-          print('DEBUG: Position name (method 2): "$positionName"');
         }
 
-        // Method 3: user['position'] as string
         if (positionName.isEmpty) {
           positionName = user?['position']?.toString() ?? '';
-          print('DEBUG: Position name (method 3): "$positionName"');
         }
-
-        print('DEBUG: Final position name: "$positionName"');
 
         if (mounted) {
           setState(() {
             _currentUserPosition = positionName.toLowerCase();
           });
-          print('DEBUG: Set _currentUserPosition to: "$_currentUserPosition"');
         }
       }
     } catch (e) {
-      print('DEBUG: Error fetching user position: $e');
-      // If error, default to no permission
       if (mounted) {
         setState(() {
           _currentUserPosition = '';
@@ -107,7 +90,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
 
       if (mounted) {
         setState(() {
-          // Filter stock opnames berdasarkan status
           _pendingRequests = stockOpnames.where((so) {
             final status = so.status.toLowerCase();
             return status == 'draft' ||
@@ -132,8 +114,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
       }
     }
   }
-
-  // catatan: util konversi ke Map tidak diperlukan lagi setelah tabel gunakan model langsung
 
   @override
   void dispose() {
@@ -183,19 +163,14 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
           const widgets.StockOpnameTitle(),
 
-          // Header with Search and Actions
           widgets.StockOpnameHeader(
             searchController: _searchController,
             onAddPressed: () => _showAddDialog(),
-            onFilterPressed: () {
-              // TODO: Implement filter functionality
-            },
+            onFilterPressed: () {},
           ),
 
-          // Tabs
           widgets.StockOpnameTabs(
             tabController: _tabController,
             isMobile: false,
@@ -203,7 +178,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
             completedCount: _completedRequests.length,
           ),
 
-          // Tab Content
           Expanded(
             child: _isLoading
                 ? Center(
@@ -216,7 +190,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                 : TabBarView(
                     controller: _tabController,
                     children: [
-                      // Pending Requests Tab
                       _pendingRequests.isEmpty
                           ? const widgets.StockOpnameGenericEmptyState(
                               message: 'No pending requests',
@@ -228,7 +201,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                               onDetailPressed: _showDetailDialog,
                             ),
 
-                      // Completed Requests Tab
                       _completedRequests.isEmpty
                           ? const widgets.StockOpnameGenericEmptyState(
                               message: 'No completed requests',
@@ -243,7 +215,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
                   ),
           ),
 
-          // Pagination
           const widgets.StockOpnamePagination(),
         ],
       ),
@@ -251,7 +222,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen>
   }
 
   void _showDetailDialog(int opnameId) {
-    // Find the stock opname by ID
     final allStockOpnames = [..._pendingRequests, ..._completedRequests];
     final stockOpname = allStockOpnames.firstWhere(
       (so) => so.id == opnameId,

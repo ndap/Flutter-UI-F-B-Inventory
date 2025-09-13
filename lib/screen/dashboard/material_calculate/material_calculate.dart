@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/sidebar.dart';
-import '../../../widgets/top_nav_bar.dart';
+import '../../../widgets/components/sidebar.dart';
+import '../../../widgets/components/top_navbar.dart';
 import 'widgets/index.dart' as mc_widgets;
 
 class MaterialCalculatePage extends StatefulWidget {
@@ -16,7 +16,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
-  // Form controllers and variables
   String? selectedItemCode;
   String? selectedItemName;
   final TextEditingController _qtyController = TextEditingController(
@@ -24,7 +23,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   );
   String? selectedUoM;
 
-  // Sample data for dropdowns
   final List<Map<String, String>> itemCodes = [
     {'code': 'BV-001', 'name': 'Boba'},
     {'code': 'BV-002', 'name': 'Taro Bubble'},
@@ -33,7 +31,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
 
   final List<String> uomOptions = ['gram', 'ml', 'pcs', 'kg'];
 
-  // Sample raw material breakdown data
   final List<Map<String, dynamic>> rawMaterials = [
     {'itemCode': 'T-4', 'itemName': 'Tepung Tapioka', 'qty': 20, 'uom': 'gram'},
     {'itemCode': 'A-1', 'itemName': 'Air Mineral', 'qty': 250, 'uom': 'ml'},
@@ -109,7 +106,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Enhanced Page Header
             _buildPageHeader(isTablet),
             SizedBox(height: isTablet ? 24 : 32),
 
@@ -117,11 +113,9 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    // Add Item Section
                     _buildAddItemSection(isTablet, isTablet),
                     SizedBox(height: isTablet ? 24 : 32),
 
-                    // Raw Material Breakdown Section
                     _buildRawMaterialSection(isTablet, isTablet),
                   ],
                 ),
@@ -140,7 +134,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Simple Page Title for Desktop
           Text(
             'Material Calculate',
             style: const TextStyle(
@@ -155,7 +148,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Add Item Section (widgetized)
                   mc_widgets.MCAddItemSection(
                     isMobile: false,
                     isTablet: false,
@@ -195,7 +187,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
                   ),
                   const SizedBox(height: 32),
 
-                  // Raw Material Breakdown Section (widgetized)
                   mc_widgets.MCRawMaterialSection(
                     isMobile: false,
                     rawMaterials: rawMaterials,
@@ -311,10 +302,8 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           ),
           const SizedBox(height: 24),
 
-          // Desktop Form
           Row(
             children: [
-              // Item Code
               Flexible(
                 child: _buildSimpleFormField(
                   label: 'Item Code',
@@ -336,7 +325,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               ),
               const SizedBox(width: 16),
 
-              // Item Name
               Flexible(
                 child: _buildSimpleFormField(
                   label: 'Item Name',
@@ -358,7 +346,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               ),
               const SizedBox(width: 16),
 
-              // Qty
               Flexible(
                 child: _buildSimpleFormField(
                   label: 'Qty',
@@ -367,7 +354,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               ),
               const SizedBox(width: 16),
 
-              // UoM
               Flexible(
                 child: _buildSimpleFormField(
                   label: 'UoM',
@@ -384,7 +370,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               ),
               const SizedBox(width: 16),
 
-              // Delete Button
               Container(
                 margin: const EdgeInsets.only(top: 24),
                 child: IconButton(
@@ -402,7 +387,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
 
           const SizedBox(height: 24),
 
-          // Calculate Item Button
           Align(
             alignment: Alignment.centerRight,
             child: ElevatedButton(
@@ -458,7 +442,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           ),
           const SizedBox(height: 24),
 
-          // Simple Table
           Table(
             border: TableBorder.all(color: const Color(0xFFE5E7EB), width: 1),
             columnWidths: const {
@@ -468,7 +451,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               3: FlexColumnWidth(1.5),
             },
             children: [
-              // Header
               const TableRow(
                 decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
                 children: [
@@ -518,7 +500,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
                   ),
                 ],
               ),
-              // Data rows
               ...rawMaterials.map((material) {
                 return TableRow(
                   children: [
@@ -570,7 +551,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
 
           const SizedBox(height: 24),
 
-          // Pagination and Refresh
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -705,7 +685,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Header
           Row(
             children: [
               Container(
@@ -734,7 +713,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           ),
           SizedBox(height: isMobile ? 20 : 24),
 
-          // Form fields
           if (isMobile)
             _buildMobileForm()
           else if (isTablet)
@@ -744,7 +722,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
 
           SizedBox(height: isMobile ? 20 : 24),
 
-          // Calculate Item Button
           Align(
             alignment: Alignment.centerRight,
             child: Container(
@@ -797,7 +774,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   Widget _buildMobileForm() {
     return Column(
       children: [
-        // Item Code
         _buildFormField(
           label: 'Item Code',
           child: _buildDropdown(
@@ -806,7 +782,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
             onChanged: (value) {
               setState(() {
                 selectedItemCode = value;
-                // Update item name based on selected code
                 final selectedItem = itemCodes.firstWhere(
                   (item) => item['code'] == value,
                   orElse: () => itemCodes.first,
@@ -818,7 +793,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(height: 20),
 
-        // Item Name
         _buildFormField(
           label: 'Item Name',
           child: _buildDropdown(
@@ -827,7 +801,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
             onChanged: (value) {
               setState(() {
                 selectedItemName = value;
-                // Update item code based on selected name
                 final selectedItem = itemCodes.firstWhere(
                   (item) => item['name'] == value,
                   orElse: () => itemCodes.first,
@@ -839,17 +812,14 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(height: 20),
 
-        // Qty and UoM - Fixed layout to prevent overflow
         Column(
           children: [
-            // Qty field
             _buildFormField(
               label: 'Qty',
               child: _buildTextField(_qtyController),
             ),
             const SizedBox(height: 20),
 
-            // UoM and Delete button in a row
             Row(
               children: [
                 Expanded(
@@ -867,7 +837,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
                   ),
                 ),
                 const SizedBox(width: 16),
-                // Delete button aligned with form fields
                 Container(
                   margin: const EdgeInsets.only(top: 24),
                   decoration: BoxDecoration(
@@ -896,7 +865,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   Widget _buildTabletForm() {
     return Column(
       children: [
-        // Item Code
         _buildFormField(
           label: 'Item Code',
           child: _buildDropdown(
@@ -916,7 +884,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(height: 20),
 
-        // Item Name
         _buildFormField(
           label: 'Item Name',
           child: _buildDropdown(
@@ -936,17 +903,14 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(height: 20),
 
-        // Qty and UoM - Fixed layout to prevent overflow
         Column(
           children: [
-            // Qty field
             _buildFormField(
               label: 'Qty',
               child: _buildTextField(_qtyController),
             ),
             const SizedBox(height: 20),
 
-            // UoM and Delete button in a row
             Row(
               children: [
                 Expanded(
@@ -964,7 +928,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
                   ),
                 ),
                 const SizedBox(width: 16),
-                // Delete button aligned with form fields
                 Container(
                   margin: const EdgeInsets.only(top: 24),
                   decoration: BoxDecoration(
@@ -993,7 +956,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   Widget _buildDesktopForm() {
     return Row(
       children: [
-        // Item Code
         Flexible(
           child: _buildFormField(
             label: 'Item Code',
@@ -1015,7 +977,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(width: 20),
 
-        // Item Name
         Flexible(
           child: _buildFormField(
             label: 'Item Name',
@@ -1037,7 +998,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(width: 20),
 
-        // Qty
         Flexible(
           child: _buildFormField(
             label: 'Qty',
@@ -1046,7 +1006,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(width: 20),
 
-        // UoM
         Flexible(
           child: _buildFormField(
             label: 'UoM',
@@ -1063,7 +1022,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
         ),
         const SizedBox(width: 20),
 
-        // Delete Button
         Container(
           margin: const EdgeInsets.only(top: 24),
           decoration: BoxDecoration(
@@ -1113,10 +1071,7 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
     return Container(
       height: 48,
       constraints: const BoxConstraints(minWidth: 120),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-       
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
       child: DropdownButtonFormField<String>(
         value: value,
         decoration: const InputDecoration(
@@ -1200,7 +1155,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -1230,7 +1184,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
                   ),
                 ],
               ),
-              // Counter badge
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -1254,12 +1207,10 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           ),
           SizedBox(height: isMobile ? 20 : 24),
 
-          // Table
           if (isMobile) _buildMobileTable() else _buildDesktopTable(),
 
           SizedBox(height: isMobile ? 20 : 24),
 
-          // Pagination and Refresh
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -1414,7 +1365,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
           3: FlexColumnWidth(1.5),
         },
         children: [
-          // Header
           TableRow(
             decoration: const BoxDecoration(
               color: Color(0xFFF9FAFB),
@@ -1430,7 +1380,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
               _buildTableCell('UoM', isHeader: true),
             ],
           ),
-          // Data rows
           ...rawMaterials.asMap().entries.map((entry) {
             final index = entry.key;
             final material = entry.value;
@@ -1475,7 +1424,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   }
 
   void _calculateItem() {
-    // Handle calculate item logic
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Row(
@@ -1501,7 +1449,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   }
 
   void _deleteItem() {
-    // Handle delete item logic
     setState(() {
       selectedItemCode = itemCodes.first['code'];
       selectedItemName = itemCodes.first['name'];
@@ -1534,7 +1481,6 @@ class _MaterialCalculatePageState extends State<MaterialCalculatePage>
   }
 
   void _refreshData() {
-    // Handle refresh data logic
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Row(

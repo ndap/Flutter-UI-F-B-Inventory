@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
 import 'material_request_form_utils.dart';
 import 'widgets/index.dart' as widgets;
-import '../../../widgets/snackbar_helper.dart';
-import '../../../services/material_request_service.dart';
-import '../../../services/authService/auth_service.dart';
+import '../../../widgets/components/snackbar_helper.dart';
+import '../../../services/generalService/material_request_service.dart';
+import '../../../services/user/auth_service.dart';
 import '../../../services/masterDataService/item_service.dart';
 import '../../../models/item.dart';
 import '../../../widgets/itemRow/material_request_item_form_row.dart';
-import '../../../widgets/itemRow/material_request_item_form_header.dart';
 
 class MaterialRequestFormDialog extends StatefulWidget {
   final Map<String, dynamic>? materialRequest;
 
   const MaterialRequestFormDialog({super.key, this.materialRequest});
 
-  // Getter untuk menentukan mode dialog
   bool get isEditMode => materialRequest != null;
 
   @override
@@ -23,12 +21,10 @@ class MaterialRequestFormDialog extends StatefulWidget {
 }
 
 class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
-  // Form controllers
   final TextEditingController _requestDateController = TextEditingController();
   final TextEditingController _dueDateController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
-  // Items list
   final List<Map<String, dynamic>> _items = [];
   bool _isSubmitting = false;
 
@@ -40,14 +36,11 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
 
   void _initializeForm() {
     if (widget.isEditMode) {
-      // Edit mode: populate from existing data
       final mr = widget.materialRequest!;
 
-      // Format date properly for display
       String requestDate = mr['date']?.toString() ?? '';
       String dueDate = mr['dueDate']?.toString() ?? '';
 
-      // Convert date format if needed (from DD/MM/YYYY to YYYY-MM-DD)
       if (requestDate.isNotEmpty && requestDate.contains('/')) {
         final parts = requestDate.split('/');
         if (parts.length == 3) {
@@ -91,7 +84,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
         });
       }
     } else {
-      // Add mode: set defaults
       final now = DateTime.now();
       final formattedDate =
           '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
@@ -133,7 +125,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
   }
 
   Future<bool> _validateItemsWithServer() async {
-    // Periksa tiap item ke server untuk memastikan punya UoM & Transaction Type
     final uniqueIds = _items
         .map(
           (e) =>
@@ -180,7 +171,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
     });
 
     try {
-      // Server-side fallback validation for item config
       final ok = await _validateItemsWithServer();
       if (!ok) {
         setState(() => _isSubmitting = false);
@@ -192,7 +182,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
 
       final service = MaterialRequestService(token);
 
-      // Build details payload sesuai API: [{ item_id, quantity }]
       final details = _items.map((e) {
         final qtyText = (e['qtyController'] as TextEditingController).text;
         final qty = int.tryParse(qtyText) ?? 0;
@@ -206,7 +195,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
       final dueDate = DateTime.parse(_dueDateController.text);
 
       if (widget.isEditMode) {
-        // Edit mode - update existing material request
         await service.update(
           id: widget.materialRequest!['id']?.toString() ?? '',
           requestedDate: requestedDate,
@@ -215,7 +203,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
           details: details,
         );
       } else {
-        // Create mode - create new material request
         await service.create(
           requestedDate: requestedDate,
           dueDate: dueDate,
@@ -308,21 +295,18 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
         ),
         child: Column(
           children: [
-            // Header
             MaterialRequestFormUtils.buildDialogHeader(
               context,
               widget.isEditMode
                   ? 'Edit Material Request'
                   : 'Add New Material Request',
             ),
-            // Content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Form fields in clean grid
                     Row(
                       children: [
                         Expanded(
@@ -339,14 +323,12 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    // Items section
                     MaterialRequestFormUtils.buildItemsSection(
                       _items,
                       false,
                       _addItem,
                     ),
                     const SizedBox(height: 24),
-                    // Request reason at the bottom
                     widgets.MaterialRequestTextAreaField(
                       label: 'Request Reason',
                       controller: _notesController,
@@ -387,7 +369,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
                 ),
               ),
             ),
-            // Actions
             MaterialRequestFormUtils.buildDialogActions(
               context,
               false,

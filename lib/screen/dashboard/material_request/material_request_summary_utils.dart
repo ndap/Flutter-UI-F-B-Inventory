@@ -3,7 +3,6 @@ import 'widgets/material_request_summary_widgets.dart';
 import '../../../models/material_request_summary.dart';
 
 class MaterialRequestSummaryUtils {
-  // Build title widget
   static Widget buildTitle() {
     return const Padding(
       padding: EdgeInsets.only(bottom: 24),
@@ -24,7 +23,6 @@ class MaterialRequestSummaryUtils {
     );
   }
 
-  // Build header with search and actions
   static Widget buildHeader(
     TextEditingController searchController,
     VoidCallback onAddPressed,
@@ -43,7 +41,6 @@ class MaterialRequestSummaryUtils {
     );
   }
 
-  // Build tabs
   static Widget buildTabs(
     TabController tabController, {
     required int pendingCount,
@@ -58,7 +55,6 @@ class MaterialRequestSummaryUtils {
     );
   }
 
-  // Build summary table
   static Widget buildSummaryTable(
     List<MaterialRequestSummary> summaries, {
     required Function(String) onDetailPressed,

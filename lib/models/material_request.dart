@@ -1,5 +1,6 @@
 import 'item.dart';
 import 'user.dart';
+import 'model_utils.dart';
 
 class MaterialRequestDetail {
   final ItemModel item;
@@ -12,7 +13,7 @@ class MaterialRequestDetail {
       item: ItemModel.fromJson(
         json['item'] is Map<String, dynamic> ? json['item'] : const {},
       ),
-      quantity: _parseInt(json['quantity']) ?? 0,
+      quantity: ModelUtils.parseInt(json['quantity']) ?? 0,
     );
   }
 
@@ -57,20 +58,14 @@ class MaterialRequest {
   });
 
   factory MaterialRequest.fromJson(Map<String, dynamic> json) {
-    print('DEBUG: MaterialRequest.fromJson - Raw JSON: $json');
-
-    // Backend mengirim createdBy, bukan created_by_id
     final createdByJson = json['createdBy'];
     final approvedAmJson = json['approved_AM_by_id'];
     final rejectedByJson = json['rejected_by_id'];
 
-    print('DEBUG: createdBy type: ${createdByJson.runtimeType}');
-    print('DEBUG: createdBy value: $createdByJson');
-
     return MaterialRequest(
       materialRequestId: json['material_request_id']?.toString() ?? '',
-      requestedDate: _parseDate(json['requested_date']),
-      dueDate: _parseDate(json['due_date']),
+      requestedDate: ModelUtils.parseDate(json['requested_date']),
+      dueDate: ModelUtils.parseDate(json['due_date']),
       reason: json['reason']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
       details: (json['details'] is List)
@@ -82,20 +77,20 @@ class MaterialRequest {
       createdBy: createdByJson is Map<String, dynamic>
           ? User.fromJson(createdByJson)
           : null,
-      createdAt: _parseDate(json['created_at']),
-      updatedAt: _parseDate(json['updated_at']),
+      createdAt: ModelUtils.parseDate(json['created_at']),
+      updatedAt: ModelUtils.parseDate(json['updated_at']),
       approvedAreaManagerBy: approvedAmJson is Map<String, dynamic>
           ? User.fromJson(approvedAmJson)
           : null,
       approvedAmAt:
-          _parseDate(json['approved_AM_at']) ??
-          _parseDate(json['approved_am_at']),
+          ModelUtils.parseDate(json['approved_AM_at']) ??
+          ModelUtils.parseDate(json['approved_am_at']),
       rejectedBy: rejectedByJson is Map<String, dynamic>
           ? User.fromJson(rejectedByJson)
           : null,
-      rejectedAt: _parseDate(json['rejected_at']),
+      rejectedAt: ModelUtils.parseDate(json['rejected_at']),
       rejectedReason: json['rejected_reason']?.toString(),
-      isSubmission: _parseBool(json['isSubmission']) ?? false,
+      isSubmission: ModelUtils.parseBool(json['isSubmission']) ?? false,
     );
   }
 
@@ -147,36 +142,14 @@ class PaginatedMaterialRequestResponse {
                 .map(MaterialRequest.fromJson)
                 .toList()
           : <MaterialRequest>[],
-      currentPage: _parseInt(pagination['current_page']) ?? 1,
-      lastPage: _parseInt(pagination['last_page']) ?? 1,
+      currentPage: ModelUtils.parseInt(pagination['current_page']) ?? 1,
+      lastPage: ModelUtils.parseInt(pagination['last_page']) ?? 1,
       perPage:
-          _parseInt(pagination['per_page']) ?? (list is List ? list.length : 0),
-      total: _parseInt(pagination['total']) ?? (list is List ? list.length : 0),
+          ModelUtils.parseInt(pagination['per_page']) ??
+          (list is List ? list.length : 0),
+      total:
+          ModelUtils.parseInt(pagination['total']) ??
+          (list is List ? list.length : 0),
     );
   }
-}
-
-int? _parseInt(dynamic v) {
-  if (v == null) return null;
-  if (v is int) return v;
-  if (v is double) return v.toInt();
-  return int.tryParse(v.toString());
-}
-
-DateTime? _parseDate(dynamic v) {
-  if (v == null) return null;
-  try {
-    return DateTime.parse(v.toString());
-  } catch (_) {
-    return null;
-  }
-}
-
-bool? _parseBool(dynamic v) {
-  if (v == null) return null;
-  if (v is bool) return v;
-  final s = v.toString().toLowerCase();
-  if (s == '1' || s == 'true') return true;
-  if (s == '0' || s == 'false') return false;
-  return null;
 }

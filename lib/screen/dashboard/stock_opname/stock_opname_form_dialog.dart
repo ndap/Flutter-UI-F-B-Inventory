@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../widgets/itemRow/stock_opname_item_form_row.dart';
 import 'stock_opname_form_utils.dart';
 import '../../../models/stock_opname.dart';
-import '../../../services/stock_opname_service.dart';
+import '../../../services/generalService/stock_opname_service.dart';
 import '../../../config/theme_config.dart';
 
 class StockOpnameFormDialog extends StatefulWidget {
@@ -14,7 +14,6 @@ class StockOpnameFormDialog extends StatefulWidget {
 }
 
 class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
-  // Form controllers
   final TextEditingController _stockOpnameNoController =
       TextEditingController();
   final TextEditingController _stockOpnameDateController =
@@ -25,7 +24,6 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
   final TextEditingController _preparedByController = TextEditingController();
   final TextEditingController _outletStoreController = TextEditingController();
 
-  // Items list
   final List<Map<String, dynamic>> _items = [];
 
   bool _isSaving = false;
@@ -133,7 +131,6 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header
             StockOpnameFormUtils.buildDialogHeader(
               context,
               widget.initialData == null
@@ -141,14 +138,12 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
                   : 'Edit Stock Opname',
             ),
 
-            // Content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Form fields
                     ...StockOpnameFormUtils.buildDesktopFormFields(
                       _stockOpnameNoController,
                       _stockOpnameDateController,
@@ -161,7 +156,6 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
 
                     const SizedBox(height: 24),
 
-                    // Items section menggunakan komponen baru
                     StockOpnameItemFormSection(
                       title: 'Items',
                       onAddItem: _addItem,
@@ -202,7 +196,6 @@ class _StockOpnameFormDialogState extends State<StockOpnameFormDialog> {
               ),
             ),
 
-            // Footer
             Container(
               padding: const EdgeInsets.all(24),
               decoration: const BoxDecoration(
