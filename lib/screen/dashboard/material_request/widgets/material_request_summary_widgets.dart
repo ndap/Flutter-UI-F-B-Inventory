@@ -11,6 +11,7 @@ class MaterialRequestSummaryHeader extends StatelessWidget {
   final VoidCallback onFilterPressed;
   final VoidCallback onRefreshPressed;
   final VoidCallback onSummarizePressed;
+  final VoidCallback? onBackPressed;
   final bool isRefreshing;
 
   const MaterialRequestSummaryHeader({
@@ -20,6 +21,7 @@ class MaterialRequestSummaryHeader extends StatelessWidget {
     required this.onFilterPressed,
     required this.onRefreshPressed,
     required this.onSummarizePressed,
+    this.onBackPressed,
     this.isRefreshing = false,
   });
 
@@ -32,6 +34,10 @@ class MaterialRequestSummaryHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (onBackPressed != null) ...[
+            MaterialRequestSummaryBackButton(onPressed: onBackPressed!),
+            const SizedBox(width: 16),
+          ],
           Expanded(
             child: MaterialRequestSummarySearchBar(
               controller: searchController,
@@ -431,6 +437,42 @@ class MaterialRequestSummaryAddButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         elevation: 0,
+      ),
+    );
+  }
+}
+
+class MaterialRequestSummaryBackButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const MaterialRequestSummaryBackButton({super.key, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.arrow_back, color: Color(0xFF6B7280), size: 20),
+            SizedBox(width: 8),
+            Text(
+              'Back',
+              style: TextStyle(
+                color: Color(0xFF6B7280),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

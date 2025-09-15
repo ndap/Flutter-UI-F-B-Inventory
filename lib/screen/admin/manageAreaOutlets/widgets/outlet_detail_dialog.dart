@@ -121,44 +121,6 @@ class OutletDetailDialog extends StatelessWidget {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          (storeLocation['isActive'] == 1 ||
-                              storeLocation['isActive'] == true)
-                          ? const Color(0xFFE91E63).withOpacity(0.1)
-                          : const Color(0xFFEF4444).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color:
-                            (storeLocation['isActive'] == 1 ||
-                                storeLocation['isActive'] == true)
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFFEF4444),
-                        width: 1,
-                      ),
-                    ),
-                    child: Text(
-                      (storeLocation['isActive'] == 1 ||
-                              storeLocation['isActive'] == true)
-                          ? 'Active'
-                          : 'Inactive',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color:
-                            (storeLocation['isActive'] == 1 ||
-                                storeLocation['isActive'] == true)
-                            ? const Color(0xFFE91E63)
-                            : const Color(0xFFEF4444),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -205,18 +167,6 @@ class OutletDetailDialog extends StatelessWidget {
                         'Address',
                         storeLocation['address'] ?? 'N/A',
                         Icons.location_on,
-                      ),
-                      _buildDetailItem(
-                        'Status',
-                        (storeLocation['isActive'] == 1 ||
-                                storeLocation['isActive'] == true)
-                            ? 'Active'
-                            : 'Inactive',
-                        Icons.circle,
-                        isStatus: true,
-                        isActive:
-                            (storeLocation['isActive'] == 1 ||
-                            storeLocation['isActive'] == true),
                       ),
                     ]),
                     const SizedBox(height: 20),

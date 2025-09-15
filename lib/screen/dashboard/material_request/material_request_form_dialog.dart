@@ -35,19 +35,17 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
   }
 
   void _initializeForm() {
+    // Always set request date to current date
+    final now = DateTime.now();
+    final formattedDate =
+        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    _requestDateController.text = formattedDate;
+
     if (widget.isEditMode) {
       final mr = widget.materialRequest!;
 
-      String requestDate = mr['date']?.toString() ?? '';
       String dueDate = mr['dueDate']?.toString() ?? '';
 
-      if (requestDate.isNotEmpty && requestDate.contains('/')) {
-        final parts = requestDate.split('/');
-        if (parts.length == 3) {
-          requestDate =
-              '${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}';
-        }
-      }
       if (dueDate.isNotEmpty && dueDate.contains('/')) {
         final parts = dueDate.split('/');
         if (parts.length == 3) {
@@ -56,7 +54,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
         }
       }
 
-      _requestDateController.text = requestDate;
       _dueDateController.text = dueDate;
       _notesController.text = mr['notes']?.toString() ?? '';
 
@@ -84,10 +81,6 @@ class _MaterialRequestFormDialogState extends State<MaterialRequestFormDialog> {
         });
       }
     } else {
-      final now = DateTime.now();
-      final formattedDate =
-          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-      _requestDateController.text = formattedDate;
       _dueDateController.text = formattedDate;
 
       _items.add({

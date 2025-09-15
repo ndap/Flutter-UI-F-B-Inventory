@@ -4,7 +4,6 @@ import 'package:haus/screen/dashboard/material_request/widgets/index.dart'
 import '../../../widgets/components/snackbar_helper.dart';
 import '../../../services/generalService/material_request_service.dart';
 import '../../../services/user/auth_service.dart';
-import 'material_request_form_dialog.dart';
 import 'user_position_utils.dart';
 import 'dialog_utils.dart';
 
@@ -245,48 +244,7 @@ class _MaterialRequestDetailDialogState
     return result;
   }
 
-  bool _canApprove() {
-    final status = _status;
-    if (status == 'pending') {
-      return _currentUserPosition == 'area manager';
-    }
-    return false;
-  }
-
-  bool _canReject() {
-    final status = _status;
-    if (status == 'approved area manager' || status == 'rejected') {
-      return false;
-    }
-    return _currentUserPosition == 'area manager';
-  }
-
-  bool _canEdit() {
-    final status = _status;
-    return status == 'pending';
-  }
-
-  Future<void> _showEditDialog() async {
-    if (_id.isEmpty) return;
-
-    final result = await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) =>
-          MaterialRequestFormDialog(materialRequest: widget.request),
-    );
-
-    if (result == true) {
-      Navigator.of(context).pop(true);
-    }
-  }
-
   Widget _buildBottomActionButtons(BuildContext context) {
-    final canApprove = _canApprove();
-    final canReject = _canReject();
-    final canEdit = _canEdit();
-    final status = _status;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Row(
@@ -305,119 +263,15 @@ class _MaterialRequestDetailDialogState
           ),
           Row(
             children: [
-              if (canEdit) ...[
-                DialogUtils.buildEditButton(
-                  onPressed: _isProcessing ? null : _showEditDialog,
-                  isLoading: _isProcessing,
-                ),
-                const SizedBox(width: 12),
-              ],
-              if (status == 'pending' && (canApprove || canReject)) ...[
-                if (canApprove)
-                  DialogUtils.buildApproveButton(
-                    onPressed: _isProcessing ? null : _approve,
-                    isLoading: _isProcessing,
-                  ),
-                if (canApprove && canReject) const SizedBox(width: 12),
-                if (canReject)
-                  DialogUtils.buildRejectButton(
-                    onPressed: _isProcessing ? null : _reject,
-                    isLoading: _isProcessing,
-                  ),
-              ] else if (status == 'pending' && !(canApprove || canReject)) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE5E7EB)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        size: 16,
-                        color: const Color(0xFF6B7280),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'You don\'t have permission to approve/reject this request',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ] else if (status == 'approved area manager') ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF10B981)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.check_circle,
-                        size: 16,
-                        color: Color(0xFF10B981),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Request has been approved',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF10B981),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ] else if (status == 'rejected') ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFEF4444)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.cancel,
-                        size: 16,
-                        color: Color(0xFFEF4444),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Request has been rejected',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFFEF4444),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              DialogUtils.buildApproveButton(
+                onPressed: _isProcessing ? null : _approve,
+                isLoading: _isProcessing,
+              ),
+              const SizedBox(width: 12),
+              DialogUtils.buildRejectButton(
+                onPressed: _isProcessing ? null : _reject,
+                isLoading: _isProcessing,
+              ),
             ],
           ),
         ],

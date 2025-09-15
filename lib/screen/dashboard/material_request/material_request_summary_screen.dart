@@ -414,6 +414,7 @@ class _MaterialRequestSummaryScreenState
             _refreshData,
             _showSummarizeDialog,
             _isRefreshing,
+            onBackPressed: () => Navigator.of(context).pop(),
           ),
 
           MaterialRequestSummaryUtils.buildTabs(

@@ -3,6 +3,7 @@ import '../../../../services/masterDataService/position_service.dart';
 import '../../../../services/masterDataService/role_service.dart';
 import '../../../../models/position.dart';
 import '../../../../config/theme_config.dart';
+import '../../../../widgets/components/snackbar_helper.dart';
 
 class PositionFormDialog extends StatefulWidget {
   final Map<String, dynamic>?
@@ -101,9 +102,9 @@ class _PositionFormDialogState extends State<PositionFormDialog> {
           _setInitialSelectedRoles();
         });
 
-        _showSnackBar(
-          'Warning: Using fallback roles due to API error',
-          const Color(0xFFFF9800),
+        SnackBarHelper.showWarning(
+          context,
+          message: 'Peringatan: Menggunakan role fallback karena error API',
         );
       }
     }
@@ -583,20 +584,21 @@ class _PositionFormDialogState extends State<PositionFormDialog> {
         if (mounted) {
           Navigator.of(context).pop();
           widget.onSuccess();
-          _showSuccessDialog(
-            'Position Created Successfully!',
-            'Position "${_nameController.text.trim()}" has been created with ${_selectedRoleIds.length} role(s) and is now available.',
+          SnackBarHelper.showSuccess(
+            context,
+            message:
+                'Position "${_nameController.text.trim()}" berhasil dibuat dengan ${_selectedRoleIds.length} role(s)',
           );
         }
       } else {
         _showSnackBar(
-          result['message'] ?? 'Failed to create position',
+          result['message'] ?? 'Gagal membuat position',
           const Color(0xFFEF4444),
         );
       }
     } catch (e) {
       _showSnackBar(
-        'Error creating position: ${e.toString()}',
+        'Error membuat position: ${e.toString()}',
         const Color(0xFFEF4444),
       );
     } finally {
@@ -624,20 +626,20 @@ class _PositionFormDialogState extends State<PositionFormDialog> {
         if (mounted) {
           Navigator.of(context).pop();
           widget.onSuccess();
-          _showSnackBar(
-            result['message'] ?? 'Position updated successfully',
-            const Color(0xFF10B981),
+          SnackBarHelper.showSuccess(
+            context,
+            message: result['message'] ?? 'Position berhasil diperbarui',
           );
         }
       } else {
         _showSnackBar(
-          result['message'] ?? 'Failed to update position',
+          result['message'] ?? 'Gagal memperbarui position',
           const Color(0xFFEF4444),
         );
       }
     } catch (e) {
       _showSnackBar(
-        'Error updating position: ${e.toString()}',
+        'Error memperbarui position: ${e.toString()}',
         const Color(0xFFEF4444),
       );
     } finally {
@@ -647,12 +649,12 @@ class _PositionFormDialogState extends State<PositionFormDialog> {
 
   bool _validateForm() {
     if (_nameController.text.trim().isEmpty) {
-      _showSnackBar('Please enter a position name', const Color(0xFFEF4444));
+      _showSnackBar('Silakan masukkan nama position', const Color(0xFFEF4444));
       return false;
     }
 
     if (_selectedRoleIds.isEmpty) {
-      _showSnackBar('Please select at least one role', const Color(0xFFEF4444));
+      _showSnackBar('Silakan pilih minimal satu role', const Color(0xFFEF4444));
       return false;
     }
 
@@ -661,86 +663,20 @@ class _PositionFormDialogState extends State<PositionFormDialog> {
 
   void _showSnackBar(String message, Color color) {
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
+      if (color == const Color(0xFFEF4444)) {
+        SnackBarHelper.showError(context, message: message);
+      } else if (color == const Color(0xFF10B981)) {
+        SnackBarHelper.showSuccess(context, message: message);
+      } else if (color == const Color(0xFFFF9800)) {
+        SnackBarHelper.showWarning(context, message: message);
+      } else {
+        SnackBarHelper.showCustom(
+          context,
+          message: message,
+          backgroundColor: color,
+          icon: Icons.info_outline,
+        );
+      }
     }
-  }
-
-  void _showSuccessDialog(String title, String message) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        elevation: 8,
-        child: Container(
-          width: 350,
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: Colors.white,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_circle,
-                  color: Color(0xFF10B981),
-                  size: 40,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F2937),
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 2,
-                  ),
-                  child: const Text(
-                    'OK',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

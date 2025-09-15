@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'search_bar.dart';
-
+import '../../../../config/theme_config.dart';
 class GRPOHeader extends StatelessWidget {
   final TextEditingController searchController;
   final VoidCallback onAdd;
@@ -48,7 +48,7 @@ class GRPOHeader extends StatelessWidget {
             icon: const Icon(Icons.add, size: 16),
             label: const Text('Add New GRPO'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF3B82F6),
+              backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               shape: RoundedRectangleBorder(

@@ -111,29 +111,9 @@ class _ItemFormRowState extends State<ItemFormRow> {
           const SizedBox(width: 12),
           Expanded(
             flex: 2,
-            child: TextFormField(
-              controller: _ControllerHelper.getController(
-                NumberUtils.formatCurrency(
-                  widget.item['price']?.toString() ?? '',
-                ),
-              ),
-              keyboardType: TextInputType.number,
-              enableInteractiveSelection: false,
-              decoration: _FormFieldStyles.defaultDecoration.copyWith(
-                hintText: 'Rp 0',
-              ),
-              inputFormatters: [RupiahInputFormatter()],
-              onChanged: (val) {
-                final parsed = NumberUtils.parseInt(val).toString();
-                widget.onPriceChanged(parsed);
-              },
-              onTap: () => _ControllerHelper.setCursorToEnd(
-                _ControllerHelper.getController(
-                  NumberUtils.formatCurrency(
-                    widget.item['price']?.toString() ?? '',
-                  ),
-                ),
-              ),
+            child: _PriceField(
+              item: widget.item,
+              onPriceChanged: widget.onPriceChanged,
             ),
           ),
           const SizedBox(width: 12),
@@ -597,6 +577,75 @@ class _ItemIdFieldState extends State<ItemIdField> {
         hintText: 'Item ID',
       ),
       style: const TextStyle(color: Color(0xFF6B7280)),
+    );
+  }
+}
+
+class _PriceField extends StatefulWidget {
+  final Map<String, dynamic> item;
+  final Function(String) onPriceChanged;
+
+  const _PriceField({required this.item, required this.onPriceChanged});
+
+  @override
+  State<_PriceField> createState() => _PriceFieldState();
+}
+
+class _PriceFieldState extends State<_PriceField> {
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeController();
+  }
+
+  void _initializeController() {
+    final priceValue = widget.item['price'];
+    String initialText = '';
+
+    if (priceValue is TextEditingController) {
+      // Jika sudah ada controller, gunakan text-nya
+      initialText = priceValue.text;
+    } else if (priceValue != null) {
+      // Jika ada value, format sebagai currency
+      initialText = NumberUtils.formatCurrency(priceValue.toString());
+    } else {
+      // Default value
+      initialText = 'Rp 0';
+    }
+
+    _controller = TextEditingController(text: initialText);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PriceField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Hanya update jika item berubah
+    if (oldWidget.item != widget.item) {
+      _initializeController();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: _controller,
+      keyboardType: TextInputType.number,
+      enableInteractiveSelection: false,
+      decoration: _FormFieldStyles.defaultDecoration.copyWith(hintText: 'Rp 0'),
+      inputFormatters: [RupiahInputFormatter()],
+      onChanged: (val) {
+        final parsed = NumberUtils.parseInt(val).toString();
+        widget.onPriceChanged(parsed);
+      },
+      onTap: () => _ControllerHelper.setCursorToEnd(_controller),
     );
   }
 }
