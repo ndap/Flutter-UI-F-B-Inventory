@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:haus/widgets/itemRow/material_request_item_form_row.dart'; 
+import 'package:haus/widgets/itemRow/material_request_item_form_row.dart';
 import 'widgets/index.dart' as widgets;
 
 class MaterialRequestFormUtils {
@@ -25,6 +25,7 @@ class MaterialRequestFormUtils {
               label: 'Request Date',
               controller: requestDateController,
               context: context,
+              enabled: false, // Disable request date field
             ),
           ),
           const SizedBox(width: 16),

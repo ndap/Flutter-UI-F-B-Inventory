@@ -369,10 +369,9 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
                     ),
                     columnWidths: const {
                       0: FlexColumnWidth(2),
-                      1: FlexColumnWidth(3),
+                      1: FlexColumnWidth(4),
                       2: FlexColumnWidth(2),
                       3: FlexColumnWidth(2),
-                      4: FlexColumnWidth(2),
                     },
                     children: [
                       const TableRow(
@@ -393,17 +392,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
                             padding: EdgeInsets.all(12),
                             child: Text(
                               'UoM Name',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: Color(0xFF374151),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Text(
-                              'Status',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
@@ -455,33 +443,6 @@ class _UomPageState extends State<UomPage> with SingleTickerProviderStateMixin {
                                 style: const TextStyle(
                                   fontSize: 14,
                                   color: Color(0xFF6B7280),
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: (uom.isActive ?? true)
-                                      ? Colors.green.withOpacity(0.1)
-                                      : Colors.red.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  (uom.isActive ?? true)
-                                      ? 'Active'
-                                      : 'Inactive',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: (uom.isActive ?? true)
-                                        ? Colors.green
-                                        : Colors.red,
-                                  ),
                                 ),
                               ),
                             ),

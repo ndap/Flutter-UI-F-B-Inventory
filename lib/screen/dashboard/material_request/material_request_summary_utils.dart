@@ -29,14 +29,16 @@ class MaterialRequestSummaryUtils {
     VoidCallback onFilterPressed,
     VoidCallback onRefreshPressed,
     VoidCallback onSummarizePressed,
-    bool isRefreshing,
-  ) {
+    bool isRefreshing, {
+    VoidCallback? onBackPressed,
+  }) {
     return MaterialRequestSummaryHeader(
       searchController: searchController,
       onAddPressed: onAddPressed,
       onFilterPressed: onFilterPressed,
       onRefreshPressed: onRefreshPressed,
       onSummarizePressed: onSummarizePressed,
+      onBackPressed: onBackPressed,
       isRefreshing: isRefreshing,
     );
   }

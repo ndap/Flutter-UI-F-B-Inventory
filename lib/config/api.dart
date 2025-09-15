@@ -1,9 +1,9 @@
 import 'package:http/http.dart' as http;
 
 class Api {
-  static const String baseUrl = 'http://192.168.1.25:8000/api';
-  static const String storageUrl = 'http://192.168.1.25:8000/storage';
-  static const String serverUrl = 'http://192.168.1.25:8000';
+  static const String baseUrl = 'https://haus-be.idsdev.site/api';
+  static const String storageUrl = 'https://haus-be.idsdev.site/storage';
+  static const String serverUrl = 'https://haus-be.idsdev.site';
 
   static Map<String, String> getAuthHeaders(String token) => {
     'Authorization': 'Bearer $token',

@@ -322,9 +322,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
             const SizedBox(height: 24),
 
             SizedBox(
-              height:
-                  MediaQuery.of(context).size.height *
-                  0.4,
+              height: MediaQuery.of(context).size.height * 0.4,
               child: _isLoading
                   ? const Center(
                       child: CircularProgressIndicator(
@@ -341,9 +339,7 @@ class _StoreLocationsPageState extends State<StoreLocationsPage> {
                       child: _buildStoreLocationsList(),
                     ),
             ),
-            const SizedBox(
-              height: 24,
-            ),
+            const SizedBox(height: 24),
           ],
         ),
       ),

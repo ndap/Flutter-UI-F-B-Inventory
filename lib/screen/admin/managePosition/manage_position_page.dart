@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/components/sidebar.dart';
 import '../../../widgets/components/top_navbar.dart';
+import '../../../widgets/components/snackbar_helper.dart';
 import '../../../services/masterDataService/position_service.dart';
 import '../../../services/user/user_service.dart';
 import '../../../models/position.dart';
@@ -446,34 +447,25 @@ class _ManagePositionPageState extends State<ManagePositionPage>
         await _loadPositions();
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
+          SnackBarHelper.showSuccess(
+            context,
+            message:
                 'Position ${newStatus == 1 ? "activated" : "deactivated"} successfully',
-              ),
-              backgroundColor: AppTheme.primaryColor,
-            ),
           );
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                result['message'] ?? 'Failed to update position status',
-              ),
-              backgroundColor: AppTheme.primaryColor,
-            ),
+          SnackBarHelper.showError(
+            context,
+            message: result['message'] ?? 'Failed to update position status',
           );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating position status: ${e.toString()}'),
-            backgroundColor: AppTheme.primaryColor,
-          ),
+        SnackBarHelper.showError(
+          context,
+          message: 'Error updating position status: ${e.toString()}',
         );
       }
     }
